@@ -6,6 +6,9 @@
  */
 import type { ComponentChildren, JSX } from "preact";
 import { useMemo, useState } from "preact/hooks";
+import { Choice } from "../leaves/choice.tsx";
+import { Readout } from "../leaves/readout.tsx";
+import { Slider } from "../leaves/slider.tsx";
 import type { ExploreControl } from "./control.ts";
 import { apply, type Json, merge } from "./frames.ts";
 import type { PickStripSpec } from "./pick-strip.tsx";
@@ -107,44 +110,31 @@ function Control({
 	if ("range" in control) {
 		const { min, step, digits, texts } = control.range;
 		return (
-			<label class="field">
-				<span>{label}</span>
-				<input
-					type="range"
-					id={id}
-					min={min}
-					max={(min + (texts.length - 1) * step).toFixed(digits)}
-					step={step}
-					value={(min + value * step).toFixed(digits)}
-					onInput={(e) => {
-						const i = Math.round((Number(e.currentTarget.value) - min) / step);
-						set(Math.min(Math.max(i, 0), texts.length - 1));
-					}}
-				/>
-				<output for={id}>{texts[value]}</output>
-			</label>
+			<Slider
+				id={id}
+				label={label}
+				min={min}
+				max={(min + (texts.length - 1) * step).toFixed(digits)}
+				step={step}
+				value={(min + value * step).toFixed(digits)}
+				text={texts[value] ?? ""}
+				onInput={(v) => {
+					const i = Math.round((v - min) / step);
+					set(Math.min(Math.max(i, 0), texts.length - 1));
+				}}
+			/>
 		);
 	}
 	if ("choice" in control) {
 		return (
-			<div class="field">
-				<span>{label}</span>
-				<div class="seg" role="radiogroup" aria-label={label}>
-					{control.choice.map((text, i) => (
-						<label>
-							<input
-								type="radio"
-								name={id}
-								id={`${id}-${i}`}
-								value={control.values[i]}
-								checked={i === value}
-								onChange={() => set(i)}
-							/>
-							<span>{text}</span>
-						</label>
-					))}
-				</div>
-			</div>
+			<Choice
+				id={id}
+				label={label}
+				texts={control.choice}
+				values={control.values}
+				value={value}
+				onChange={set}
+			/>
 		);
 	}
 	return (
@@ -356,9 +346,12 @@ export function ExploreView({
 					))}
 				</dl>
 			)}
-			{frame.readout !== undefined && (
-				<div data-readout="" aria-live="polite" {...content(frame.readout)} />
-			)}
+			{frame.readout !== undefined &&
+				("frame" in data ? (
+					<Readout>{frame.readout}</Readout>
+				) : (
+					<Readout html={String(frame.readout)} />
+				))}
 			{figure && option !== undefined && figure(option, shown?.pick)}
 			{frame.caption !== undefined && <figcaption {...content(frame.caption)} />}
 		</figure>
