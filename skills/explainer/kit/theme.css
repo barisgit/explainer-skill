@@ -61,7 +61,7 @@
    Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
    tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
    --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
-   --dur-fast --dur --ease (motion); --lift (the colour of the kit's popover and dialog shadows); --shadow-raised (buttons,
+   --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (buttons,
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster

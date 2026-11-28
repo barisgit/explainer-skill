@@ -20,7 +20,7 @@
      range: [min, max, step]                  a slider, as Explore's; format writes its value ({ digits: 1, unit: "kΩ" }: 2.0 kΩ)
      values: [0, 0.5, 1e9], texts: [...]     a slider over a list of numbers (a log scale, a few loads), each shown as its text
      choice: ["Pulse", "Step"]               a segmented switch; p gets the index, or values[i] when values is given
-             A list's or choice's value is one of the values p gets, else pack fails; a range's is rounded to its steps
+             A list or choice has two or more values and starts on one of them, else pack fails; a range's is rounded to its steps
    rate      simulation time per second at 1× (default 1); speeds the rates offered (default [0.25, 1, 2]), starting at 1× if
              listed, else the first
    still     the simulation time of the still frame (default 0), shown in print and, under reduced motion, until the reader presses

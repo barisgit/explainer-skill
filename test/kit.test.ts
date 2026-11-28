@@ -69,4 +69,6 @@ test("a kitLabels key shared by several files has the same English text in each"
 		}
 	}
 	expect(differing).toEqual([]);
+	// The steps.js and leaves texts are what this pins; were neither file read, the test would pass on nothing.
+	expect(kitLabels().filter(({ labels }) => "next" in labels).length).toBeGreaterThanOrEqual(2);
 });
