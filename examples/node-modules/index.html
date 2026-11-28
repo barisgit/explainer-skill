@@ -103,6 +103,9 @@
 	--bad: light-dark(#b3322a, #f2776b);
 	--warn: light-dark(#8a5a00, #e8b94a);
 	--warn-soft: color-mix(in oklab, var(--warn) 11%, var(--surface));
+	--ok-soft: color-mix(in oklab, var(--ok) 11%, var(--surface));
+	--bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
+	--info-soft: color-mix(in oklab, var(--info) 11%, var(--surface));
 	--info: light-dark(#345e8f, #9fbeed);
 	/* Series colours: muted inks, so colour shows only where the author puts the accent (var(--accent) on the finding). Each is
 	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 84%, in the order that keeps neighbours furthest apart in
@@ -132,9 +135,19 @@
 	/* Between sections: the same space on every window height. */
 	--section-gap: clamp(2.25rem, 4.5vw, 3rem);
 	--radius: 0.125rem;
+	--radius-lg: 0.625rem;
+	--radius-pill: 999px;
+	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
+	--shadow-raised: none;
+	--shadow-floating: none;
+	/* The keyboard focus ring, drawn as an outline. */
+	--ring: 2px solid var(--accent);
 	/* The tone under the current block: --bg on the page, --surface in a popover, --sunken in a band. Halos and split cells use it. */
 	--under: var(--bg);
 	--ease: cubic-bezier(0.25, 1, 0.5, 1);
+	/* Durations: a control's hover and press, and a change the reader caused (a step). */
+	--dur-fast: 0.15s;
+	--dur: 0.22s;
 }
 :root[data-scheme="light"] {
 	color-scheme: light;
@@ -170,7 +183,7 @@ body {
 	background: color-mix(in oklab, var(--accent) 25%, transparent);
 }
 :focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: 2px;
 }
 /* Headings that a router focuses after navigation (tabindex="-1") are not controls: no ring. */
@@ -710,7 +723,7 @@ figure:not([class]) > img {
 .plot-legend i.stem {
 	block-size: 0.75rem;
 	inline-size: 0.75rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 }
 .plot-legend i.hollow {
 	background: var(--hollow);
@@ -1064,7 +1077,7 @@ figure:not([class]) > img {
 	height: 1.25rem;
 	padding: 0 0.3125rem;
 	border: 1px solid var(--ink);
-	border-radius: 0.625rem;
+	border-radius: var(--radius-lg);
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: calc(1.25rem - 2px);
@@ -1275,6 +1288,46 @@ figure:not([class]) > img {
 	stroke-dasharray: 3 3;
 }
 
+/* theme part: Stage's canvas and Sim's handles. */
+/* A Stage is a canvas on the page's own tone that a script draws; what lies over it (a Sim's handles) is placed in its box. A touch
+   on it scrolls the page unless it takes the pointer (data-pointer), so a phone reader is never trapped on a drawing. */
+[data-stage] {
+	position: relative;
+}
+[data-stage] > canvas {
+	display: block;
+	inline-size: 100%;
+}
+[data-stage][data-pointer] > canvas {
+	touch-action: none;
+	cursor: grab;
+}
+[data-stage][data-pointer] > canvas:active {
+	cursor: grabbing;
+}
+/* A handle is a keyboard's way to what the pointer moves: unseen until focused, then a ring around the point. The pointer goes
+   through it to the canvas. */
+.sim-handle {
+	position: absolute;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: none;
+	translate: -50% -50%;
+	pointer-events: none;
+}
+.sim-handle:focus-visible {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+@media print {
+	.sim-handle {
+		display: none;
+	}
+}
+
 /* theme part: control row, fields, segmented choice, toggle, inputs, buttons, playback, tabs. */
 /* One control style: square-ish, a 1px edge in --rule-strong (3:1 on every tone), the chosen or pressed state filled in ink, text
    at the label's size. Focus rings keep the accent, links the --link colour. */
@@ -1399,8 +1452,8 @@ legend {
 	border-radius: var(--radius);
 	color: var(--ink);
 	transition:
-		background 0.15s,
-		border-color 0.15s;
+		background var(--dur-fast),
+		border-color var(--dur-fast);
 }
 .seg label:hover span {
 	border-color: var(--ink);
@@ -1411,7 +1464,7 @@ legend {
 	color: var(--bg);
 }
 .seg input:focus-visible + span {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: 2px;
 }
 /* Forced colours drop the ink fill that marks the chosen cell, so it takes the system's selection colours. A Question's options
@@ -1443,8 +1496,8 @@ legend {
 	background: transparent;
 	cursor: pointer;
 	transition:
-		background 0.15s,
-		border-color 0.15s;
+		background var(--dur-fast),
+		border-color var(--dur-fast);
 	flex: none;
 	print-color-adjust: exact;
 }
@@ -1510,9 +1563,10 @@ output {
 	font-size: var(--size-label);
 	font-weight: 500;
 	cursor: pointer;
+	box-shadow: var(--shadow-raised);
 	transition:
-		border-color 0.15s,
-		background 0.15s;
+		border-color var(--dur-fast),
+		background var(--dur-fast);
 }
 .btn:hover:not(:disabled) {
 	border-color: var(--ink);
@@ -1647,8 +1701,8 @@ fieldset:is([data-reply], .self-check) > .seg span {
 	background: none;
 	border: 1px solid var(--rule-strong);
 	transition:
-		border-color 0.15s,
-		background 0.15s;
+		border-color var(--dur-fast),
+		background var(--dur-fast);
 }
 fieldset:is([data-reply], .self-check) > .seg span::before {
 	content: "";
@@ -1746,7 +1800,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	box-shadow: inset 0 0 0 0.1875rem var(--under);
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: 2px;
 }
 /* Forced colours drop the fills and shadows that draw a chosen mark: a row's input goes back to the system's own, and an
@@ -1938,7 +1992,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input[data-right] + span {
 	flex: none;
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 	background: var(--swatch, currentColor);
 }
 /* The accent's hollow and hatch states as a marker, beside a solid one (--swatch: var(--accent)). */
@@ -2262,6 +2316,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input[data-right] + span {
 .callout {
 	border: 1px solid var(--rule);
 	background: var(--surface);
+	box-shadow: var(--shadow-raised);
 }
 .caveat {
 	background: var(--warn-soft);
@@ -2364,6 +2419,7 @@ a.term:hover {
 	background: var(--sunken);
 	border-inline-start: 2px solid var(--accent);
 	border-radius: var(--radius);
+	box-shadow: var(--shadow-floating);
 	/* Plain text whatever the term's phrase is set in (a Term in bold or italics). */
 	font-style: normal;
 	font-weight: normal;
@@ -2948,7 +3004,7 @@ details > :last-child:not(summary) {
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
 	margin-inline-end: 0.4375rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 	background: var(--swatch);
 }
 
@@ -3199,7 +3255,7 @@ details > :last-child:not(summary) {
 }
 /* A row reached by the arrow keys without a link or fold of its own is the row itself. */
 .records :is(.tree-row, tbody tr, .lane li):focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: -2px;
 }
 
@@ -3286,9 +3342,10 @@ details > :last-child:not(summary) {
    Rankings: ol.rank > li > details, with a summary containing .name, .bar > i (style="--w: 75%"), and .val, followed by .more.
    Click, Enter or Space on the summary opens and closes its detail natively; no script or aria-expanded is needed. Keep other
    controls outside the summary. Replace older button + .more rows with this details/summary wrapper (omit hidden on .more).
-   Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info --c1..--c6 --hollow --hatch --hatch-fill
-   --font --mono;
-   --size-headline --size-display --size-text --size-label --radius;
+   Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
+   tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
+   --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
+   --dur-fast --dur --ease (motion); --shadow-raised --shadow-floating (none in the kit's look).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
    headings, display: condensed in the frontmatter (kit display).
@@ -3334,11 +3391,11 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 			:is([data-step-motion] [data-step], [data-step-ref])
 			:is(path, rect, circle, ellipse, line, polyline, polygon)
 	) {
-		transition: stroke 220ms var(--ease);
+		transition: stroke var(--dur) var(--ease);
 	}
 	:where([data-step-motion] [data-step], [data-step-ref]) {
 		transition-property: opacity, color, stroke, background-color, box-shadow;
-		transition-duration: 220ms;
+		transition-duration: var(--dur);
 		transition-timing-function: var(--ease);
 	}
 	[data-step-motion] [data-captions] > li.is-now {
