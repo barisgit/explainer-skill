@@ -28,7 +28,7 @@
 	/* Links are ink with a quiet underline, so the accent keeps its one meaning; a page rule --link: var(--accent) brings it back. */
 	--link: var(--ink);
 	--accent-ink: light-dark(#fff, #1b1208);
-	/* The soft tints derive from --accent and --warn, so a page that changes only --accent stays consistent. */
+	/* The soft tints derive from their colour (--accent, --warn, --ok, --bad, --info), so a page that changes one stays consistent. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
 	--ok: light-dark(#18744b, #5fcf99);
 	--bad: light-dark(#b3322a, #f2776b);

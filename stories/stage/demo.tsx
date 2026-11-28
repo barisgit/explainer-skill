@@ -6,8 +6,11 @@ import { useEffect, useRef } from "preact/hooks";
 /** Which state the demo shows; "still" forces the still frame that print and reduced motion draw. */
 export type Mode = "moving" | "still" | "pointer" | "tokens" | "short";
 
-/** The swatches "tokens" draws, each as theme.color resolves it inside this box. */
-const TOKENS = ["--ink", "--muted", "--accent", "--info", "--ok", "--warn", "--bad", "--rule"];
+/** The swatches "tokens" draws, each as theme.color resolves it inside this box: the colours, then their soft tints. */
+const TOKENS = [
+	...["--ink", "--muted", "--rule", "--accent", "--info", "--ok", "--warn", "--bad"],
+	...["--accent-soft", "--info-soft", "--ok-soft", "--warn-soft", "--bad-soft"],
+];
 
 /** A wave along the box at phase `t`, its crest marked; the still frame (t = 0) puts the crest a third of the way in. */
 function wave({ ctx, w, h, theme }: StageView, t: number, crest: number) {
@@ -29,17 +32,30 @@ function wave({ ctx, w, h, theme }: StageView, t: number, crest: number) {
 	ctx.fillText(theme.dark ? "dark tone" : "light tone", 8, h - 10);
 }
 
-/** Each token as a labelled swatch, the colour the canvas reads back written under it. */
-function tokens({ ctx, w, theme }: StageView) {
-	const size = Math.min(56, (w - 16) / TOKENS.length - 8);
+/**
+ * Each token as a labelled swatch, the colour the canvas reads back written under it: in columns as wide as the widest label,
+ * as many rows as the box needs, so no two labels meet.
+ */
+function tokens({ ctx, w, h, theme }: StageView) {
+	ctx.font = `11px ${theme.font}`;
+	const labels = TOKENS.map((token) => [token.slice(2), theme.rgb(token).join(",")] as const);
+	const widest = Math.max(...labels.flat().map((text) => ctx.measureText(text).width));
+	const cell = widest + 12;
+	const columns = Math.max(1, Math.floor((w - 8) / cell));
+	const row = (h - 8) / Math.ceil(TOKENS.length / columns);
+	const size = Math.max(8, Math.min(40, row - 36));
 	TOKENS.forEach((token, i) => {
-		const x = 8 + i * (size + 8);
+		const x = 8 + (i % columns) * cell;
+		const y = 8 + Math.floor(i / columns) * row;
+		const [name = "", rgb = ""] = labels[i] ?? [];
 		ctx.fillStyle = theme.color(token);
-		ctx.fillRect(x, 16, size, size);
+		ctx.fillRect(x, y, size, size);
+		// The tints sit close to the tone under them: an edge shows where each swatch is.
+		ctx.strokeStyle = theme.color("--rule");
+		ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 		ctx.fillStyle = theme.color("--muted");
-		ctx.font = `11px ${theme.font}`;
-		ctx.fillText(token.slice(2), x, size + 32);
-		ctx.fillText(theme.rgb(token).join(","), x, size + 46);
+		ctx.fillText(name, x, y + size + 13);
+		ctx.fillText(rgb, x, y + size + 26);
 	});
 }
 
@@ -76,7 +92,7 @@ export function StageDemo({ mode }: { mode: Mode }) {
 			motion={mode === "moving"}
 			stageRef={stage}
 			{...(mode === "short" && { height: "6rem" })}
-			{...(mode === "tokens" && { height: "7rem" })}
+			{...(mode === "tokens" && { height: "16rem" })}
 			{...(mode === "pointer" && {
 				onPointer: ({ x, w }) => {
 					crest.current = Math.min(1, Math.max(0, x / w));
