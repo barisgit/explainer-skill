@@ -110,3 +110,19 @@ test("a Stepper's prerendered player, once steps.js adopts it, is the player ste
 	expect(seen.toggled[1]).toBe("3 / 3");
 	expect(seen.nextAfterToggle[1]).toBe("2 / 3");
 }, 30_000);
+
+test("a stepper's own div.player missing a control is left alone, and steps.js wires a player of its own", async () => {
+	const output = await packedMdx(
+		dir,
+		"partial",
+		`# Partial\n\n<figure class="fig" id="partial" data-stepper=""><div class="player"><button type="button" data-go="1">On</button></div>${PARTS}${LIST}</figure>\n`,
+	);
+	const seen = await inPage(output, (cdp) =>
+		act<[number, string]>(
+			cdp,
+			`document.querySelector('#partial .player:not(:first-child) [data-go="-1"]').click()`,
+			`[document.querySelectorAll("#partial > .player").length, document.querySelector("#partial .player:not(:first-child) output").textContent]`,
+		),
+	);
+	expect(seen).toEqual([2, "2 / 3"]);
+}, 30_000);

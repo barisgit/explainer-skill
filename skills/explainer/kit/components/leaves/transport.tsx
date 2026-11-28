@@ -10,6 +10,7 @@
                    left out are a kit script's to set
      count         the text of the output at the end, such as "3 / 7"
      label         the group's accessible name
+     hidden        rendered hidden, for a kit script to show once it wires the controls (Stepper's, until steps.js does)
    Texts are the kit labels back, play, pause, next, reset and step (speed names a speeds switch). Without handlers the markup is plain, for a kit script
    that wires it by its attributes. */
 import type { ComponentChildren } from "preact";

@@ -1,6 +1,8 @@
 /* steps: stepper from attributes: data-stepper on a container, data-step="2 4" on parts (HTML or hand-built SVG), <ol data-captions>; adds Back, Next, the count and arrow keys. Needs kit:theme.css.
    <figure class="fig" data-stepper>             any element; the controls are added before the captions (else at its end),
-                                                 or a div.player child is wired instead (kit Stepper renders one: kit Transport)
+                                                 or a direct div.player child is wired instead when it holds all five: Back,
+                                                 Play, Next, the range and the output (kit Stepper renders one with kit
+                                                 Transport); one missing any of them is left alone and steps.js builds its own
      <g data-step="2">  <p data-step="0 3">      a part appears at the first listed step and is lit (is-now) on every listed one;
                                                  0 = visible from the start, lit later; a part without data-step never changes
      <ol data-captions><li>Step 1 text</li><li data-refs="m2 call">Step 2 text</li></ol>   one li per step; the current one shows
@@ -67,13 +69,23 @@
 	const button = (attrs: string, primary = false) =>
 		`<button type="button" class="btn${primary ? " primary" : ""}" ${attrs}></button>`;
 
+	/** The controls a player holds: Back, Play, Next, the range and the output. */
+	const CONTROLS = {
+		back: "[data-go='-1']",
+		play: "[data-play]",
+		next: "[data-go='1']",
+		range: "input[type=range]",
+		readout: "output",
+	};
+
 	/**
-	 * The stepper's player: the one the Stepper component rendered (kit Transport, hidden until wired), else one built here for a
-	 * stepper written as attributes. test/stepper-player.test.ts keeps the two equal once wired.
+	 * The stepper's player: the one the Stepper component rendered (kit Transport, hidden until wired) when it holds every
+	 * control, else one built here, as for a stepper written as attributes. test/stepper-player.test.ts keeps the two equal once
+	 * wired.
 	 */
 	function playerOf(root: HTMLElement): HTMLElement {
-		const rendered = root.querySelector<HTMLElement>(":scope > .player");
-		if (rendered) {
+		const rendered = root.querySelector<HTMLElement>(":scope > div.player");
+		if (rendered && Object.values(CONTROLS).every((selector) => rendered.querySelector(selector))) {
 			return rendered;
 		}
 		const bar = document.createElement("div");
@@ -116,11 +128,11 @@
 				);
 			}
 			this.bar = playerOf(root);
-			this.back = need(this.bar, "[data-go='-1']");
-			this.play = need(this.bar, "[data-play]");
-			this.next = need(this.bar, "[data-go='1']");
-			this.range = need(this.bar, "input");
-			this.readout = need(this.bar, "output");
+			this.back = need(this.bar, CONTROLS.back);
+			this.play = need(this.bar, CONTROLS.play);
+			this.next = need(this.bar, CONTROLS.next);
+			this.range = need(this.bar, CONTROLS.range);
+			this.readout = need(this.bar, CONTROLS.readout);
 			this.bindControls();
 			this.bindKeys();
 			// Replacing the captions' children re-reads without the page's help. Re-pointed at every refresh, since the list itself may be new.
