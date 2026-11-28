@@ -68,16 +68,16 @@ function kitHeader(file: string): string {
 }
 
 /**
- * The kit's Preact components, by the name a page imports ("Chart"), each from the header of its .tsx file in kit/components;
- * the modules they share live in kit/components/parts.
+ * The kit's Preact components in `dir` (kit/components, or its leaves), by the name a page imports ("Chart"), each from the
+ * header of its .tsx file; the modules they share live in kit/components/parts.
  */
-function components(): { name: string; file: string; summary: string }[] {
+function components(dir = "components"): { name: string; file: string; summary: string }[] {
 	// A component file's header starts "Name: description"; a helper module beside them (view-body.ts) has no such line.
-	return readdirSync(kitPath("components"))
+	return readdirSync(kitPath(dir))
 		.filter((name) => name.endsWith(".tsx"))
 		.sort()
 		.flatMap((name) => {
-			const file = `components/${name}`;
+			const file = `${dir}/${name}`;
 			const [, component, summary = ""] = /^([A-Z]\w*): (.*)/.exec(kitHeader(file)) ?? [];
 			return component ? [{ name: component, file, summary }] : [];
 		});
@@ -193,7 +193,9 @@ const DOCUMENTED_WITH: Record<string, string> = { controls: "explore", term: "re
 function topicDoc(topic: string): string | undefined {
 	const named = topic.replace(/^kit:/, "").replace(/\.js$/, "").toLowerCase();
 	const key = DOCUMENTED_WITH[named] ?? named;
-	const component = components().find((c) => c.name.toLowerCase() === key);
+	const component = [...components(), ...components(LEAVES)].find(
+		(c) => c.name.toLowerCase() === key,
+	);
 	if (component) {
 		return kitHeader(component.file);
 	}
@@ -219,19 +221,37 @@ function labelsBlock(): string {
 	].join("\n");
 }
 
+/** The leaves: the small components the others are built from, listed apart (kit leaves) so authors reach for those first. */
+const LEAVES = "components/leaves";
+
+/** A listing line: name, the size a page using it carries, and what it is. */
+const line = (name: string, size: string, text: string) =>
+	`${name.padEnd(9)} ${size.padStart(6)}  ${text}`;
+
+/** One listing line per component in `dir`. */
+const componentLines = (dir?: string) =>
+	Promise.all(
+		components(dir).map(async (c) => line(c.name, await componentSize(c.file), c.summary)),
+	);
+
 /** What `kit` prints: one line per component and feature, and how to read one. */
 async function kitListing(): Promise<string> {
-	const line = (name: string, size: string, text: string) =>
-		`${name.padEnd(9)} ${size.padStart(6)}  ${text}`;
 	return [
 		'An .mdx page imports components from "kit" (import { Chart, View } from "kit"); pack adds the theme and the kit scripts it uses.',
-		...(await Promise.all(
-			components().map(async (c) => line(c.name, await componentSize(c.file), c.summary)),
-		)),
+		...(await componentLines()),
 		...FEATURES.filter((f) => f.line).map((f) =>
 			line(f.name, f.files.length ? kitSize(f.files) : "", f.line ?? ""),
 		),
-		`Read one: ${CLI} kit <name>. The kit's texts are English: kit labels prints them to translate.`,
+		`Read one: ${CLI} kit <name>. Smaller parts: kit leaves. English texts to translate: kit labels.`,
+	].join("\n");
+}
+
+/** What `kit leaves` prints: one line per leaf, in the listing's format. */
+async function leavesListing(): Promise<string> {
+	return [
+		'Leaves: the parts the components are built from, for your own "use client" components (import { Slider } from "kit"). They write the kit\'s markup, so keep, reply and check work.',
+		...(await componentLines(LEAVES)),
+		`Read one: ${CLI} kit <name>.`,
 	].join("\n");
 }
 
@@ -325,13 +345,24 @@ function warnIgnoredScreenshotFlags(flags: Map<string, string[]>) {
 export const COMMANDS: Record<string, Command> = {
 	kit: {
 		summary:
-			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
-		usage: "kit [<name> | types | labels]",
+			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit leaves lists the smaller components the others are built from; kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
+		usage: "kit [<name> | leaves | types | labels]",
 		flags: [],
-		examples: ["kit", "kit Stepper", "kit page", "kit types > tsconfig.json", "kit labels"],
+		examples: [
+			"kit",
+			"kit Stepper",
+			"kit leaves",
+			"kit page",
+			"kit types > tsconfig.json",
+			"kit labels",
+		],
 		run: async ([topic]) => {
 			if (!topic) {
 				console.log(await kitListing());
+				return 0;
+			}
+			if (topic === "leaves") {
+				console.log(await leavesListing());
 				return 0;
 			}
 			if (topic === "types") {

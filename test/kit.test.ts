@@ -8,6 +8,29 @@ const exported = new Bun.Transpiler({ loader: "ts" }).scan(
 	readFileSync(join(SKILL_DIR, "kit", "components", "index.ts"), "utf8"),
 ).exports;
 
+/** The names `kit leaves` lists, which kit's last line points to. */
+async function leaves(): Promise<string[]> {
+	const { code, stdout } = await runCli(["kit", "leaves"]);
+	expect(code).toBe(0);
+	return stdout
+		.trimEnd()
+		.split("\n")
+		.slice(1, -1)
+		.map((line) => line.split(" ")[0] ?? "");
+}
+
+test("kit leaves lists each leaf, and kit <Leaf> prints its documentation", async () => {
+	const { stdout } = await runCli(["kit"]);
+	expect(stdout.trimEnd().split("\n").at(-1)).toContain("kit leaves");
+	const listed = await leaves();
+	expect(listed).toEqual(expect.arrayContaining(["Choice", "Readout", "Slider", "Transport"]));
+	for (const name of listed) {
+		const doc = await runCli(["kit", name]);
+		expect(doc.code).toBe(0);
+		expect(doc.stdout.startsWith(`${name}: `)).toBe(true);
+	}
+}, 60_000);
+
 test("kit is an index within v0.8.2's size (17 lines, 347 words) whose every entry kit <name> documents", async () => {
 	const { code, stdout } = await runCli(["kit"]);
 	const lines = stdout.trimEnd().split("\n");
@@ -18,7 +41,7 @@ test("kit is an index within v0.8.2's size (17 lines, 347 words) whose every ent
 	const names = lines.slice(1, -1).map((line) => line.split(" ")[0] ?? "");
 	// Controls is documented with Explore and Term with Recall, whose lines name them: the listing has no room for lines of their own.
 	const documentedWith = ["Controls", "Term"];
-	expect(names).toEqual(
+	expect([...names, ...(await leaves())]).toEqual(
 		expect.arrayContaining(exported.filter((name) => !documentedWith.includes(name))),
 	);
 	for (const name of [...names, ...documentedWith]) {
