@@ -1,4 +1,4 @@
-/* Explore: sliders, choices or toggles switching a plot, chart, readout or parts' states through your function; Controls shares them across figures.
+/* Explore: sliders, choices or toggles switching a plot, chart, readout or parts' states through your function; Controls shares them.
    <Explore label="Envelope against g(t)" controls={[{ id: "m", label: "Modulation index m", range: [0, 1.5, 0.05], value: 0.5 }]}
      frame={envelope} />
      controls  one or more, each with a label and an id (its value is kept across reloads; a choice's id is also its radio name, so use one different from a Question's name):

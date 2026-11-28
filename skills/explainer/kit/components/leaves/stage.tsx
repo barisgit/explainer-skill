@@ -1,0 +1,240 @@
+/* Stage: a canvas filling its box at the screen's pixel density, drawn in the page's colours: redrawn when it is resized, when the
+   colour scheme changes and for print, with a still frame under reduced motion and in print (div[data-stage] > canvas[role=img]).
+   <Stage label="Two charges" height="20rem" draw={({ ctx, w, h, theme }) => { ctx.fillStyle = theme.color("--accent"); ... }} />
+     draw       (view) => void, with view { ctx, w, h, theme, still }: ctx draws in CSS pixels on a w by h canvas, cleared before
+                each call; theme.color("--ink") is a token as the page computes it (light-dark(), color-mix() and the page's
+                overrides resolved) for canvas styles, theme.rgb("--accent") its [r, g, b] for pixel maths, theme.font the page's
+                font family and theme.dark whether the tone under it is dark; still asks for the still frame (no motion trails)
+     still      is true while printing, and under prefers-reduced-motion until motion is set
+     motion     the reader set it moving (Play, a drag), so reduced motion no longer holds the still frame; print still does
+     label      the accessible name; height the canvas's CSS height (default clamp(16rem, 30vw, 22rem))
+     onPointer  ({ kind: "down" | "move" | "up", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from down to up;
+                given, a touch on the canvas drags instead of scrolling the page
+     stageRef   { paint() }: draws again now, e.g. once per animation frame
+     children   laid over the canvas (absolutely positioned): focusable handles for what the pointer moves
+   Its props are functions, so it renders inside a "use client" component (kit Sim is one); without scripts the box stays empty. */
+import type { ComponentChildren, Ref } from "preact";
+import { useEffect, useImperativeHandle, useRef } from "preact/hooks";
+
+export type Rgb = [number, number, number];
+
+/** The page's colours, as computed now: color("--ink") for canvas styles, rgb("--accent") for pixel maths. */
+export interface StageTheme {
+	color: (token: string) => string;
+	rgb: (token: string) => Rgb;
+	font: string;
+	dark: boolean;
+}
+
+export interface StageView {
+	ctx: CanvasRenderingContext2D;
+	w: number;
+	h: number;
+	theme: StageTheme;
+	still: boolean;
+}
+
+export interface StagePointer {
+	kind: "down" | "move" | "up";
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export interface StageHandle {
+	paint: () => void;
+}
+
+export interface StageProps {
+	label: string;
+	draw: (view: StageView) => void;
+	height?: string;
+	motion?: boolean;
+	onPointer?: (pointer: StagePointer) => boolean | undefined;
+	stageRef?: Ref<StageHandle>;
+	children?: ComponentChildren;
+}
+
+/** Whether the reader asked for reduced motion; false where there is no matchMedia (pack). */
+export const reducedMotion = (): boolean =>
+	typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Resolves tokens through `probe`, an element inside the stage, so a token a container overrides resolves as it does there; each
+ * token is read once, until the scheme changes and a new theme is made.
+ */
+function makeTheme(probe: HTMLElement): StageTheme {
+	const colors = new Map<string, string>();
+	const rgbs = new Map<string, Rgb>();
+	const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	const color = (token: string) => {
+		let found = colors.get(token);
+		if (found === undefined) {
+			probe.style.color = token.startsWith("--") ? `var(${token})` : token;
+			found = getComputedStyle(probe).color;
+			colors.set(token, found);
+		}
+		return found;
+	};
+	// The canvas reads back any CSS colour syntax (oklch, color(srgb ...)) as sRGB bytes, which no string parsing would cover.
+	const rgb = (token: string): Rgb => {
+		const hit = rgbs.get(token);
+		if (hit) {
+			return hit;
+		}
+		let out: Rgb = [128, 128, 128];
+		if (pixel) {
+			pixel.clearRect(0, 0, 1, 1);
+			pixel.fillStyle = color(token);
+			pixel.fillRect(0, 0, 1, 1);
+			const [r = 0, g = 0, b = 0] = pixel.getImageData(0, 0, 1, 1).data;
+			out = [r, g, b];
+		}
+		rgbs.set(token, out);
+		return out;
+	};
+	const [r, g, b] = rgb("--bg");
+	return { color, rgb, font: getComputedStyle(probe).fontFamily, dark: r + g + b < 384 };
+}
+
+/** Calls `paint` whenever the page's colour scheme may have changed: the reader's picker, a page script, the system setting. */
+function onScheme(paint: () => void): () => void {
+	const attributes = new MutationObserver(paint);
+	attributes.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["data-scheme", "class", "style"],
+	});
+	const system = matchMedia("(prefers-color-scheme: dark)");
+	system.addEventListener("change", paint);
+	return () => {
+		attributes.disconnect();
+		system.removeEventListener("change", paint);
+	};
+}
+
+/** Calls `change` when printing starts or ends, or the reduced-motion setting changes. */
+function onStillness(change: (printing?: boolean) => void): () => void {
+	const before = () => change(true);
+	const after = () => change(false);
+	const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+	const motion = () => change();
+	addEventListener("beforeprint", before);
+	addEventListener("afterprint", after);
+	reduce.addEventListener("change", motion);
+	return () => {
+		removeEventListener("beforeprint", before);
+		removeEventListener("afterprint", after);
+		reduce.removeEventListener("change", motion);
+	};
+}
+
+/** Hands the canvas's pointer events to `pointer` in CSS pixels, capturing the pointer from down to up. */
+function onPointers(
+	canvas: HTMLCanvasElement,
+	pointer: (event: PointerEvent, kind: StagePointer["kind"]) => void,
+): () => void {
+	const kinds: [string, StagePointer["kind"]][] = [
+		["pointerdown", "down"],
+		["pointermove", "move"],
+		["pointerup", "up"],
+		["pointercancel", "up"],
+	];
+	const handlers = kinds.map(([type, kind]) => {
+		const handler = (event: PointerEvent) => {
+			if (kind === "down") {
+				canvas.setPointerCapture(event.pointerId);
+			}
+			pointer(event, kind);
+		};
+		canvas.addEventListener(type, handler as EventListener);
+		return [type, handler] as const;
+	});
+	return () => {
+		for (const [type, handler] of handlers) {
+			canvas.removeEventListener(type, handler as EventListener);
+		}
+	};
+}
+
+export function Stage({
+	label,
+	draw,
+	height = "clamp(16rem, 30vw, 22rem)",
+	motion = false,
+	onPointer,
+	stageRef,
+	children,
+}: StageProps) {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const probe = useRef<HTMLSpanElement>(null);
+	// The latest props, read at each paint, so a new draw or motion takes effect without a new canvas.
+	const latest = useRef({ draw, motion, onPointer });
+	latest.current = { draw, motion, onPointer };
+	const paintRef = useRef(() => {});
+	useImperativeHandle(stageRef ?? null, () => ({ paint: () => paintRef.current() }), []);
+
+	useEffect(() => {
+		const el = canvas.current;
+		const ctx = el?.getContext("2d");
+		const probeEl = probe.current;
+		if (!(el && ctx && probeEl)) {
+			return;
+		}
+		let theme = makeTheme(probeEl);
+		let printing = false;
+		let w = 0;
+		let h = 0;
+		const paint = () => {
+			const dpr = window.devicePixelRatio || 1;
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, w, h);
+			const still = printing || (reducedMotion() && !latest.current.motion);
+			latest.current.draw({ ctx, w, h, theme, still });
+		};
+		paintRef.current = paint;
+		const resize = () => {
+			const dpr = window.devicePixelRatio || 1;
+			w = el.clientWidth;
+			h = el.clientHeight;
+			el.width = Math.round(w * dpr);
+			el.height = Math.round(h * dpr);
+			paint();
+		};
+		const sized = new ResizeObserver(resize);
+		sized.observe(el);
+		const stopScheme = onScheme(() => {
+			theme = makeTheme(probeEl);
+			paint();
+		});
+		const stopStill = onStillness((print) => {
+			printing = print ?? printing;
+			paint();
+		});
+		const stopPointer = onPointers(el, (event, kind) => {
+			const r = el.getBoundingClientRect();
+			const at = { kind, x: event.clientX - r.left, y: event.clientY - r.top, w, h };
+			if (latest.current.onPointer?.(at)) {
+				paint();
+			}
+		});
+		resize();
+		return () => {
+			paintRef.current = () => {};
+			sized.disconnect();
+			stopScheme();
+			stopStill();
+			stopPointer();
+		};
+	}, []);
+	// A new motion can end or start the still frame.
+	useEffect(() => paintRef.current(), [motion]);
+
+	return (
+		<div class="stage" data-stage="" data-pointer={onPointer ? "" : undefined}>
+			<canvas ref={canvas} role="img" aria-label={label} style={`block-size:${height}`} />
+			<span ref={probe} hidden />
+			{children}
+		</div>
+	);
+}

@@ -1,4 +1,4 @@
-/* Records: one collection as a grouped tree, sortable table or board; search, facets, subtotals and item links. Static until controls need code.
+/* Records: one collection as a grouped tree, sortable table or board; search, facets, subtotals and item links; static without controls.
    <Records {...plan} />, plan being the config as JSON, or a .ts module checked with satisfies RecordsProps (from "kit"):
      id        the block's element id, its URL hash (#plan?view=table&q=board) and the start of its groups' anchors (#plan.1.wp1)
      data      the records, one flat object each; their order is the order everywhere until a table header sorts

@@ -36,11 +36,29 @@ export { Controls, Explore } from "./explore.tsx";
 export { Choice, type ChoiceProps } from "./leaves/choice.tsx";
 export { Readout, type ReadoutProps } from "./leaves/readout.tsx";
 export { Slider, type SliderProps } from "./leaves/slider.tsx";
+export {
+	type Rgb,
+	Stage,
+	type StageHandle,
+	type StagePointer,
+	type StageProps,
+	type StageTheme,
+	type StageView,
+} from "./leaves/stage.tsx";
 export { Transport, type TransportProps } from "./leaves/transport.tsx";
 export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";
 export { Recall, Term } from "./recall.tsx";
 export { Records, type RecordsProps } from "./records.tsx";
+export {
+	Sim,
+	type SimHandleSpot,
+	type SimParam,
+	type SimPointer,
+	type SimProps,
+	type SimValues,
+	type SimView,
+} from "./sim.tsx";
 export { Stepper } from "./stepper.tsx";
 export { Table } from "./table.tsx";
 export { View } from "./view.tsx";

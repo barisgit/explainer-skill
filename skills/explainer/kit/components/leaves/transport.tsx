@@ -1,17 +1,17 @@
 /* Transport: the controls that move through time (div.player[role=group]): Back, Play or Pause, Next, a speed switch, Reset,
    a scrubber and a count, each shown only when given. Stepper renders it for kit steps.js to wire; Sim drives it itself.
    <Transport play={{ playing, onToggle: () => setPlaying((p) => !p) }} reset={{ onClick: restart }}
-     speeds={{ id: "line-speed", values: [0.25, 1, 2], value: speed, onChange: setSpeed }} />
+     speeds={<Choice bare id="line-speed" label={leafText("speed")} texts={[0.25, 1, 2].map(speedText)} value={i} onChange={setI} />} />
      back, next    { onClick?, disabled? }: buttons with data-go="-1" and data-go="1" (check --do click:'[data-go="1"]')
      play          { playing, onToggle? }: a button with data-play, aria-pressed while playing; the primary action when shown
-     speeds        { id, values, value, onChange? }: a segmented switch of rates (¼×, 1×, 2×), its radios id-0, id-1, ...
+     speeds        the rate switch, rendered (a bare Choice of speedText(rate) texts, as above), between Next and Reset
      reset         { onClick? }: starts again
      scrubber      { min, max, value, onInput? }: a range, data-keep="off" (time is not kept across reloads)
      count         the text of the output at the end, such as "3 / 7"
      label         the group's accessible name
    Texts are the kit labels back, play, pause, next, reset, speed and step. Without handlers the markup is plain, for a kit script
    that wires it by its attributes. */
-import { Choice } from "./choice.tsx";
+import type { ComponentChildren } from "preact";
 import { leafText } from "./labels.ts";
 
 export interface TransportButton {
@@ -24,7 +24,7 @@ export interface TransportProps {
 	back?: TransportButton;
 	next?: TransportButton;
 	play?: { playing: boolean; onToggle?: () => void };
-	speeds?: { id: string; values: number[]; value: number; onChange?: (value: number) => void };
+	speeds?: ComponentChildren;
 	reset?: TransportButton;
 	scrubber?: { min: number; max: number; value: number; onInput?: (value: number) => void };
 	count?: string;
@@ -82,18 +82,7 @@ export function Transport({
 					{leafText("next")}
 				</button>
 			)}
-			{speeds && (
-				<Choice
-					bare
-					id={speeds.id}
-					label={leafText("speed")}
-					texts={speeds.values.map(speedText)}
-					value={Math.max(0, speeds.values.indexOf(speeds.value))}
-					{...(speeds.onChange && {
-						onChange: (i: number) => speeds.onChange?.(speeds.values[i] ?? speeds.value),
-					})}
-				/>
-			)}
+			{speeds}
 			{reset && (
 				<button type="button" class="btn" data-reset="" onClick={reset.onClick}>
 					{leafText("reset")}

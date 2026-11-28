@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Sim` runs a live simulation on a canvas from your own `init`, `step` and `draw` functions (in a `"use client"` module), with Play, speeds (¼×, 1×, 2×), Reset, parameter sliders and switches, and a readout. Its clock runs only while it is on screen and the tab is shown. Print, and reduced motion until the reader presses Play, show the still frame at the `still` time you choose. A sim with `pointer` takes touch drags on its canvas, and `handles` give each thing it moves a focusable button that arrow keys drag. The gallery's new transmission-line page shows two.
+- `Stage` is the leaf under it: a canvas at the screen's pixel density, drawn in the page's colour tokens (`theme.color("--accent")`), redrawn on resize, a scheme change and print, for a client component of your own.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 

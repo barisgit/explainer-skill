@@ -158,7 +158,7 @@ const FEATURES: Feature[] = [
 	{
 		name: "theme.css",
 		files: ["theme.css", "scheme.js"],
-		line: "warm-paper classes and tokens; reader selects System, Light or Dark.",
+		line: "warm-paper classes and tokens; a System, Light or Dark picker.",
 		doc: () => kitHeader("theme.css"),
 	},
 	{
@@ -181,7 +181,6 @@ const FEATURES: Feature[] = [
 	{
 		name: "page",
 		files: [],
-		line: 'frontmatter, layout, tables, imports, your own "use client" components, typechecking.',
 		doc: () => kitHeader("components/index.ts"),
 	},
 ];
@@ -224,7 +223,7 @@ async function kitListing(): Promise<string> {
 	const line = (name: string, size: string, text: string) =>
 		`${name.padEnd(9)} ${size.padStart(6)}  ${text}`;
 	return [
-		'An .mdx page imports components from "kit" (import { Chart, View } from "kit"); pack adds the theme and the kit scripts it uses.',
+		'An .mdx page imports from "kit" (import { Chart } from "kit"); pack adds the theme and scripts. kit page: frontmatter, layout, tables, "use client" components, typechecking.',
 		...(await Promise.all(
 			components().map(async (c) => line(c.name, await componentSize(c.file), c.summary)),
 		)),
