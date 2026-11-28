@@ -166,6 +166,25 @@ const EXAMPLES: Example[] = [
 	},
 	{ name: "electricity-mix", card: true, clips: [] },
 	{ name: "dijkstra", card: true, clips: [] },
+	// The card is the Sim's still frame (cards are taken under reduced motion); in the clip it runs from the load, so the short's
+	// inverted reflection comes back, and then an open end's upright one.
+	{
+		name: "transmission-line",
+		card: true,
+		clips: [
+			{
+				...CLIP,
+				name: "cable",
+				scrollTo: "#line",
+				region: { selector: "#line", pad: 4 },
+				actions: [
+					// One loop is 5.6 s: the pulse there and back (Γ = −1), then again with the end open (Γ = +1).
+					{ do: "wait", ms: 5000 },
+					{ do: "drag", selector: "#line-load", values: [0, 8], ms: 1200, hold: 5800 },
+				],
+			},
+		],
+	},
 ];
 
 const ROOT = resolve(import.meta.dir, "..");

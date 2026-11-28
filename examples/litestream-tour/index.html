@@ -97,7 +97,7 @@
 	/* Links are ink with a quiet underline, so the accent keeps its one meaning; a page rule --link: var(--accent) brings it back. */
 	--link: var(--ink);
 	--accent-ink: light-dark(#fff, #1b1208);
-	/* The soft tints derive from --accent and --warn, so a page that changes only --accent stays consistent. */
+	/* The soft tints derive from their colour (--accent, --warn, --ok, --bad, --info), so a page that changes one stays consistent. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
 	--ok: light-dark(#18744b, #5fcf99);
 	--bad: light-dark(#b3322a, #f2776b);
@@ -3345,7 +3345,8 @@ details > :last-child:not(summary) {
    Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
    tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
    --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
-   --dur-fast --dur --ease (motion); --shadow-raised --shadow-floating (none in the kit's look).
+   --dur-fast --dur --ease (motion); --lift (the colour of the kit's popover and dialog shadows); --shadow-raised (buttons,
+   callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
    headings, display: condensed in the frontmatter (kit display).
@@ -7091,7 +7092,9 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 </script>
 <script>/* steps: stepper from attributes: data-stepper on a container, data-step="2 4" on parts (HTML or hand-built SVG), <ol data-captions>; adds Back, Next, the count and arrow keys. Needs kit:theme.css.
    <figure class="fig" data-stepper>             any element; the controls are added before the captions (else at its end),
-                                                 or a div.player child is wired instead (kit Stepper renders one: kit Transport)
+                                                 or a direct div.player child is wired instead when it holds all five: Back,
+                                                 Play, Next, the range and the output (kit Stepper renders one with kit
+                                                 Transport); one missing any of them is left alone and steps.js builds its own
      <g data-step="2">  <p data-step="0 3">      a part appears at the first listed step and is lit (is-now) on every listed one;
                                                  0 = visible from the start, lit later; a part without data-step never changes
      <ol data-captions><li>Step 1 text</li><li data-refs="m2 call">Step 2 text</li></ol>   one li per step; the current one shows
@@ -7146,9 +7149,16 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     return el;
   }
   const button = (attrs, primary = false) => `<button type="button" class="btn${primary ? " primary" : ""}" ${attrs}></button>`;
+  const CONTROLS = {
+    back: "[data-go='-1']",
+    play: "[data-play]",
+    next: "[data-go='1']",
+    range: "input[type=range]",
+    readout: "output"
+  };
   function playerOf(root) {
-    const rendered = root.querySelector(":scope > .player");
-    if (rendered) {
+    const rendered = root.querySelector(":scope > div.player");
+    if (rendered && Object.values(CONTROLS).every((selector) => rendered.querySelector(selector))) {
       return rendered;
     }
     const bar = document.createElement("div");
@@ -7184,11 +7194,11 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
         console.warn("kit:steps.js: data-labels is no longer read; set the texts in the page's frontmatter labels (kit labels)");
       }
       this.bar = playerOf(root);
-      this.back = need(this.bar, "[data-go='-1']");
-      this.play = need(this.bar, "[data-play]");
-      this.next = need(this.bar, "[data-go='1']");
-      this.range = need(this.bar, "input");
-      this.readout = need(this.bar, "output");
+      this.back = need(this.bar, CONTROLS.back);
+      this.play = need(this.bar, CONTROLS.play);
+      this.next = need(this.bar, CONTROLS.next);
+      this.range = need(this.bar, CONTROLS.range);
+      this.readout = need(this.bar, CONTROLS.readout);
       this.bindControls();
       this.bindKeys();
       this.watcher = new MutationObserver(() => this.refresh());

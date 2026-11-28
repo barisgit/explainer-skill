@@ -15,7 +15,7 @@ npx skills add barisgit/explainer-skill --global --agent claude-code --agent cod
 
 Then ask your agent to show you: “explain this pull request as a page”. [More ways to install](#install).
 
-Eleven questions, each answered with a page. The [gallery](https://barisgit.github.io/explainer-skill/) shows them with their first figures; sources are in [`examples/`](examples/), each with the prompt it answers in `prompt.md`.
+Twelve questions, each answered with a page. The [gallery](https://barisgit.github.io/explainer-skill/) shows them with their first figures; sources are in [`examples/`](examples/), each with the prompt it answers in `prompt.md`.
 
 <table>
 <tr>
@@ -128,7 +128,15 @@ Eleven questions, each answered with a page. The [gallery](https://barisgit.gith
 </a>
 <br><a href="https://barisgit.github.io/explainer-skill/dijkstra/"><b>Algorithm</b></a>: Dijkstra with a negative edge
 </td>
-<td width="50%"></td>
+<td width="50%" valign="top">
+<a href="https://barisgit.github.io/explainer-skill/transmission-line/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/media/transmission-line-card-dark.webp">
+  <img alt="First screen of the page: Reflections on a transmission line: a shorted cable sends the pulse back inverted, Γ = −1, over the cable and its voltage with the reflected pulse on its way back" src="examples/media/transmission-line-card-light.webp">
+</picture>
+</a>
+<br><a href="https://barisgit.github.io/explainer-skill/transmission-line/"><b>Simulation</b></a>: reflections on a transmission line
+</td>
 </tr>
 </table>
 
@@ -153,6 +161,13 @@ Eleven questions, each answered with a page. The [gallery](https://barisgit.gith
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/media/echarts-compressed-linked-dark.webp">
   <img alt="ECharts page: hovering the numbers in the prose lights the same stage in the diagram and the line that implements it in the diff" src="examples/media/echarts-compressed-linked-light.webp">
+</picture>
+
+**A simulation that runs.** Your own step and draw functions on a canvas in the page's colours, with Play, speeds and parameters.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/media/transmission-line-cable-dark.webp">
+  <img alt="Transmission-line page: a pulse runs down a shorted cable and comes back inverted; the load slider moves to open and the next pulse comes back upright" src="examples/media/transmission-line-cable-light.webp">
 </picture>
 
 Also on a page: drill-down views with breadcrumbs, one collection of records as a tree, sortable table or board, step-through figures, questions checked on the spot or sent back as one Markdown reply with the reader's notes, and answers that survive a reload. Light and dark, desktop and phone, and print.
@@ -253,7 +268,7 @@ bun run media             # regenerates the README media from examples/ (Chrome,
 bun run verify:install    # before a release: installs with both installers into a temp HOME (network, Chrome)
 ```
 
-`bun run media` needs all eleven packed `examples/<name>/index.html` pages, Chrome or Chromium (`CHROME=/path` overrides discovery), and ffmpeg on PATH with both `libwebp` and `libwebp_anim` encoders (`ffmpeg -encoders | grep webp`). Keep the machine awake while recording. `--keep` retains the captured frames for inspection; example names limit the run, such as `bun run media --keep hero`.
+`bun run media` needs all twelve packed `examples/<name>/index.html` pages, Chrome or Chromium (`CHROME=/path` overrides discovery), and ffmpeg on PATH with both `libwebp` and `libwebp_anim` encoders (`ffmpeg -encoders | grep webp`). Keep the machine awake while recording. `--keep` retains the captured frames for inspection; example names limit the run, such as `bun run media --keep hero`.
 
 Layout, decisions and limits are in [AGENTS.md](AGENTS.md). The examples are published from `examples/` by `.github/workflows/pages.yml`.
 
