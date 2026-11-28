@@ -30,6 +30,7 @@
    advances because the reader asked for it. */
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { Transport } from "./leaves/transport.tsx";
 
 export interface StepperProps {
 	children?: ComponentChildren;
@@ -63,8 +64,25 @@ const isStepChange = (event: Event): event is CustomEvent<StepChange> =>
 	event instanceof CustomEvent && typeof event.detail?.step === "number";
 
 /**
- * Renders the markup kit steps.js steps through (`[data-stepper]`, the parts, `ol[data-captions]`); steps.js adds the controls
- * and owns the step. Not a client module, so the page can pass it static parts; inside a client component it also listens for
+ * The controls kit steps.js wires by their attributes: every one it may show, hidden with the player until it does (a stepper
+ * of two steps or more), so the picture without scripts is the whole one. Keyed, so a re-render that moves it (captions coming
+ * or going) moves the element steps.js holds rather than making another.
+ */
+const player = () => (
+	<Transport
+		key="player"
+		hidden
+		back={{}}
+		play={{ playing: false }}
+		next={{}}
+		scrubber={{ min: 1 }}
+		count=""
+	/>
+);
+
+/**
+ * Renders the markup kit steps.js steps through (`[data-stepper]`, the parts, `ol[data-captions]`, and the player it wires
+ * where it would put one: just before the captions, else at the end); steps.js owns the step. Not a client module, so the page can pass it static parts; inside a client component it also listens for
  * stepchange and asks steps.js to re-read after each render.
  */
 export function Stepper({
@@ -111,7 +129,6 @@ export function Stepper({
 			`<Stepper> refs names ${refs.length} steps but captions has ${captions?.length ?? 0}: give one caption per step`,
 		);
 	}
-	// steps.js puts its controls just before this list, wherever it is.
 	const list = captions && (
 		<ol data-captions="">
 			{captions.map((caption, i) => (
@@ -119,6 +136,7 @@ export function Stepper({
 			))}
 		</ol>
 	);
+	const first = captionsFirst && list;
 	return (
 		<figure
 			ref={root}
@@ -133,9 +151,11 @@ export function Stepper({
 			}
 			aria-label={label}
 		>
-			{captionsFirst && list}
+			{first && player()}
+			{first}
 			{children}
-			{!captionsFirst && list}
+			{!first && player()}
+			{!first && list}
 		</figure>
 	);
 }

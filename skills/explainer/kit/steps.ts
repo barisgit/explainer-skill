@@ -1,5 +1,6 @@
 /* steps: stepper from attributes: data-stepper on a container, data-step="2 4" on parts (HTML or hand-built SVG), <ol data-captions>; adds Back, Next, the count and arrow keys. Needs kit:theme.css.
-   <figure class="fig" data-stepper>             any element; the controls are added before the captions (else at its end)
+   <figure class="fig" data-stepper>             any element; the controls are added before the captions (else at its end),
+                                                 or a div.player child is wired instead (kit Stepper renders one: kit Transport)
      <g data-step="2">  <p data-step="0 3">      a part appears at the first listed step and is lit (is-now) on every listed one;
                                                  0 = visible from the start, lit later; a part without data-step never changes
      <ol data-captions><li>Step 1 text</li><li data-refs="m2 call">Step 2 text</li></ol>   one li per step; the current one shows
@@ -66,6 +67,22 @@
 	const button = (attrs: string, primary = false) =>
 		`<button type="button" class="btn${primary ? " primary" : ""}" ${attrs}></button>`;
 
+	/**
+	 * The stepper's player: the one the Stepper component rendered (kit Transport, hidden until wired), else one built here for a
+	 * stepper written as attributes. test/stepper-player.test.ts keeps the two equal once wired.
+	 */
+	function playerOf(root: HTMLElement): HTMLElement {
+		const rendered = root.querySelector<HTMLElement>(":scope > .player");
+		if (rendered) {
+			return rendered;
+		}
+		const bar = document.createElement("div");
+		bar.className = "player";
+		bar.setAttribute("role", "group");
+		bar.innerHTML = `${button('data-go="-1"')}${button("data-play", true)}${button('data-go="1"')}<input type="range" min="1" data-keep="off"><output></output>`;
+		return bar;
+	}
+
 	/** One stepper: its controls, the current step and the content it steps through. */
 	class Stepper {
 		parts: { el: Part; steps: number[] }[] = [];
@@ -79,7 +96,7 @@
 		announced = "";
 		wired = false;
 		readonly root: HTMLElement;
-		readonly bar = document.createElement("div");
+		readonly bar: HTMLElement;
 		readonly back: HTMLButtonElement;
 		readonly play: HTMLButtonElement;
 		readonly next: HTMLButtonElement;
@@ -98,9 +115,7 @@
 					"kit:steps.js: data-labels is no longer read; set the texts in the page's frontmatter labels (kit labels)",
 				);
 			}
-			this.bar.className = "player";
-			this.bar.setAttribute("role", "group");
-			this.bar.innerHTML = `${button('data-go="-1"')}${button("data-play", true)}${button('data-go="1"')}<input type="range" min="1" data-keep="off"><output></output>`;
+			this.bar = playerOf(root);
 			this.back = need(this.bar, "[data-go='-1']");
 			this.play = need(this.bar, "[data-play]");
 			this.next = need(this.bar, "[data-go='1']");
