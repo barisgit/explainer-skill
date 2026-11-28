@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
+
 ## v0.21.0
 
 - The guide asks for a system map wider than tall (`flowchart LR`, parts grouped in subgraphs) so it fits the first screen beside its list, and `check` warns when a pinned `.beside` drawing is taller than wide and fills most of the window. Role colours are a rule for every diagram of the subject, not only the tour map: `:::info` its own parts, `:::ok`, `:::warn` or `:::bad` a path or state that succeeds, is at risk or fails, external parts plain. A matrix cell is a status mark (`<span class="mark yes">Yes</span>`, also `part`, `no`, `unk`, now documented in `kit theme`) with its reason in a `Table` `note` or a fold, not a phrase. A mark in an `out` row is muted with the row.

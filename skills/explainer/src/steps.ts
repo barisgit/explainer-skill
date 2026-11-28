@@ -20,13 +20,15 @@ const KEYS: Record<string, [number, string]> = {
 	Backspace: [8, "Backspace"],
 };
 /** The `--do` step kinds, each written `<kind>:<arg>`; `reload` and `reply` take no argument. */
-const KINDS = ["click", "drag", "key", "hover", "focus", "type", "set", "shot"] as const;
+const KINDS = ["click", "drag", "key", "hover", "focus", "type", "set", "shot", "wait"] as const;
 type StepKind = (typeof KINDS)[number];
 /** Dot-all, so the text of a type: step may span lines. */
 const STEP = new RegExp(`^(${KINDS.join("|")}):(.+)$`, "s");
 const POINT = /^(\d+),(\d+)$/;
 const NTH = /@(all|\d+)$/;
 const RELOAD = "reload";
+/** The longest wait: step, the settle deadline's length: enough for frames of a running animation; --timeout bounds the run. */
+export const MAX_WAIT_MS = 10_000;
 /** The steps that write a value into a field, with the form their help shows. */
 const VALUE_FORMS = { type: "type:<css>=<text>", set: "set:<css>=<value>" } as const;
 /** The steps that act on an element and cannot take a point. */
@@ -73,6 +75,9 @@ function parseStep(step: string): ParsedStep | undefined {
 		: { kind: kind as StepKind, arg: arg.slice(0, start - 1), value: arg.slice(start) };
 }
 
+/** Whether a wait: step's argument is whole milliseconds within MAX_WAIT_MS. */
+const isWait = (arg: string) => /^\d+$/.test(arg) && Number(arg) <= MAX_WAIT_MS;
+
 /** Returns why a `--do` step is malformed, or "" when it parses. */
 export function stepError(step: string): string {
 	if (step === RELOAD || step === "reply") {
@@ -80,7 +85,7 @@ export function stepError(step: string): string {
 	}
 	const parsed = parseStep(step);
 	if (!parsed) {
-		return `step "${step}" must be click:<css>[@all|@index], click:<x,y>, ${DRAG_FORM}, hover:<css | x,y>, focus:<css>, key:<Key>, ${VALUE_FORMS.type}, ${VALUE_FORMS.set}, shot:<css>[@all|@index] or reload or reply`;
+		return `step "${step}" must be click:<css>[@all|@index], click:<x,y>, ${DRAG_FORM}, hover:<css | x,y>, focus:<css>, key:<Key>, ${VALUE_FORMS.type}, ${VALUE_FORMS.set}, shot:<css>[@all|@index], wait:<ms> or reload or reply`;
 	}
 	const { kind, arg, value } = parsed;
 	if (kind === "drag" && !parseDrag(arg)) {
@@ -91,6 +96,9 @@ export function stepError(step: string): string {
 	}
 	if (SELECTOR_ONLY.has(kind) && POINT.test(arg)) {
 		return `step "${step}": ${kind} takes a CSS selector, not a point; click:<x,y> presses at a point and focuses what it hits`;
+	}
+	if (kind === "wait" && !isWait(arg)) {
+		return `step "${step}" needs whole milliseconds up to ${MAX_WAIT_MS}: wait:<ms>, e.g. wait:500`;
 	}
 	if (kind === "key" && arg.length > 1 && !KEYS[arg]) {
 		return `unknown key "${arg}" (use ${Object.keys(KEYS).join(", ")} or one character)`;
@@ -604,6 +612,10 @@ async function act(cdp: Cdp, step: string, shotPath: ShotPath): Promise<StepResu
 	}
 	if (parsed.kind === "key") {
 		return keyStep(cdp, parsed.arg);
+	}
+	if (parsed.kind === "wait") {
+		await Bun.sleep(Number(parsed.arg));
+		return {};
 	}
 	const resolved = await resolveTarget(cdp, step, parsed.arg);
 	if ("problem" in resolved) {
