@@ -1,0 +1,4 @@
+import { Sim } from "kit";
+import { LOADS, LOAD_TEXTS, WIDTHS, WIDTH_TEXTS, lineDraw, lineInit, lineReadout, lineStep } from "./line.tsx";
+
+<Sim id="line" label="Voltage along a transmission line: the cable tinted where the voltage is, and the incident wave, reflected wave and their sum along it" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }, { id: "width", label: "Pulse", values: WIDTHS, texts: WIDTH_TEXTS, value: 0.2 }]} init={lineInit} step={lineStep} draw={lineDraw} readout={lineReadout} rate={0.45} still={1.6} height="clamp(19rem, 30vw, 23rem)" />
