@@ -33,6 +33,10 @@
    with a functional update (setState((s) => ...)), which the restore and Clear fire too. */
 export { Chart } from "./chart.tsx";
 export { Controls, Explore } from "./explore.tsx";
+export { Choice, type ChoiceProps } from "./leaves/choice.tsx";
+export { Readout, type ReadoutProps } from "./leaves/readout.tsx";
+export { Slider, type SliderProps } from "./leaves/slider.tsx";
+export { Transport, type TransportProps } from "./leaves/transport.tsx";
 export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";
 export { Recall, Term } from "./recall.tsx";

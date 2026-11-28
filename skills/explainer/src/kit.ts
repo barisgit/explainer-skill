@@ -47,7 +47,13 @@ function labelSources(): { file: string; path: string }[] {
 			return { file: component ?? name, path };
 		});
 	// Records' texts are its core's, which a renderer without Preact can read too.
-	return [...scripts, ...components, { file: "Records", path: kitPath("records/labels.ts") }];
+	return [
+		...scripts,
+		...components,
+		{ file: "Records", path: kitPath("records/labels.ts") },
+		// The leaves' texts (Transport's) are in one file they share.
+		{ file: "leaves", path: kitPath("components/leaves/labels.ts") },
+	];
 }
 
 /**
