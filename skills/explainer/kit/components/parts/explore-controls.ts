@@ -1,7 +1,7 @@
 /*
  * The controls of Explore and Controls as the page writes them, checked and turned into what the islands get: each control's
  * texts and values, and the index of the value it starts on. Runs in pack (and in the browser for an Explore inside a client
- * component).
+ * component). Sim reads its ranges with rangeControl, so a slider writes its number the same way in both.
  */
 import type { ExploreControl } from "./explore-view.tsx";
 import { numberText } from "./format.ts";
@@ -23,26 +23,27 @@ function decimals(n: number): number {
 	return Math.max(0, (digits.split(".")[1] ?? "").length - Number(exponent));
 }
 
-/** The range's slider as the island gets it, its readout written in `format` for the page's lang. */
-function rangeControl(
+/**
+ * A range [min, max, step] as a slider shows it: its values are min + i * step, i < texts.length, written with `digits`
+ * decimals (the min's or step's, whichever has more) in `format` for the page's lang. Sim's ranges are these too. `fail` throws
+ * the page's error for a message that does not name the control.
+ */
+export function rangeControl(
 	fail: (message: string) => never,
-	id: string,
 	[min, max, step]: readonly number[],
 	format?: NumberFormat,
-) {
+): { min: number; step: number; digits: number; texts: string[] } {
 	if (min === undefined || max === undefined || step === undefined || !(step > 0)) {
-		return fail(`control "${id}": range is [min, max, step] with a step above 0`);
+		return fail("range is [min, max, step] with a step above 0");
 	}
 	const count = Math.round((max - min) / step) + 1;
 	if (count < 2 || Math.abs(min + (count - 1) * step - max) > step * 1e-6) {
-		return fail(
-			`control "${id}": range [${min}, ${max}, ${step}] needs max to be min plus whole steps`,
-		);
+		return fail(`range [${min}, ${max}, ${step}] needs max to be min plus whole steps`);
 	}
 	const digits = Math.max(decimals(min), decimals(step));
 	const text = numberText({ digits, ...format });
 	const texts = Array.from({ length: count }, (_, i) => text(+(min + i * step).toFixed(digits)));
-	return { range: { min, step, digits, texts } };
+	return { min, step, digits, texts };
 }
 
 /** The control as the island gets it, and the index of the value it starts on; `fail` throws the page's error for a message. */
@@ -55,11 +56,15 @@ function control(
 		return fail("every control needs an id, which keeps its value across reloads, and a label");
 	}
 	if ("range" in spec) {
-		const shown = rangeControl(fail, id, spec.range, spec.format);
-		const { min, step, texts } = shown.range;
+		const range = rangeControl(
+			(message) => fail(`control "${id}": ${message}`),
+			spec.range,
+			spec.format,
+		);
+		const { min, step, texts } = range;
 		const at = Math.round(((spec.value ?? min) - min) / step);
 		return {
-			control: { id, label, ...shown },
+			control: { id, label, range },
 			start: Math.min(Math.max(at, 0), texts.length - 1),
 		};
 	}

@@ -1,7 +1,9 @@
 /* Sim: a live canvas simulation from your step and draw functions: Play, speeds, Reset, parameters, a readout.
    <Sim id="line" label="Voltage along the line" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]}
      init={lineInit} step={lineStep} draw={lineDraw} readout={lineReadout} still={1.5} />
-   The functions come from a module whose first line is "use client" (they run in the browser); p is the parameters by id:
+   The functions come from a module whose first line is "use client"; p is the parameters by id. init, step and readout also run
+   while pack renders the page (the readout at the still frame is in the file), so they must not touch window or document; draw,
+   pointer and handles run only in the browser:
      init      (p) => state, the start
      step      (state, dt, p) => state: advance by dt of simulation time; change state in place (return nothing) or return a new one.
                A frame's time is split into steps of at most maxDt (default 1/60)
@@ -14,11 +16,13 @@
      handles   (state, p, { w, h }) => [{ x, y, label }]: what pointer can move, as points in CSS pixels named for screen readers.
                Each is a focusable button over the canvas: arrow keys drag it by 8 px (Shift: 32), Enter or Space clicks it, as
                pointer down, move and up at its point would; Tab reaches each
-   params    sliders and switches, each { id, label, value } (the value it starts at) and one of:
-     range: [min, max, step]                  a slider; format { digits, unit } writes its value (2.0 kΩ)
+   params    sliders and switches, each { id, label, value } (the value it starts at, default the first) and one of:
+     range: [min, max, step]                  a slider, as Explore's; format writes its value ({ digits: 1, unit: "kΩ" }: 2.0 kΩ)
      values: [0, 0.5, 1e9], texts: [...]     a slider over a list of numbers (a log scale, a few loads), each shown as its text
      choice: ["Pulse", "Step"]               a segmented switch; p gets the index, or values[i] when values is given
-   rate      simulation time per second at 1× (default 1); speeds the rates offered (default [0.25, 1, 2])
+             A list's or choice's value is one of the values p gets, else pack fails; a range's is rounded to its steps
+   rate      simulation time per second at 1× (default 1); speeds the rates offered (default [0.25, 1, 2]), starting at 1× if
+             listed, else the first
    still     the simulation time of the still frame (default 0), shown in print and, under reduced motion, until the reader presses
              Play: give it the moment that tells the story (the reflection on its way back). Once the reader has moved something
              with pointer, the still frame is their arrangement, drawn still
@@ -31,7 +35,7 @@
    text what the still frame shows. */
 "use client";
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Choice } from "./leaves/choice.tsx";
 import { leafText } from "./leaves/labels.ts";
 import { Readout } from "./leaves/readout.tsx";
@@ -44,10 +48,11 @@ import {
 	type StageView,
 } from "./leaves/stage.tsx";
 import { speedText, Transport } from "./leaves/transport.tsx";
+import { rangeControl } from "./parts/explore-controls.ts";
 
 /** A parameter: a slider over a range or a list of numbers, or a switch between a few choices. */
 export type SimParam = { id: string; label: string; value?: number } & (
-	| { range: [number, number, number]; format?: { digits?: number; unit?: string } }
+	| { range: [number, number, number]; format?: NumberFormat }
 	| { values: number[]; texts: string[] }
 	| { choice: string[]; values?: number[] }
 );
@@ -88,24 +93,60 @@ const ARROWS: Record<string, [number, number]> = {
 	ArrowDown: [0, 1],
 };
 
-/** The values params start at: value, else a range's min, a list's first value or the first choice. */
-function startValues(params: SimParam[]): SimValues {
-	return Object.fromEntries(params.map((p) => [p.id, p.value ?? valueAt(p, 0)]));
+/**
+ * A param as its control shows it: the values p can get with their texts, and the index it starts at; a range keeps its
+ * slider's own numbers, so its input holds the value itself (kit keep, check's set:).
+ */
+interface ShownParam {
+	param: SimParam;
+	values: number[];
+	texts: string[];
+	start: number;
+	range?: { min: number; step: number; digits: number };
 }
 
-/** The value of a list or choice param at index `i`, or a range's min. */
-function valueAt(p: SimParam, i: number): number {
-	if ("range" in p) {
-		return p.range[0];
+const fail = (sim: string, message: string): never => {
+	throw new Error(`<Sim id="${sim}"> ${message}`);
+};
+
+/** `param` as its control shows it, or pack's error saying what to write. */
+function shownParam(sim: string, param: SimParam): ShownParam {
+	if (!(param.id && param.label)) {
+		return fail(sim, "every param needs an id, which keeps its value across reloads, and a label");
 	}
-	return p.values?.[i] ?? i;
+	const failed = (message: string) => fail(sim, `param "${param.id}": ${message}`);
+	if ("range" in param) {
+		const range = rangeControl(failed, param.range, param.format);
+		const { min, step, digits, texts } = range;
+		const values = texts.map((_, i) => +(min + i * step).toFixed(digits));
+		const at = Math.round(((param.value ?? min) - min) / step);
+		return { param, values, texts, start: Math.min(Math.max(at, 0), texts.length - 1), range };
+	}
+	const choice = "choice" in param;
+	const texts = choice ? param.choice : param.texts;
+	const values = param.values ?? texts.map((_, i) => i);
+	if (texts.length < 2 || values.length !== texts.length) {
+		return failed(
+			choice
+				? "choice needs two or more texts, and values, when given, one per text"
+				: "values and texts need one text per value, two or more",
+		);
+	}
+	const start = param.value === undefined ? 0 : values.indexOf(param.value);
+	if (start < 0) {
+		return failed(
+			`value ${param.value} is not one of the values p gets (${values.join(", ")}): start on one of them`,
+		);
+	}
+	return { param, values, texts: [...texts], start };
 }
 
-/** What a slider over a range shows for `value`. */
-function rangeText(format: { digits?: number; unit?: string } | undefined, value: number) {
-	const text = value.toFixed(format?.digits ?? 0);
-	return format?.unit ? `${text} ${format.unit}` : text;
-}
+/** The values params start at, by id. */
+const startValues = (shown: ShownParam[]): SimValues =>
+	Object.fromEntries(shown.map((s) => [s.param.id, s.values[s.start] ?? 0]));
+
+/** The rate the clock starts at: 1× when offered, else the first offered. */
+const firstSpeed = (speeds: number[]): number => (speeds.includes(1) ? 1 : (speeds[0] ?? 1));
 
 /** Advances `state` by `dt` in steps of at most `maxDt`. */
 function advance<S>(props: SimProps<S>, state: S, dt: number, p: SimValues): S {
@@ -124,44 +165,46 @@ function advance<S>(props: SimProps<S>, state: S, dt: number, p: SimValues): S {
 const stillState = <S,>(props: SimProps<S>, p: SimValues): S =>
 	advance(props, props.init(p), props.still ?? 0, p);
 
-/** One param's control: a Slider over its range or list, or a Choice. */
+/** One param's control: a Slider over its range or list, or a Choice; `value` is p's value for it. */
 function ParamControl({
 	sim,
-	p,
+	shown,
 	value,
 	set,
 }: {
 	sim: string;
-	p: SimParam;
+	shown: ShownParam;
 	value: number;
 	set: (update: (old: SimValues) => SimValues) => void;
 }) {
-	const id = `${sim}-${p.id}`;
-	const onValue = (v: number) => set((old) => ({ ...old, [p.id]: v }));
-	if ("range" in p) {
-		const [min, max, step] = p.range;
+	const { param, values, texts, range } = shown;
+	const id = `${sim}-${param.id}`;
+	const index = Math.max(0, values.indexOf(value));
+	const pick = (i: number) => {
+		const picked = values[Math.min(Math.max(i, 0), values.length - 1)];
+		if (picked !== undefined) {
+			set((old) => ({ ...old, [param.id]: picked }));
+		}
+	};
+	if ("choice" in param) {
+		return <Choice {...{ id, label: param.label, texts, value: index }} onChange={pick} />;
+	}
+	const text = texts[index] ?? "";
+	if (range) {
+		const { min, step, digits } = range;
 		return (
 			<Slider
-				{...{ id, label: p.label, min, max, step, value }}
-				text={rangeText(p.format, value)}
-				onInput={onValue}
-			/>
-		);
-	}
-	const index = Math.max(0, p.values ? p.values.indexOf(value) : value);
-	if ("choice" in p) {
-		return (
-			<Choice
-				{...{ id, label: p.label, texts: p.choice, value: index }}
-				onChange={(i) => onValue(valueAt(p, i))}
+				{...{ id, label: param.label, min, step, text }}
+				max={(min + (texts.length - 1) * step).toFixed(digits)}
+				value={(min + index * step).toFixed(digits)}
+				onInput={(v) => pick(Math.round((v - min) / step))}
 			/>
 		);
 	}
 	return (
 		<Slider
-			{...{ id, label: p.label, min: 0, max: p.values.length - 1, step: 1, value: index }}
-			text={p.texts[index] ?? String(value)}
-			onInput={(i) => onValue(valueAt(p, i))}
+			{...{ id, label: param.label, min: 0, max: values.length - 1, step: 1, value: index, text }}
+			onInput={pick}
 		/>
 	);
 }
@@ -370,9 +413,10 @@ function drawFrame<S>(
 
 export function Sim<S>(props: SimProps<S>) {
 	const { id, label, params = [], speeds = [0.25, 1, 2], height } = props;
-	const [values, setValues] = useState(() => startValues(params));
+	const shown = useMemo(() => params.map((param) => shownParam(id, param)), [params]);
+	const [values, setValues] = useState(() => startValues(shown));
 	const [playing, setPlaying] = useState(true);
-	const [speed, setSpeed] = useState(1);
+	const [speed, setSpeed] = useState(() => firstSpeed(speeds));
 	// Whether the reader set it moving since the last start: reduced motion shows the still frame until then.
 	const [moved, setMoved] = useState(false);
 	const [spots, setSpots] = useState<SimHandleSpot[]>([]);
@@ -387,14 +431,14 @@ export function Sim<S>(props: SimProps<S>) {
 	};
 	const sim = live.current;
 	Object.assign(sim, { props, playing, speed });
-	const shown = useRef(spots);
-	shown.current = spots;
+	const spotsShown = useRef(spots);
+	spotsShown.current = spots;
 	// The readout as pack writes it (the still frame's); the paint writes it from then on, so Preact never re-renders it.
 	const [firstReadout] = useState(() => props.readout?.(stillState(props, values), values));
 	const { kick, restart } = useClock(sim, stage, figure);
 
 	const draw = (view: SimView) =>
-		drawFrame(sim, view, readoutEl.current, buttons.current, shown.current, setSpots);
+		drawFrame(sim, view, readoutEl.current, buttons.current, spotsShown.current, setSpots);
 
 	useEffect(() => {
 		if (reducedMotion()) {
@@ -452,10 +496,15 @@ export function Sim<S>(props: SimProps<S>) {
 				speeds={<Speeds id={`${id}-speed`} rates={speeds} rate={speed} set={setSpeed} />}
 				reset={{ onClick: reset }}
 			/>
-			{params.length > 0 && (
+			{shown.length > 0 && (
 				<div class="controls">
-					{params.map((p) => (
-						<ParamControl sim={id} p={p} value={values[p.id] ?? valueAt(p, 0)} set={setValues} />
+					{shown.map((param) => (
+						<ParamControl
+							sim={id}
+							shown={param}
+							value={values[param.param.id] ?? 0}
+							set={setValues}
+						/>
 					))}
 				</div>
 			)}
@@ -470,7 +519,7 @@ export function Sim<S>(props: SimProps<S>) {
 			>
 				{props.handles && <Handles spots={spots} buttons={buttons} act={act} />}
 			</Stage>
-			{props.children}
+			{props.children && <figcaption>{props.children}</figcaption>}
 		</figure>
 	);
 }

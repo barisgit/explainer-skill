@@ -185,8 +185,13 @@ export function Stage({
 		let printing = false;
 		let w = 0;
 		let h = 0;
+		// The density the bitmap was sized for; a paint at another (a zoom, a window moved to another screen) sizes it again first.
+		let dpr = 0;
 		const paint = () => {
-			const dpr = window.devicePixelRatio || 1;
+			if ((window.devicePixelRatio || 1) !== dpr) {
+				resize();
+				return;
+			}
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 			ctx.clearRect(0, 0, w, h);
 			const still = printing || (reducedMotion() && !latest.current.motion);
@@ -194,7 +199,7 @@ export function Stage({
 		};
 		paintRef.current = paint;
 		const resize = () => {
-			const dpr = window.devicePixelRatio || 1;
+			dpr = window.devicePixelRatio || 1;
 			w = el.clientWidth;
 			h = el.clientHeight;
 			el.width = Math.round(w * dpr);

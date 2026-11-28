@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { runStep } from "../skills/explainer/src/steps.ts";
-import { act, inPage, load, packedMdx, scratch } from "./support.ts";
+import { act, DESKTOP, inPage, load, packedMdx, packMdx, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -26,6 +26,7 @@ export function dotPointer(s, e) {
 }
 export const dotHandles = (s) => [{ x: s.x, y: 50, label: "Dot" }];
 export const dotReadout = (s) => s.x + " " + s.clicks;
+export function slowDraw() {}
 `;
 
 let output = "";
@@ -34,11 +35,13 @@ beforeAll(async () => {
 		dir,
 		"sim",
 		`import { Sim } from "kit";
-import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotStep, dotDraw, dotPointer, dotHandles, dotReadout } from "./clock.tsx";
+import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotStep, dotDraw, dotPointer, dotHandles, dotReadout, slowDraw } from "./clock.tsx";
 
 # Sim
 
 <Sim id="clock" label="A clock" init={clockInit} step={clockStep} draw={clockDraw} readout={clockReadout} still={2} />
+
+<Sim id="slow" label="A clock offered no 1×" init={clockInit} step={clockStep} draw={slowDraw} readout={clockReadout} speeds={[0.5, 2]} />
 
 <div style="height: 3000px"></div>
 
@@ -48,7 +51,10 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotStep, dotDra
 	);
 }, 30_000);
 
-const TIME = `Number(document.querySelector("#clock [data-readout]").textContent)`;
+/** The simulation time of the Sim with id `sim`, read in the page. */
+const timeOf = (sim: string) =>
+	`Number(document.querySelector("#${sim} [data-readout]").textContent)`;
+const TIME = timeOf("clock");
 /** The clock's simulation time after `ms` of the page's time, read in the page. */
 const after = (cdp: Cdp, ms: number) =>
 	cdp.evaluate<number>(`new Promise((done) => setTimeout(() => done(${TIME}), ${ms}))`, true);
@@ -121,25 +127,29 @@ test("a Sim's clock stops off screen and in a hidden tab, and resumes where it s
 	}
 }, 30_000);
 
-test("Reset starts a Sim again, and 2× runs its clock at twice the page's time", async () => {
+/** Page expression: the simulation time `time` passes per second of the page's, over 600 ms. */
+const rateOf = (time: string) => `new Promise((done) => {
+	const t0 = ${time}, w0 = performance.now();
+	setTimeout(() => done((${time} - t0) / ((performance.now() - w0) / 1000)), 600);
+})`;
+
+test("Reset starts a Sim again, 2× runs its clock at twice the page's time, and without 1× it starts at the first speed", async () => {
 	const seen = await moving(async (cdp) => {
+		const slow = await cdp.evaluate<number>(rateOf(timeOf("slow")), true);
 		const before = await after(cdp, 1000);
 		const reset = await act(cdp, `document.querySelector("#clock [data-reset]").click()`, TIME);
 		await act(cdp, `document.getElementById("clock-speed-2").click()`, "0");
-		const rate = await cdp.evaluate<number>(
-			`new Promise((done) => {
-			const t0 = ${TIME}, w0 = performance.now();
-			setTimeout(() => done((${TIME} - t0) / ((performance.now() - w0) / 1000)), 600);
-		})`,
-			true,
-		);
-		return { before, reset, rate };
+		const rate = await cdp.evaluate<number>(rateOf(TIME), true);
+		return { slow, before, reset, rate };
 	});
 	// The settle after the click lets a few frames run; before the click the clock had passed a second.
 	expect(seen.before).toBeGreaterThan(0.9);
 	expect(seen.reset).toBeLessThan(0.4);
 	expect(seen.rate).toBeGreaterThan(1.5);
 	expect(seen.rate).toBeLessThan(2.2);
+	// Offered ½× and 2×, the clock starts at ½×, the speed its switch shows checked.
+	expect(seen.slow).toBeGreaterThan(0.35);
+	expect(seen.slow).toBeLessThan(0.6);
 }, 30_000);
 
 test("a pointer Sim's handles move by the arrow keys and click with Enter, and only its canvas takes touch drags", async () => {
@@ -160,4 +170,67 @@ test("a pointer Sim's handles move by the arrow keys and click with Enter, and o
 		return { moved, clicked, touch, name };
 	});
 	expect(seen).toEqual({ moved: "108 0", clicked: "108 1", touch: ["auto", "none"], name: "Dot" });
+}, 30_000);
+
+/** A Sim page whose params are `params`, as the page writes them, in `lang`. */
+const paramsPage = (params: string, lang = "en") => `---
+title: Params
+lang: ${lang}
+---
+import { Sim } from "kit";
+import { clockInit, clockStep, slowDraw } from "./clock.tsx";
+
+# Params
+
+<Sim id="p" label="Params" init={clockInit} step={clockStep} draw={slowDraw} params={${params}} />
+`;
+
+test("a Sim's range slider writes its value as Explore's does: digits from the step, the page's language, a word unit apart", async () => {
+	const output = await packedMdx(
+		dir,
+		"ranges",
+		paramsPage(
+			`[{ id: "r", label: "R", range: [0.5, 4, 0.5], value: 2, format: { unit: "kΩ" } }, { id: "k", label: "k", range: [0, 1, 0.25], value: 0.75 }, { id: "n", label: "n", range: [0, 20000, 500], value: 12000 }]`,
+			"de",
+		),
+		{ "clock.tsx": CLOCK },
+	);
+	const outputs = [
+		...(await Bun.file(output).text()).matchAll(/<output for="p-(\w+)">([^<]*)<\/output>/g),
+	];
+	expect(outputs.map(([, param, text]) => [param, text])).toEqual([
+		["r", "2,0\u00a0kΩ"],
+		["k", "0,75"],
+		["n", "12.000"],
+	]);
+}, 30_000);
+
+test("pack fails on a Sim param that starts on a value not in its list, naming the Sim, the param and the values", async () => {
+	const lists = [
+		[
+			`{ id: "load", label: "Load", values: [0, 50], texts: ["Short", "Matched"], value: 3 }`,
+			"load",
+			"0, 50",
+		],
+		[`{ id: "mode", label: "Mode", choice: ["Pulse", "Step"], value: 2 }`, "mode", "0, 1"],
+	] as const;
+	for (const [param, id, values] of lists) {
+		const { result } = await packMdx(dir, `bad-${id}`, paramsPage(`[${param}]`), {
+			"clock.tsx": CLOCK,
+		});
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain(`<Sim id="p"> param "${id}": value`);
+		expect(result.stderr).toContain(`(${values})`);
+	}
+}, 30_000);
+
+test("a running Sim's Stage sizes its bitmap again when the pixel density changes without a resize", async () => {
+	const density = `(() => { const c = document.querySelector("#clock canvas"); return c.width / c.clientWidth; })()`;
+	const seen = await moving(async (cdp) => {
+		const before = await cdp.evaluate<number>(density);
+		await cdp.send("Emulation.setDeviceMetricsOverride", { ...DESKTOP, deviceScaleFactor: 2 });
+		await after(cdp, 200);
+		return { before, after: await cdp.evaluate<number>(density) };
+	});
+	expect(seen).toEqual({ before: 1, after: 2 });
 }, 30_000);
