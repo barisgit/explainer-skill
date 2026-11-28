@@ -22,6 +22,7 @@
 		"test/fixtures/records",
 		"test/fixtures/token-report",
 		"examples",
+		"stories",
 		"kit-types"
 	],
 	// tsconfig.json leaves test/fixtures out of the Bun-typed check; here the fixture pages' components are browser code to check.
