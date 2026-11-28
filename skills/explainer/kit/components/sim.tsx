@@ -6,12 +6,13 @@
    pointer and handles run only in the browser:
      init      (p) => state, the start
      step      (state, dt, p) => state: advance by dt of simulation time; change state in place (return nothing) or return a new one.
-               A frame's time is split into steps of at most maxDt (default 1/60)
+               A frame's time is split into steps of at most maxDt (default 1/60), a positive number, else pack fails
      draw      (view, state, p) => void: view is kit Stage's { ctx, w, h, theme, still }: draw in CSS pixels with theme.color("--ink")
                and theme.rgb("--accent") so light, dark and the page's colours follow; still is true for the still frame
      readout   (state, p) => text: the figure's key number over it (Γ = −0.33), announced while paused
-     pointer   (state, { kind: "down" | "move" | "up", x, y, w, h }, p) => redraw?: the pointer in CSS pixels; return true to
-               redraw while paused. Touch drags then move things instead of scrolling the page, so give it only to a sim the reader
+     pointer   (state, { kind: "down" | "move" | "up" | "cancel", x, y, w, h }, p) => redraw?: the pointer in CSS pixels; return
+               true to redraw while paused. cancel ends a press the browser took over (a scroll, a system gesture): drop the gesture,
+               commit no click. Touch drags then move things instead of scrolling the page, so give it only to a sim the reader
                moves things in
      handles   (state, p, { w, h }) => [{ x, y, label }]: what pointer can move, as points in CSS pixels named for screen readers.
                Each is a focusable button over the canvas: arrow keys drag it by 8 px (Shift: 32), Enter or Space clicks it, as
@@ -68,7 +69,10 @@ export interface SimProps<S> {
 	label: string;
 	params?: SimParam[];
 	init: (p: SimValues) => S;
-	step: (state: S, dt: number, p: SimValues) => S | undefined;
+	/** Returns the next state, or changes `state` in place and returns nothing (inferred as void). */
+	step:
+		| ((state: S, dt: number, p: SimValues) => S | undefined)
+		| ((state: S, dt: number, p: SimValues) => void);
 	draw: (view: SimView, state: S, p: SimValues) => void;
 	readout?: (state: S, p: SimValues) => string;
 	pointer?: (state: S, pointer: SimPointer, p: SimValues) => boolean | undefined;
@@ -141,6 +145,22 @@ function shownParam(sim: string, param: SimParam): ShownParam {
 	return { param, values, texts: [...texts], start };
 }
 
+const DEFAULT_DT = 1 / 60;
+/** Whether `maxDt` can split time into steps: a step of 0 or less (or NaN) never ends the loop in advance. */
+const validDt = (maxDt: number | undefined): maxDt is number =>
+	maxDt !== undefined && Number.isFinite(maxDt) && maxDt > 0;
+
+/** The params as their controls show them, once the props are ones the clock can run; else pack's error. */
+function shownParams<S>({ id, params = [], maxDt }: SimProps<S>): ShownParam[] {
+	if (maxDt !== undefined && !validDt(maxDt)) {
+		fail(
+			id,
+			`maxDt is ${maxDt}: give the longest step as a positive number of simulation time (default 1/60)`,
+		);
+	}
+	return params.map((param) => shownParam(id, param));
+}
+
 /** The values params start at, by id. */
 const startValues = (shown: ShownParam[]): SimValues =>
 	Object.fromEntries(shown.map((s) => [s.param.id, s.values[s.start] ?? 0]));
@@ -148,9 +168,9 @@ const startValues = (shown: ShownParam[]): SimValues =>
 /** The rate the clock starts at: 1× when offered, else the first offered. */
 const firstSpeed = (speeds: number[]): number => (speeds.includes(1) ? 1 : (speeds[0] ?? 1));
 
-/** Advances `state` by `dt` in steps of at most `maxDt`. */
+/** Advances `state` by `dt` in steps of at most `maxDt` (the default for one pack refused, so no frame can hang). */
 function advance<S>(props: SimProps<S>, state: S, dt: number, p: SimValues): S {
-	const maxDt = props.maxDt ?? 1 / 60;
+	const maxDt = validDt(props.maxDt) ? props.maxDt : DEFAULT_DT;
 	let left = dt;
 	let s = state;
 	while (left > 1e-9) {
@@ -413,7 +433,7 @@ function drawFrame<S>(
 
 export function Sim<S>(props: SimProps<S>) {
 	const { id, label, params = [], speeds = [0.25, 1, 2], height } = props;
-	const shown = useMemo(() => params.map((param) => shownParam(id, param)), [params]);
+	const shown = useMemo(() => shownParams(props), [params, props.maxDt]);
 	const [values, setValues] = useState(() => startValues(shown));
 	const [playing, setPlaying] = useState(true);
 	const [speed, setSpeed] = useState(() => firstSpeed(speeds));

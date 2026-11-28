@@ -22,6 +22,7 @@ export function dotPointer(s, e) {
 	if (e.kind === "down") { s.held = Math.abs(e.x - s.x) < 20; s.moved = false; }
 	if (e.kind === "move" && s.held) { s.x = e.x; s.moved = true; }
 	if (e.kind === "up" && s.held) { if (!s.moved) s.clicks += 1; s.held = false; }
+	if (e.kind === "cancel") s.held = false;
 	return true;
 }
 export const dotHandles = (s) => [{ x: s.x, y: 50, label: "Dot" }];
@@ -170,6 +171,36 @@ test("a pointer Sim's handles move by the arrow keys and click with Enter, and o
 		return { moved, clicked, touch, name };
 	});
 	expect(seen).toEqual({ moved: "108 0", clicked: "108 1", touch: ["auto", "none"], name: "Dot" });
+}, 30_000);
+
+test("a press the browser cancels reaches a Sim's pointer as cancel, not as an up that clicks", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		const readout = `document.querySelector("#dot [data-readout]").textContent`;
+		await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+		await cdp.evaluate(`document.querySelector("#dot canvas").scrollIntoView({ block: "center" })`);
+		const at = await cdp.evaluate<{ x: number; y: number }>(
+			`(() => { const r = document.querySelector("#dot canvas").getBoundingClientRect(); return { x: r.left + 100, y: r.top + 50 }; })()`,
+		);
+		const touch = async (end: "touchEnd" | "touchCancel") => {
+			await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+			await cdp.send("Input.dispatchTouchEvent", { type: end, touchPoints: [] });
+			return act(cdp, "", readout);
+		};
+		return { cancelled: await touch("touchCancel"), tapped: await touch("touchEnd") };
+	});
+	expect(seen).toEqual({ cancelled: "100 0", tapped: "100 1" });
+}, 30_000);
+
+test("pack fails on a Sim whose maxDt is not a positive number, which would never finish a step", async () => {
+	for (const [name, maxDt] of [
+		["zero", "0"],
+		["negative", "-0.01"],
+	] as const) {
+		const page = paramsPage("[]").replace("params={[]}", `maxDt={${maxDt}} still={1}`);
+		const { result } = await packMdx(dir, `dt-${name}`, page, { "clock.tsx": CLOCK });
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain(`<Sim id="p"> maxDt is ${maxDt}`);
+	}
 }, 30_000);
 
 /** A Sim page whose params are `params`, as the page writes them, in `lang`. */

@@ -8,8 +8,9 @@
      still      is true while printing, and under prefers-reduced-motion until motion is set
      motion     the reader set it moving (Play, a drag), so reduced motion no longer holds the still frame; print still does
      label      the accessible name; height the canvas's CSS height (default clamp(16rem, 30vw, 22rem))
-     onPointer  ({ kind: "down" | "move" | "up", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from down to up;
-                given, a touch on the canvas drags instead of scrolling the page
+     onPointer  ({ kind: "down" | "move" | "up" | "cancel", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from
+                down to up, or to cancel when the browser takes the press over (no click); given, a touch on the canvas drags
+                instead of scrolling the page
      stageRef   { paint() }: draws again now, e.g. once per animation frame
      children   laid over the canvas (absolutely positioned): focusable handles for what the pointer moves
    Its props are functions, so it renders inside a "use client" component (kit Sim is one); without scripts the box stays empty. */
@@ -35,7 +36,7 @@ export interface StageView {
 }
 
 export interface StagePointer {
-	kind: "down" | "move" | "up";
+	kind: "down" | "move" | "up" | "cancel";
 	x: number;
 	y: number;
 	w: number;
@@ -138,7 +139,7 @@ function onPointers(
 		["pointerdown", "down"],
 		["pointermove", "move"],
 		["pointerup", "up"],
-		["pointercancel", "up"],
+		["pointercancel", "cancel"],
 	];
 	const handlers = kinds.map(([type, kind]) => {
 		const handler = (event: PointerEvent) => {

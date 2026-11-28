@@ -1,6 +1,6 @@
 "use client";
 /* The inverter's signal filter as a Sim: a 12 V step through R into C, its voltage climbing to the supply with time constant RC. */
-import type { SimValues, SimView } from "kit";
+import type { SimProps, SimValues, SimView } from "kit";
 
 /** The supply, in volts. */
 const VS = 12;
@@ -34,6 +34,8 @@ export function filterStep(s: Filter, ms: number, p: SimValues) {
 	s.v = VS + (s.v - VS) * Math.exp(-ms / tau(p));
 	s.trace.push([s.t, s.v]);
 }
+// Typed client code can hand it to Sim: a step that changes the state in place is inferred as returning void.
+filterStep satisfies SimProps<Filter>["step"];
 
 export function filterDraw({ ctx, w, h, theme }: SimView, s: Filter, p: SimValues) {
 	const left = 40;

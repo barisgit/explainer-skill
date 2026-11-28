@@ -5,7 +5,7 @@
      back, next    { onClick?, disabled? }: buttons with data-go="-1" and data-go="1" (check --do click:'[data-go="1"]')
      play          { playing, onToggle? }: a button with data-play, aria-pressed while playing; the primary action when shown
      speeds        a rate switch you render, placed after Next: a bare Choice, its texts from speedText (¼×, 1×, 2×)
-     reset         { onClick? }: starts again
+     reset         { onClick?, disabled? }: starts again
      scrubber      { min, max?, value?, onInput? }: a range, data-keep="off" (time is not kept across reloads); max and value
                    left out are a kit script's to set
      count         the text of the output at the end, such as "3 / 7"
@@ -87,7 +87,13 @@ export function Transport({
 			)}
 			{speeds}
 			{reset && (
-				<button type="button" class="btn" data-reset="" onClick={reset.onClick}>
+				<button
+					type="button"
+					class="btn"
+					data-reset=""
+					disabled={reset.disabled}
+					onClick={reset.onClick}
+				>
 					{leafText("reset")}
 				</button>
 			)}
