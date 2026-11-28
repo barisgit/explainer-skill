@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Leaves: `Transport`, `Slider`, `Choice` and `Readout` are small components for your own `"use client"` components (`import { Slider } from "kit"`). They write the kit's markup, so keep, reply and `check` work with them. `kit leaves` lists them and `kit Slider` prints one's doc; reach for Explore, Stepper and the other components first. Explore and Stepper are built from them with the same markup, except that a packed Stepper now carries its player, hidden until steps.js shows it.
+- The repository's `stories/` show each leaf's states in light and dark side by side; `bun run stories` packs and checks them.
+
 ## v0.21.0
 
 - The guide asks for a system map wider than tall (`flowchart LR`, parts grouped in subgraphs) so it fits the first screen beside its list, and `check` warns when a pinned `.beside` drawing is taller than wide and fills most of the window. Role colours are a rule for every diagram of the subject, not only the tour map: `:::info` its own parts, `:::ok`, `:::warn` or `:::bad` a path or state that succeeds, is at risk or fails, external parts plain. A matrix cell is a status mark (`<span class="mark yes">Yes</span>`, also `part`, `no`, `unk`, now documented in `kit theme`) with its reason in a `Table` `note` or a fold, not a phrase. A mark in an `out` row is muted with the row.

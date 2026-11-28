@@ -1,0 +1,16 @@
+---
+title: Slider
+---
+import { Slider } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Slider
+
+<Story states={[
+	{ name: "At its minimum", show: (s) => <div class="controls"><Slider id={`low-${s}`} label="Modulation index" min={0} max={1.5} step={0.05} value={0} text="0.00" /></div> },
+	{ name: "Between", show: (s) => <div class="controls"><Slider id={`mid-${s}`} label="Modulation index" min={0} max={1.5} step={0.05} value={0.8} text="0.80" /></div> },
+	{ name: "At its maximum", show: (s) => <div class="controls"><Slider id={`high-${s}`} label="Modulation index" min={0} max={1.5} step={0.05} value={1.5} text="1.50" /></div> },
+	{ name: "A long label and value", show: (s) => <div class="controls"><Slider id={`long-${s}`} label="Charge the battery holds at the start of the evening" min={0} max={10} step={1} value={6} text="6 kWh of 10 kWh" /></div> },
+	{ name: "Two in one row", show: (s) => <div class="controls"><Slider id={`a-${s}`} label="Rate" min={1} max={5} step={1} value={2} text="2 / s" /><Slider id={`b-${s}`} label="Delay" min={0} max={100} step={10} value={40} text="40 ms" /></div> },
+]} />

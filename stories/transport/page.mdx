@@ -1,0 +1,17 @@
+---
+title: Transport
+---
+import { Choice, Transport } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Transport
+
+<Story states={[
+	{ name: "Back, Next and the count, on the first step", show: () => <Transport back={{ disabled: true }} next={{}} count="1 / 4" /> },
+	{ name: "Between", show: () => <Transport back={{}} next={{}} count="2 / 4" /> },
+	{ name: "On the last step", show: () => <Transport back={{}} next={{ disabled: true }} count="4 / 4" /> },
+	{ name: "With Play and a scrubber", show: () => <Transport back={{}} play={{ playing: false }} next={{}} scrubber={{ min: 1, max: 7, value: 3 }} count="3 / 7" /> },
+	{ name: "Playing", show: () => <Transport back={{}} play={{ playing: true }} next={{}} scrubber={{ min: 1, max: 7, value: 5 }} count="5 / 7" /> },
+	{ name: "Play, speeds and Reset, as a simulation", show: (s) => <Transport play={{ playing: false }} speeds={<Choice bare id={`speed-${s}`} label="Speed" texts={["¼×", "1×", "2×"]} value={1} />} reset={{}} scrubber={{ min: 0, max: 100, value: 40 }} count="4.0 s" /> },
+]} />

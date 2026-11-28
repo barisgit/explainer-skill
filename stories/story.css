@@ -1,0 +1,28 @@
+/* The kit's tokens are light-dark() values that resolve where they are used, so a box's color-scheme draws its subtree in
+   that scheme whatever the page's; the text colour is set again because body's is inherited already resolved. */
+.story {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	gap: 1rem;
+}
+.story-scheme {
+	display: grid;
+	align-content: start;
+	gap: 1.5rem;
+	padding: 1rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-lg);
+	background: var(--bg);
+	color: var(--ink);
+}
+.story-light {
+	color-scheme: light;
+}
+.story-dark {
+	color-scheme: dark;
+}
+.story-label {
+	margin: 0 0 0.25rem;
+	color: var(--muted);
+	font-size: var(--size-label);
+}

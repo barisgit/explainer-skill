@@ -1,0 +1,16 @@
+---
+title: Choice
+---
+import { Choice } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Choice
+
+<Story states={[
+	{ name: "Two texts, the first chosen", show: (s) => <div class="controls"><Choice id={`two-${s}`} label="Carrier" texts={["With", "Without"]} value={0} /></div> },
+	{ name: "Three texts, the middle chosen", show: (s) => <div class="controls"><Choice id={`three-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} values={["morning", "evening", "night"]} value={1} /></div> },
+	{ name: "The last chosen", show: (s) => <div class="controls"><Choice id={`last-${s}`} label="Battery size" texts={["None", "5 kWh", "10 kWh"]} value={2} /></div> },
+	{ name: "Bare, named by aria-label", show: (s) => <div class="controls"><Choice bare id={`bare-${s}`} label="Speed" texts={["¼×", "1×", "2×"]} value={1} /></div> },
+	{ name: "Long texts", show: (s) => <div class="controls"><Choice id={`long-${s}`} label="Scenario" texts={["Calm weekday traffic", "A burst after the newsletter", "Black Friday peak"]} value={0} /></div> },
+]} />

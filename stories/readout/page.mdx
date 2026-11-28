@@ -1,0 +1,15 @@
+---
+title: Readout
+---
+import { Readout } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Readout
+
+<Story states={[
+	{ name: "A short value", show: () => <figure class="fig"><Readout>Γ = 0.50</Readout></figure> },
+	{ name: "A sentence that wraps", show: () => <figure class="fig"><Readout>3.4 kWh left at 21:59, enough for the evening but not the night</Readout></figure> },
+	{ name: "HTML pack rendered", show: () => <figure class="fig"><Readout html="Payback in <strong>11 years</strong>" /></figure> },
+	{ name: "Empty", show: () => <figure class="fig"><Readout /></figure> },
+]} />

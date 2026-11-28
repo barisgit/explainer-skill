@@ -8,9 +8,10 @@
 		"lint": "biome check --error-on-warnings .",
 		"format": "biome check --write --error-on-warnings .",
 		"test": "bun test",
-		"ci": "bun run typecheck && bun run lint && bun run test",
+		"ci": "bun run typecheck && bun run lint && bun run test && bun run stories",
 		"vendor": "bun build/vendor.ts",
 		"media": "bun build/media.ts",
+		"stories": "bun build/stories.ts",
 		"verify:install": "bun build/verify-install.ts",
 		"prepare": "husky"
 	},
