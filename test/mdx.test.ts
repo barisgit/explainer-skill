@@ -170,6 +170,16 @@ describe("pack fails on page source that would not work in the browser", () => {
 		);
 	});
 
+	test("Infinity in a client component's props says what to pass instead", async () => {
+		const stderr = await failure(
+			"infinity-prop",
+			'import { Chart } from "kit";\n\n<Chart label="x" option={{ yAxis: { max: Infinity } }} />\n',
+		);
+		expect(stderr).toContain(
+			'<Chart option.yAxis.max> is Infinity, but props from the page to a client component must be JSON or functions a "use client" module exports: JSON has no Infinity: pass a large finite stand-in',
+		);
+	});
+
 	test("a handler outside every client component says to add use client", async () => {
 		const stderr = await failure("handler", "# T\n\n<button onClick={() => 1}>Go</button>\n");
 		expect(stderr).toContain(

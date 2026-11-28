@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
+- `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 
 ## v0.21.0
 
