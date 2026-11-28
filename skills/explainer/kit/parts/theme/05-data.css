@@ -77,7 +77,7 @@
 	flex: none;
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 	background: var(--swatch, currentColor);
 }
 /* The accent's hollow and hatch states as a marker, beside a solid one (--swatch: var(--accent)). */

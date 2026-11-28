@@ -88,7 +88,7 @@
 .plot-legend i.stem {
 	block-size: 0.75rem;
 	inline-size: 0.75rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 }
 .plot-legend i.hollow {
 	background: var(--hollow);
@@ -442,7 +442,7 @@
 	height: 1.25rem;
 	padding: 0 0.3125rem;
 	border: 1px solid var(--ink);
-	border-radius: 0.625rem;
+	border-radius: var(--radius-lg);
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: calc(1.25rem - 2px);

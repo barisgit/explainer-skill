@@ -34,6 +34,9 @@
 	--bad: light-dark(#b3322a, #f2776b);
 	--warn: light-dark(#8a5a00, #e8b94a);
 	--warn-soft: color-mix(in oklab, var(--warn) 11%, var(--surface));
+	--ok-soft: color-mix(in oklab, var(--ok) 11%, var(--surface));
+	--bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
+	--info-soft: color-mix(in oklab, var(--info) 11%, var(--surface));
 	--info: light-dark(#345e8f, #9fbeed);
 	/* Series colours: muted inks, so colour shows only where the author puts the accent (var(--accent) on the finding). Each is
 	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 84%, in the order that keeps neighbours furthest apart in
@@ -63,9 +66,19 @@
 	/* Between sections: the same space on every window height. */
 	--section-gap: clamp(2.25rem, 4.5vw, 3rem);
 	--radius: 0.125rem;
+	--radius-lg: 0.625rem;
+	--radius-pill: 999px;
+	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
+	--shadow-raised: none;
+	--shadow-floating: none;
+	/* The keyboard focus ring, drawn as an outline. */
+	--ring: 2px solid var(--accent);
 	/* The tone under the current block: --bg on the page, --surface in a popover, --sunken in a band. Halos and split cells use it. */
 	--under: var(--bg);
 	--ease: cubic-bezier(0.25, 1, 0.5, 1);
+	/* Durations: a control's hover and press, and a change the reader caused (a step). */
+	--dur-fast: 0.15s;
+	--dur: 0.22s;
 }
 :root[data-scheme="light"] {
 	color-scheme: light;
@@ -101,7 +114,7 @@ body {
 	background: color-mix(in oklab, var(--accent) 25%, transparent);
 }
 :focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: 2px;
 }
 /* Headings that a router focuses after navigation (tabindex="-1") are not controls: no ring. */

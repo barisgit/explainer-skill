@@ -15,7 +15,7 @@
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
 	margin-inline-end: 0.4375rem;
-	border-radius: 2px;
+	border-radius: var(--radius);
 	background: var(--swatch);
 }
 
@@ -266,7 +266,7 @@
 }
 /* A row reached by the arrow keys without a link or fold of its own is the row itself. */
 .records :is(.tree-row, tbody tr, .lane li):focus-visible {
-	outline: 2px solid var(--accent);
+	outline: var(--ring);
 	outline-offset: -2px;
 }
 

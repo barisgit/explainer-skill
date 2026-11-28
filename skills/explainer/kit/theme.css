@@ -58,9 +58,10 @@
    Rankings: ol.rank > li > details, with a summary containing .name, .bar > i (style="--w: 75%"), and .val, followed by .more.
    Click, Enter or Space on the summary opens and closes its detail natively; no script or aria-expanded is needed. Keep other
    controls outside the summary. Replace older button + .more rows with this details/summary wrapper (omit hidden on .more).
-   Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info --c1..--c6 --hollow --hatch --hatch-fill
-   --font --mono;
-   --size-headline --size-display --size-text --size-label --radius;
+   Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
+   tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
+   --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
+   --dur-fast --dur --ease (motion); --shadow-raised --shadow-floating (none in the kit's look).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
    headings, display: condensed in the frontmatter (kit display).
@@ -106,11 +107,11 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 			:is([data-step-motion] [data-step], [data-step-ref])
 			:is(path, rect, circle, ellipse, line, polyline, polygon)
 	) {
-		transition: stroke 220ms var(--ease);
+		transition: stroke var(--dur) var(--ease);
 	}
 	:where([data-step-motion] [data-step], [data-step-ref]) {
 		transition-property: opacity, color, stroke, background-color, box-shadow;
-		transition-duration: 220ms;
+		transition-duration: var(--dur);
 		transition-timing-function: var(--ease);
 	}
 	[data-step-motion] [data-captions] > li.is-now {

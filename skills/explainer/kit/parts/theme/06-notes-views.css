@@ -12,6 +12,7 @@
 .callout {
 	border: 1px solid var(--rule);
 	background: var(--surface);
+	box-shadow: var(--shadow-raised);
 }
 .caveat {
 	background: var(--warn-soft);
@@ -114,6 +115,7 @@ a.term:hover {
 	background: var(--sunken);
 	border-inline-start: 2px solid var(--accent);
 	border-radius: var(--radius);
+	box-shadow: var(--shadow-floating);
 	/* Plain text whatever the term's phrase is set in (a Term in bold or italics). */
 	font-style: normal;
 	font-weight: normal;
