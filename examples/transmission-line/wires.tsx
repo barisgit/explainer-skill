@@ -11,6 +11,8 @@ type Wires = {
 	wires: Wire[];
 	t: number;
 	drag: number;
+	/** Where the press went down, in CSS pixels: a move within SLOP of it is still a click. */
+	from: { x: number; y: number };
 	moved: boolean;
 	out: boolean;
 	lines: Float32Array[];
@@ -25,6 +27,8 @@ type Wires = {
 /** A wire's drawn radius in CSS pixels: its diameter d is twice this. */
 const RADIUS = 11;
 const HIT = 22;
+/** How far a press may wander, in CSS pixels, and still be a click that flips the charge. */
+const SLOP = 4;
 const LINES_PER_WIRE = 12;
 const MAX_WIRES = 6;
 const CELL = 4;
@@ -38,6 +42,7 @@ export function wiresInit(): Wires {
 		],
 		t: 0,
 		drag: -1,
+		from: { x: 0, y: 0 },
 		moved: false,
 		out: false,
 		lines: [],
@@ -288,13 +293,27 @@ export function wiresReadout(s: Wires): string {
 		: `D/d = ${ratio.toFixed(1)} · Z₀ = ${Math.round((ETA0 / Math.PI) * Math.acosh(ratio))} Ω`;
 }
 
+/** The index of the wire whose centre is nearest (x, y) within HIT, else -1. */
+function nearest(s: Wires, e: SimPointer): number {
+	let best = -1;
+	let bestDistance = HIT;
+	s.wires.forEach((c, i) => {
+		const distance = Math.hypot(e.x - c.x * e.w, e.y - c.y * e.h);
+		if (distance < bestDistance) {
+			best = i;
+			bestDistance = distance;
+		}
+	});
+	return best;
+}
+
 /** Drag a wire; click it to flip its charge; click empty space to add one; drag one off the edge to remove it. */
 export function wiresPointer(s: Wires, e: SimPointer): boolean {
-	const near = s.wires.findIndex((c) => Math.hypot(e.x - c.x * e.w, e.y - c.y * e.h) < HIT);
 	if (e.kind === "down") {
-		s.drag = near;
+		s.drag = nearest(s, e);
+		s.from = { x: e.x, y: e.y };
 		s.moved = false;
-		if (near < 0 && s.wires.length < MAX_WIRES) {
+		if (s.drag < 0 && s.wires.length < MAX_WIRES) {
 			s.wires.push({ x: e.x / e.w, y: e.y / e.h, q: 1 });
 			s.drag = s.wires.length - 1;
 			s.moved = true;
@@ -306,13 +325,20 @@ export function wiresPointer(s: Wires, e: SimPointer): boolean {
 		return false;
 	}
 	if (e.kind === "move") {
+		if (!s.moved && Math.hypot(e.x - s.from.x, e.y - s.from.y) < SLOP) {
+			return false;
+		}
 		s.moved = true;
 		c.x = e.x / e.w;
 		c.y = e.y / e.h;
 		s.out = e.x < 0 || e.y < 0 || e.x > e.w || e.y > e.h;
 		return true;
 	}
-	if (s.out) {
+	if (e.kind === "cancel") {
+		// The browser took the press over: no click, no removal; a wire dragged off the edge comes back inside.
+		c.x = Math.min(1, Math.max(0, c.x));
+		c.y = Math.min(1, Math.max(0, c.y));
+	} else if (s.out) {
 		s.wires.splice(s.drag, 1);
 	} else if (!s.moved) {
 		c.q = -c.q;
