@@ -23,7 +23,7 @@ import { serve } from "./reply/serve.ts";
 import { report } from "./report.ts";
 import { SCHEMATIC_DOC } from "./schematic/doc.ts";
 import { DRAG_FORM } from "./step-drag.ts";
-import { stepError } from "./steps.ts";
+import { MAX_WAIT_MS, stepError } from "./steps.ts";
 
 /** The command line that starts this CLI, as shown in help and hints. */
 export const CLI = `bun ${process.argv[1]}`;
@@ -158,7 +158,7 @@ const FEATURES: Feature[] = [
 	{
 		name: "theme.css",
 		files: ["theme.css", "scheme.js"],
-		line: "warm-paper classes and tokens; reader selects System, Light or Dark.",
+		line: "warm-paper classes and tokens; a System, Light or Dark picker.",
 		doc: () => kitHeader("theme.css"),
 	},
 	{
@@ -181,7 +181,6 @@ const FEATURES: Feature[] = [
 	{
 		name: "page",
 		files: [],
-		line: 'frontmatter, layout, tables, imports, your own "use client" components, typechecking.',
 		doc: () => kitHeader("components/index.ts"),
 	},
 ];
@@ -237,7 +236,7 @@ const componentLines = (dir?: string) =>
 /** What `kit` prints: one line per component and feature, and how to read one. */
 async function kitListing(): Promise<string> {
 	return [
-		'An .mdx page imports components from "kit" (import { Chart, View } from "kit"); pack adds the theme and the kit scripts it uses.',
+		'An .mdx page imports from "kit" (import { Chart } from "kit"); pack adds the theme and scripts. kit page: frontmatter, layout, tables, "use client" components, typechecking.',
 		...(await componentLines()),
 		...FEATURES.filter((f) => f.line).map((f) =>
 			line(f.name, f.files.length ? kitSize(f.files) : "", f.line ?? ""),
@@ -423,7 +422,7 @@ export const COMMANDS: Record<string, Command> = {
 		usage:
 			"check <artifact.html> [--do <step>]... [--view <hash|all|none>]... [--viewport <WxH>]... [--budget <s>] [--quick] [--shots] [--tag <name>] [--out dir] [--timeout <seconds>] [--json]",
 		flags: [
-			`--do <step>      run on each overview in order, repeatable. With --shots, first-viewport PNGs show the state before the steps and full-page PNGs the state after. Views load fresh without the steps.\n                   click:<css>          first match (HTML or SVG DOM click, element focused first)\n                   click:<css>@all      every match in turn, re-queried before each click (the output says how many)\n                   click:<css>@<n>      the n-th match, 0-based\n                   click:<x,y>          real mouse click at a viewport point; reports what it hit\n                   ${DRAG_FORM}     real left-button drag, including canvas dataZoom sliders\n                   hover:<css | x,y>    real mouse move; fires :hover and chart tooltips (a tooltip is not in the full-page PNGs, which are taken after a relayout)\n                   focus:<css>          focus the first match, so key: reaches it\n                   key:<Key>            to the focused element: ArrowLeft/Right/Up/Down, Enter, Space, Escape, Tab, Home, End, Backspace, or one character; arrows move a focused range by its step and a select by one option\n                   type:<css>=<text>    type over the first match's text key by key (a newline presses Enter), then leave it, so input and change fire; type:#q= clears it\n                   set:<css>=<value>    set a range, select, date or other field's value at once, then fire input and change\n                   shot:<css>           PNG of the first match's box as the page is at this step (@all: each match; @<n>: that one), per theme and size, listed in the report\n                   reply                print current reply Markdown without copying or sending (JSON: replies, per step/theme/size); needs a page packed with the current kit\n                   reload               reload the page, keeping what it saved for the reader (kit keep); each load otherwise starts with empty storage\n                   Points are unsigned-integer viewport pixels after preceding scrolls. hover:<css> scrolls to its target and hovers its centre. Click/drag notes report hit targets, observed chart events and hash changes per theme/size, not mark indices or a full state diff.\n                   Attribute values may be unquoted: [value=0] works. The value of type: and set: starts after the first = outside [...].`,
+			`--do <step>      run on each overview in order, repeatable. With --shots, first-viewport PNGs show the state before the steps and full-page PNGs the state after. Views load fresh without the steps.\n                   click:<css>          first match (HTML or SVG DOM click, element focused first)\n                   click:<css>@all      every match in turn, re-queried before each click (the output says how many)\n                   click:<css>@<n>      the n-th match, 0-based\n                   click:<x,y>          real mouse click at a viewport point; reports what it hit\n                   ${DRAG_FORM}     real left-button drag, including canvas dataZoom sliders\n                   hover:<css | x,y>    real mouse move; fires :hover and chart tooltips (a tooltip is not in the full-page PNGs, which are taken after a relayout)\n                   focus:<css>          focus the first match, so key: reaches it\n                   key:<Key>            to the focused element: ArrowLeft/Right/Up/Down, Enter, Space, Escape, Tab, Home, End, Backspace, or one character; arrows move a focused range by its step and a select by one option\n                   type:<css>=<text>    type over the first match's text key by key (a newline presses Enter), then leave it, so input and change fire; type:#q= clears it\n                   set:<css>=<value>    set a range, select, date or other field's value at once, then fire input and change\n                   shot:<css>           PNG of the first match's box as the page is at this step (@all: each match; @<n>: that one), per theme and size, listed in the report\n                   wait:<ms>            let that many milliseconds (up to ${MAX_WAIT_MS}) pass, so a running animation moves on between shots: click:'#line [data-play]' (check runs with reduced motion, which holds a Sim still), then wait:500, shot:#line\n                   reply                print current reply Markdown without copying or sending (JSON: replies, per step/theme/size); needs a page packed with the current kit\n                   reload               reload the page, keeping what it saved for the reader (kit keep); each load otherwise starts with empty storage\n                   Points are unsigned-integer viewport pixels after preceding scrolls. hover:<css> scrolls to its target and hovers its centre. Click/drag notes report hit targets, observed chart events and hash changes per theme/size, not mark indices or a full state diff.\n                   Attribute values may be unquoted: [value=0] works. The value of type: and set: starts after the first = outside [...].`,
 			"--viewport <WxH>  add a desktop-mode size in CSS pixels, named by its dimensions in reports and PNGs; repeatable. Keeps the default desktop and narrow sizes",
 			"--budget <s>     raise the sweep budgets (8–600 whole seconds, e.g. 60). Applies per scroll load and once to the control sweep, including cleanup; the 12-control cap is lifted. --timeout still limits the whole run",
 			"--quick          light theme only; skip first-screen info and the control sweep. overview PNG names omit the theme (desktop.png, narrow.png)",
@@ -447,6 +446,7 @@ export const COMMANDS: Record<string, Command> = {
 			"check artifact.html --quick --do shot:section@all",
 			"check artifact.html --do click:#choice --do reply --json",
 			"check artifact.html --do shot:#chart --do click:.tab@1 --do shot:#chart",
+			"check artifact.html --do click:'#line [data-play]' --do wait:500 --do shot:#line --do wait:500 --do shot:#line",
 			"check artifact.html --view option/block-sort",
 			"check artifact.html --view all",
 		],

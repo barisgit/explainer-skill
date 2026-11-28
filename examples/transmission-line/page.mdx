@@ -1,0 +1,47 @@
+---
+title: Reflections on a transmission line
+---
+import { Sim } from "kit";
+import Opening from "./opening.mdx";
+import { wiresDraw, wiresHandles, wiresInit, wiresPointer, wiresReadout, wiresStep } from "./wires.tsx";
+
+# Reflections on a *transmission line*
+
+A pulse that reaches the end of a cable comes back scaled by the reflection coefficient $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$, where $Z_L$ is the load and $Z_0$ the cable's characteristic impedance. A short sends it back inverted, an open end sends it back whole, and a load equal to $Z_0$ takes it all.
+
+<Opening />
+
+The source drives the line through a resistance equal to $Z_0$, so it launches half its voltage, $V^+ = V_s/2$, and absorbs whatever returns: each pulse reflects once. $T$ is the time a wave takes to run the line's length once.
+
+## What the load sends back
+
+| Load $Z_L$ | $\Gamma$ | What comes back |
+|---|---:|---|
+| short, 0 | −1 | the pulse, inverted: the load end stays at 0 V |
+| $\frac{1}{3} Z_0$ | −0.5 | half the pulse, inverted |
+| $Z_0$ | 0 | nothing: the load takes the whole pulse |
+| $3 Z_0$ | +0.5 | half the pulse |
+| open | +1 | the whole pulse: the open end swings to $2V^+$ |
+
+While the incident and reflected waves overlap, the line carries their sum, which is why the voltage at an open end doubles and a shorted end never moves. With a step in place of a pulse, the line settles after $2T$ at $V_s \frac{Z_L}{Z_L + Z_0}$, the divider the circuit gives when the line is ignored.
+
+<details>
+<summary>Why does Γ have that form?</summary>
+
+On the line, voltage and current travel together: a wave going toward the load carries $I^+ = V^+/Z_0$, one coming back $I^- = -V^-/Z_0$. At the load the two add up to what the load allows, $V^+ + V^- = Z_L (I^+ + I^-)$. Solving for the ratio of the returning wave to the arriving one gives
+
+$$\Gamma = \frac{V^-}{V^+} = \frac{Z_L - Z_0}{Z_L + Z_0}$$
+
+</details>
+
+## Where Z₀ comes from
+
+$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$: wires closer together hold more charge for the same voltage, and the impedance falls.
+
+<Sim id="wires" label="Electric field around two parallel wires seen end on: shading for its strength, lines from the positive wire to the negative one" init={wiresInit} step={wiresStep} draw={wiresDraw} readout={wiresReadout} pointer={wiresPointer} handles={wiresHandles} rate={1} height="clamp(20rem, 34vw, 26rem)">
+
+Drag a wire to change the spacing; click one to flip its charge, click empty space to add one, drag one off the edge to remove it. Each wire is a line charge seen end on, so its field falls as $1/r$, and the lines run from the + wire to the − wire.
+
+</Sim>
+
+Basis: a lossless line, a resistive load and edges far shorter than $T$; the wires are in air, with $\eta_0 = 376.7\,\Omega$.

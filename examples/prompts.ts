@@ -10,6 +10,7 @@ import litestream from "./litestream-tour/prompt.md" with { type: "text" };
 import prices from "./negative-prices/prompt.md" with { type: "text" };
 import modules from "./node-modules/prompt.md" with { type: "text" };
 import database from "./saas-database/prompt.md" with { type: "text" };
+import line from "./transmission-line/prompt.md" with { type: "text" };
 
 export const prompts = {
 	battery,
@@ -20,6 +21,7 @@ export const prompts = {
 	electricity,
 	fourier,
 	i2c,
+	line,
 	litestream,
 	modules,
 	prices,

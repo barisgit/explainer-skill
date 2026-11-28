@@ -428,11 +428,13 @@ describe("keeping inside an island", () => {
 	}, 30_000);
 });
 
-/** A client component that renders `jsx` (kit components from `imports`) only after #reveal is clicked. */
-const revealing = (imports: string, jsx: string) => `"use client";
+/**
+ * A client component that renders `jsx` (kit components from `imports`, and `more` import lines) only after #reveal is clicked.
+ */
+const revealing = (imports: string, jsx: string, more = "") => `"use client";
 import { useState } from "preact/hooks";
 import { ${imports} } from "kit";
-
+${more}
 export function Reveal() {
 	const [open, setOpen] = useState(false);
 	return (
@@ -448,7 +450,7 @@ export function Reveal() {
  * One use of each kit component, written so it needs every script the component can need (Records: folds and refs), and the kit
  * scripts the page carries when it renders that use itself.
  */
-const COMPONENT_USES: Record<string, { use: string; scripts: string[] }> = {
+const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?: string }> = {
 	Chart: {
 		use: `<Chart label="Bars" option={{ xAxis: { type: "category", data: ["a"] }, yAxis: {}, series: [{ type: "bar", data: [1] }] }} />`,
 		scripts: ["echarts", "charts"],
@@ -468,6 +470,15 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[] }> = {
 	Question: {
 		use: `<Question name="pick" legend="Pick one" options={["yes", "no"]} />`,
 		scripts: ["keep", "reply"],
+	},
+	Sim: {
+		use: `<Sim id="clock" label="A clock" init={clockInit} step={clockStep} draw={clockDraw} />`,
+		scripts: ["keep"],
+		imports: 'import { clockDraw, clockInit, clockStep } from "./clock.tsx";',
+	},
+	Stage: {
+		use: `<Stage label="A dot" draw={({ ctx }) => ctx.fillRect(0, 0, 4, 4)} />`,
+		scripts: [],
 	},
 	Stepper: {
 		use: `<Stepper captions={["One", "Two"]}><p data-step="1">One</p><p data-step="2">Two</p></Stepper>`,
@@ -498,6 +509,13 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[] }> = {
 		scripts: ["views", "link"],
 	},
 };
+
+/** The functions COMPONENT_USES' Sim runs: a clock that counts its time. */
+const CLOCK = `"use client";
+export const clockInit = () => ({ t: 0 });
+export function clockStep(s: { t: number }, dt: number) { s.t += dt; return s; }
+export function clockDraw() {}
+`;
 
 /** A View, Recall or Term inside a client component fails the pack (mdx-recall.test.ts for the last two): no later use. */
 const NO_LATER_USE = ["View", "Recall", "Term"];
@@ -585,11 +603,12 @@ export function Later({ id }: { id: string }) {
 			readFileSync(new URL("../skills/explainer/kit/components/index.ts", import.meta.url), "utf8"),
 		).exports;
 		expect([...Object.keys(COMPONENT_USES), ...NO_LATER_USE].sort()).toEqual(exported.sort());
+		dir.write("clock.tsx", CLOCK);
 		const found = await Promise.all(
-			Object.entries(COMPONENT_USES).map(async ([name, { use }]) => {
-				dir.write(`later-${name}.tsx`, revealing(name, use));
+			Object.entries(COMPONENT_USES).map(async ([name, { use, imports = "" }]) => {
+				dir.write(`later-${name}.tsx`, revealing(name, use, imports));
 				const [now, later] = await Promise.all([
-					pack(`now-${name}`, `import { ${name} } from "kit";\n\n# Now\n\n${use}\n`),
+					pack(`now-${name}`, `import { ${name} } from "kit";\n${imports}\n\n# Now\n\n${use}\n`),
 					pack(
 						`later-${name}`,
 						`import { Reveal } from "./later-${name}.tsx";\n\n# Later\n\n<Reveal />\n`,

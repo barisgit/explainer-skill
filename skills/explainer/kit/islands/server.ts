@@ -26,6 +26,9 @@ import {
 import "./bare-data.ts";
 import { CLIENT_REFERENCE, isClientExport, isPlainObject, notJson } from "./props.ts";
 
+/** The numbers JSON cannot carry, as notJson names them. */
+const NON_FINITE = new Set(["Infinity", "-Infinity", "NaN"]);
+
 /** A function a client module exports, found at `path` in an island's props: the browser takes it from that module's exports. */
 export interface ClientRef {
 	path: (string | number)[];
@@ -118,8 +121,11 @@ export function island(module: string, name: string, value: unknown, kit = false
 		const { json, refs } = clientRefs(props);
 		const problem = notJson(json, "");
 		if (problem) {
+			const fix = NON_FINITE.has(problem.what)
+				? `JSON has no ${problem.what}: pass a large finite stand-in the client module treats as unbounded (const OPEN = 1e9), or an index into a list it holds`
+				: `export it from one, or render <${label}> in your own client component`;
 			throw new IslandError(
-				`<${label} ${problem.path.slice(1)}> is ${problem.what}, but props from the page to a client component must be JSON or functions a "use client" module exports: export it from one, or render <${label}> in your own client component`,
+				`<${label} ${problem.path.slice(1)}> is ${problem.what}, but props from the page to a client component must be JSON or functions a "use client" module exports: ${fix}`,
 			);
 		}
 		return prerendered(

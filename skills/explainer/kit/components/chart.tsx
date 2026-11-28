@@ -1,4 +1,4 @@
-/* Chart: rich interactive charts (zoom, drill-down, heatmap, sankey, ...) with ECharts, themed from the page's CSS tokens and following light and dark.
+/* Chart: interactive ECharts charts (zoom, drill-down, heatmap, sankey, ...) in the page's tokens, light and dark.
    pack includes ECharts when a page uses it.
    <Chart option={{ xAxis: {...}, yAxis: {}, series: [...] }} label="What the chart shows" />
      option  ECharts options for line, bar, scatter, pie, heatmap, treemap, sankey, sunburst, radar, boxplot and custom series.

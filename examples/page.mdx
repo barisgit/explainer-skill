@@ -15,6 +15,7 @@ import Fourier from "./fourier-series/opening.mdx";
 import Compressed from "./echarts-compressed/opening.mdx";
 import Electricity from "./electricity-mix/opening.mdx";
 import Dijkstra from "./dijkstra/opening.mdx";
+import Line from "./transmission-line/opening.mdx";
 import "./page.css";
 
 # Explainer examples
@@ -87,4 +88,10 @@ An agent wrote each page with [the explainer skill](https://github.com/barisgit/
 <Ask prompt={prompts.dijkstra} />
 <h2 data-nav="An algorithm"><a href="dijkstra/">Dijkstra's algorithm with a <em>negative edge</em></a></h2>
 <Dijkstra />
+</section>
+
+<section class="entry transmission-line">
+<Ask prompt={prompts.line} />
+<h2 data-nav="A simulation"><a href="transmission-line/">Reflections on a <em>transmission line</em></a></h2>
+<Line />
 </section>

@@ -1,9 +1,10 @@
 ---
 title: Home battery size
 ---
-import { Chart, Explore, Plot, Question, Recall, Records, Stepper, Term, View } from "kit";
+import { Chart, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, View } from "kit";
 import { euro, MONTHS, month, PRODUCTION, payback, quote, SIZE_ROWS, SIZES, supplier, USE } from "./data.ts";
 import { Day } from "./day.tsx";
+import { CAP_TEXTS, CAPS, filterDraw, filterInit, filterReadout, filterStep } from "./filter.tsx";
 import { Evening } from "./evening.tsx";
 import { CHARGE, JULY } from "./july.ts";
 import "./page.css";
@@ -95,6 +96,12 @@ The <span data-ref="R_lim">series resistor</span> sets the lamp's current, about
 <img class="ink" src="./scan.jpg" alt="Scanned schematic of a resistor and capacitor feeding a unity-gain buffer" />
 <figcaption>A textbook-style scan of a low-pass filter for the inverter's signal path.</figcaption>
 </figure>
+
+<Sim id="filter" label="The filter's capacitor charging towards 12 V" params={[{ id: "r", label: "R", range: [0.5, 4, 0.5], value: 2, format: { digits: 1, unit: "kΩ" } }, { id: "c", label: "C", choice: CAP_TEXTS, values: CAPS, value: 1 }]} restartOn={["r", "c"]} init={filterInit} step={filterStep} draw={filterDraw} readout={filterReadout} rate={4} still={4}>
+
+After one time constant the capacitor is at 63% of the supply; the still frame shows the step 4 ms in.
+
+</Sim>
 
 <h2 data-nav="Meter">The meter reads the inverter every minute</h2>
 

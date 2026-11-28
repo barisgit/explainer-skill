@@ -1,4 +1,4 @@
-/* Stepper: a step-through figure over data-step parts or refs, Mermaid's too: Back, Next, count and arrow keys.
+/* Stepper: a step-through figure over data-step parts or refs, Mermaid's too, with Back, Next and arrow keys.
    <Stepper start={1} captions={["The queue is empty", "A burst arrives", "The backlog clears"]}>
      <svg viewBox="0 0 90 20"><rect data-step="1" width="20" height="20" /><rect data-step="2 3" x="35" width="20" height="20" /></svg>
    </Stepper>

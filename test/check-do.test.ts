@@ -151,3 +151,29 @@ test("check --do type: or set: without =<value> is a usage error that shows the 
 	expect(result.code).toBe(2);
 	expect(result.stderr).toContain("set:<css>=<value>");
 }, 30_000);
+
+test("check --do wait: lets that much time pass before the next step", async () => {
+	const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
+<h1>Wait</h1><button id="mark" type="button">Mark</button>
+<script>
+var t0 = 0;
+var t1 = 0;
+addEventListener("load", () => { t0 = performance.now(); });
+document.getElementById("mark").addEventListener("click", () => { t1 = performance.now(); });
+${pageContract({ "the click came at least 1500 ms after the load": "t1 - t0 >= 1500" })}
+</script></body></html>`;
+
+	const failures = await packAndRun(dir, "wait", page, { steps: ["wait:1500", "click:#mark"] });
+
+	expect(failures).toEqual([]);
+}, 60_000);
+
+test("check --do wait: takes whole milliseconds up to its limit", async () => {
+	const file = dir.write("wait-usage.html", "<!doctype html><title>Wait</title><h1>Wait</h1>");
+
+	for (const step of ["wait:soon", "wait:20000"]) {
+		const result = await runCli(["check", file, "--quick", "--do", step]);
+		expect(result.code).toBe(2);
+		expect(result.stderr).toContain("wait:<ms>");
+	}
+}, 30_000);

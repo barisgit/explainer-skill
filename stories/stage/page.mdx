@@ -1,0 +1,16 @@
+---
+title: Stage
+---
+import { StageDemo } from "./demo.tsx";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Stage
+
+<Story states={[
+	{ name: "Moving", show: () => <StageDemo mode="moving" /> },
+	{ name: "Still frame (print, reduced motion)", show: () => <StageDemo mode="still" /> },
+	{ name: "Pointer: drag to move the crest", show: () => <StageDemo mode="pointer" /> },
+	{ name: "Short", show: () => <StageDemo mode="short" /> },
+	{ name: "Tokens as theme.color and theme.rgb read them", show: () => <StageDemo mode="tokens" /> },
+]} />

@@ -1,0 +1,39 @@
+/* theme part: Stage's canvas and Sim's handles. */
+/* A Stage is a canvas on the page's own tone that a script draws; what lies over it (a Sim's handles) is placed in its box. A touch
+   on it scrolls the page unless it takes the pointer (data-pointer), so a phone reader is never trapped on a drawing. */
+[data-stage] {
+	position: relative;
+}
+[data-stage] > canvas {
+	display: block;
+	inline-size: 100%;
+}
+[data-stage][data-pointer] > canvas {
+	touch-action: none;
+	cursor: grab;
+}
+[data-stage][data-pointer] > canvas:active {
+	cursor: grabbing;
+}
+/* A handle is a keyboard's way to what the pointer moves: unseen until focused, then a ring around the point. The pointer goes
+   through it to the canvas. */
+.sim-handle {
+	position: absolute;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: none;
+	translate: -50% -50%;
+	pointer-events: none;
+}
+.sim-handle:focus-visible {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+@media print {
+	.sim-handle {
+		display: none;
+	}
+}
