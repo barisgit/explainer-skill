@@ -477,6 +477,22 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[] }> = {
 		use: `<Table rows={[{ name: "A", n: 1 }]} cols={[{ head: "Name", value: "name" }, { head: "N", value: "n" }]} />`,
 		scripts: [],
 	},
+	Transport: {
+		use: `<Transport back={{}} play={{ playing: false }} next={{}} scrubber={{ min: 1, max: 3, value: 2 }} count="2 / 3" />`,
+		scripts: [],
+	},
+	Slider: {
+		use: `<Slider id="m" label="M" min={0} max={1} step={0.1} value={0.5} text="0.5" />`,
+		scripts: ["keep"],
+	},
+	Choice: {
+		use: `<Choice id="mode" label="Mode" texts={["With", "Without"]} value={0} />`,
+		scripts: ["keep"],
+	},
+	Readout: {
+		use: `<Readout>Γ = 0.50</Readout>`,
+		scripts: [],
+	},
 	Records: {
 		use: `<Records id="plan" data={[{ id: "a", phase: "One", note: "Do it" }]} idField="id" fields={{ id: { label: "Task", kind: "text" }, phase: { label: "Phase", kind: "text" }, note: { label: "Note", kind: "text" } }} columns={["id"]} groupBy={["phase"]} detail="note" refField="phase" />`,
 		scripts: ["views", "link"],

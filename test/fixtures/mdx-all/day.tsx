@@ -1,6 +1,6 @@
 "use client";
 /* A summer day hour by hour for a chosen battery size: a Chart and a Stepper inside one client component. */
-import { Chart, Stepper } from "kit";
+import { Chart, Choice, Stepper } from "kit";
 import { useMemo, useState } from "preact/hooks";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -74,21 +74,15 @@ export function Day() {
 			)}
 		>
 			<div class="controls">
-				<div class="seg" role="radiogroup" aria-label="Battery size">
-					{SIZES.map((s) => (
-						<label>
-							<input
-								type="radio"
-								name="day-size"
-								id={`day-size-${s}`}
-								value={s}
-								checked={s === size}
-								onChange={() => setSize(s)}
-							/>
-							<span>{s ? `${s} kWh` : "None"}</span>
-						</label>
-					))}
-				</div>
+				<Choice
+					bare
+					id="day-size"
+					label="Battery size"
+					texts={SIZES.map((s) => (s ? `${s} kWh` : "None"))}
+					values={SIZES}
+					value={SIZES.indexOf(size)}
+					onChange={(i) => setSize(SIZES[i] ?? 5)}
+				/>
 			</div>
 			<dl class="stats">
 				<div class="stat">

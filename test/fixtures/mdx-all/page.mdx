@@ -4,6 +4,7 @@ title: Home battery size
 import { Chart, Explore, Plot, Question, Recall, Records, Stepper, Term, View } from "kit";
 import { euro, MONTHS, month, PRODUCTION, payback, quote, SIZE_ROWS, SIZES, supplier, USE } from "./data.ts";
 import { Day } from "./day.tsx";
+import { Evening } from "./evening.tsx";
 import { CHARGE, JULY } from "./july.ts";
 import "./page.css";
 
@@ -38,6 +39,8 @@ Illustrative numbers, not a real quote
 <Plot label="How fast the battery charges at each charger, until it is full at 10 kWh" option={CHARGE} />
 
 <Day />
+
+<Evening />
 
 <h2 data-nav="Flow">Where the energy goes</h2>
 
