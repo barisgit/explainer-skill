@@ -81,8 +81,9 @@ export function StageDemo({ mode }: { mode: Mode }) {
 			tokens(view);
 			return;
 		}
-		const still = mode === "still" || view.still;
-		const t = still ? 0 : ((performance.now() - start.current) / 1000) % 4;
+		// Only the moving mode runs a clock; the others hold phase 0, so a pointer's crest stays where it was put.
+		const t =
+			mode === "moving" && !view.still ? ((performance.now() - start.current) / 1000) % 4 : 0;
 		wave(view, t, crest.current);
 	};
 	return (
