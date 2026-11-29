@@ -53,6 +53,14 @@
 .page :where(p, li) {
 	line-height: 1.65;
 }
+/* Running text in the prose face, scaled once (not again inside a list item or quote), at no specificity so any component's
+   own font wins; a list in the contents rail is navigation, in the kit's face. */
+:where(.page :is(p, li, blockquote):not(nav *)) {
+	font-family: var(--font-prose);
+}
+:where(.page :is(p, li, blockquote):not(nav *, :is(li, blockquote) *)) {
+	font-size: calc(var(--prose-scale) * 1em);
+}
 .masthead {
 	margin-block-end: clamp(1.5rem, 4vw, 2rem);
 	padding-block-end: clamp(0.75rem, 2vw, 1.25rem);
@@ -61,10 +69,12 @@
 h1 {
 	margin: 0 0 1rem;
 	max-inline-size: 19em;
+	font-family: var(--font-display);
 	font-size: var(--size-headline);
-	font-weight: 650;
+	font-weight: var(--display-weight);
 	line-height: 1.08;
-	letter-spacing: -0.022em;
+	letter-spacing: calc(var(--display-tracking) * 1.1);
+	text-transform: var(--display-case);
 	text-wrap: balance;
 }
 /* The accent phrase stays on one line from tablet width up: a break at "18-minute" splits the one highlighted fact. Keep it a few words;
@@ -81,21 +91,31 @@ h1 em {
 h2 {
 	margin: 0 0 1rem;
 	max-inline-size: 32ch;
+	font-family: var(--font-display);
 	font-size: var(--size-display);
-	font-weight: 650;
+	font-weight: var(--display-weight);
 	line-height: 1.15;
-	letter-spacing: -0.02em;
+	letter-spacing: var(--display-tracking);
+	text-transform: var(--display-case);
 	text-wrap: balance;
 }
 h2 em {
 	font-style: normal;
 	color: var(--accent);
 }
+/* Under a look's capitals (--display-case), words whose case means something keep it: pack wraps them in .cased, and code
+   stays as typed. */
+.cased,
+:is(h1, h2) :is(code, kbd, samp) {
+	text-transform: none;
+}
 /* A heading at the text's size, in its weight: a minor section's heading (it labels reference, not a finding). An h3, a topic
    inside a section, is a step larger, so it reads as a heading rather than a bold lead-in, with room above it. */
 h3,
 .minor > h2 {
 	margin: 0;
+	font-family: var(--font-prose);
+	text-transform: none;
 	font-size: var(--size-text);
 	font-weight: 600;
 	line-height: 1.35;
@@ -104,7 +124,7 @@ h3,
 }
 h3 {
 	margin-block: 2rem 0.5rem;
-	font-size: 1.1875rem;
+	font-size: calc(var(--prose-scale) * 1.1875rem);
 	letter-spacing: -0.01em;
 }
 /* A small grey caption, such as the reply's status and a note's heading. */

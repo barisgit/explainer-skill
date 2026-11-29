@@ -64,6 +64,8 @@
    --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (buttons,
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
+   A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
+   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
    headings, display: condensed in the frontmatter (kit display).
    Mono is for code, numbers and source lines, not for labels.
@@ -344,8 +346,10 @@ dialog.reply-dialog[open] {
 .reply-dialog h2 {
 	margin: 0;
 	max-inline-size: none;
+	font-family: var(--font);
 	font-size: var(--size-text);
 	letter-spacing: 0;
+	text-transform: none;
 }
 .reply-note {
 	display: grid;

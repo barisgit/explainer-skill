@@ -22,9 +22,10 @@ math:not([display="block"]) {
 	flex-wrap: nowrap;
 }
 
-/* STIX Two and Cambria have a smaller x-height than Geist; this sets formulas level with the words around them. */
+/* STIX Two and Cambria have a smaller x-height than Geist; --math-size (1.1em) sets formulas level with the words around them,
+   and a look whose text is in a math font's companion (book) sets it to 1em. */
 math {
-	font-size: 1.1em;
+	font-size: var(--math-size, 1.1em);
 }
 
 /* The box around a display equation: centred, and scrolling sideways when the equation is wider than the column. */

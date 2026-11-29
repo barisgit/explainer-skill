@@ -19,6 +19,7 @@
  *   vendor/refractor.js           refractor (Prism's grammars) for the languages build/code-entry.ts lists, one ES module; used by
  *                                 `pack` to colour code fences, never inlined
  *   kit/fonts/barlow-condensed-*  Barlow Condensed 700, Latin and Latin Extended, the face kit:display.css names
+ *   kit/fonts/stix-two-text-*  STIX Two Text, variable weight, Latin, upright and italic: the book look's prose face
  */
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -294,3 +295,23 @@ async function vendorDisplayFont() {
 	);
 }
 await vendorDisplayFont();
+
+/**
+ * The book look's prose face: STIX Two Text from @fontsource-variable, the Latin files (variable weight, upright and italic), and
+ * the OFL with its copyright. It is the text companion of STIX Two Math, which formulas are drawn in, so words and math match.
+ */
+async function vendorBookFont() {
+	const pkg = "@fontsource-variable/stix-two-text";
+	for (const [style, file] of [
+		["normal", "kit/fonts/stix-two-text-latin.woff2"],
+		["italic", "kit/fonts/stix-two-text-latin-italic.woff2"],
+	] as const) {
+		copyFileSync(nm(pkg, "files", `stix-two-text-latin-wght-${style}.woff2`), join(skill, file));
+		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
+	}
+	writeFileSync(
+		join(skill, "kit/licenses/stix-two-text.txt"),
+		`STIX Two Text (${pkg} ${await versionOf(pkg)}): kit/fonts/stix-two-text-latin.woff2 and\nkit/fonts/stix-two-text-latin-italic.woff2, variable weight 400 to 700.\n\n${(await text(pkg, "LICENSE")).trim()}\n`,
+	);
+}
+await vendorBookFont();

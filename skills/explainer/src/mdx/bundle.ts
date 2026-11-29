@@ -87,8 +87,8 @@ export interface CompiledPage {
 	js: string;
 	/** The frontmatter lang, which components write numbers in while the page prerenders. */
 	lang: string;
-	/** The frontmatter display face, which the .mdx fragments the page imports set their headings in too. */
-	display?: "condensed";
+	/** Whether the page's headings are in capitals (capitalHeadings), as the .mdx fragments it imports set theirs too. */
+	capitals?: boolean;
 }
 
 /**

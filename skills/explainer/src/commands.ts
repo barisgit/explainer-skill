@@ -11,6 +11,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { type CheckOptions, check, DEFAULT_TIMEOUT_SECONDS, kitReferences } from "./check.ts";
 import { CONTROL_BUDGET_MS, CONTROL_LIMIT } from "./control-sweep.ts";
 import { authorTsconfig, kitLabels, kitPath, leadingComment, pageFile } from "./kit.ts";
+import { lookNames } from "./looks.ts";
 import { clientBundle, isClientModule } from "./mdx/bundle.ts";
 import { moduleTree, RECORDS_ANSWER_MODULE, scriptsInCode } from "./mdx/kit-scripts.ts";
 import { pageSources } from "./mdx/sources.ts";
@@ -58,6 +59,18 @@ Flowchart nodes are unfilled unless styled. Mark a part's role with a["Label"]::
 Node text is laid out at 15 px, edge labels and smaller text at 13 px; both can grow 1.2x on wide screens (to 18 and 15.6 px), if the column fits it. Phones keep the original size cap and use a narrower, transposed flowchart or state layout when available. Diagrams scroll below the readable width; print fits the paper. To resize one, set --mermaid-max (widest) or --mermaid-min (narrowest before it scrolls) on its svg.`;
 
 /** Leading comment block of a kit file, comment markers removed; its first line is the one-line description. */
+/** `kit looks`: what a look is, then each look's own header. */
+const LOOKS_DOC = () =>
+	[
+		"looks: a token skin for a family of subjects, set in the frontmatter (look: book); without one the page has the kit's own look.",
+		"A look changes colours and the faces of text and headings, nothing else: figures, controls and tables stay in Geist, and only a",
+		"page with the look carries its font. A page's own CSS can still set any token (--font-prose, --prose-scale, --font-display,",
+		"--display-weight, --display-case, --display-tracking, --math-size, the colours). Pick one when the subject fits; the figures make the page.",
+		'Colour a word of the text as its part in the figure, so the text is the legend: <b data-tone="info">incident</b> beside a',
+		"series in var(--info) or a node :::info; tones are accent, info, ok, warn and bad.",
+		...lookNames().map((name) => `\n${kitHeader(`looks/${name}.css`)}`),
+	].join("\n");
+
 function kitHeader(file: string): string {
 	return leadingComment(readFileSync(kitPath(file), "utf8"))
 		.slice(2, -2)
@@ -151,6 +164,7 @@ const FEATURES: Feature[] = [
 	{ name: "scene", files: [], doc: () => kitHeader("components/scene.ts") },
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
+	{ name: "looks", files: [], doc: () => LOOKS_DOC() },
 	{
 		name: "math.css",
 		files: ["math.css"],

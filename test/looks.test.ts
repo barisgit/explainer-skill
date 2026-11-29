@@ -1,0 +1,162 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
+import { inPage, packedMdx, packMdx, SKILL_DIR, scratch } from "./support.ts";
+
+const dir = scratch();
+afterAll(dir.cleanup);
+
+const BASE = join(SKILL_DIR, "kit/parts/theme/01-base.css");
+const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** The top-level rules of a stylesheet without nesting: each one's prelude and its declarations. */
+function rules(css: string): { prelude: string; body: string }[] {
+	return [...withoutComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+		prelude: (m[1] ?? "").trim(),
+		body: m[2] ?? "",
+	}));
+}
+
+/** The light and dark hex values a stylesheet's :root gives `token` as light-dark(#light, #dark). */
+function pair(css: string, token: string): [string, string] | undefined {
+	const m = new RegExp(`${token}:\\s*light-dark\\((#[0-9a-f]+),\\s*(#[0-9a-f]+)\\)`, "i").exec(css);
+	return m?.[1] && m[2] ? [m[1], m[2]] : undefined;
+}
+
+const channels = (hex: string) => {
+	const h = hex.slice(1);
+	const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+	return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16) / 255);
+};
+const luminance = (hex: string) =>
+	channels(hex)
+		.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+		.reduce((sum, c, i) => sum + c * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+const ratio = (a: string, b: string) => {
+	const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+	return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
+};
+
+/** Each pair of colours below the contrast it needs, in a look's tokens (the kit's own where the look keeps them). */
+function shortfalls(css: string): string[] {
+	const base = readFileSync(BASE, "utf8");
+	const value = (token: string) => pair(css, token) ?? pair(base, token);
+	const needs: [string, string, number][] = [];
+	for (const surface of ["--bg", "--surface", "--sunken"]) {
+		for (const text of ["--ink", "--muted", "--accent", "--info", "--ok", "--warn", "--bad"]) {
+			needs.push([text, surface, 4.5]);
+		}
+		needs.push(["--rule-strong", surface, 3]);
+	}
+	needs.push(["--accent-ink", "--accent", 4.5]);
+	return needs.flatMap(([fg, bg, need]) =>
+		[0, 1].flatMap((scheme) => {
+			const [f, b] = [value(fg)?.[scheme], value(bg)?.[scheme]];
+			if (!f || !b) {
+				return [`${fg} or ${bg} is not light-dark(#hex, #hex)`];
+			}
+			const r = ratio(f, b);
+			return r < need
+				? [`${fg} on ${bg} ${scheme ? "dark" : "light"}: ${r.toFixed(2)}:1, needs ${need}`]
+				: [];
+		}),
+	);
+}
+
+describe("looks", () => {
+	test("the kit has the looks the docs name", () => {
+		expect(lookNames()).toEqual(["blueprint", "book"]);
+	});
+
+	test("a look file sets only :root custom properties and @font-face rules", () => {
+		for (const name of lookNames()) {
+			const found = rules(readFileSync(lookFile(name), "utf8")).flatMap(({ prelude, body }) => {
+				if (prelude === "@font-face") {
+					return [];
+				}
+				if (prelude !== ":root") {
+					return [`${name}: ${prelude}`];
+				}
+				const stray = body
+					.split(";")
+					.map((d) => d.trim())
+					.filter((d) => d && !d.startsWith("--"));
+				return stray.map((d) => `${name}: ${d}`);
+			});
+			expect(found).toEqual([]);
+		}
+	});
+
+	test("text, role and accent colours read on every tone, in the kit's look and every other, light and dark", () => {
+		expect(shortfalls("")).toEqual([]);
+		for (const name of lookNames()) {
+			expect([name, shortfalls(readFileSync(lookFile(name), "utf8"))]).toEqual([name, []]);
+		}
+	});
+
+	test("pack takes a known look and fails an unknown one with the list", async () => {
+		const { result } = await packMdx(dir, "look-neon", "---\nlook: neon\n---\n\n# T\n");
+		expect([result.code, result.stderr.trim()]).toEqual([
+			1,
+			expect.stringContaining(
+				"look-neon.mdx frontmatter: look takes blueprint, book (kit looks); leave it out for the kit's own look",
+			),
+		]);
+	}, 30_000);
+
+	test("only a page with a look carries its faces; blueprint's capitals keep cased words, book's text is STIX, figures stay Geist", async () => {
+		const body = `import { Plot } from "kit";\n\n# Storage pays 120 kWh a day\n\nText with a <b data-tone="info">tone</b>.\n\n<Plot label="Load" option={{ categories: ["A", "B"], series: [{ name: "Load", type: "bar", data: [1, 2] }] }} />\n\n## Peak at 5 MHz\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n`;
+		const pages = {
+			plain: await packedMdx(dir, "look-plain", body),
+			blueprint: await packedMdx(dir, "look-blueprint", `---\nlook: blueprint\n---\n\n${body}`),
+			book: await packedMdx(dir, "look-book", `---\nlook: book\n---\n\n${body}`),
+		};
+		const fonts = (file: string) =>
+			(readFileSync(file, "utf8").match(/data:font\/woff2;base64/g) ?? []).length;
+		// Geist and Geist Mono on every page; Barlow Condensed's two files, or STIX Two Text upright and italic, on top.
+		expect([fonts(pages.plain), fonts(pages.blueprint), fonts(pages.book)]).toEqual([2, 4, 4]);
+		const seen = (file: string) =>
+			inPage(file, (cdp) =>
+				cdp.evaluate<string[]>(
+					`document.fonts.ready.then(() => {
+						const face = (sel) => getComputedStyle(document.querySelector(sel)).fontFamily.split(",")[0].replaceAll('"', "");
+						const tone = getComputedStyle(document.querySelector("[data-tone]")).color;
+						const probe = document.createElement("i");
+						probe.style.color = "var(--info)";
+						document.body.append(probe);
+						const info = getComputedStyle(probe).color;
+						return [face("h1"), getComputedStyle(document.querySelector("h1")).textTransform, document.querySelector("h1 .cased")?.textContent ?? "-", face("main p"), face("td"), face(".plot, .chart") , String(tone === info)];
+					})`,
+					true,
+				),
+			);
+		expect(await seen(pages.plain)).toEqual([
+			"Geist",
+			"none",
+			"-",
+			"Geist",
+			"Geist",
+			"Geist",
+			"true",
+		]);
+		expect(await seen(pages.blueprint)).toEqual([
+			"Barlow Condensed",
+			"uppercase",
+			"kWh",
+			"Geist",
+			"Geist",
+			"Geist",
+			"true",
+		]);
+		expect(await seen(pages.book)).toEqual([
+			"STIX Two Text",
+			"none",
+			"-",
+			"STIX Two Text",
+			"Geist",
+			"Geist",
+			"true",
+		]);
+	}, 60_000);
+});
