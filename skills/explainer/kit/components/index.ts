@@ -47,6 +47,7 @@ export {
 	type StageView,
 } from "./leaves/stage.tsx";
 export { Transport, type TransportProps } from "./leaves/transport.tsx";
+export type { Pen, PenStyle } from "./parts/pen.ts";
 export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";
 export { Recall, Term } from "./recall.tsx";
@@ -57,10 +58,12 @@ export {
 	Sim,
 	type SimHandle,
 	type SimParam,
+	type SimPoint,
 	type SimPointer,
 	type SimProps,
 	type SimValues,
 	type SimView,
+	type Tone,
 } from "./sim.tsx";
 export { Stepper } from "./stepper.tsx";
 export { Table } from "./table.tsx";

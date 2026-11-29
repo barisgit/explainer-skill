@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { runStep } from "../skills/explainer/src/steps.ts";
-import { act, DESKTOP, inPage, load, packedMdx, packMdx, scratch } from "./support.ts";
+import { act, DESKTOP, inPage, load, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -37,6 +37,17 @@ export const timeKnobs = () => [{ time: true, rail: [0, 20, 400, 20] }];
 export const timeReadout = (s) => s.t.toFixed(2);
 export function orbitDraw(v) { window.camera = v.camera; }
 export function slowDraw() {}
+// The pen's four parts, and the accent's pixel under the thick line read back.
+export function penDraw(v) {
+	v.line([[10, 10], [60, 10]], { color: "--accent", width: 6 });
+	v.dot(30, 40, { r: 6, color: "--info" });
+	v.arrow(10, 70, 60, 70);
+	window.labelWidth = v.label("Pen", 30, 90);
+	const d = devicePixelRatio || 1;
+	window.penPixel = [...v.ctx.getImageData(Math.round(35 * d), Math.round(10 * d), 1, 1).data.slice(0, 3)];
+	window.accent = v.theme.rgb("--accent");
+}
+export const toneKnobs = () => [{ param: "k", rail: [20, 50, 120, 50], tone: "info" }];
 `;
 
 let output = "";
@@ -45,7 +56,7 @@ beforeAll(async () => {
 		dir,
 		"sim",
 		`import { Sim } from "kit";
-import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, stopKnobs, pickKnobs, pickDrag, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw } from "./clock.tsx";
+import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, stopKnobs, pickKnobs, pickDrag, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw, penDraw, toneKnobs } from "./clock.tsx";
 
 # Sim
 
@@ -68,6 +79,8 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
 
 <Sim id="orbit" label="A turning view" draw={orbitDraw} orbit={{ yaw: 10, pitch: 20 }} />
+
+<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
 `,
 		{ "clock.tsx": CLOCK },
 	);
@@ -155,18 +168,22 @@ const rateOf = (time: string) => `new Promise((done) => {
 	setTimeout(() => done((${time} - t0) / ((performance.now() - w0) / 1000)), 600);
 })`;
 
-test("Reset starts a Sim again, 2× runs its clock at twice the page's time, and without 1× it starts at the first speed", async () => {
+test("a Sim opens at its still time and Reset starts it there again, 2× runs its clock at twice the page's time, and without 1× it starts at the first speed", async () => {
 	const seen = await moving(async (cdp) => {
+		const opened = await cdp.evaluate<number>(TIME);
 		const slow = await cdp.evaluate<number>(rateOf(timeOf("slow")), true);
 		const before = await after(cdp, 1000);
 		const reset = await act(cdp, `document.querySelector("#clock [data-reset]").click()`, TIME);
 		await act(cdp, `document.getElementById("clock-speed-2").click()`, "0");
 		const rate = await cdp.evaluate<number>(rateOf(TIME), true);
-		return { slow, before, reset, rate };
+		return { opened, slow, before, reset, rate };
 	});
-	// The settle after the click lets a few frames run; before the click the clock had passed a second.
-	expect(seen.before).toBeGreaterThan(0.9);
-	expect(seen.reset).toBeLessThan(0.4);
+	// still={2}: it opens there, not at 0. The settle after the click lets a few frames run; before it the clock passed a second.
+	expect(seen.opened).toBeGreaterThanOrEqual(2);
+	expect(seen.opened).toBeLessThan(2.5);
+	expect(seen.before).toBeGreaterThan(2.9);
+	expect(seen.reset).toBeGreaterThanOrEqual(2);
+	expect(seen.reset).toBeLessThan(2.4);
 	expect(seen.rate).toBeGreaterThan(1.5);
 	expect(seen.rate).toBeLessThan(2.2);
 	// Offered ½× and 2×, the clock starts at ½×, the speed its switch shows checked.
@@ -448,3 +465,55 @@ test("a running Sim's Stage sizes its bitmap again when the pixel density change
 	});
 	expect(seen).toEqual({ before: 1, after: 2 });
 }, 30_000);
+
+test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio narrows the box to fit the screen", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		await cdp.evaluate(`document.getElementById("pen").scrollIntoView()`);
+		await cdp.evaluate(later("0", 200), true);
+		return cdp.evaluate<{
+			pixel: number[];
+			accent: number[];
+			labelWidth: number;
+			tint: string;
+			box: { w: number; h: number; left: number; column: number; screen: number };
+		}>(`(() => {
+			const stage = document.querySelector("#pen [data-stage]");
+			const r = stage.getBoundingClientRect();
+			const column = stage.parentElement.getBoundingClientRect();
+			return {
+				pixel: window.penPixel, accent: window.accent, labelWidth: window.labelWidth,
+				tint: document.querySelector("#pen .knob").style.getPropertyValue("--knob-tint"),
+				box: { w: r.width, h: r.height, left: r.left - column.left, column: column.width, screen: innerHeight },
+			};
+		})()`);
+	});
+	expect(seen.pixel).toEqual(seen.accent);
+	expect(seen.labelWidth).toBeGreaterThan(10);
+	expect(seen.tint).toBe("var(--info)");
+	// aspect 0.5 would be twice the column's width tall: the box is about two thirds of the screen, half as wide, centred.
+	expect(Math.abs(seen.box.h - seen.box.screen * 0.65)).toBeLessThan(2);
+	expect(Math.abs(seen.box.w - seen.box.h * 0.5)).toBeLessThan(2);
+	expect(Math.abs(seen.box.left - (seen.box.column - seen.box.w) / 2)).toBeLessThan(2);
+}, 30_000);
+
+test("a colour token the page does not define warns once, by name, and check reports it", async () => {
+	const output = await packedMdx(
+		dir,
+		"unknown-token",
+		`import { Sim } from "kit";
+import { guessDraw } from "./guess.tsx";
+
+# Guess
+
+<Sim id="guess" label="A guessed token" draw={guessDraw} />
+`,
+		{
+			"guess.tsx": `"use client";
+export function guessDraw(v) { v.line([[0, 0], [9, 9]], { color: "--ink-3" }); v.theme.color("--ink-3"); }
+`,
+		},
+	);
+	const checked = await runCli(["check", output, "--quick", "--out", dir.path("unknown-token")]);
+	const lines = checked.stdout.split("\n").filter((line) => line.includes("--ink-3"));
+	expect(lines).toEqual([expect.stringContaining("kit theme lists the tokens")]);
+}, 60_000);

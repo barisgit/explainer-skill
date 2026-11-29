@@ -1,14 +1,16 @@
 /* Stage: a canvas drawn in the page's colour tokens at the screen's pixel density, with a still frame for print and reduced motion.
    It redraws when resized and when the colour scheme changes (div[data-stage] > canvas[role=img]).
    <Stage label="Two charges" height="20rem" draw={({ ctx, w, h, theme }) => { ctx.fillStyle = theme.color("--accent"); ... }} />
-     draw       (view) => void, with view { ctx, w, h, theme, still }: ctx draws in CSS pixels on a w by h canvas, cleared before
-                each call; theme.color("--ink") is a token as the page computes it (light-dark(), color-mix() and the page's
-                overrides resolved) for canvas styles, theme.rgb("--accent") its [r, g, b] for pixel maths, theme.font the page's
-                font family and theme.dark whether the tone under it is dark; still asks for the still frame (no motion trails)
+     draw       (view) => void, with view { ctx, w, h, theme, still } and kit Sim's pen (line, dot, label, arrow): ctx draws
+                in CSS pixels on a w by h canvas, cleared before each call; theme.color("--ink") is a token as the page computes it
+                (light-dark(), color-mix() and the page's overrides resolved; kit theme lists them, an unknown one warns) for
+                canvas styles, theme.rgb("--accent") its [r, g, b] for pixel maths, theme.font the page's font family and
+                theme.dark whether the tone under it is dark; still asks for the still frame (no motion trails)
      still      is true while printing, and under prefers-reduced-motion until motion is set
      motion     the reader set it moving (Play, a drag), so reduced motion no longer holds the still frame; print still does
      label      the accessible name; aspect its width / height, or [desktop, phone] (below 40rem), so the box fits the drawing
-                with no empty band; height a CSS height instead (default clamp(16rem, 30vw, 22rem))
+                with no empty band (never taller than about two thirds of the screen: the box narrows); height a CSS height
+                instead (default clamp(16rem, 30vw, 22rem))
      onPointer  ({ kind: "down" | "move" | "up" | "cancel", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from
                 down to up, or to cancel when the browser takes the press over (no click); given, a touch on the canvas drags
                 instead of scrolling the page
@@ -17,6 +19,7 @@
    Its props are functions, so it renders inside a "use client" component (kit Sim is one); without scripts the box stays empty. */
 import type { ComponentChildren, Ref } from "preact";
 import { useEffect, useImperativeHandle, useRef } from "preact/hooks";
+import { type Pen, pen } from "../parts/pen.ts";
 
 export type Rgb = [number, number, number];
 
@@ -28,7 +31,8 @@ export interface StageTheme {
 	dark: boolean;
 }
 
-export interface StageView {
+/** What draw gets: the canvas and its size, the theme, whether to draw the still frame, and the pen (line, dot, label, arrow). */
+export interface StageView extends Pen {
 	ctx: CanvasRenderingContext2D;
 	w: number;
 	h: number;
@@ -63,6 +67,21 @@ export interface StageProps {
 export const reducedMotion = (): boolean =>
 	typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Tokens already warned about, once per page. */
+const unknown = new Set<string>();
+
+/** Whether `token` names nothing the page defines (a custom property it lacks, or no CSS colour): warned about once, by name. */
+function missing(probe: HTMLElement, token: string): boolean {
+	const bad = token.startsWith("--")
+		? getComputedStyle(probe).getPropertyValue(token).trim() === ""
+		: probe.style.color === "";
+	if (bad && !unknown.has(token)) {
+		unknown.add(token);
+		console.warn(`Stage: theme.color("${token}") names no colour; kit theme lists the tokens`);
+	}
+	return bad;
+}
+
 /**
  * Resolves tokens through `probe`, an element inside the stage, so a token a container overrides resolves as it does there; each
  * token is read once, until the scheme changes and a new theme is made.
@@ -74,8 +93,9 @@ function makeTheme(probe: HTMLElement): StageTheme {
 	const color = (token: string) => {
 		let found = colors.get(token);
 		if (found === undefined) {
+			probe.style.color = "";
 			probe.style.color = token.startsWith("--") ? `var(${token})` : token;
-			found = getComputedStyle(probe).color;
+			found = missing(probe, token) ? "rgb(128, 128, 128)" : getComputedStyle(probe).color;
 			colors.set(token, found);
 		}
 		return found;
@@ -160,10 +180,10 @@ function onPointers(
 	};
 }
 
-/** The canvas's size: a ratio (one, or the desktop's and the phone's) that 03-stage.css applies, else a height. */
-function boxStyle(height: string, aspect: StageProps["aspect"]): string {
+/** The box's ratio (one, or the desktop's and the phone's) that 03-stage.css applies, narrowing the box to fit the screen. */
+function ratioStyle(aspect: StageProps["aspect"]): string | undefined {
 	if (aspect === undefined) {
-		return `block-size:${height}`;
+		return undefined;
 	}
 	const [wide, narrow] = typeof aspect === "number" ? [aspect, aspect] : aspect;
 	return `--aspect:${wide};--aspect-narrow:${narrow}`;
@@ -195,6 +215,7 @@ export function Stage({
 			return;
 		}
 		let theme = makeTheme(probeEl);
+		let drawing = pen(ctx, theme.color, theme.font);
 		let printing = false;
 		let w = 0;
 		let h = 0;
@@ -208,7 +229,7 @@ export function Stage({
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 			ctx.clearRect(0, 0, w, h);
 			const still = printing || (reducedMotion() && !latest.current.motion);
-			latest.current.draw({ ctx, w, h, theme, still });
+			latest.current.draw({ ctx, w, h, theme, still, ...drawing });
 		};
 		paintRef.current = paint;
 		const resize = () => {
@@ -223,6 +244,7 @@ export function Stage({
 		sized.observe(el);
 		const stopScheme = onScheme(() => {
 			theme = makeTheme(probeEl);
+			drawing = pen(ctx, theme.color, theme.font);
 			paint();
 		});
 		const stopStill = onStillness((print) => {
@@ -249,8 +271,18 @@ export function Stage({
 	useEffect(() => paintRef.current(), [motion]);
 
 	return (
-		<div class="stage" data-stage="" data-pointer={onPointer ? "" : undefined}>
-			<canvas ref={canvas} role="img" aria-label={label} style={boxStyle(height, aspect)} />
+		<div
+			class="stage"
+			data-stage=""
+			data-pointer={onPointer ? "" : undefined}
+			style={ratioStyle(aspect)}
+		>
+			<canvas
+				ref={canvas}
+				role="img"
+				aria-label={label}
+				style={aspect === undefined ? `block-size:${height}` : undefined}
+			/>
 			<span ref={probe} hidden />
 			{children}
 		</div>

@@ -1,5 +1,0 @@
-/* The weight's knob and its slider in the accent, the colour of Dijkstra's wrong answer. Imported by the opening, so the gallery's
-   card has it too. */
-#weight {
-	--knob-tint: var(--accent);
-}

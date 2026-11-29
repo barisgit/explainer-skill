@@ -11,11 +11,15 @@ export type Rail = [x0: number, y0: number, x1: number, y1: number];
  * along it; or at `x`, `y`, dragged through `drag`: either way the param's slider to the keyboard), or on a rail over the time
  * (scrubbing it; the Sim needs a duration).
  */
-export type SimHandle =
+export type SimHandle = (
 	| { id?: string; x: number; y: number; label: string }
 	| { param: string; rail: Rail; stops?: number[]; label?: string }
 	| { param: string; x: number; y: number; label?: string }
-	| { time: true; rail: Rail; label?: string };
+	| { time: true; rail: Rail; label?: string }
+) & { tone?: Tone };
+
+/** A role colour for a knob, the concept it moves (its --knob-tint); ink without one. */
+export type Tone = "accent" | "info" | "ok" | "warn" | "bad";
 
 /** A handle as its knob shows it: where it is, its name and, on a rail, its value as a slider has one. */
 export interface Spot {
@@ -24,6 +28,7 @@ export interface Spot {
 	x: number;
 	y: number;
 	label: string;
+	tone?: Tone | undefined;
 	rail?: Rail;
 	/** Where along the rail a param knob's values sit (0 to 1, one per value), when not evenly. */
 	stops?: number[];
@@ -108,7 +113,10 @@ export const knobsChanged = (spots: Spot[], shown: Spot[]): boolean =>
 	spots.length !== shown.length ||
 	spots.some(
 		(spot, i) =>
-			spot.key !== shown[i]?.key || spot.label !== shown[i]?.label || spot.kind !== shown[i]?.kind,
+			spot.key !== shown[i]?.key ||
+			spot.label !== shown[i]?.label ||
+			spot.kind !== shown[i]?.kind ||
+			spot.tone !== shown[i]?.tone,
 	);
 
 /** The pointer at `event` in the canvas's CSS pixels: the canvas is the knob's first sibling. */
@@ -150,7 +158,7 @@ function Knob({
 				"aria-valuenow": spot.now,
 				"aria-valuetext": spot.text,
 			})}
-			style={`left:${spot.x}px;top:${spot.y}px`}
+			style={`left:${spot.x}px;top:${spot.y}px${spot.tone ? `;--knob-tint:var(--${spot.tone})` : ""}`}
 			onPointerDown={(event) => {
 				const el = event.currentTarget;
 				el.setPointerCapture(event.pointerId);

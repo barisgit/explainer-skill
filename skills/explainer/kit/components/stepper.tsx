@@ -8,7 +8,8 @@
      refs      per step, the data-ref values it shows and lights, anywhere on the page: refs={["m1", "m2 call", "m3 call reply"]}.
                A ref is faded until the first step naming it and lit on each step that names it (data-state not-yet and now,
                kit link). So a Mermaid diagram steps: put it in the Stepper and name its parts (sequence messages m1, m2, ...; kit
-               mermaid), and the code lines or cards that go with each step. Print shows every part
+               mermaid; a flowchart node's ref is its Mermaid id, A in A[Load], an edge's L_A_B_0 or its e1@ id), and the code
+               lines or cards that go with each step. Print shows every part
      captionsFirst  the captions (and the controls over them) before the parts, as text to read before the picture; default after
      start     the opening step. By default the stepper opens on the last step (the complete picture, same as print and without JS);
                study pages start at 1

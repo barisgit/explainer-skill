@@ -8,14 +8,21 @@
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
+	max-block-size: 65svh;
 }
-[data-stage] > canvas[style*="--aspect"] {
-	aspect-ratio: var(--aspect);
-	max-block-size: 85vh;
+/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+   instead, centred, so the drawing keeps its shape. */
+[data-stage][style*="--aspect"] {
+	--_ratio: var(--aspect);
+	max-inline-size: calc(65svh * var(--_ratio));
+	margin-inline: auto;
+}
+[data-stage][style*="--aspect"] > canvas {
+	aspect-ratio: var(--_ratio);
 }
 @media (max-width: 40rem) {
-	[data-stage] > canvas[style*="--aspect"] {
-		aspect-ratio: var(--aspect-narrow);
+	[data-stage][style*="--aspect"] {
+		--_ratio: var(--aspect-narrow);
 	}
 }
 [data-stage][data-pointer] > canvas {

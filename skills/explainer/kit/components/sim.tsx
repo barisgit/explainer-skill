@@ -12,14 +12,13 @@
      };
      export function swingDraw(v: SimView, s: Swing, p: SimValues) {
        const [x, y] = at(v, s.angle, p.len ?? 1);
-       v.ctx.strokeStyle = v.theme.color("--ink");
-       v.ctx.beginPath(); v.ctx.moveTo(v.w / 2, 20); v.ctx.lineTo(x, y); v.ctx.stroke();
-       v.ctx.fillStyle = v.theme.color("--accent");
-       v.ctx.beginPath(); v.ctx.arc(x, y, 10, 0, 7); v.ctx.fill();
+       v.line([[v.w / 2, 20], [x, y]]);
+       v.dot(x, y, { r: 10, color: "--accent" });
+       v.label(`${p.len} m`, x + 16, y, { align: "left", color: "--muted" });
      }
-     // The bob is a knob on a rail along the string: dragging it sets the length, and the slider under the figure follows.
+     // The bob is a knob on a rail along the string: dragging it sets the length.
      export const swingKnobs = (s: Swing, _p: SimValues, v: SimView): SimHandle[] =>
-       [{ param: "len", rail: [...at(v, s.angle, 0.5), ...at(v, s.angle, 2)] }];
+       [{ param: "len", rail: [...at(v, s.angle, 0.5), ...at(v, s.angle, 2)], tone: "accent" }];
    page.mdx
      import { Sim } from "kit";
      import { swingAt, swingDraw, swingKnobs, swingReadout } from "./pendulum.tsx";
@@ -29,11 +28,15 @@
    Functions come from a "use client" module; p is the params by id. init, at, step and readout also run while pack renders
    (the readout at the still frame is in the file), so they must not touch window or document; draw, drag and pointer run only
    in the browser, and handles there too but for one call without view.ctx, to learn which params have knobs.
-     at        (t, p) => state at simulation time t: a closed form. Or init (p) => state and step (state, dt, p) => next state
-               (change it in place or return a new one; steps of at most maxDt, default 1/60). Neither: no time, no Play
+     at        (t, p) => state at simulation time t (your unit: seconds unless rate says otherwise): a closed form. Or init
+               (p) => state and step (state, dt, p) => next state (change it in place or return a new one; steps of at most
+               maxDt, default 1/60). Neither: no time, no Play
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
-     draw      (view, state, p): view { ctx, w, h, theme, still, camera }: draw in CSS pixels in tokens, theme.color("--ink"),
-               theme.rgb("--accent"); still is the still frame (print, reduced motion); camera the orbit's, for kit scene
+     draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
+               label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
+               style { color, fill, width, dash, alpha, r, size, weight, align, halo }; CSS pixels, colours as tokens
+               ("--info": kit theme lists them; an unknown one warns) or CSS colours; theme.color(token) and theme.rgb(token)
+               for ctx itself; still is the still frame (print, reduced motion); camera the orbit's, for kit scene
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
      handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
                { param: "len", rail: [x0, y0, x1, y1] }  the param's knob: its place along the rail is the value (start = first
@@ -41,17 +44,21 @@
                                                         each one's place (0 to 1)
                { param: "load", x, y }                  the param's knob where you put it; drag gets its moves (below)
                { time: true, rail }                     scrubs the time (needs duration)
-               { id: "probe", x, y, label }             free: drag (state, id, { x, y, w, h }, p) moves it in your state,
-                                                        or returns params to set ({ load: 3 }: the nearest value offered)
+               { id: "probe", x, y, label }             free: drag moves it in your state, or returns params to set
+               and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default).
                A param's knob replaces its control under the figure (the param's control: true shows both); param and time
                knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+     drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob dragged to (x, y), id its id or param:
+                 export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
+                 export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
                the still frame. pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
-   params    sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step] (format:
-             { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
-   still     the time of the still frame (default 0), shown in print and under reduced motion until Play: pick the moment that tells
+   params    optional: sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step]
+             (format: { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
+   still     the time it opens at (default 0), also the frame print and reduced motion show until Play: pick the moment that tells
              the story. Once the reader drags something, the still frame is their arrangement
-   aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]): no fixed heights, no empty bands
+   aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]); a box taller than about two
+             thirds of the screen is narrowed instead, so the figure and its controls stay in sight
    rate      simulation time per second (default 1); speeds [0.5, 1, 2] adds a speed switch; restartOn ids of params that start
              it again. Children (Markdown between the tags) are its caption.
    Params are kept across reloads (kit keep), a knob's too; check: set:#swing-len=1.5 sets one (its knob follows),
@@ -110,11 +117,13 @@ import {
 } from "./parts/sim-time.ts";
 import type { Camera } from "./scene.ts";
 
-export type { Rail, SimHandle } from "./parts/knobs.tsx";
+export type { Rail, SimHandle, Tone } from "./parts/knobs.tsx";
 export type { SimParam, SimValues } from "./parts/sim-params.tsx";
 /** What draw gets: Stage's view, and the orbit's camera when the Sim has one. */
 export type SimView = StageView & { camera?: Camera };
 export type SimPointer = StagePointer;
+/** Where a knob was dragged to, in the canvas's CSS pixels, and the canvas's size. */
+export type SimPoint = { x: number; y: number; w: number; h: number };
 
 export interface SimProps<S> extends SimTime<S> {
 	id: string;
@@ -124,12 +133,10 @@ export interface SimProps<S> extends SimTime<S> {
 	readout?: (state: S, p: SimValues) => string;
 	/** The knobs, in the view's CSS pixels; the view is draw's, so scene(view).point places a knob on a 3D drawing. */
 	handles?: (state: S, p: SimValues, view: SimView) => SimHandle[];
-	drag?: (
-		state: S,
-		id: string,
-		to: { x: number; y: number; w: number; h: number },
-		p: SimValues,
-	) => void;
+	/** Moves a free knob in your state, or returns params to set (the nearest values offered). */
+	drag?:
+		| ((state: S, id: string, to: SimPoint, p: SimValues) => SimValues | undefined)
+		| ((state: S, id: string, to: SimPoint, p: SimValues) => void);
 	pointer?: (state: S, pointer: SimPointer, p: SimValues) => boolean | undefined;
 	orbit?: Camera;
 	rate?: number;
@@ -280,12 +287,9 @@ function useClock<S>(
 			document.removeEventListener("visibilitychange", kick);
 		};
 	}, []);
-	/** Starts again: at the still frame when `held` (reduced motion, not playing), else at time 0. */
-	const restart = (held: boolean) => {
-		Object.assign(sim, held ? stillFrame(sim.props, sim.values) : { time: 0 });
-		if (!held) {
-			sim.state = stateAt(sim.props, 0, sim.values);
-		}
+	/** Starts again where it opens: at the still frame's time. */
+	const restart = () => {
+		Object.assign(sim, stillFrame(sim.props, sim.values));
 		kick();
 	};
 	return { kick, restart };
@@ -426,7 +430,7 @@ function useLive<S>(props: SimProps<S>, values: SimValues, playing: boolean, spe
 	const live = useRef<Live<S> | null>(null);
 	live.current ??= {
 		...{ props, shown: new Map(), values, playing, speed, onScreen: true, raf: 0, last: 0 },
-		...{ time: 0, state: stateAt(props, 0, values), size: { w: 0, h: 0 }, spots: [] },
+		...{ ...stillFrame(props, values), size: { w: 0, h: 0 }, spots: [] },
 		...{ touched: false, held: false, ...(props.orbit && { orbit: orbitStart(props.orbit) }) },
 	};
 	return Object.assign(live.current, { props, playing, speed });
@@ -508,7 +512,6 @@ export function Sim<S>(props: SimProps<S>) {
 		if (reducedMotion() && timed) {
 			setPlaying(false);
 			sim.playing = false;
-			restart(true);
 		}
 		kick();
 	}, []);
@@ -523,7 +526,7 @@ export function Sim<S>(props: SimProps<S>) {
 		const old = sim.values;
 		sim.values = values;
 		if (props.restartOn?.some((key) => old[key] !== values[key])) {
-			restart(reducedMotion() && !sim.playing);
+			restart();
 		}
 		kick();
 	}, [values]);
@@ -532,7 +535,7 @@ export function Sim<S>(props: SimProps<S>) {
 		const held = reducedMotion() && !sim.playing;
 		sim.touched = false;
 		setMoved(!held);
-		restart(held);
+		restart();
 	};
 	const toggle = () => {
 		setMoved(true);

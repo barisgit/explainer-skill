@@ -48,6 +48,7 @@ function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>
 		x,
 		y,
 		label,
+		tone: handle.tone,
 		...(rail && { rail }),
 		...(stops && { stops }),
 		now,
@@ -69,6 +70,7 @@ function timeSpot(c: KnobContext, handle: Extract<SimHandle, { time: true }>): S
 		x,
 		y,
 		label,
+		tone: handle.tone,
 		rail: handle.rail,
 		now: +c.time.toFixed(2),
 		max: d,
@@ -85,7 +87,7 @@ export const spotsOf = (c: KnobContext, handles: SimHandle[]): Spot[] =>
 			return timeSpot(c, handle);
 		}
 		const { x, y, label } = handle;
-		return { key: `free:${handle.id ?? i}`, kind: "free", x, y, label };
+		return { key: `free:${handle.id ?? i}`, kind: "free", x, y, label, tone: handle.tone };
 	});
 
 /** A slider step as a move along `max`: one, a tenth (a page), or all of it (Home, End). */
@@ -167,8 +169,11 @@ export function nominalKnobbed<S>(
 		...{ font: "13px sans-serif", dark: false },
 	};
 	const ctx = undefined as unknown as CanvasRenderingContext2D;
+	const none = () => undefined;
+	const drawing = { line: none, dot: none, label: () => 0, arrow: none };
 	try {
-		return handles(state, p, { ctx, w, h, theme, still: true, ...(orbit && { camera: orbit }) })
+		const view = { ctx, w, h, theme, still: true, ...drawing };
+		return handles(state, p, { ...view, ...(orbit && { camera: orbit }) })
 			.flatMap((handle) => ("param" in handle ? [handle.param] : []))
 			.join(" ");
 	} catch {
