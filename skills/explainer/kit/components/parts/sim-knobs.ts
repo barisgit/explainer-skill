@@ -1,6 +1,8 @@
 /* What a Sim's handles mean: each as its knob shows it (a param's value or the time placed along its rail), and what a knob's drag or
    key asks for (a param's new index, a new time, a free knob's new point). Pure: the Sim applies the answers. */
 import { leafText } from "../leaves/labels.ts";
+import type { StageView } from "../leaves/stage.tsx";
+import type { Camera } from "../scene.ts";
 import { along, type KnobAct, project, type SimHandle, type Spot } from "./knobs.tsx";
 import { type ShownParam, type SimValues, simFail } from "./sim-params.tsx";
 import { positive } from "./sim-time.ts";
@@ -20,20 +22,24 @@ export interface KnobContext {
 }
 
 function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>): Spot {
+	const rail = "rail" in handle ? handle.rail : undefined;
 	const shown = c.shown.get(handle.param);
 	if (!shown) {
 		return simFail(c.sim, `a handle names param "${handle.param}", which it has not`);
 	}
 	const max = shown.values.length - 1;
 	const now = Math.max(0, shown.values.indexOf(c.values[handle.param] ?? Number.NaN));
-	const stops = handle.stops;
+	const stops = "stops" in handle ? handle.stops : undefined;
 	if (stops && stops.length !== shown.values.length) {
 		return simFail(
 			c.sim,
 			`the "${handle.param}" handle's stops need one place per value: ${shown.values.length}`,
 		);
 	}
-	const [x, y] = along(handle.rail, stops?.[now] ?? (max ? now / max : 0));
+	const [x, y] =
+		"rail" in handle
+			? along(handle.rail, stops?.[now] ?? (max ? now / max : 0))
+			: [handle.x, handle.y];
 	const label = handle.label ?? shown.param.label;
 	const text = shown.texts[now] ?? "";
 	return {
@@ -42,7 +48,7 @@ function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>
 		x,
 		y,
 		label,
-		rail: handle.rail,
+		...(rail && { rail }),
 		...(stops && { stops }),
 		now,
 		max,
@@ -135,4 +141,37 @@ export function freeTarget(
 			...size,
 		}
 	);
+}
+
+/** The params knobs drag, as one string ("load probe"): their controls are left out from under the figure. */
+export const knobbedOf = (spots: Spot[]): string =>
+	spots.flatMap((s) => (s.kind === "param" ? [s.key.slice(6)] : [])).join(" ");
+
+/**
+ * The params `handles` puts knobs on at `state`, asked in a nominal 720 px view without a canvas, so pack and hydration both
+ * leave out their controls from the start; "" when handles needs a real canvas, and then the first paint decides.
+ */
+export function nominalKnobbed<S>(
+	handles: (state: S, p: SimValues, view: StageView & { camera?: Camera }) => SimHandle[],
+	state: S,
+	p: SimValues,
+	{
+		aspect = 2,
+		orbit,
+	}: { aspect?: number | [number, number] | undefined; orbit?: Camera | undefined },
+): string {
+	const w = 720;
+	const h = w / (Array.isArray(aspect) ? aspect[0] : aspect);
+	const theme = {
+		...{ color: () => "#000", rgb: (): [number, number, number] => [0, 0, 0] },
+		...{ font: "13px sans-serif", dark: false },
+	};
+	const ctx = undefined as unknown as CanvasRenderingContext2D;
+	try {
+		return handles(state, p, { ctx, w, h, theme, still: true, ...(orbit && { camera: orbit }) })
+			.flatMap((handle) => ("param" in handle ? [handle.param] : []))
+			.join(" ");
+	} catch {
+		return "";
+	}
 }

@@ -1,6 +1,7 @@
 /* scene: draws a small 3D scene on a Stage's or Sim's canvas, in the page's tokens: lines, arrows, flat-shaded polygons, tubes
    (wires), dots and labels, seen through an orbit camera and drawn far to near (painter's order; labels last, on top).
-   const s = scene(view);                                     // in a draw: view.camera if a Sim orbits, else yaw -30, pitch 20
+   const s = scene(view, undefined, { fit: [[-1, 0, -1], [1, 1, 1]] }); // camera: view.camera if a Sim orbits, else yaw -30,
+                                                              // pitch 20; fit: these points fill the canvas
    s.poly([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], { fill: "--accent-soft" });
    s.tube([[0, 0, 0], [0, 1, 0], [1, 1, 0]], 0.05, { fill: "--warn" });
    s.arrow([0, 0, 0], [0, 0, 1], { color: "--info" });
@@ -9,6 +10,9 @@
      Vec3       [x, y, z] in world units: y up, z toward the reader at yaw 0, pitch 0; [-1, 1] fits the canvas at zoom 1
      camera     { yaw, pitch } in degrees (yaw turns about y, pitch looks down from above), zoom (1), distance (6: the
                 perspective's strength; Infinity draws it orthographic); an argument wins over view.camera
+     fit        { fit: [p, ...], margin? }: those points, as the camera sees them, fill the canvas less margin px (12, or [top,
+                right, bottom, left]); give the extremes of all the scene can draw, so nothing moves as it animates; zoom
+                scales the fit
      style      color (strokes, default --ink), fill (faces, default --accent), width (1.5), dash, alpha, shade (false: flat
                 fill), size (label text, 13), align (label, center), offset ([dx, dy] px, a label's); colours are tokens ("--info") or CSS colours
      point(p)   [x, y, depth] in canvas CSS pixels (depth grows toward the reader), for 2D drawing over the scene
@@ -116,21 +120,53 @@ interface Env {
 	trace: (pts: number[][], close?: boolean) => void;
 }
 
-function camera(view: StageView & { camera?: Camera }, cam?: Camera) {
+export interface SceneFit {
+	/** Points in world units the scene is scaled and moved to fill the canvas with, as the camera sees them: the extremes of
+	    everything it can draw (a box's corners, a curve's highest point). */
+	fit?: Vec3[];
+	/** Room left round the fitted points in CSS pixels, or [top, right, bottom, left] (default 12). */
+	margin?: number | [number, number, number, number];
+}
+
+/** The points' bounds as the camera sees them before scaling: [left, top, right, bottom], y up. */
+function seen(points: Vec3[], turn: (p: Vec3) => Vec3, persp: (z: number) => number) {
+	const box = [Infinity, -Infinity, -Infinity, Infinity];
+	for (const p of points) {
+		const [x, y, z] = turn(p);
+		const f = persp(z);
+		box[0] = Math.min(box[0] ?? 0, f * x);
+		box[1] = Math.max(box[1] ?? 0, f * y);
+		box[2] = Math.max(box[2] ?? 0, f * x);
+		box[3] = Math.min(box[3] ?? 0, f * y);
+	}
+	return box as [number, number, number, number];
+}
+
+function camera(view: StageView & { camera?: Camera }, cam?: Camera, framing: SceneFit = {}) {
 	const { w, h } = view;
 	const { yaw, pitch, zoom = 1, distance = 6 } = cam ?? view.camera ?? { yaw: -30, pitch: 20 };
 	const sin = (a: number) => Math.sin(a * DEG);
 	const [sy, cy, sp, cp] = [sin(yaw), sin(yaw + 90), sin(pitch), sin(pitch + 90)];
-	const scale = (zoom * Math.min(w, h)) / 4;
 	const far = Number.isFinite(distance);
+	const persp = (z: number) => (far ? distance / Math.max(distance - z, distance / 20) : 1);
+	const turn = ([x, y, z]: Vec3): Vec3 => {
+		const zr = x * sy + z * cy;
+		return [x * cy - z * sy, y * cp - zr * sp, y * sp + zr * cp];
+	};
+	let [scale, ox, oy] = [(zoom * Math.min(w, h)) / 4, w / 2, h / 2];
+	if (framing.fit?.length) {
+		const m = framing.margin ?? 12;
+		const [top, right, bottom, left] = typeof m === "number" ? [m, m, m, m] : m;
+		const [l, t, r, b] = seen(framing.fit, turn, persp);
+		const [bw, bh] = [Math.max(w - left - right, 1), Math.max(h - top - bottom, 1)];
+		scale = zoom * Math.min(bw / Math.max(r - l, 1e-9), bh / Math.max(t - b, 1e-9));
+		[ox, oy] = [left + bw / 2 - (scale * (l + r)) / 2, top + bh / 2 + (scale * (t + b)) / 2];
+	}
 	return {
-		turn: ([x, y, z]: Vec3): Vec3 => {
-			const zr = x * sy + z * cy;
-			return [x * cy - z * sy, y * cp - zr * sp, y * sp + zr * cp];
-		},
+		turn,
 		screen: ([x, y, z]: Vec3): Screen => {
-			const f = far ? distance / Math.max(distance - z, distance / 20) : 1;
-			return [w / 2 + scale * f * x, h / 2 - scale * f * y, z];
+			const f = persp(z);
+			return [ox + scale * f * x, oy - scale * f * y, z];
 		},
 		eye: (c: Vec3): Vec3 => (far ? [-c[0], -c[1], distance - c[2]] : [0, 0, 1]),
 	};
@@ -281,12 +317,19 @@ function strokes(env: Env, point: (p: Vec3) => Screen): Pick<Scene, "line" | "ar
 	};
 }
 
-/** A scene drawn into `view`'s canvas through `cam`, else `view.camera`, else yaw -30 and pitch 20. */
-export function scene(view: StageView & { camera?: Camera }, cam?: Camera): Scene {
+/**
+ * A scene drawn into `view`'s canvas through `cam`, else `view.camera`, else yaw -30 and pitch 20; with `fit`, scaled so those
+ * points fill the canvas.
+ */
+export function scene(
+	view: StageView & { camera?: Camera },
+	cam?: Camera,
+	framing?: SceneFit,
+): Scene {
 	const { ctx, theme } = view;
 	const items: [number, () => void][] = [];
 	const labels: (() => void)[] = [];
-	const env: Env = { view, ...camera(view, cam), ...painter(view, items) };
+	const env: Env = { view, ...camera(view, cam, framing), ...painter(view, items) };
 	const point = (p: Vec3) => env.screen(env.turn(p));
 	return {
 		point,

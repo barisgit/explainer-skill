@@ -43,6 +43,23 @@ test("at yaw 0 and pitch 0 x is right, y up and z toward the reader; one unit is
 	expect(scene(fakeView().view, { ...FRONT, zoom: 2 }).point([1, 0, 0])[0]).toBe(300);
 });
 
+test("fit scales and moves the scene so its points fill the canvas less the margin, whatever the zoom would give", () => {
+	const s = scene(fakeView().view, FRONT, {
+		fit: [
+			[-1, 0, 0],
+			[3, 0, 0],
+			[0, 1, 0],
+			[0, -1, 0],
+		],
+		margin: [10, 10, 10, 30],
+	});
+	// The points span 4 by 2 units; the canvas leaves 360 by 180 px: 90 px a unit, the span centred in that room.
+	expect(s.point([-1, 0, 0])).toEqual([30 + (360 - 360) / 2, 100, 0]);
+	expect(s.point([3, 0, 0])[0]).toBe(390);
+	expect(s.point([0, 1, 0])[1]).toBe(10);
+	expect(s.point([0, -1, 0])[1]).toBe(190);
+});
+
 test("perspective draws the near end of an edge larger; the camera turns the world, an argument over view.camera", () => {
 	const near = scene(fakeView().view, { yaw: 0, pitch: 0 });
 	expect(near.point([1, 0, 1])[0]).toBeGreaterThan(near.point([1, 0, -1])[0]);

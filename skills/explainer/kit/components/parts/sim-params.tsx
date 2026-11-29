@@ -3,8 +3,11 @@ import { Choice } from "../leaves/choice.tsx";
 import { Slider } from "../leaves/slider.tsx";
 import { rangeControl } from "./explore-controls.ts";
 
-/** A parameter: a slider over a range or a list of numbers, or a switch between a few choices. */
-export type SimParam = { id: string; label: string; value?: number } & (
+/**
+ * A parameter: a slider over a range or a list of numbers, or a switch between a few choices; `control: true` shows it under the
+ * figure even when a knob drags it.
+ */
+export type SimParam = { id: string; label: string; value?: number; control?: boolean } & (
 	| { range: [number, number, number]; format?: NumberFormat }
 	| { values: number[]; texts?: string[] }
 	| { choice: string[]; values?: number[] }

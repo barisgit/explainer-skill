@@ -27,8 +27,8 @@
      <Sim id="swing" label="A pendulum swinging" params={[{ id: "len", label: "Length", range: [0.5, 2, 0.1], value: 1, format: { unit: "m" } }]}
        at={swingAt} duration={6} draw={swingDraw} handles={swingKnobs} readout={swingReadout} />
    Functions come from a "use client" module; p is the params by id. init, at, step and readout also run while pack renders
-   (the readout at the still frame is in the file), so they must not touch window or document; draw, handles, drag and pointer
-   run only in the browser.
+   (the readout at the still frame is in the file), so they must not touch window or document; draw, drag and pointer run only
+   in the browser, and handles there too but for one call without view.ctx, to learn which params have knobs.
      at        (t, p) => state at simulation time t: a closed form. Or init (p) => state and step (state, dt, p) => next state
                (change it in place or return a new one; steps of at most maxDt, default 1/60). Neither: no time, no Play
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
@@ -36,13 +36,15 @@
                theme.rgb("--accent"); still is the still frame (print, reduced motion); camera the orbit's, for kit scene
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
      handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
-               { param: "len", rail: [x0, y0, x1, y1] }  its place along the rail is the param's value (start = first value):
-                                                        it and the slider move together; a list param snaps to its values,
-                                                        evenly spaced unless stops gives each one's place (0 to 1)
+               { param: "len", rail: [x0, y0, x1, y1] }  the param's knob: its place along the rail is the value (start = first
+                                                        value); a list snaps to its values, evenly spaced unless stops gives
+                                                        each one's place (0 to 1)
+               { param: "load", x, y }                  the param's knob where you put it; drag gets its moves (below)
                { time: true, rail }                     scrubs the time (needs duration)
                { id: "probe", x, y, label }             free: drag (state, id, { x, y, w, h }, p) moves it in your state,
                                                         or returns params to set ({ load: 3 }: the nearest value offered)
-               Rail knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+               A param's knob replaces its control under the figure (the param's control: true shows both); param and time
+               knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
                the still frame. pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
    params    sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step] (format:
@@ -52,7 +54,8 @@
    aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]): no fixed heights, no empty bands
    rate      simulation time per second (default 1); speeds [0.5, 1, 2] adds a speed switch; restartOn ids of params that start
              it again. Children (Markdown between the tags) are its caption.
-   Params are kept across reloads (kit keep); check: set:#swing-len=1.5 moves a slider, click:'#swing [data-play]' plays.
+   Params are kept across reloads (kit keep), a knob's too; check: set:#swing-len=1.5 sets one (its knob follows),
+   click:'#swing [data-play]' plays.
    Props are JSON (no Infinity: use a large stand-in your module treats as unbounded). Without scripts the canvas is empty. */
 "use client";
 import type { ComponentChildren } from "preact";
@@ -77,7 +80,14 @@ import {
 	type Spot,
 } from "./parts/knobs.tsx";
 import { type Orbit, orbitKey, orbitPointer, orbitSpin, orbitStart } from "./parts/orbit.ts";
-import { freeTarget, paramIndex, scrubTime, spotsOf } from "./parts/sim-knobs.ts";
+import {
+	freeTarget,
+	knobbedOf,
+	nominalKnobbed,
+	paramIndex,
+	scrubTime,
+	spotsOf,
+} from "./parts/sim-knobs.ts";
 import {
 	nearestValues,
 	ParamControl,
@@ -192,7 +202,12 @@ function drawFrame<S>(
 	sim: Live<S>,
 	view: StageView,
 	out: HTMLElement | null,
-	knobs: { buttons: HTMLButtonElement[]; shown: Spot[]; set: (spots: Spot[]) => void },
+	knobs: {
+		buttons: HTMLButtonElement[];
+		shown: Spot[];
+		set: (spots: Spot[]) => void;
+		knobbed: (params: string) => void;
+	},
 ) {
 	sim.size = { w: view.w, h: view.h };
 	const frame = drawn(sim, view.still);
@@ -214,6 +229,7 @@ function drawFrame<S>(
 	});
 	if (knobsChanged(sim.spots, knobs.shown)) {
 		knobs.set(sim.spots);
+		knobs.knobbed(knobbedOf(sim.spots));
 	}
 }
 
@@ -275,25 +291,30 @@ function useClock<S>(
 	return { kick, restart };
 }
 
-/** A knob's drag or key applied: a param's new value, a new time, or the Sim's drag for a free knob. */
+/**
+ * A knob's drag or key applied: a param's new value (its rail's nearest, or a key's step), a new time, or the Sim's drag for a
+ * free knob and a param knob placed off a rail.
+ */
 function moveKnob<S>(
 	sim: Live<S>,
 	spot: Spot,
 	asked: KnobAct,
 	setValues: (update: (old: SimValues) => SimValues) => void,
 ) {
-	if (spot.kind === "param") {
+	const name = spot.key.slice(spot.key.indexOf(":") + 1);
+	const dragged = "to" in asked || "by" in asked;
+	if (spot.kind === "time") {
+		sim.time = scrubTime(asked, spot, sim.time, sim.props.duration ?? 1);
+		sim.state = stateAt(sim.props, sim.time, sim.values);
+	} else if (spot.kind === "param" && !(dragged && !spot.rail)) {
 		const index = paramIndex(asked, spot);
-		const param = sim.shown.get(spot.key.slice(6));
+		const param = sim.shown.get(name);
 		if (index !== undefined && param) {
 			setValues((old) => pickIndex(old, param, index));
 		}
-	} else if (spot.kind === "time") {
-		sim.time = scrubTime(asked, spot, sim.time, sim.props.duration ?? 1);
-		sim.state = stateAt(sim.props, sim.time, sim.values);
 	} else {
 		const to = freeTarget(asked, spot, sim.size);
-		const asks = to && sim.props.drag?.(sim.state, spot.key.slice(5), to, sim.values);
+		const asks = to && sim.props.drag?.(sim.state, name, to, sim.values);
 		if (asks) {
 			setValues((old) => nearestValues(old, sim.shown, asks));
 		}
@@ -349,10 +370,14 @@ function useHands<S>(
 	return { pointer, act, orbitKeys };
 }
 
-/** The params' controls under the figure, and the speed switch when the Sim offers speeds. */
+/**
+ * The params' controls under the figure, and the speed switch when the Sim offers speeds. A param a knob drags keeps its control
+ * hidden (keep restores it, check's set: moves it, and the knob follows), unless it asks for `control`.
+ */
 function SimControls({
 	id,
 	shown,
+	knobbed,
 	values,
 	setValues,
 	speeds,
@@ -361,30 +386,38 @@ function SimControls({
 }: {
 	id: string;
 	shown: ShownParam[];
+	knobbed: string;
 	values: SimValues;
 	setValues: (update: (old: SimValues) => SimValues) => void;
 	speeds: number[] | undefined;
 	speed: number;
 	setSpeed: (speed: number) => void;
 }) {
-	if (!(shown.length || speeds)) {
-		return null;
-	}
+	const dragged = new Set(knobbed.split(" "));
+	const hide = (s: ShownParam) => dragged.has(s.param.id) && !s.param.control;
+	const control = (param: ShownParam) => (
+		<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
+	);
+	const open = shown.filter((s) => !hide(s));
+	const kept = shown.filter(hide);
 	return (
-		<div class="controls">
-			{shown.map((param) => (
-				<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
-			))}
-			{speeds && (
-				<Choice
-					id={`${id}-speed`}
-					label={leafText("speed")}
-					texts={speeds.map(speedText)}
-					value={Math.max(0, speeds.indexOf(speed))}
-					onChange={(i) => setSpeed(speeds[i] ?? 1)}
-				/>
+		<>
+			{(open.length > 0 || speeds) && (
+				<div class="controls">
+					{open.map(control)}
+					{speeds && (
+						<Choice
+							id={`${id}-speed`}
+							label={leafText("speed")}
+							texts={speeds.map(speedText)}
+							value={Math.max(0, speeds.indexOf(speed))}
+							onChange={(i) => setSpeed(speeds[i] ?? 1)}
+						/>
+					)}
+				</div>
 			)}
-		</div>
+			{kept.length > 0 && <div hidden>{kept.map(control)}</div>}
+		</>
 	);
 }
 
@@ -440,6 +473,11 @@ export function Sim<S>(props: SimProps<S>) {
 	// Whether the reader set it moving since the last start: reduced motion shows the still frame until then.
 	const [moved, setMoved] = useState(false);
 	const [spots, setSpots] = useState<Spot[]>([]);
+	const [knobbed, setKnobbed] = useState(() =>
+		props.handles
+			? nominalKnobbed(props.handles, stillFrame(props, values).state, values, props)
+			: "",
+	);
 	const figure = useRef<HTMLElement>(null);
 	const stage = useRef<StageHandle>(null);
 	const readoutEl = useRef<HTMLDivElement>(null);
@@ -463,6 +501,7 @@ export function Sim<S>(props: SimProps<S>) {
 			buttons: buttons.current,
 			shown: spotsShown.current,
 			set: setSpots,
+			knobbed: setKnobbed,
 		});
 
 	useEffect(() => {
@@ -514,7 +553,7 @@ export function Sim<S>(props: SimProps<S>) {
 				)}
 			</Stage>
 			<SimControls
-				{...{ id, shown, values, setValues, speed, setSpeed }}
+				{...{ id, shown, knobbed, values, setValues, speed, setSpeed }}
 				speeds={timed ? speeds : undefined}
 			/>
 			{props.children && <figcaption>{props.children}</figcaption>}

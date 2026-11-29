@@ -1,17 +1,20 @@
 /* Sim's handles: a button.knob over the canvas per handle, moved to its point at every paint. A free knob is dragged anywhere and
-   moved by the arrow keys; a knob on a rail (a param's or the time's) is a role=slider whose place along the rail is its value. */
+   moved by the arrow keys; a param's knob (on a rail, or placed by the page and dragged through its drag) and a time knob are
+   role=sliders. */
 import { useState } from "preact/hooks";
 
 /** A straight rail from (x0, y0) to (x1, y1), in CSS pixels: its start is the lowest value, its end the highest. */
 export type Rail = [x0: number, y0: number, x1: number, y1: number];
 
 /**
- * A handle the reader drags: free (`x`, `y`, given to the Sim's `drag`), on a rail bound to a param (its value is the knob's
- * place along the rail, shared with the param's slider), or on a rail over the time (scrubbing it; the Sim needs a duration).
+ * A handle the reader drags: free (`x`, `y`, given to the Sim's `drag`), bound to a param (on a rail, its value the knob's place
+ * along it; or at `x`, `y`, dragged through `drag`: either way the param's slider to the keyboard), or on a rail over the time
+ * (scrubbing it; the Sim needs a duration).
  */
 export type SimHandle =
 	| { id?: string; x: number; y: number; label: string }
 	| { param: string; rail: Rail; stops?: number[]; label?: string }
+	| { param: string; x: number; y: number; label?: string }
 	| { time: true; rail: Rail; label?: string };
 
 /** A handle as its knob shows it: where it is, its name and, on a rail, its value as a slider has one. */
