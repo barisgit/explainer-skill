@@ -11,6 +11,7 @@
      count         the text of the output at the end, such as "3 / 7"
      label         the group's accessible name
      hidden        rendered hidden, for a kit script to show once it wires the controls (Stepper's, until steps.js does)
+     compact       icon buttons only (Play or Pause, Reset), named by aria-label, for a figure's corner: div.player.compact
    Texts are the kit labels back, play, pause, next, reset and step (speed names a speeds switch). Without handlers the markup is plain, for a kit script
    that wires it by its attributes. */
 import type { ComponentChildren } from "preact";
@@ -32,23 +33,19 @@ export interface TransportProps {
 	scrubber?: { min: number; max?: number; value?: number; onInput?: (value: number) => void };
 	count?: string;
 	hidden?: boolean;
+	/** Icon buttons only, for a figure's corner: Play or Pause and Reset; the other controls are left out. */
+	compact?: boolean;
 }
 
 const FRACTIONS: Record<number, string> = { 0.25: "¼", 0.5: "½" };
 /** A rate as a speeds switch writes it: ¼×, 1×, 2×. */
 export const speedText = (rate: number): string => `${FRACTIONS[rate] ?? rate}×`;
 
-export function Transport({
-	label,
-	back,
-	next,
-	play,
-	speeds,
-	reset,
-	scrubber,
-	count,
-	hidden,
-}: TransportProps) {
+export function Transport(props: TransportProps) {
+	if (props.compact) {
+		return compactPlayer(props);
+	}
+	const { label, back, next, play, speeds, reset, scrubber, count, hidden } = props;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: kit steps.js's player is a div[role=group], which pages and check select; a fieldset would change that contract
 		<div class="player" role="group" aria-label={label} hidden={hidden}>
@@ -109,6 +106,35 @@ export function Transport({
 				/>
 			)}
 			{count !== undefined && <output>{count}</output>}
+		</div>
+	);
+}
+
+/** The figure-corner variant: icon buttons whose names are the leaf texts, so the corner holds no words. */
+function compactPlayer({ label, play, reset, hidden }: TransportProps) {
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: the same div[role=group] contract as the full player
+		<div class="player compact" role="group" aria-label={label} hidden={hidden}>
+			{play && (
+				<button
+					type="button"
+					class="btn"
+					data-play=""
+					aria-pressed={play.onToggle ? play.playing : undefined}
+					aria-label={leafText(play.playing ? "pause" : "play")}
+					onClick={play.onToggle}
+				/>
+			)}
+			{reset && (
+				<button
+					type="button"
+					class="btn"
+					data-reset=""
+					aria-label={leafText("reset")}
+					disabled={reset.disabled}
+					onClick={reset.onClick}
+				/>
+			)}
 		</div>
 	);
 }
