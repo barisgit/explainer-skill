@@ -86,6 +86,14 @@
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	/* The faces a look changes (kit looks): running text with its scale (a face with a small x-height needs a larger size), and the headline and section headings with their case,
+	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in. */
+	--font-prose: var(--font);
+	--prose-scale: 1;
+	--font-display: var(--font);
+	--display-weight: 650;
+	--display-case: none;
+	--display-tracking: -0.02em;
 	--bg: light-dark(#f7f4ee, #0b0a09);
 	--surface: light-dark(#fffdfa, #141210);
 	--sunken: light-dark(#efebe3, #1c1916);
@@ -253,6 +261,24 @@ b,
 strong {
 	font-weight: 600;
 }
+/* A word of the text in a role colour, the colour its part has in the figure beside it, so the text is the figure's legend:
+   <b data-tone="info">incident</b> beside a Plot series in var(--info) or a Mermaid node :::info. Each role colour reads as
+   text (4.5:1) on the page's tones in both schemes and every look; lighting a linked term still uses the accent. */
+[data-tone="accent"] {
+	color: var(--accent);
+}
+[data-tone="info"] {
+	color: var(--info);
+}
+[data-tone="ok"] {
+	color: var(--ok);
+}
+[data-tone="warn"] {
+	color: var(--warn);
+}
+[data-tone="bad"] {
+	color: var(--bad);
+}
 
 /* theme part: page shell, headings, section rhythm (band, minor, beside with its figure in view), figures, split columns. */
 /* Page shell: the masthead (the title alone) over a hairline, then sections. <p class="label"> is a plain caption over a group inside a section. */
@@ -309,6 +335,14 @@ strong {
 .page :where(p, li) {
 	line-height: 1.65;
 }
+/* Running text in the prose face, scaled once (not again inside a list item or quote), at no specificity so any component's
+   own font wins; a list in the contents rail is navigation, in the kit's face. */
+:where(.page :is(p, li, blockquote):not(nav *)) {
+	font-family: var(--font-prose);
+}
+:where(.page :is(p, li, blockquote):not(nav *, :is(li, blockquote) *)) {
+	font-size: calc(var(--prose-scale) * 1em);
+}
 .masthead {
 	margin-block-end: clamp(1.5rem, 4vw, 2rem);
 	padding-block-end: clamp(0.75rem, 2vw, 1.25rem);
@@ -317,10 +351,12 @@ strong {
 h1 {
 	margin: 0 0 1rem;
 	max-inline-size: 19em;
+	font-family: var(--font-display);
 	font-size: var(--size-headline);
-	font-weight: 650;
+	font-weight: var(--display-weight);
 	line-height: 1.08;
-	letter-spacing: -0.022em;
+	letter-spacing: calc(var(--display-tracking) * 1.1);
+	text-transform: var(--display-case);
 	text-wrap: balance;
 }
 /* The accent phrase stays on one line from tablet width up: a break at "18-minute" splits the one highlighted fact. Keep it a few words;
@@ -337,21 +373,31 @@ h1 em {
 h2 {
 	margin: 0 0 1rem;
 	max-inline-size: 32ch;
+	font-family: var(--font-display);
 	font-size: var(--size-display);
-	font-weight: 650;
+	font-weight: var(--display-weight);
 	line-height: 1.15;
-	letter-spacing: -0.02em;
+	letter-spacing: var(--display-tracking);
+	text-transform: var(--display-case);
 	text-wrap: balance;
 }
 h2 em {
 	font-style: normal;
 	color: var(--accent);
 }
+/* Under a look's capitals (--display-case), words whose case means something keep it: pack wraps them in .cased, and code
+   stays as typed. */
+.cased,
+:is(h1, h2) :is(code, kbd, samp) {
+	text-transform: none;
+}
 /* A heading at the text's size, in its weight: a minor section's heading (it labels reference, not a finding). An h3, a topic
    inside a section, is a step larger, so it reads as a heading rather than a bold lead-in, with room above it. */
 h3,
 .minor > h2 {
 	margin: 0;
+	font-family: var(--font-prose);
+	text-transform: none;
 	font-size: var(--size-text);
 	font-weight: 600;
 	line-height: 1.35;
@@ -360,7 +406,7 @@ h3,
 }
 h3 {
 	margin-block: 2rem 0.5rem;
-	font-size: 1.1875rem;
+	font-size: calc(var(--prose-scale) * 1.1875rem);
 	letter-spacing: -0.01em;
 }
 /* A small grey caption, such as the reply's status and a note's heading. */
@@ -1289,15 +1335,32 @@ figure:not([class]) > img {
 	stroke-dasharray: 3 3;
 }
 
-/* theme part: Stage's canvas and Sim's handles. */
-/* A Stage is a canvas on the page's own tone that a script draws; what lies over it (a Sim's handles) is placed in its box. A touch
-   on it scrolls the page unless it takes the pointer (data-pointer), so a phone reader is never trapped on a drawing. */
+/* theme part: Stage's canvas, and what a Sim lays over it: knobs, its readout, its corner Play. */
+/* A Stage is a canvas on the page's own tone that a script draws; what lies over it is placed in its box. Its size is a ratio
+   (aspect), the phone's below 40rem, so the box is as tall as the drawing and no taller; a touch on it scrolls the page unless it
+   takes the pointer (data-pointer), so a phone reader is never trapped on a drawing. */
 [data-stage] {
 	position: relative;
 }
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
+	max-block-size: 65svh;
+}
+/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+   instead, centred, so the drawing keeps its shape. */
+[data-stage][style*="--aspect"] {
+	--_ratio: var(--aspect);
+	max-inline-size: calc(65svh * var(--_ratio));
+	margin-inline: auto;
+}
+[data-stage][style*="--aspect"] > canvas {
+	aspect-ratio: var(--_ratio);
+}
+@media (max-width: 40rem) {
+	[data-stage][style*="--aspect"] {
+		--_ratio: var(--aspect-narrow);
+	}
 }
 [data-stage][data-pointer] > canvas {
 	touch-action: none;
@@ -1306,32 +1369,67 @@ figure:not([class]) > img {
 [data-stage][data-pointer] > canvas:active {
 	cursor: grabbing;
 }
-/* A handle is a keyboard's way to what the pointer moves: unseen until focused, then a ring around the point. The pointer goes
-   through it to the canvas. */
-.sim-handle {
+/* An orbit turns with a sideways drag; an up-and-down swipe still scrolls the page on a phone. */
+.sim[data-orbit] > [data-stage] > canvas {
+	touch-action: pan-y;
+}
+/* A knob is the point the reader drags (its look is .knob's, the slider thumb's): it alone takes touch drags, so the rest of the
+   figure scrolls on a phone. */
+[data-stage] > .knob {
 	position: absolute;
-	inline-size: 2.25rem;
-	block-size: 2.25rem;
-	padding: 0;
-	border: 0;
-	border-radius: var(--radius-pill);
-	background: none;
 	translate: -50% -50%;
+	touch-action: none;
+	cursor: grab;
+}
+[data-stage] > .knob[data-dragging] {
+	cursor: grabbing;
+}
+/* The readout is small text in the figure's top left, as a value written on a drawing is. */
+[data-stage] > [data-readout] {
+	position: absolute;
+	inset-block-start: 0.5rem;
+	inset-inline-start: 0.75rem;
+	font-size: var(--size-label);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
 	pointer-events: none;
 }
-.sim-handle:focus-visible {
+/* Play and Reset sit in the bottom left corner, over the drawing's margin. */
+[data-stage] > .player {
+	position: absolute;
+	inset-block-end: 0.5rem;
+	inset-inline-start: 0.5rem;
+	padding: 0;
+}
+/* The orbit's keyboard button covers the canvas, unseen until focused: then a ring round the figure. */
+.sim-orbit {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	pointer-events: none;
+}
+.sim-orbit:focus-visible {
 	outline: var(--ring);
 	outline-offset: 2px;
 }
+/* A Sim's params sit right under its figure, centred on it. */
+.sim > .controls {
+	justify-content: center;
+	padding-block: 0.75rem 0;
+}
 @media print {
-	.sim-handle {
+	[data-stage] > :is(.knob, .player, .sim-orbit) {
 		display: none;
 	}
 }
 
-/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, playback, tabs. */
+/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs. The range and the knob are in 04-knob.css,
+   playback in 04-player.css, a Question's answers in 04-question.css. */
 /* One control style: square-ish, a 1px edge in --rule-strong (3:1 on every tone), the chosen or pressed state filled in ink, text
-   at the label's size. Focus rings keep the accent, links the --link colour. */
+   at the label's size. Focus rings keep the accent, links the --link colour. What a reader drags (a range's thumb, a figure's
+   .knob) is one round knob in --knob-tint: ink unless a figure or page sets it (--knob-tint: var(--accent), or a role colour). */
 /* Controls: a row right above the figure it acts on. Field captions keep the case you write. */
 .controls {
 	display: flex;
@@ -1355,12 +1453,27 @@ figure:not([class]) > img {
 }
 /* Explore's readout is a block, so it can hold a paragraph or a div; it keeps the spacing of a figure's own paragraph. It is the
    figure's key number, set a step above the text so it reads first. */
+[data-readout] {
+	font-variant-numeric: tabular-nums lining-nums;
+}
 .fig > [data-readout] {
 	padding-block: 0.75rem;
 	font-size: clamp(1.07rem, 2vw, 1.36rem);
 	font-weight: 600;
 	line-height: 1.3;
-	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.01em;
+}
+/* Over a drawing (a Sim places its readout in the stage's corner) the number keeps its size and takes a halo of the tone under
+   it, so a line passing behind it never cuts a digit. */
+[data-stage] > [data-readout] {
+	font-size: clamp(0.94rem, 1.6vw, 1.12rem);
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	text-shadow:
+		0 0 2px var(--under),
+		0 0 4px var(--under),
+		0 0 6px var(--under);
 }
 /* What a figure that follows a Controls shows, and the way back to them. On screen it is left out of a figure right under its
    Controls (pack marks it, data-under), where the controls are in sight; printed, the controls are not, so every figure says it. */
@@ -1397,19 +1510,31 @@ figure:not([class]) > img {
 	font-weight: 500;
 	color: var(--muted);
 }
-/* A slider field takes the row's spare width, so caption, slider and readout stay on one line on a phone. */
+/* A slider field: its caption and value on one line above a track as wide as the field, so the tracks of a block line up and a
+   long caption wraps over its track instead of squeezing it. In a row, slider fields share one basis and one cap (about 380 px),
+   so two side by side stay equal. */
+.field:has(> input[type="range"]) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 0.125rem 1rem;
+	inline-size: min(100%, 24rem);
+}
 .controls > .field:has(> input[type="range"]) {
-	flex: 1 1 16rem;
-	flex-wrap: nowrap;
-	max-inline-size: 30rem;
+	flex: 1 1 14rem;
+	inline-size: auto;
+	max-inline-size: 24rem;
 }
 .field > input[type="range"] {
-	flex: 1 1 4rem;
-	min-inline-size: 4rem;
-	inline-size: auto;
+	grid-column: 1 / -1;
+	inline-size: 100%;
 }
-.field > output {
-	min-inline-size: 3ch;
+.field:has(> input[type="range"]) > output {
+	grid-row: 1;
+	grid-column: 2;
+	color: var(--ink);
+	text-align: end;
+	white-space: nowrap;
 }
 fieldset {
 	min-inline-size: 0;
@@ -1422,19 +1547,19 @@ legend {
 	padding: 0;
 	font-weight: 600;
 }
-/* Segmented choice: a row of cells sharing their edges; the chosen one is filled in ink. The cells overlap by their border, so a
-   wrapped row stays one grid, and the chosen or hovered cell rises over its neighbours' edges. */
+/* Segmented choice: the cells on one sunken track (a step of ink over the tone under it, so it shows in a band too), the chosen one filled in ink as a range's knob is, the others in muted text
+   that a pointer darkens. A wrapped row stays on its one track. */
 .seg {
 	display: inline-flex;
 	flex-wrap: wrap;
-	padding: 0 1px 1px 0;
+	gap: 0.125rem;
+	padding: 0.1875rem;
+	background: color-mix(in oklab, var(--ink) 6%, var(--under));
+	border-radius: calc(var(--radius) * 2);
 }
 .seg label {
 	position: relative;
 	display: block;
-}
-.seg label:is(:hover, :has(input:checked)) {
-	z-index: 1;
 }
 .seg input {
 	position: absolute;
@@ -1445,24 +1570,25 @@ legend {
 }
 .seg span {
 	display: block;
-	margin: 0 -1px -1px 0;
-	padding: 0.375rem 0.75rem;
-	min-block-size: 2.25rem;
+	padding: 0.25rem 0.75rem;
+	min-block-size: 1.875rem;
 	line-height: 1.375rem;
-	border: 1px solid var(--rule-strong);
 	border-radius: var(--radius);
-	color: var(--ink);
+	color: var(--muted);
+	font-weight: 500;
 	transition:
 		background var(--dur-fast),
-		border-color var(--dur-fast);
+		color var(--dur-fast);
 }
 .seg label:hover span {
-	border-color: var(--ink);
+	color: var(--ink);
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 .seg input:checked + span {
 	background: var(--ink);
-	border-color: var(--ink);
-	color: var(--bg);
+	color: var(--under);
+	/* Printers drop backgrounds by default; the fill is what marks the choice, so it prints. */
+	print-color-adjust: exact;
 }
 .seg input:focus-visible + span {
 	outline: var(--ring);
@@ -1545,11 +1671,6 @@ textarea {
 	inline-size: 100%;
 	resize: vertical;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped slider rule above outranks this default by specificity, so their order does not matter */
-input[type="range"] {
-	accent-color: var(--ink);
-	inline-size: min(14rem, 60vw);
-}
 /* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped readout rule above sets only min-inline-size, a property this default leaves alone */
 output {
 	font: 500 var(--size-label) var(--font);
@@ -1581,6 +1702,12 @@ output {
 	border-color: var(--ink);
 	color: var(--bg);
 }
+/* A primary that cannot act now (Next on the last step) keeps only its edge, so it reads as unavailable, not as a grey action. */
+.btn.primary:disabled {
+	background: none;
+	border-color: var(--rule-strong);
+	color: inherit;
+}
 .btn.primary:hover:not(:disabled) {
 	background: color-mix(in oklab, var(--ink) 85%, var(--bg));
 }
@@ -1596,19 +1723,6 @@ output {
 	text-underline-offset: 0.2em;
 	min-block-size: 2.25rem;
 }
-/* Playback: Back / Play / Next, a range over the steps, and a step counter in an output */
-.player {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	padding-block: 0.5rem 0.75rem;
-	font-size: var(--size-label);
-}
-.player input[type="range"] {
-	flex: 1 1 8rem;
-}
-
 /* Tabs for parallel panels inside one figure; not for page navigation (use sections or views) */
 [role="tablist"] {
 	display: flex;
@@ -1681,38 +1795,340 @@ output {
 		min-inline-size: 0;
 	}
 }
-/* Answer choices (a Question, a Records answer): each option a row of its own in text, with a radio dot or a check box, so it
-   reads as something to answer rather than a setting. The chosen row takes --choice-mark (ink, a self-check's --ok or --bad) as
-   its edge, dot and tint. A recommended option carries its mark after its text as generated content, so the reply sends the bare
-   label. Phones stack a Question's choices. */
+
+/* theme part: what a reader drags: a range's track and knob, and a figure's .knob, one look. After 04-controls.css, whose
+   .field-scoped slider rules set other properties. */
+/* Range: a 4 px track filled in the tint up to the knob, the rest a faint mix of it, and the knob a disc in the tint with a 2 px cut
+   of the tone under it on either side. The whole box takes a click (the knob jumps there) and is 44 px tall on a touch screen.
+   WebKit has no filled part of its own, so the thumb draws both parts as its border image, out to either end of the input and
+   clipped there; the clip reaches past the box for the knob's halo and focus ring, except on the track's line. Firefox draws its
+   own track and progress. Focus rings the knob, not the box. */
+input[type="range"] {
+	--_tint: var(--knob-tint, var(--ink));
+	--_rest: color-mix(in oklab, var(--_tint) 22%, var(--under));
+	--_halo: color-mix(in oklab, var(--_tint) 16%, transparent);
+	--_knob: 1.5rem;
+	--_out: 0.75rem;
+	appearance: none;
+	display: block;
+	margin: 0;
+	padding: 0;
+	inline-size: min(14rem, 60vw);
+	block-size: 1.75rem;
+	background: none;
+	cursor: pointer;
+	clip-path: polygon(
+		calc(0px - var(--_out)) calc(0px - var(--_out)),
+		calc(100% + var(--_out)) calc(0px - var(--_out)),
+		calc(100% + var(--_out)) calc(50% - 4px),
+		100% calc(50% - 4px),
+		100% calc(50% + 4px),
+		calc(100% + var(--_out)) calc(50% + 4px),
+		calc(100% + var(--_out)) calc(100% + var(--_out)),
+		calc(0px - var(--_out)) calc(100% + var(--_out)),
+		calc(0px - var(--_out)) calc(50% + 4px),
+		0 calc(50% + 4px),
+		0 calc(50% - 4px),
+		calc(0px - var(--_out)) calc(50% - 4px)
+	);
+}
+@media (pointer: coarse) {
+	input[type="range"] {
+		block-size: 2.75rem;
+	}
+}
+input[type="range"]:disabled {
+	--_tint: color-mix(in oklab, var(--ink) 35%, var(--under));
+	cursor: not-allowed;
+}
+input[type="range"]:focus-visible {
+	outline: none;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+	block-size: var(--_knob);
+	background: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+	appearance: none;
+	inline-size: var(--_knob);
+	block-size: var(--_knob);
+	border: 0;
+	border-radius: 50%;
+	background: var(--_tint);
+	border-image:
+		linear-gradient(90deg, var(--_tint) 50%, var(--_rest) 0) 0 1 / calc(50% - 2px) 100vw / 0
+		calc(100vw + 2px);
+	cursor: grab;
+	transition: box-shadow var(--dur-fast);
+}
+input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb {
+	box-shadow: 0 0 0 0.375rem var(--_halo);
+}
+input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
+	box-shadow: 0 0 0 0.5rem var(--_halo);
+	cursor: grabbing;
+}
+input[type="range"]:disabled::-webkit-slider-thumb {
+	cursor: not-allowed;
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+input[type="range"]::-moz-range-track {
+	block-size: 4px;
+	border-radius: 2px;
+	background: var(--_rest);
+}
+input[type="range"]::-moz-range-progress {
+	block-size: 4px;
+	border-radius: 2px;
+	background: var(--_tint);
+}
+input[type="range"]::-moz-range-thumb {
+	inline-size: var(--_knob);
+	block-size: var(--_knob);
+	border: 0;
+	border-radius: 50%;
+	background: var(--_tint);
+	box-shadow: 0 0 0 2px var(--under);
+	cursor: grab;
+	transition: box-shadow var(--dur-fast);
+}
+input[type="range"]:hover:not(:disabled)::-moz-range-thumb {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 0.375rem var(--_halo);
+}
+input[type="range"]:active:not(:disabled)::-moz-range-thumb {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 0.5rem var(--_halo);
+	cursor: grabbing;
+}
+input[type="range"]:focus-visible::-moz-range-thumb {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+/* Forced colours drop the tint: the knob and the filled part take the system's highlight, the rest its text colour. */
+@media (forced-colors: active) {
+	input[type="range"] {
+		forced-color-adjust: none;
+		--_tint: Highlight;
+		--_rest: CanvasText;
+		--_halo: transparent;
+	}
+}
+/* A figure's draggable handle (a Sim's knob, placed by the stage): the range's knob, the same disc and states, on a 44 px target.
+   Over a drawing the disc keeps a 2 px ring of the tone under it, as the track's cut does. */
+.knob {
+	--_tint: var(--knob-tint, var(--ink));
+	--_halo: color-mix(in oklab, var(--_tint) 16%, transparent);
+	display: grid;
+	place-items: center;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--_tint);
+}
+.knob::before {
+	content: "";
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	border-radius: 50%;
+	background: var(--_tint);
+	box-shadow: 0 0 0 2px var(--under);
+	transition: box-shadow var(--dur-fast);
+}
+.knob:hover::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 0.375rem var(--_halo);
+}
+.knob[data-dragging]::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 0.5rem var(--_halo);
+}
+.knob:focus-visible {
+	outline: none;
+}
+.knob:focus-visible::before {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+@media (forced-colors: active) {
+	.knob::before {
+		forced-color-adjust: none;
+		background: Highlight;
+	}
+}
+@media print {
+	.knob::before {
+		box-shadow: none;
+	}
+}
+
+/* theme part: playback, after 04-controls.css, whose .btn and .seg it adjusts. */
+/* Playback (kit Transport, steps.js): Back / Play / Next, speeds, Reset, a range over the steps and a count. Play or Pause is the
+   one primary, an ink square with its icon (the button's text stays its name, unseen); Back and Next keep the plain button;
+   speeds are a quiet row of texts, the chosen one in ink and underlined; Reset is a text button; the count is tabular. The
+   scrubber wraps whole to a row of its own on a phone, taking the count with it. */
+.player {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	padding-block: 0.5rem 0.75rem;
+	font-size: var(--size-label);
+}
+.player input[type="range"] {
+	flex: 1 1 10rem;
+	inline-size: auto;
+}
+.player > output {
+	min-inline-size: 4.5ch;
+	color: var(--muted);
+	text-align: end;
+	white-space: nowrap;
+}
+.player [data-play] {
+	--_icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M5 3.6v8.8l7-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/></svg>");
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.25rem;
+	padding: 0;
+	font-size: 0;
+}
+.player [data-play][aria-pressed="true"] {
+	--_icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3.5' y='3' width='3.2' height='10' rx='1'/><rect x='9.3' y='3' width='3.2' height='10' rx='1'/></svg>");
+}
+.player :is([data-play], .compact > [data-reset])::before {
+	content: "";
+	inline-size: 1rem;
+	block-size: 1rem;
+	background: currentColor;
+	mask: var(--_icon) center / contain no-repeat;
+}
+.player .seg {
+	gap: 0;
+	padding: 0;
+	background: none;
+}
+.player .seg span {
+	padding-inline: 0.4375rem;
+	min-block-size: 2.25rem;
+	line-height: 1.75rem;
+}
+.player .seg label:hover span {
+	background: none;
+}
+.player .seg input:checked + span {
+	background: none;
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: underline 2px;
+	text-underline-offset: 0.35em;
+}
+.player > [data-reset] {
+	padding-inline: 0.25rem;
+	background: none;
+	border-color: transparent;
+	color: var(--muted);
+	box-shadow: none;
+}
+.player > [data-reset]:hover:not(:disabled) {
+	border-color: transparent;
+	color: var(--ink);
+	text-decoration: underline 1px;
+	text-underline-offset: 0.25em;
+}
+/* The figure-corner player: small rounded squares in a quiet tint of the ink over the tone under them, icons only. */
+.player.compact {
+	gap: 0.25rem;
+	padding: 0;
+}
+.player.compact > .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.25rem;
+	min-block-size: 2.25rem;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--radius) * 3);
+	background: color-mix(in oklab, var(--ink) 8%, var(--under));
+	color: var(--ink);
+	font-size: 0;
+}
+.player.compact > .btn:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--ink) 14%, var(--under));
+}
+.player.compact > [data-reset] {
+	--_icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3.2 8.6a4.9 4.9 0 1 0 1.4-4'/><path d='M4.2 1.9v3h3'/></svg>");
+}
+@media (pointer: coarse) {
+	.player.compact > .btn {
+		inline-size: 2.75rem;
+		min-block-size: 2.75rem;
+	}
+}
+@media (forced-colors: active) {
+	.player :is([data-play], .compact > [data-reset])::before {
+		forced-color-adjust: none;
+		background: ButtonText;
+	}
+}
+@media print {
+	.player.compact {
+		display: none;
+	}
+}
+
+/* theme part: a Question's answers (choices, rows of a table, notes, self-check, written answers); after the controls, whose
+   segmented choice the answer tiles restyle. */
+/* Answer choices (a Question, a Records answer): each option a tile of its own in text, with a radio dot or a check box, so it
+   reads as something to answer rather than a setting, in Choice's weights: a sunken tile that a pointer darkens, the chosen one
+   filled in --choice-mark (ink, a self-check's --ok or --bad) with its dot. A recommended option carries its mark after its text
+   as generated content, so the reply sends the bare label. Phones stack a Question's choices. */
 fieldset:is([data-reply], .self-check) > .seg {
 	--choice-mark: var(--ink);
-	gap: 0.5rem;
+	gap: 0.375rem;
 	padding: 0;
+	background: none;
+	border-radius: 0;
 }
 fieldset:is([data-reply], .self-check) > .seg span {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.625rem;
 	margin: 0;
 	min-block-size: 2.75rem;
 	padding: 0.5rem 0.875rem 0.5rem 0.75rem;
 	color: var(--ink);
 	font-weight: 500;
-	background: none;
-	border: 1px solid var(--rule-strong);
+	background: color-mix(in oklab, var(--ink) 6%, var(--under));
+	/* No edge on screen; forced colours draw this one, where the wash is dropped. */
+	border: 1px solid transparent;
+	border-radius: calc(var(--radius) * 2);
 	transition:
-		border-color var(--dur-fast),
-		background var(--dur-fast);
+		color var(--dur-fast),
+		background var(--dur-fast),
+		box-shadow var(--dur-fast);
 }
 fieldset:is([data-reply], .self-check) > .seg span::before {
 	content: "";
 	flex: none;
 	inline-size: 1rem;
 	block-size: 1rem;
-	border: 1.5px solid var(--ink);
+	border: 1.5px solid currentColor;
 	border-radius: 50%;
-	background: var(--under);
+	background: none;
 	/* Printers drop backgrounds by default; the chosen dot is the mark, so it prints. */
 	print-color-adjust: exact;
 }
@@ -1720,19 +2136,17 @@ fieldset:is([data-reply], .self-check) > .seg input[type="checkbox"] + span::bef
 	border-radius: var(--radius);
 }
 fieldset:is([data-reply], .self-check) > .seg label:hover span {
-	border-color: var(--ink);
+	background: color-mix(in oklab, var(--ink) 11%, var(--under));
 }
 fieldset:is([data-reply], .self-check) > .seg input:checked + span {
 	font-weight: 600;
-	color: var(--ink);
-	background: color-mix(in oklab, var(--choice-mark) 9%, var(--under));
-	border-color: var(--choice-mark);
-	box-shadow: inset 0 0 0 1px var(--choice-mark);
+	color: var(--under);
+	background: var(--choice-mark);
+	print-color-adjust: exact;
 }
 fieldset:is([data-reply], .self-check) > .seg input:checked + span::before {
-	border-color: var(--choice-mark);
-	background: var(--choice-mark);
-	box-shadow: inset 0 0 0 0.1875rem var(--under);
+	background: var(--under);
+	box-shadow: inset 0 0 0 0.1875rem var(--choice-mark);
 }
 fieldset:is([data-reply], .self-check) > .seg [data-recommended]::after,
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
@@ -1741,8 +2155,9 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recomm
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: 1.25rem;
-	color: var(--muted);
-	border: 1px solid var(--rule-strong);
+	/* The text's own colour, quieter, so the mark reads on a chosen tile as on the others. */
+	color: color-mix(in oklab, currentColor 72%, transparent);
+	border: 1px solid color-mix(in oklab, currentColor 45%, transparent);
 	border-radius: var(--radius);
 }
 /* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
@@ -1864,7 +2279,7 @@ textarea[data-grow] {
 	}
 }
 /* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice is ringed
-   in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
+   and washed in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
    restores is marked as well; keep.js speaks the verdict through the hidden status for the reader's own choice. */
 .self-check > .explain {
 	margin-block-start: 0.75rem;
@@ -1875,8 +2290,10 @@ textarea[data-grow] {
 [data-verdict="wrong"] {
 	color: var(--bad);
 }
+/* The verdict belongs to the choices above it, so it keeps their face when a look sets the prose in another. */
 .self-check > p:has(> [data-verdict]) {
 	margin-block: 0.625rem 0;
+	font-family: var(--font);
 	font-weight: 600;
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
@@ -1897,17 +2314,22 @@ textarea[data-grow] {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+/* A verdict is a tint, not the ink fill of a choice: the chosen tile takes its verdict's colour as text, dot, ring and a light
+   wash, and the right option, when the reader chose another, its ring and text alone. */
 fieldset.self-check > .seg input:checked:not([data-right]) + span {
 	--choice-mark: var(--bad);
-	color: var(--bad);
 	text-decoration: line-through;
 }
 fieldset.self-check:has(> .seg input:checked) > .seg input[data-right] + span {
 	--choice-mark: var(--ok);
-	color: var(--ok);
 	font-weight: 600;
-	border-color: var(--ok);
-	box-shadow: inset 0 0 0 1px var(--ok);
+}
+fieldset.self-check:has(> .seg input:checked) > .seg :is(input:checked, input[data-right]) + span {
+	color: var(--choice-mark);
+	box-shadow: inset 0 0 0 2px var(--choice-mark);
+}
+fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
+	background: color-mix(in oklab, var(--choice-mark) 10%, var(--under));
 }
 /* Written answer (a Question without options): the question, its box and the model answer keep the measure of the text. */
 .written {
@@ -3349,6 +3771,8 @@ details > :last-child:not(summary) {
    --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (buttons,
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
+   A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
+   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
    headings, display: condensed in the frontmatter (kit display).
    Mono is for code, numbers and source lines, not for labels.
@@ -3629,8 +4053,10 @@ dialog.reply-dialog[open] {
 .reply-dialog h2 {
 	margin: 0;
 	max-inline-size: none;
+	font-family: var(--font);
 	font-size: var(--size-text);
 	letter-spacing: 0;
+	text-transform: none;
 }
 .reply-note {
 	display: grid;

@@ -26,7 +26,8 @@
 	--accent: light-dark(#44700d, #9bd34a);
 }
 .entry.i2c-pull-ups {
-	--accent: light-dark(#0c6a85, #22d3ee);
+	--accent: light-dark(#b53a0e, #ff8c5a);
+	--accent-ink: light-dark(#fff, #1a0c05);
 }
 .entry.fourier-series {
 	--accent: light-dark(#b5177a, #ff7ccb);
