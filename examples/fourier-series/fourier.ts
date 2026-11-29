@@ -67,11 +67,20 @@ export function idealLine(w: number, halfPeriod = PI): [number, number][] {
 	return [...points, [w, value]];
 }
 
-/** The first n sine amplitudes as stems (zero for even harmonics), each labelled with its value. */
-export function stems(n: number) {
-	const data = Array.from({ length: n }, (_, i): [number, number] => [
-		i + 1,
-		(i + 1) % 2 ? coef(i + 1) : 0,
-	]);
-	return { data, label: data.map(([, y]) => (y ? fixed(y, 2) : "")) };
+/** Half-widths π/k shown each side of the jump in the zoomed figure. */
+export const WINDOW = 3;
+
+/** The square wave with x counted in half-widths π/k, as [u, level] corners: it jumps every k half-widths, so only at 0 once k passes 3. */
+export function referenceWave(k: number): [number, number][] {
+	let level = Math.sign(Math.sin(((-WINDOW + 1e-6) * Math.PI) / k));
+	const wave: [number, number][] = [[-WINDOW, level]];
+	for (let j = -WINDOW; j <= WINDOW; j++) {
+		const u = j * k;
+		if (Math.abs(u) < WINDOW) {
+			wave.push([u, level], [u, -level]);
+			level = -level;
+		}
+	}
+	wave.push([WINDOW, level]);
+	return wave;
 }

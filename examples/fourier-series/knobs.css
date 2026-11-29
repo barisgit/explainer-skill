@@ -1,0 +1,6 @@
+/* The figures' knobs and sliders in the sum's colour: dragging one changes the sum. Imported by the opening, so the gallery's
+   card has them too. */
+#cut,
+#zoom {
+	--knob-tint: var(--accent);
+}
