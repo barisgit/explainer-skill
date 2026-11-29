@@ -34,9 +34,9 @@
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
      draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
-               style { color, fill, width, dash, alpha, r, size, weight, align, halo }; CSS pixels, colours as tokens
-               ("--info": kit theme lists them; an unknown one warns) or CSS colours; theme.color(token) and theme.rgb(token)
-               for ctx itself; still is the still frame (print, reduced motion); camera the orbit's, for kit scene
+               style { color, fill (closes and fills a line), width, dash, alpha, r, size, weight, align, halo }; CSS pixels,
+               colours as tokens ("--info": kit theme lists them; an unknown one warns) or CSS colours; theme.color(token)
+               and theme.rgb(token) for ctx itself; still is the still frame (print, reduced motion); camera the orbit's, for kit scene
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
      handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
                { param: "len", rail: [x0, y0, x1, y1] }  the param's knob: its place along the rail is the value (start = first
@@ -59,7 +59,7 @@
              the story. Once the reader drags something, the still frame is their arrangement
    aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]); a box taller than about two
              thirds of the screen is narrowed instead, so the figure and its controls stay in sight
-   rate      simulation time per second (default 1); speeds [0.5, 1, 2] adds a speed switch; restartOn ids of params that start
+   rate      simulation time per second (default 1); speeds={[0.5, 1, 2]} adds a speed switch; restartOn ids of params that start
              it again. Children (Markdown between the tags) are its caption.
    Params are kept across reloads (kit keep), a knob's too; check: set:#swing-len=1.5 sets one (its knob follows),
    click:'#swing [data-play]' plays.
