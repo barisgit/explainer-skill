@@ -1,9 +1,10 @@
 "use client";
-/* A probe on the line and the oscilloscope it feeds. Above, the line drawn flat, its voltage a curve standing on the wires'
-   midline, orange where positive and blue where negative; a probe rides a rail under it. Below, the voltage at the probe over
-   the whole loop: the future faint (time is closed form, so it is known), what has happened solid, a time knob on the axis.
-   Two uses: "What a probe sees" (matched source, pulse or step, the probe anywhere) and "Match it" (a step through a source
-   resistance, the probe at the load, ringing up the staircase to its final level). */
+/* A probe on the line and the oscilloscope it feeds. Above, the line drawn flat, its voltage a thin ink line standing on the
+   wires' midline over faint tints of the wave going out (info) and the wave coming back (ok); a probe rides a rail under it.
+   Below, the voltage at the probe over the whole loop: the future faint (time is closed form, so it is known), what has
+   happened solid, a time knob on the axis. Two uses: "What a probe sees" (matched source, pulse or step, the probe anywhere;
+   the arriving and returning waves under the trace in their tones) and "Match it" (a step through a source resistance, the
+   probe at the load, ringing up the staircase to its final level, the finding, in the accent). */
 import type { SimHandle, SimValues, SimView } from "kit";
 import { gamma, type Line, loadName, OPEN, signed, WIDTH, waves } from "./model.ts";
 
@@ -77,7 +78,19 @@ function matchSetup(p: SimValues): Setup {
 	};
 }
 
-const volts = (s: Setup, x: number, t: number): number => s.scale * waves(x, t, s.line).total;
+/** The voltage at x and t in the figure's unit: what went out towards the load, what came back, and their sum. */
+interface Parts {
+	out: number;
+	back: number;
+	sum: number;
+}
+
+function parts(s: Setup, x: number, t: number): Parts {
+	const w = waves(x, t, s.line);
+	return { out: s.scale * w.forward, back: s.scale * w.backward, sum: s.scale * w.total };
+}
+
+const volts = (s: Setup, x: number, t: number): number => parts(s, x, t).sum;
 
 /** Where everything sits, in CSS px: the line from x0 to x1 on midline y, `a` px per unit there; the probe's rail; the scope
     from s0 (its hi) to s1 (its lo), `b` px per unit, its time axis at s1. Room is kept for the readout above and Play below. */
@@ -116,8 +129,13 @@ function frame(v: SimView, s: Setup): Frame {
 const scopeY = (f: Frame, s: Setup, volt: number): number => f.s0 + (s.hi - volt) * f.b;
 const timeX = (f: Frame, s: Setup, t: number): number => f.x0 + ((f.x1 - f.x0) * t) / s.duration;
 
-const signColour = (n: number): string =>
-	n > 0.004 ? "--accent" : n < -0.004 ? "--info" : "--muted";
+/** The concept tones: what goes out towards the load, what comes back; their sum, what the line and the probe show, is ink,
+    and the accent is kept for the finding (the load's Γ, the level the staircase settles to). */
+const OUT = "--info";
+const BACK = "--ok";
+const tintAlpha = (v: SimView): number => (v.theme.dark ? 0.2 : 0.15);
+
+type Pt = [number, number];
 
 /** Text with a 3 px halo in the page's tone, so it reads over any line it crosses. */
 function label(
@@ -141,7 +159,7 @@ function label(
 	ctx.restore();
 }
 
-function stroke(ctx: Ctx, pts: [number, number][]) {
+function stroke(ctx: Ctx, pts: Pt[]) {
 	ctx.beginPath();
 	for (const [x, y] of pts) {
 		ctx.lineTo(x, y);
@@ -149,13 +167,7 @@ function stroke(ctx: Ctx, pts: [number, number][]) {
 	ctx.stroke();
 }
 
-function hairline(
-	v: SimView,
-	pts: [number, number][],
-	token: string,
-	width = 1,
-	dash: number[] = [],
-) {
+function hairline(v: SimView, pts: Pt[], token: string, width = 1, dash: number[] = []) {
 	v.ctx.save();
 	v.ctx.strokeStyle = v.theme.color(token);
 	v.ctx.lineWidth = width;
@@ -164,34 +176,84 @@ function hairline(
 	v.ctx.restore();
 }
 
-/** The area between a curve and the level `base`: orange above it, blue below, split exactly where it crosses. */
-function signedArea(v: SimView, pts: [number, number][], base: number, alpha: number) {
+/** The area between a curve and the level `base`, a faint tint of one tone. */
+function tint(v: SimView, pts: Pt[], base: number, token: string, alpha: number) {
 	const { ctx, theme } = v;
 	const first = pts[0];
 	const last = pts.at(-1);
 	if (!(first && last)) {
 		return;
 	}
-	for (const [token, top, bottom] of [
-		["--accent", 0, base],
-		["--info", base, v.h],
-	] as const) {
-		ctx.save();
-		ctx.beginPath();
-		ctx.rect(0, top, v.w, bottom - top);
-		ctx.clip();
-		ctx.globalAlpha = alpha;
-		ctx.fillStyle = theme.color(token);
-		ctx.beginPath();
-		ctx.moveTo(first[0], base);
-		for (const [x, y] of pts) {
-			ctx.lineTo(x, y);
-		}
-		ctx.lineTo(last[0], base);
-		ctx.closePath();
-		ctx.fill();
-		ctx.restore();
+	ctx.save();
+	ctx.globalAlpha = alpha;
+	ctx.fillStyle = theme.color(token);
+	ctx.beginPath();
+	ctx.moveTo(first[0], base);
+	for (const [x, y] of pts) {
+		ctx.lineTo(x, y);
 	}
+	ctx.lineTo(last[0], base);
+	ctx.closePath();
+	ctx.fill();
+	ctx.restore();
+}
+
+/** A curve in one tone, drawn only where it leaves `base`, so a wave lying flat adds no line over the wires or the axis. */
+function edge(v: SimView, pts: Pt[], base: number, token: string, width: number) {
+	const { ctx, theme } = v;
+	const off = pts.map(([, y]) => Math.abs(y - base) > 0.5);
+	ctx.save();
+	ctx.lineJoin = "round";
+	ctx.strokeStyle = theme.color(token);
+	ctx.lineWidth = width;
+	ctx.beginPath();
+	for (let i = 0; i < pts.length; i++) {
+		const [x, y] = pts[i] ?? [0, 0];
+		if (off[i] || off[i - 1] || off[i + 1]) {
+			ctx.lineTo(x, y);
+		} else {
+			ctx.moveTo(x, y);
+		}
+	}
+	ctx.stroke();
+	ctx.restore();
+}
+
+/** The sum alone: the ink line, over the faintest neutral tint when `tinted` (the staircase), else bare (the line). */
+function sumOnly(v: SimView, pts: Pt[], base: number, width: number, tinted = false) {
+	if (tinted) {
+		tint(v, pts, base, "--ink", v.theme.dark ? 0.05 : 0.04);
+	}
+	edge(v, pts, base, "--ink", width);
+}
+
+/** The parts on one base: what went out and what came back, each a faint tint under a thin edge in its tone; the sum in ink. */
+function layered(v: SimView, curves: Record<keyof Parts, Pt[]>, base: number, width: number) {
+	const parts = [
+		[curves.out, OUT],
+		[curves.back, BACK],
+	] as const;
+	for (const [pts, token] of parts) {
+		tint(v, pts, base, token, tintAlpha(v));
+	}
+	for (const [pts, token] of parts) {
+		edge(v, pts, base, token, 1);
+	}
+	edge(v, curves.sum, base, "--ink", width);
+}
+
+/** The parts at n + 1 samples of u from `from` to `to`, placed by `place`. */
+function curves(
+	from: number,
+	to: number,
+	n: number,
+	at: (u: number) => Parts,
+	place: (u: number, volt: number) => Pt,
+): Record<keyof Parts, Pt[]> {
+	const us = Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+	const ps = us.map(at);
+	const pick = (key: keyof Parts): Pt[] => us.map((u, i) => place(u, ps[i]?.[key] ?? 0));
+	return { out: pick("out"), back: pick("back"), sum: pick("sum") };
 }
 
 function sample(
@@ -239,25 +301,25 @@ function wires(v: SimView, f: Frame, s: Setup) {
 	}
 }
 
-/** The load named beside its end, with its Γ in the colour of what it sends back. */
+/** The load named beside its end, with its Γ, the finding, in the accent. */
 function loadLabel(v: SimView, f: Frame, s: Setup) {
 	const x = f.x1 + 12;
 	label(v, loadName(s.load), x, f.y - 9, { align: "left" });
 	const gl = s.line.gl;
-	label(v, `Γ ${signed(gl)}`, x, f.y + 9, { align: "left", color: signColour(gl) });
+	label(v, `Γ ${signed(gl)}`, x, f.y + 9, { align: "left", color: "--accent" });
 }
 
-/** The voltage along the line at time t, standing on the midline, with its edge in ink. */
+/** The voltage along the line at time t, standing on the midline as on the opening: a thin ink line over faint tints of
+    what is going out and what is coming back; under the staircase's still frame these are flat bands, so it shows the sum. */
 function lineVoltage(v: SimView, f: Frame, s: Setup, t: number) {
 	const n = Math.max(40, Math.round((f.x1 - f.x0) / 2));
-	const pts = sample(0, 1, n, (u) => [f.x0 + u * (f.x1 - f.x0), f.y - volts(s, u, t) * f.a]);
-	signedArea(v, pts, f.y, v.theme.dark ? 0.8 : 0.55);
-	v.ctx.save();
-	v.ctx.lineJoin = "round";
-	v.ctx.strokeStyle = v.theme.color("--ink");
-	v.ctx.lineWidth = 1.25;
-	stroke(v.ctx, pts);
-	v.ctx.restore();
+	const place = (u: number, volt: number): Pt => [f.x0 + u * (f.x1 - f.x0), f.y - volt * f.a];
+	const line = curves(0, 1, n, (u) => parts(s, u, t), place);
+	if (s.final) {
+		sumOnly(v, line.sum, f.y, 1.5);
+	} else {
+		layered(v, line, f.y, 1.5);
+	}
 }
 
 /** The probe's rail under the line, a tick per place; the probe a hairline up through the line to a dot on the curve. */
@@ -294,7 +356,7 @@ function probe(v: SimView, f: Frame, s: Setup, t: number, rail: boolean) {
 		],
 		"--ink",
 	);
-	dot(v, px, py, signColour(volt));
+	dot(v, px, py, "--ink");
 }
 
 function dot(v: SimView, x: number, y: number, token: string) {
@@ -352,12 +414,10 @@ function axes(v: SimView, f: Frame, s: Setup) {
 	}
 }
 
-/** The trace at the probe: the whole loop faint, the part up to t solid over its signed area, its head a dot. */
+/** The trace at the probe: the whole loop faint, the part up to t solid, its head a dot. The probe's figure shows the arriving
+    and the returning wave under it in their tones; the staircase is the sum alone, over a faint neutral fill. */
 function trace(v: SimView, f: Frame, s: Setup, t: number) {
-	const at = (time: number): [number, number] => [
-		timeX(f, s, time),
-		scopeY(f, s, volts(s, s.probe, time)),
-	];
+	const at = (time: number): Pt => [timeX(f, s, time), scopeY(f, s, volts(s, s.probe, time))];
 	const n = Math.max(60, Math.round(f.x1 - f.x0));
 	v.ctx.save();
 	v.ctx.lineJoin = "round";
@@ -367,28 +427,45 @@ function trace(v: SimView, f: Frame, s: Setup, t: number) {
 	stroke(v.ctx, sample(0, s.duration, n, at));
 	v.ctx.restore();
 	const head = at(t);
-	hairline(
-		v,
-		[
-			[head[0], head[1]],
-			[head[0], f.s1],
-		],
-		"--rule",
-	);
+	hairline(v, [head, [head[0], f.s1]], "--rule");
 	if (t > 0) {
-		const past = sample(0, t, Math.max(2, Math.round((n * t) / s.duration)), at);
-		signedArea(v, past, scopeY(f, s, 0), v.theme.dark ? 0.3 : 0.2);
-		v.ctx.save();
-		v.ctx.lineJoin = "round";
-		v.ctx.strokeStyle = v.theme.color("--ink");
-		v.ctx.lineWidth = 2;
-		stroke(v.ctx, past);
-		v.ctx.restore();
+		const m = Math.max(2, Math.round((n * t) / s.duration));
+		const zero = scopeY(f, s, 0);
+		const place = (time: number, volt: number): Pt => [timeX(f, s, time), scopeY(f, s, volt)];
+		const past = curves(0, t, m, (time) => parts(s, s.probe, time), place);
+		if (s.final) {
+			sumOnly(v, past.sum, zero, 2, true);
+		} else {
+			layered(v, past, zero, 2);
+			partNames(v, f, s, t);
+		}
 	}
-	dot(v, head[0], head[1], signColour(volts(s, s.probe, t)));
+	dot(v, head[0], head[1], "--ink");
 }
 
-/** The level the staircase settles to, dashed across the scope and named past its end. */
+/** The arriving and the returning wave named in their tones at the probe, once the trace has passed them: the colours' legend.
+    The two names meet when the probe is near the load, where they arrive together; then the returning one is left out. */
+function partNames(v: SimView, f: Frame, s: Setup, t: number) {
+	const settle = (s.line.w ?? WIDTH) >= OPEN ? 0.3 : (s.line.w ?? WIDTH) / 2;
+	const names = [
+		{ text: "arriving", time: s.probe + settle, key: "out", token: OUT },
+		{ text: "returning", time: 2 - s.probe + settle, key: "back", token: BACK },
+	] as const;
+	const [arriving] = names;
+	for (const name of names) {
+		const x = timeX(f, s, name.time);
+		const apart = name === arriving || Math.abs(x - timeX(f, s, arriving.time)) > 72;
+		const at = parts(s, s.probe, name.time);
+		if (t < name.time || !apart || Math.abs(at[name.key]) < 0.02) {
+			continue;
+		}
+		// A wave going down is named just under 0, inside its dip, clear of the time axis.
+		const y = at[name.key] < 0 ? scopeY(f, s, 0) + 14 : scopeY(f, s, at.sum) - 14;
+		label(v, name.text, x, y, { color: name.token, size: 12 });
+	}
+}
+
+/** The level the staircase settles to, the finding: dashed across the scope and named past its end in the accent. */
 function finalLevel(v: SimView, f: Frame, s: Setup) {
 	if (!s.final) {
 		return;
@@ -400,7 +477,7 @@ function finalLevel(v: SimView, f: Frame, s: Setup) {
 			[f.x0, y],
 			[f.x1, y],
 		],
-		"--muted",
+		"--accent",
 		1,
 		[4, 4],
 	);
@@ -409,7 +486,10 @@ function finalLevel(v: SimView, f: Frame, s: Setup) {
 		color: "--muted",
 		size: 12,
 	});
-	label(v, `${signed(s.final.level)} ${s.unit}`, f.x1 + 10, y + 9, { align: "left" });
+	label(v, `${signed(s.final.level)} ${s.unit}`, f.x1 + 10, y + 9, {
+		align: "left",
+		color: "--accent",
+	});
 }
 
 function draw(v: SimView, c: Scope, s: Setup, rail: boolean) {

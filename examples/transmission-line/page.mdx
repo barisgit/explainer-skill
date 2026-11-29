@@ -27,7 +27,7 @@ import { viDrag, viDraw, viKnobs } from "./vi.tsx";
 
 # Reflections on a *transmission line*
 
-A pulse sent down a cable comes back from the far end, scaled by the reflection coefficient $\Gamma$. Drag the load up the rail at the line's end:
+A pulse sent down a cable, the <b data-tone="info">arriving</b> wave, comes back from the far end as the <b data-tone="ok">returning</b> wave, scaled by the reflection coefficient $\Gamma$. Drag the load up its rail:
 
 <Opening />
 
@@ -35,17 +35,17 @@ A short sends the pulse back inverted, an open end sends it back whole, and a lo
 
 ## Why anything returns
 
-On the line, a wave's current is its voltage over $Z_0$; one coming back carries its current the other way. At the load the two waves must add up to what the load allows, $V = Z_L I$. The returning wave is whatever closes that gap.
+On the line, a wave's current is its voltage over $Z_0$; one coming back carries its current the other way. At the load the two waves must add up to what the load allows, $V = Z_L I$. The <b data-tone="ok">returning</b> wave is whatever closes that gap between the <b data-tone="info">arriving</b> wave and the load's line.
 
-<Sim id="vi" label="The load's end on the plane of voltage and current: the arriving wave, the line a returning wave adds along, and the load's line; where they cross is the sum at the load" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 1 / 3 }]} draw={viDraw} handles={viKnobs} drag={viDrag} aspect={[2.1, 0.74]} />
+<Sim id="vi" label="The load's end on the plane of voltage and current: the arriving wave, the line a returning wave adds along, and the load's line; where they cross is the sum at the load" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 1 / 3 }]} draw={viDraw} handles={viKnobs} drag={viDrag} aspect={[1.75, 0.85]} />
 
 Solving for the returning wave over the arriving one gives $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$.
 
 ## What a probe sees
 
-A probe at one point on the line sees the arriving wave and then, later by twice its distance from the load, the returning one; where they overlap it reads their sum. Drag the probe along the line, or the time along the trace:
+A probe at one point on the line sees the <b data-tone="info">arriving</b> wave and then, later by twice its distance from the load, the <b data-tone="ok">returning</b> one; where they overlap it reads their sum. Drag the probe along the line, or the time along the trace:
 
-<Sim id="probe" label="A probe on the line and the voltage it reads over time: above, the line with its voltage standing on it, orange where positive, blue where negative; below, the voltage at the probe, the part already seen solid and the rest faint" params={[{ id: "probe", label: "Probe", values: PROBES, texts: PROBE_TEXTS, value: 0.5 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }, { id: "wave", label: "Wave", choice: WAVE_TEXTS, values: WAVES, value: WAVES[0] }]} at={probeAt} duration={PROBE_LOOP} still={1.65} rate={0.5} draw={probeDraw} handles={probeKnobs} readout={probeReadout} aspect={[2.1, 0.8]} />
+<Sim id="probe" label="A probe on the line and the voltage it reads over time: above, the line with its voltage standing on it, a thin line over faint tints of the arriving wave and the returning wave; below, the voltage at the probe, the part already seen solid with the arriving and returning waves under it, the rest faint" params={[{ id: "probe", label: "Probe", values: PROBES, texts: PROBE_TEXTS, value: 0.5 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }, { id: "wave", label: "Wave", choice: WAVE_TEXTS, values: WAVES, value: WAVES[0] }]} at={probeAt} duration={PROBE_LOOP} still={1.65} rate={0.5} draw={probeDraw} handles={probeKnobs} readout={probeReadout} aspect={[2.1, 0.8]} />
 
 With a step in place of a pulse, an open end jumps to twice the step, and a short pulls the line back to 0.
 
@@ -53,7 +53,7 @@ With a step in place of a pulse, an open end jumps to twice the step, and a shor
 
 A real source has a resistance $R_s$ of its own, so a returning wave reflects again at the source, with $\Gamma_S = \frac{R_s - Z_0}{R_s + Z_0}$, and the load sees a staircase that settles at the divider $V_s \frac{Z_L}{Z_L + R_s}$:
 
-<Sim id="match" label="A step through a source resistance into a mismatched load: above, the line; below, the voltage at the load climbing a staircase to its final level, dashed" params={[{ id: "source", label: "Source", values: SOURCES, texts: SOURCE_TEXTS, value: 1 / 3 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }]} at={matchAt} duration={MATCH_LOOP} still={9.9} draw={matchDraw} handles={matchKnobs} readout={matchReadout} aspect={[2.1, 0.8]} />
+<Sim id="match" label="A step through a source resistance into a mismatched load: above, the line with its voltage standing on it as a thin raised line; below, the voltage at the load climbing a staircase to its final level, dashed" params={[{ id: "source", label: "Source", values: SOURCES, texts: SOURCE_TEXTS, value: 1 / 3 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }]} at={matchAt} duration={MATCH_LOOP} still={9.9} draw={matchDraw} handles={matchKnobs} readout={matchReadout} aspect={[2.1, 0.8]} />
 
 <Question name="settle" legend="Which source resistance lets the load settle on the first arrival, whatever the load?" options={{ short: "0", third: "⅓ Z₀", match: "Z₀", three: "3 Z₀" }} answer="match">With $R_s = Z_0$, $\Gamma_S = 0$: the source takes whatever comes back, so after the load's one reflection nothing returns again.</Question>
 

@@ -54,14 +54,23 @@ export interface Line {
 	w?: number;
 }
 
-/** The waves at x and t: the sum of every forward and every backward wave, and the first of each alone. */
+/** The waves at x and t: every forward wave summed (towards the load), every backward one (towards the source), their total,
+    and the first of each alone. */
 export function waves(x: number, t: number, line: Line) {
 	const { gl, gs = 0, w = WIDTH } = line;
-	let total = 0;
+	let forward = 0;
+	let backward = 0;
 	let k = 1;
 	for (let n = 0; t - x - 2 * n > -1 && Math.abs(k) > 1e-4; n++) {
-		total += k * (launched(t - x - 2 * n, w) + gl * launched(t - 2 + x - 2 * n, w));
+		forward += k * launched(t - x - 2 * n, w);
+		backward += k * gl * launched(t - 2 + x - 2 * n, w);
 		k *= gs * gl;
 	}
-	return { total, incident: launched(t - x, w), reflected: gl * launched(t - 2 + x, w) };
+	return {
+		total: forward + backward,
+		forward,
+		backward,
+		incident: launched(t - x, w),
+		reflected: gl * launched(t - 2 + x, w),
+	};
 }

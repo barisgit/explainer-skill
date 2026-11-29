@@ -1,6 +1,6 @@
 "use client";
-/* The opening figure: a two-wire line seen from above and to the side, its voltage standing on it as a sheet between the wires,
-   orange where it is positive and blue where it is negative. A pulse runs to the load and back. The load is a knob on a rail
+/* The opening figure: a two-wire line seen from above and to the side, its voltage standing on it between the wires: the
+   arriving wave a sheet in --info, the returning one in --ok, their sum the ink edge. A pulse runs to the load and back. The load is a knob on a rail
    above the line's end, a tick per load. */
 import { type Camera, type SimHandle, type SimValues, type SimView, scene, type Vec3 } from "kit";
 import { gamma, LOADS, loadName, OPEN, signed, WIDTH, waves } from "./model.ts";
@@ -14,52 +14,52 @@ const LEAD = 0.1;
 export const cableAt = (t: number): Cable => ({ t: t - LEAD });
 
 /** The line in world units: source at X0, load at X1; the wires at ±GAP in z. */
-const X0 = -2.4;
-const X1 = 2.4;
+const X0 = -2;
+const X1 = 2;
 const GAP = 0.2;
+/** The load knob's rail stands just past the load, so the knob never covers the end where the waves meet. */
+const RAIL_X = X1 + 0.45;
 /** How tall a volt of V+ stands. */
-const RISE = 0.7;
+const RISE = 0.85;
 
 /** World x at line position u (0 at the source, 1 at the load). */
 const wx = (u: number) => X0 + u * (X1 - X0);
 
-/** The rail the load knob rides: straight up from the load's end, from short at the bottom to open at the top. */
+/** The rail the load knob rides: upright past the load's end, from short at the bottom to open at the top. */
 const RAIL: [Vec3, Vec3] = [
-	[X1, 0.35, 0],
-	[X1, 1.3, 0],
+	[RAIL_X, 0, 0],
+	[RAIL_X, 1.6, 0],
 ];
 const railY = (i: number) => RAIL[0][1] + ((RAIL[1][1] - RAIL[0][1]) * i) / (LOADS.length - 1);
 
-/** What the frame must hold: the line's ends, the sheet's reach up and down, the rail and its names. */
+/** The extremes of all the figure can draw: the source and its name, the line's ends, the waves' reach (a pulse from −V+ to
+    V+ anywhere, twice V+ at an open end) and the rail's top. The fit keeps them in the canvas at every load and time. */
 const HOLD: Vec3[] = [
-	[X0 - 0.5, -RISE, GAP],
-	[X0 - 0.3, RISE, 0],
-	[X1 + 0.2, -RISE, 0],
-	[X1 + 0.2, RAIL[1][1] + 0.1, 0],
-	[X1 - 0.5, RAIL[1][1] + 0.1, 0],
+	[X0 - 0.25, -0.35, GAP],
+	[X0 - 0.25, 0.1, -GAP],
+	[X0, RISE, 0],
+	[X0, -RISE, 0],
+	[X1, -RISE, GAP],
+	[X1, 2 * RISE, 0],
+	[RAIL_X, RAIL[1][1], 0],
+	[RAIL_X, 0, 0],
 ];
 
-/** The camera and shift that fit HOLD in a w by h canvas, the load nearer the reader; a phone's taller box looks more from above. */
-function framing(v: SimView): { cam: Camera; dx: number; dy: number } {
-	const tall = v.h / v.w > 0.7;
-	const base: Camera = { yaw: tall ? 42 : 34, pitch: tall ? 28 : 22, zoom: 1, distance: 8 };
-	const pts = HOLD.map((p) => scene(v, base).point(p));
-	const xs = pts.map((p) => p[0]);
-	const ys = pts.map((p) => p[1]);
-	const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-	const m = 16;
-	const right = 64; // the chosen load's name and Γ, beside the rail
-	const zoom = Math.min((v.w - 2 * m - right) / (r - l), (v.h - 2 * m) / (b - t));
-	// Zoom scales about the canvas centre, so the box's centre moves by the same factor.
-	return {
-		cam: { ...base, zoom },
-		dx: v.w / 2 - right / 2 - (v.w / 2 + ((l + r) / 2 - v.w / 2) * zoom),
-		dy: v.h / 2 - (v.h / 2 + ((t + b) / 2 - v.h / 2) * zoom),
-	};
+/** The camera: from the side and a little above, the load nearer the reader; the fit fills the canvas with HOLD, leaving room
+    right of the rail for the chosen load's name and Γ. */
+function view3d(v: SimView) {
+	const narrow = v.w < 500;
+	const cam: Camera = { yaw: 22, pitch: 16, distance: 9 };
+	return scene(v, cam, { fit: HOLD, margin: [10, narrow ? 58 : 76, 10, narrow ? 18 : 28] });
 }
 
-/** The sheet of voltage f along the line from u0 to u1, a quad per sample, coloured by sign. */
-function sheet(s: ReturnType<typeof scene>, f: (u: number) => number, u0: number, u1: number) {
+/** A wave f along the line from u0 to u1 as a sheet, a quad per sample, in its concept's soft tone. */
+function sheet(
+	s: ReturnType<typeof scene>,
+	f: (u: number) => number,
+	fill: string,
+	[u0, u1]: [number, number] = [0, 1],
+) {
 	const n = Math.round((u1 - u0) * 140);
 	for (let i = 0; i < n; i++) {
 		const a = u0 + ((u1 - u0) * i) / n;
@@ -67,7 +67,6 @@ function sheet(s: ReturnType<typeof scene>, f: (u: number) => number, u0: number
 		const va = f(a);
 		const vb = f(b);
 		if (Math.abs(va) + Math.abs(vb) > 0.004) {
-			const fill = va + vb >= 0 ? "--accent" : "--info";
 			s.poly(
 				[
 					[wx(a), 0, 0],
@@ -132,11 +131,58 @@ function ends(s: ReturnType<typeof scene>, r: number) {
 	}
 }
 
+/**
+ * The still frame (print, reduced motion) shows the pulse out and the pulse back at once: the arriving wave at STILL_OUT and the
+ * returning one at STILL_BACK, each with its arrow.
+ */
+const STILL_OUT = 0.42;
+const STILL_BACK = 1.5;
+
+/** Where along the line a wave's weight sits, and how much of it there is. */
+function centre(f: (u: number) => number): [number, number] {
+	let [sum, moment] = [0, 0];
+	for (let i = 0; i <= 100; i++) {
+		const a = Math.abs(f(i / 100));
+		sum += a;
+		moment += (a * i) / 100;
+	}
+	return [sum ? moment / sum : 0, sum / 100];
+}
+
+/**
+ * The arriving wave at time `out` as a sheet in --info, the returning one at `back` in --ok, each with an arrow on the floor in
+ * front of the line pointing the way it runs, and (one time) their sum, what the line holds, as the ink edge.
+ */
+function waveParts(s: ReturnType<typeof scene>, [out, back]: [number, number], gl: number) {
+	const parts: [(u: number) => number, string, number][] = [
+		[(u) => waves(u, out, { gl }).forward, "--info", 1],
+		[(u) => waves(u, back, { gl }).backward, "--ok", -1],
+	];
+	for (const [f, tone, way] of parts) {
+		sheet(s, f, `${tone}-soft`);
+		for (const run of edge(0, 1, f)) {
+			s.line(run, { color: tone, width: 1.25 });
+		}
+		const [u, mass] = centre(f);
+		if (mass > 0.02) {
+			const x = wx(u);
+			s.arrow([x - way * 0.22, 0, GAP + 0.32], [x + way * 0.22, 0, GAP + 0.32], {
+				color: tone,
+				width: 1.75,
+			});
+		}
+	}
+	if (out === back) {
+		for (const run of edge(0, 1, (u) => waves(u, out, { gl }).total)) {
+			s.line(run, { color: "--ink", width: 1.75 });
+		}
+	}
+}
+
 export function cableDraw(v: SimView, c: Cable, p: SimValues) {
 	const r = p.load ?? 0;
 	const gl = gamma(r);
-	const { cam, dx, dy } = framing(v);
-	const s = scene(v, cam);
+	const s = view3d(v);
 	for (const z of [-GAP, GAP]) {
 		// In short pieces, so each sorts with the part of the sheet beside it.
 		const path = Array.from({ length: 25 }, (_, i): Vec3 => [wx(i / 24), 0, z]);
@@ -149,17 +195,10 @@ export function cableDraw(v: SimView, c: Cable, p: SimValues) {
 		}
 	}
 	ends(s, r);
-	const total = (u: number) => waves(u, c.t, { gl }).total;
-	sheet(s, total, 0, 1);
-	for (const run of edge(0, 1, total)) {
-		s.line(run, { color: "--ink", width: 1.5 });
-	}
+	waveParts(s, v.still ? [STILL_OUT, STILL_BACK] : [c.t, c.t], gl);
 	rail(s, r, gl, v.w < 600);
 	s.label("source", [X0 - 0.12, -0.3, GAP + 0.1], { color: "--muted" });
-	v.ctx.save();
-	v.ctx.translate(dx, dy);
 	s.flush();
-	v.ctx.restore();
 }
 
 /** The rail: a tick per load, the loads named small beside it, and the one chosen named in ink with its Γ. */
@@ -170,14 +209,14 @@ function rail(s: ReturnType<typeof scene>, r: number, gl: number, small: boolean
 		const y = railY(i);
 		s.line(
 			[
-				[X1 - 0.06, y, 0],
-				[X1 + 0.06, y, 0],
+				[RAIL_X - 0.06, y, 0],
+				[RAIL_X + 0.06, y, 0],
 			],
 			{ color: "--rule-strong", width: 1 },
 		);
 		// A phone names only the ends: seven names a few pixels apart would run together.
 		if (i !== chosen && (!small || i === 0 || i === LOADS.length - 1)) {
-			s.label(loadName(load), [X1, y, 0], {
+			s.label(loadName(load), [RAIL_X, y, 0], {
 				align: "right",
 				color: "--muted",
 				size: 12,
@@ -186,20 +225,19 @@ function rail(s: ReturnType<typeof scene>, r: number, gl: number, small: boolean
 		}
 	});
 	const y = railY(chosen);
-	s.label(loadName(r), [X1, y, 0], { align: "left", size: 14, offset: [20, -9] });
-	s.label(`Γ ${signed(gl)}`, [X1, y, 0], {
+	s.label(loadName(r), [RAIL_X, y, 0], { align: "left", size: 14, offset: [20, -9] });
+	s.label(`Γ ${signed(gl)}`, [RAIL_X, y, 0], {
 		align: "left",
 		offset: [20, 9],
-		color: gl > 0 ? "--accent" : gl < 0 ? "--info" : "--muted",
+		color: "--accent",
 		size: 14,
 	});
 }
 
 /** The load knob: on the rail above the line's end, its place the load's row. */
 export function cableKnobs(_c: Cable, _p: SimValues, v: SimView): SimHandle[] {
-	const { cam, dx, dy } = framing(v);
-	const s = scene(v, cam);
+	const s = view3d(v);
 	const [x0, y0] = s.point(RAIL[0]);
 	const [x1, y1] = s.point(RAIL[1]);
-	return [{ param: "load", rail: [x0 + dx, y0 + dy, x1 + dx, y1 + dy] }];
+	return [{ param: "load", rail: [x0, y0, x1, y1] }];
 }
