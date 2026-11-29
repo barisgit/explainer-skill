@@ -178,10 +178,11 @@ const EXAMPLES: Example[] = [
 				scrollTo: "#line",
 				region: { selector: "#line", pad: 4 },
 				actions: [
-					// One loop is 5.6 s: the pulse there and back (Γ = −1), then again with the end open (Γ = +1).
+					// One loop is 5 s: the pulse there and back (Γ = −1), then the load knob climbs its rail to open and the pulse
+					// comes back upright (Γ = +1).
 					{ do: "click", target: "#line [data-reset]", hold: 0 },
-					{ do: "wait", ms: 5000 },
-					{ do: "drag", selector: "#line-load", values: [0, 8], ms: 1200, hold: 5800 },
+					{ do: "wait", ms: 4800 },
+					{ do: "drag", selector: "#line-load", values: [0, 6], ms: 1200, hold: 5000 },
 				],
 			},
 		],

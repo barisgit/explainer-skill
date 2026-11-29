@@ -1,47 +1,68 @@
 ---
 title: Reflections on a transmission line
 ---
-import { Sim } from "kit";
+import { Question, Sim } from "kit";
 import Opening from "./opening.mdx";
-import { wiresDraw, wiresHandles, wiresInit, wiresPointer, wiresReadout, wiresStep } from "./wires.tsx";
+import { FIELD_CAMERA, fieldDraw, fieldKnobs, fieldReadout, SPACINGS, SPACING_TEXTS } from "./field.tsx";
+import { LOADS, LOAD_TEXTS } from "./model.ts";
+import {
+	MATCH_LOOP,
+	matchAt,
+	matchDraw,
+	matchKnobs,
+	matchReadout,
+	PROBE_LOOP,
+	PROBE_TEXTS,
+	PROBES,
+	probeAt,
+	probeDraw,
+	probeKnobs,
+	probeReadout,
+	SOURCE_TEXTS,
+	SOURCES,
+	WAVE_TEXTS,
+	WAVES,
+} from "./scope.tsx";
+import { viDrag, viDraw, viKnobs } from "./vi.tsx";
 
 # Reflections on a *transmission line*
 
-A pulse that reaches the end of a cable comes back scaled by the reflection coefficient $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$, where $Z_L$ is the load and $Z_0$ the cable's characteristic impedance. A short sends it back inverted, an open end sends it back whole, and a load equal to $Z_0$ takes it all.
+A pulse sent down a cable comes back from the far end, scaled by the reflection coefficient $\Gamma$. Drag the load up the rail at the line's end:
 
 <Opening />
 
-The source drives the line through a resistance equal to $Z_0$, so it launches half its voltage, $V^+ = V_s/2$, and absorbs whatever returns: each pulse reflects once. $T$ is the time a wave takes to run the line's length once.
+A short sends the pulse back inverted, an open end sends it back whole, and a load equal to the cable's characteristic impedance $Z_0$ takes it all. $T$ is the time a wave takes to run the line once.
 
-## What the load sends back
+## Why anything returns
 
-| Load $Z_L$ | $\Gamma$ | What comes back |
-|---|---:|---|
-| short, 0 | −1 | the pulse, inverted: the load end stays at 0 V |
-| $\frac{1}{3} Z_0$ | −0.5 | half the pulse, inverted |
-| $Z_0$ | 0 | nothing: the load takes the whole pulse |
-| $3 Z_0$ | +0.5 | half the pulse |
-| open | +1 | the whole pulse: the open end swings to $2V^+$ |
+On the line, a wave's current is its voltage over $Z_0$; one coming back carries its current the other way. At the load the two waves must add up to what the load allows, $V = Z_L I$. The returning wave is whatever closes that gap.
 
-While the incident and reflected waves overlap, the line carries their sum, which is why the voltage at an open end doubles and a shorted end never moves. With a step in place of a pulse, the line settles after $2T$ at $V_s \frac{Z_L}{Z_L + Z_0}$, the divider the circuit gives when the line is ignored.
+<Sim id="vi" label="The load's end on the plane of voltage and current: the arriving wave, the line a returning wave adds along, and the load's line; where they cross is the sum at the load" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 1 / 3 }]} draw={viDraw} handles={viKnobs} drag={viDrag} aspect={[2.1, 0.74]} />
 
-<details>
-<summary>Why does Γ have that form?</summary>
+Solving for the returning wave over the arriving one gives $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$.
 
-On the line, voltage and current travel together: a wave going toward the load carries $I^+ = V^+/Z_0$, one coming back $I^- = -V^-/Z_0$. At the load the two add up to what the load allows, $V^+ + V^- = Z_L (I^+ + I^-)$. Solving for the ratio of the returning wave to the arriving one gives
+## What a probe sees
 
-$$\Gamma = \frac{V^-}{V^+} = \frac{Z_L - Z_0}{Z_L + Z_0}$$
+A probe at one point on the line sees the arriving wave and then, later by twice its distance from the load, the returning one; where they overlap it reads their sum. Drag the probe along the line, or the time along the trace:
 
-</details>
+<Sim id="probe" label="A probe on the line and the voltage it reads over time: above, the line with its voltage standing on it, orange where positive, blue where negative; below, the voltage at the probe, the part already seen solid and the rest faint" params={[{ id: "probe", label: "Probe", values: PROBES, texts: PROBE_TEXTS, value: 0.5 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }, { id: "wave", label: "Wave", choice: WAVE_TEXTS, values: WAVES, value: WAVES[0] }]} at={probeAt} duration={PROBE_LOOP} still={1.65} rate={0.5} draw={probeDraw} handles={probeKnobs} readout={probeReadout} aspect={[2.1, 0.8]} />
+
+With a step in place of a pulse, an open end jumps to twice the step, and a short pulls the line back to 0.
+
+## Match it
+
+A real source has a resistance $R_s$ of its own, so a returning wave reflects again at the source, with $\Gamma_S = \frac{R_s - Z_0}{R_s + Z_0}$, and the load sees a staircase that settles at the divider $V_s \frac{Z_L}{Z_L + R_s}$:
+
+<Sim id="match" label="A step through a source resistance into a mismatched load: above, the line; below, the voltage at the load climbing a staircase to its final level, dashed" params={[{ id: "source", label: "Source", values: SOURCES, texts: SOURCE_TEXTS, value: 1 / 3 }, { id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 3 }]} at={matchAt} duration={MATCH_LOOP} still={9.9} draw={matchDraw} handles={matchKnobs} readout={matchReadout} aspect={[2.1, 0.8]} />
+
+<Question name="settle" legend="Which source resistance lets the load settle on the first arrival, whatever the load?" options={{ short: "0", third: "⅓ Z₀", match: "Z₀", three: "3 Z₀" }} answer="match">With $R_s = Z_0$, $\Gamma_S = 0$: the source takes whatever comes back, so after the load's one reflection nothing returns again.</Question>
 
 ## Where Z₀ comes from
 
-$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$: wires closer together hold more charge for the same voltage, and the impedance falls.
+$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$. Drag the wire apart, or turn the pair to look along it:
 
-<Sim id="wires" label="Electric field around two parallel wires seen end on: shading for its strength, lines from the positive wire to the negative one" init={wiresInit} step={wiresStep} draw={wiresDraw} readout={wiresReadout} pointer={wiresPointer} handles={wiresHandles} rate={1} height="clamp(20rem, 34vw, 26rem)">
+<Sim id="field" label="Two parallel wires and the electric field between them, from the positive wire to the negative one" params={[{ id: "spacing", label: "Spacing", values: SPACINGS, texts: SPACING_TEXTS, value: 2 }]} draw={fieldDraw} handles={fieldKnobs} readout={fieldReadout} orbit={FIELD_CAMERA} aspect={[1.8, 1.3]} />
 
-Drag a wire to change the spacing; click one to flip its charge, click empty space to add one, drag one off the edge to remove it. Each wire is a line charge seen end on, so its field falls as $1/r$, and the lines run from the + wire to the − wire.
-
-</Sim>
+Wires closer together hold more charge for the same voltage, and the impedance falls.
 
 Basis: a lossless line, a resistive load and edges far shorter than $T$; the wires are in air, with $\eta_0 = 376.7\,\Omega$.

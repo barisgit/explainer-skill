@@ -1,4 +1,5 @@
 import { Sim } from "kit";
-import { LOADS, LOAD_TEXTS, WIDTHS, WIDTH_TEXTS, lineDraw, lineInit, lineReadout, lineStep } from "./line.tsx";
+import { CABLE_LOOP, cableAt, cableDraw, cableKnobs } from "./cable.tsx";
+import { LOADS, LOAD_TEXTS } from "./model.ts";
 
-<Sim id="line" label="Voltage along a transmission line: the cable tinted where the voltage is, and the incident wave, reflected wave and their sum along it" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }, { id: "width", label: "Pulse", values: WIDTHS, texts: WIDTH_TEXTS, value: 0.2 }]} init={lineInit} step={lineStep} draw={lineDraw} readout={lineReadout} rate={0.45} still={1.6} height="clamp(19rem, 30vw, 23rem)" />
+<Sim id="line" label="A pulse running along a two-wire line to its load and back: the voltage stands on the line as a sheet, orange where positive, blue where negative; past the load, dashed, the image of what the load sends back" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]} at={cableAt} duration={CABLE_LOOP} still={1.5} rate={0.5} draw={cableDraw} handles={cableKnobs} aspect={[2.5, 1.2]} />
