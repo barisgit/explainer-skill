@@ -92,7 +92,11 @@ export function placeKnob(button: HTMLButtonElement | undefined, spot: Spot) {
 	if (spot.kind !== "free") {
 		button.setAttribute("aria-valuenow", String(spot.now ?? 0));
 		button.setAttribute("aria-valuemax", String(spot.max ?? 0));
-		button.setAttribute("aria-valuetext", spot.text ?? "");
+		if (spot.text === undefined) {
+			button.removeAttribute("aria-valuetext");
+		} else {
+			button.setAttribute("aria-valuetext", spot.text);
+		}
 	}
 }
 

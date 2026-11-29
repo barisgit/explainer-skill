@@ -336,7 +336,11 @@ function useHands<S>(
 		paint();
 	};
 	const orbitKeys = (event: KeyboardEvent) => {
-		if (sim.orbit && orbitKey(sim.orbit, event.key, event.shiftKey)) {
+		if (
+			sim.orbit &&
+			sim.props.orbit &&
+			orbitKey(sim.orbit, event.key, event.shiftKey, sim.props.orbit)
+		) {
 			event.preventDefault();
 			touch();
 			paint();

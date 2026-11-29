@@ -293,7 +293,7 @@ test("a time knob scrubs the loop: the clock waits while it is held, and the key
 	expect([seen.home, seen.stepped]).toEqual(["0.00", "0.08"]);
 }, 30_000);
 
-test("an orbit turns its camera from the authored one with a drag on the canvas and the arrow keys, with no spin under reduced motion", async () => {
+test("an orbit turns its camera from the authored one with a drag on the canvas and the arrow keys, Home turns it back, with no spin under reduced motion", async () => {
 	const seen = await inPage(output, async (cdp) => {
 		const camera = "[window.camera.yaw, window.camera.pitch]";
 		const authored = await cdp.evaluate<number[]>(camera);
@@ -302,19 +302,22 @@ test("an orbit turns its camera from the authored one with a drag on the canvas 
 		const after = await cdp.evaluate<number[]>(later(camera), true);
 		await press(cdp, "#orbit .sim-orbit", "ArrowLeft");
 		const keyed = await act(cdp, "", camera);
+		await press(cdp, "#orbit .sim-orbit", "Home");
+		const home = await act(cdp, "", camera);
 		const touch = await cdp.evaluate<string>(
 			`getComputedStyle(document.querySelector("#orbit canvas")).touchAction`,
 		);
 		const play = await cdp.evaluate<boolean>(
 			`!!document.querySelector("#orbit [data-play], #rail [data-play]")`,
 		);
-		return { authored, dragged, after, keyed, touch, play };
+		return { authored, dragged, after, keyed, home, touch, play };
 	});
 	expect(seen).toEqual({
 		authored: [10, 20],
 		dragged: [50, 0],
 		after: [50, 0],
 		keyed: [44, 0],
+		home: [10, 20],
 		touch: "pan-y",
 		play: false,
 	});

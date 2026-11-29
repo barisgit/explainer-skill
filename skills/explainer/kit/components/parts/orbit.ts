@@ -1,5 +1,5 @@
 /* Sim's orbit: dragging the canvas turns its camera (yaw with the pointer across, pitch with it up and down), which keeps turning
-   a moment after release unless the reader asked for reduced motion; arrow keys turn it by steps. The scene helper draws with it. */
+   a moment after release unless the reader asked for reduced motion; arrow keys turn it by steps, and Home, Enter or Space turn it back to the authored camera. The scene helper draws with it. */
 import type { StagePointer } from "../leaves/stage.tsx";
 import type { Camera } from "../scene.ts";
 
@@ -94,8 +94,14 @@ const KEYS: Record<string, [number, number]> = {
 	ArrowDown: [0, 1],
 };
 
-/** An arrow key turns the camera a step; true when it did. */
-export function orbitKey(o: Orbit, key: string, shift: boolean): boolean {
+/** An arrow key turns the camera a step, and Home, Enter or Space bring back `authored`; true when the camera changed. */
+export function orbitKey(o: Orbit, key: string, shift: boolean, authored: Camera): boolean {
+	if (key === "Home" || key === "Enter" || key === " ") {
+		o.camera = { ...authored };
+		o.vx = 0;
+		o.vy = 0;
+		return true;
+	}
 	const k = KEYS[key];
 	if (!k) {
 		return false;
