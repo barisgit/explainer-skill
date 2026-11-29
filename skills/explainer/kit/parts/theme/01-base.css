@@ -16,6 +16,14 @@
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	/* The faces a look changes (kit looks): running text with its scale (a face with a small x-height needs a larger size), and the headline and section headings with their case,
+	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in. */
+	--font-prose: var(--font);
+	--prose-scale: 1;
+	--font-display: var(--font);
+	--display-weight: 650;
+	--display-case: none;
+	--display-tracking: -0.02em;
 	--bg: light-dark(#f7f4ee, #0b0a09);
 	--surface: light-dark(#fffdfa, #141210);
 	--sunken: light-dark(#efebe3, #1c1916);
@@ -182,4 +190,22 @@ a:hover {
 b,
 strong {
 	font-weight: 600;
+}
+/* A word of the text in a role colour, the colour its part has in the figure beside it, so the text is the figure's legend:
+   <b data-tone="info">incident</b> beside a Plot series in var(--info) or a Mermaid node :::info. Each role colour reads as
+   text (4.5:1) on the page's tones in both schemes and every look; lighting a linked term still uses the accent. */
+[data-tone="accent"] {
+	color: var(--accent);
+}
+[data-tone="info"] {
+	color: var(--info);
+}
+[data-tone="ok"] {
+	color: var(--ok);
+}
+[data-tone="warn"] {
+	color: var(--warn);
+}
+[data-tone="bad"] {
+	color: var(--bad);
 }

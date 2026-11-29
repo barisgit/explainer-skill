@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Looks: `look: blueprint` (machines and circuits: drafting paper, redline accent, condensed capital headings) or `look: book` (mathematics: STIX Two Text for text and headings, matching the formulas) in the frontmatter re-skins the page's colours and text faces; figures, controls and tables stay in Geist. Only a page with a look carries its font (blueprint about 51 KB, book about 82 KB). `kit looks` prints them. A page without one looks exactly as before.
+- `data-tone="info"` (or `accent`, `ok`, `warn`, `bad`) on a word of the text colours it as its part in the figure, a series in `var(--info)` or a Mermaid node `:::info`, so the text is the figure's legend.
+- New tokens a page may set: `--font-prose` and `--prose-scale` (running text), `--font-display`, `--display-weight`, `--display-case` and `--display-tracking` (the # and ## headings), `--math-size` (formulas beside the text).
+
 - Leaves: `Transport`, `Slider`, `Choice`, `Readout` and `Stage` are small components for your own `"use client"` components (`import { Slider } from "kit"`). They write the kit's markup, so keep, reply and `check` work with them. `kit leaves` lists them and `kit Slider` prints one's doc; reach for Explore, Stepper and the other components first. Explore and Stepper are built from them with the same markup, except that a packed Stepper now carries its player, hidden until steps.js shows it.
 - The repository's `stories/` show each leaf's states in light and dark side by side; `bun run stories` packs and checks them.
 - `Sim` runs a live simulation on a canvas from your own `init`, `step` and `draw` functions (in a `"use client"` module), with Play, speeds (¼×, 1×, 2×), Reset, parameter sliders and switches, and a readout. Its clock runs only while it is on screen and the tab is shown. Print, and reduced motion until the reader presses Play, show the still frame at the `still` time you choose. A sim with `pointer` takes touch drags on its canvas, and `handles` give each thing it moves a focusable button that arrow keys drag. The gallery's new transmission-line page shows two.

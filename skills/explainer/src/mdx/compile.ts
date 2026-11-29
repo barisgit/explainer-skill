@@ -5,6 +5,7 @@ import type { MdxJsxFlowElementHast, MdxJsxTextElementHast } from "mdast-util-md
 import { remarkMath } from "../../vendor/math.js";
 import { compile, remarkFrontmatter, remarkGfm } from "../../vendor/mdx.js";
 import { kitLabels } from "../kit.ts";
+import { lookCapitals, lookNames } from "../looks.ts";
 import { PackError } from "../pack-error.ts";
 import { shownPath } from "../paths.ts";
 import { codeFences } from "./code.ts";
@@ -30,7 +31,13 @@ export interface Frontmatter {
 	contents: boolean;
 	/** The display face for the headline and section headings (kit:display.css); unset, they are in the kit's text face. */
 	display?: "condensed";
+	/** The look (kit/looks/<name>.css, kit looks): the page's tokens and faces for a family of subjects; unset, Quiet+. */
+	look?: string;
 }
+
+/** Whether a page's # and ## are in capitals (display: condensed or a look's --display-case), so their cased words keep case. */
+export const capitalHeadings = (front: Pick<Frontmatter, "display" | "look">): boolean =>
+	front.display !== undefined || (front.look !== undefined && lookCapitals(front.look));
 
 /** An .mdx file compiled to a JavaScript module whose default export is the page's content component. */
 export interface CompiledMdx {
@@ -43,7 +50,7 @@ export interface CompiledMdx {
 }
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-const KEYS = "title, lang, labels, reply, replyTo, contents, scheme, display";
+const KEYS = "title, lang, labels, reply, replyTo, contents, scheme, display, look";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	value !== null && typeof value === "object" && !Array.isArray(value);
@@ -108,6 +115,18 @@ function replyEndpoint(value: unknown, fail: (what: string) => PackError): { rep
 	return { replyTo: url.href };
 }
 
+/** The frontmatter `look` as Frontmatter holds it: absent, or the name of a file in kit/looks; anything else throws `fail`. */
+function lookOf(value: unknown, fail: (what: string) => PackError): { look?: string } {
+	if (value === undefined) {
+		return {};
+	}
+	const looks = lookNames();
+	if (typeof value !== "string" || !looks.includes(value)) {
+		throw fail(`look takes ${looks.join(", ")} (kit looks); leave it out for the kit's own look`);
+	}
+	return { look: value };
+}
+
 /** Reads and checks the frontmatter; anything pack would ignore or misread fails with the key to fix. */
 function frontmatter(source: string, file: string): Frontmatter {
 	const data = frontmatterData(source, file);
@@ -124,6 +143,7 @@ function frontmatter(source: string, file: string): Frontmatter {
 		contents = false,
 		scheme,
 		display,
+		look,
 		...rest
 	} = data;
 	const unknown = Object.keys(rest)[0];
@@ -160,6 +180,7 @@ function frontmatter(source: string, file: string): Frontmatter {
 		...(kitTexts ? { labels: kitTexts } : {}),
 		...(scheme === undefined ? {} : { scheme }),
 		...(display === undefined ? {} : { display }),
+		...lookOf(look, fail),
 	};
 }
 
@@ -261,7 +282,7 @@ function keepCase(node: Tagged) {
 }
 
 /**
- * For a display face (frontmatter display): the cased words of each `#` and `##` heading, Markdown or JSX, keep their case under
+ * For headings in capitals (capitalHeadings): the cased words of each `#` and `##` heading, Markdown or JSX, keep their case under
  * its capitals.
  */
 function casedHeadings(node: HastNodes) {
@@ -439,17 +460,17 @@ function fileChecks(tree: Root, file: string) {
  * Compiles an .mdx file for Preact: frontmatter, GFM (tables as table.compare, task lists, strikethrough, autolinks), TeX math
  * as MathML (math.ts), Mermaid fences, code fences as lines and tokens (code.ts) and, when `page` is true (the page's own file),
  * its parts spliced in (parts.ts) and the page layout (structure.ts). Otherwise `page` is the frontmatter of the page that
- * imports the file, compiled as a fragment whose headings follow that page's display face. A syntax error throws PackError
+ * imports the file, compiled as a fragment whose headings follow that page's capitals (capitalHeadings). A syntax error throws PackError
  * with file:line:column, in the part that has it.
  */
 export async function compileMdx(
 	path: string,
-	page: true | Pick<Frontmatter, "display">,
+	page: true | { capitals?: boolean },
 ): Promise<CompiledMdx> {
 	const file = shownPath(path);
 	const value = readFileSync(path, "utf8");
 	const front = frontmatter(value, file);
-	const display = page === true ? front.display : page.display;
+	const capitals = page === true ? capitalHeadings(front) : page.capitals === true;
 	const sources = origins(file, value);
 	const loadPart = async (part: string) => {
 		const { tree, text } = await readPart(part);
@@ -486,7 +507,7 @@ export async function compileMdx(
 					() => compareTables,
 					mathToMathml(sources.where),
 					codeFences(sources.where),
-					...(display ? [() => casedHeadings] : []),
+					...(capitals ? [() => casedHeadings] : []),
 				],
 			},
 		);
