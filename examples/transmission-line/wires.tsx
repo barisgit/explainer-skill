@@ -4,7 +4,9 @@
    canvas pixels with λ = ±1 and the constant dropped. The shading is log |E|; field lines start on a + wire and end on a − wire
    (or leave the picture), twelve per wire, so their density follows |E|; dashes run along them in the direction of E. For one +
    and one − wire of diameter d at centre distance D, Z₀ = (η₀/π) acosh(D/d), with η₀ = 376.7 Ω in air. */
-import type { SimHandleSpot, SimPointer, SimView } from "kit";
+import type { SimPointer, SimView } from "kit";
+
+type SimHandleSpot = { x: number; y: number; label: string };
 
 type Wire = { x: number; y: number; q: number };
 type Wires = {

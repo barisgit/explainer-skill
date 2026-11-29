@@ -1,0 +1,15 @@
+---
+title: scene
+---
+import { SceneDemo } from "./demo.tsx";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# scene
+
+<Story states={[
+	{ name: "Default camera: a coil on a floor, its field", show: () => <SceneDemo subject="coil" /> },
+	{ name: "Front, orthographic", show: () => <SceneDemo subject="coil" camera="front" /> },
+	{ name: "From above, zoom 1.3", show: () => <SceneDemo subject="coil" camera="above" /> },
+	{ name: "Flat Lambert on a cube's faces", show: () => <SceneDemo subject="cube" /> },
+]} />

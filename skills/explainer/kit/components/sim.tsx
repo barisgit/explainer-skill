@@ -1,46 +1,60 @@
-/* Sim: a live canvas simulation from your step and draw functions: Play, speeds, Reset, parameters, a readout.
-   <Sim id="line" label="Voltage along the line" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]}
-     init={lineInit} step={lineStep} draw={lineDraw} readout={lineReadout} still={1.5} />
-   The functions come from a module whose first line is "use client"; p is the parameters by id. init, step and readout also run
-   while pack renders the page (the readout at the still frame is in the file), so they must not touch window or document; draw,
-   pointer and handles run only in the browser:
-     init      (p) => state, the start
-     step      (state, dt, p) => state: advance by dt of simulation time; change state in place (return nothing) or return a new one.
-               A frame's time is split into steps of at most maxDt (default 1/60), a positive number, else pack fails
-     draw      (view, state, p) => void: view is kit Stage's { ctx, w, h, theme, still }: draw in CSS pixels with theme.color("--ink")
-               and theme.rgb("--accent") so light, dark and the page's colours follow; still is true for the still frame
-     readout   (state, p) => text: the figure's key number over it (Γ = −0.33), announced while paused
-     pointer   (state, { kind: "down" | "move" | "up" | "cancel", x, y, w, h }, p) => redraw?: the pointer in CSS pixels; return
-               true to redraw while paused. cancel ends a press the browser took over (a scroll, a system gesture): drop the gesture,
-               commit no click. Touch drags then move things instead of scrolling the page, so give it only to a sim the reader
-               moves things in
-     handles   (state, p, { w, h }) => [{ x, y, label }]: what pointer can move, as points in CSS pixels named for screen readers.
-               Each is a focusable button over the canvas: arrow keys drag it by 8 px (Shift: 32), Enter or Space clicks it, as
-               pointer down, move and up at its point would; Tab reaches each
-   params    sliders and switches, each { id, label, value } (the value it starts at, default the first) and one of:
-     range: [min, max, step]                  a slider, as Explore's; format writes its value ({ digits: 1, unit: "kΩ" }: 2.0 kΩ)
-     values: [0, 0.5, 1e9], texts: [...]     a slider over a list of numbers (a log scale, a few loads), each shown as its text
-     choice: ["Pulse", "Step"]               a segmented switch; p gets the index, or values[i] when values is given
-             A list or choice has two or more values and starts on one of them, else pack fails; a range's is rounded to its steps
-   rate      simulation time per second at 1× (default 1); speeds the rates offered (default [0.25, 1, 2]), starting at 1× if
-             listed, else the first
-   still     the simulation time of the still frame (default 0), shown in print and, under reduced motion, until the reader presses
-             Play: give it the moment that tells the story (the reflection on its way back). Once the reader has moved something
-             with pointer, the still frame is their arrangement, drawn still
-   restartOn the ids of params whose change starts the simulation again (a new R restarts the charging curve)
-   height    the canvas's height, a CSS length; children (Markdown between the tags) go under the canvas as its caption
-   The clock runs only while the canvas is on screen and the tab is shown, and Reset starts again. Params keep their values
-   across reloads (kit keep); in check, set:#line-load=3 moves a slider (the input is id-paramId) and click:#line-speed-2 sets 2×.
-   Props are JSON, which has no Infinity or NaN: an unbounded value (an open load) is a large finite stand-in the client module
-   treats as unbounded (const OPEN = 1e9), or an index into a list it holds. Without scripts the canvas stays empty: say in the
-   text what the still frame shows. */
+/* Sim: a live figure: a canvas you draw from a state, knobs the reader drags on it, sliders under it, Play when it moves in time.
+   pendulum.tsx                                          page.mdx
+     "use client";                                         import { Sim } from "kit";
+     import type { SimHandle, SimValues, SimView } from "kit"; import { swingAt, swingDraw, swingKnobs } from "./pendulum.tsx";
+     type Swing = { angle: number };
+     export const swingAt = (t: number, p: SimValues): Swing => <Sim id="swing" label="A pendulum swinging"
+       ({ angle: 0.5 * Math.cos(Math.sqrt(9.8 / p.len) * t) });   params={[{ id: "len", label: "Length", range: [0.5, 2, 0.1], value: 1, format: { unit: "m" } }]}
+     const bob = (v: SimView, s: Swing, p: SimValues) => {          at={swingAt} duration={6} draw={swingDraw} handles={swingKnobs}
+       const r = (p.len / 2) * (v.h - 40);                          readout={(s) => ...} />  (readout too comes from the module)
+       return [v.w / 2 + r * Math.sin(s.angle), 20 + r * Math.cos(s.angle)];
+     };
+     export function swingDraw(v: SimView, s: Swing, p: SimValues) {
+       const [x, y] = bob(v, s, p);
+       v.ctx.strokeStyle = v.theme.color("--ink");
+       v.ctx.beginPath(); v.ctx.moveTo(v.w / 2, 20); v.ctx.lineTo(x, y); v.ctx.stroke();
+       v.ctx.fillStyle = v.theme.color("--accent");
+       v.ctx.beginPath(); v.ctx.arc(x, y, 10, 0, 7); v.ctx.fill();
+     }
+     // The bob is a knob on a rail along the string: dragging it sets the length, the slider under the figure follows.
+     export const swingKnobs = (s: Swing, p: SimValues, v: { w: number; h: number }): SimHandle[] => {
+       const top = 20, a = s.angle, k = (v.h - 40) / 2;
+       const rail = [v.w / 2 + 0.5 * k * Math.sin(a), top + 0.5 * k * Math.cos(a), v.w / 2 + 2 * k * Math.sin(a), top + 2 * k * Math.cos(a)];
+       return [{ param: "len", rail }];
+     };
+   Functions come from a "use client" module; p is the params by id. init, at, step and readout also run while pack renders
+   (the readout at the still frame is in the file), so they must not touch window or document; draw, handles, drag and pointer
+   run only in the browser.
+     at        (t, p) => state at simulation time t: a closed form. Or init (p) => state and step (state, dt, p) => next state
+               (change it in place or return a new one; steps of at most maxDt, default 1/60). Neither: no time, no Play
+     duration  one loop's simulation time: the clock wraps and a time knob scrubs it
+     draw      (view, state, p): view { ctx, w, h, theme, still, camera }: draw in CSS pixels in tokens, theme.color("--ink"),
+               theme.rgb("--accent"); still is the still frame (print, reduced motion); camera the orbit's, for kit scene
+     readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
+     handles   (state, p, { w, h }) => knobs on the canvas, in CSS pixels, each one of:
+               { param: "len", rail: [x0, y0, x1, y1] }  its place along the rail is the param's value (start = first value):
+                                                        it and the slider move together; a list param snaps to its values
+               { time: true, rail }                     scrubs the time (needs duration)
+               { id: "probe", x, y, label }             free: drag (state, id, { x, y, w, h }, p) moves it in your state,
+                                                        or returns params to set ({ load: 3 }: the nearest value offered)
+               Rail knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+     orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
+               the still frame. pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
+   params    sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step] (format:
+             { digits, unit }), values: [...] with texts: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
+   still     the time of the still frame (default 0), shown in print and under reduced motion until Play: pick the moment that tells
+             the story. Once the reader drags something, the still frame is their arrangement
+   aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]): no fixed heights, no empty bands
+   rate      simulation time per second (default 1); speeds [0.5, 1, 2] adds a speed switch; restartOn ids of params that start
+             it again. Children (Markdown between the tags) are its caption.
+   Params are kept across reloads (kit keep); check: set:#swing-len=1.5 moves a slider, click:'#swing [data-play]' plays.
+   Props are JSON (no Infinity: use a large stand-in your module treats as unbounded). Without scripts the canvas is empty. */
 "use client";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Choice } from "./leaves/choice.tsx";
 import { leafText } from "./leaves/labels.ts";
 import { Readout } from "./leaves/readout.tsx";
-import { Slider } from "./leaves/slider.tsx";
 import {
 	reducedMotion,
 	Stage,
@@ -49,214 +63,91 @@ import {
 	type StageView,
 } from "./leaves/stage.tsx";
 import { speedText, Transport } from "./leaves/transport.tsx";
-import { rangeControl } from "./parts/explore-controls.ts";
+import {
+	type KnobAct,
+	Knobs,
+	knobsChanged,
+	placeKnob,
+	type SimHandle,
+	type Spot,
+} from "./parts/knobs.tsx";
+import { type Orbit, orbitKey, orbitPointer, orbitSpin, orbitStart } from "./parts/orbit.ts";
+import { freeTarget, paramIndex, scrubTime, spotsOf } from "./parts/sim-knobs.ts";
+import {
+	nearestValues,
+	ParamControl,
+	pickIndex,
+	type ShownParam,
+	type SimParam,
+	type SimValues,
+	shownParam,
+	simFail,
+	startValues,
+} from "./parts/sim-params.tsx";
+import {
+	hasTime,
+	type Moving,
+	type SimTime,
+	stateAt,
+	stillTime,
+	tick,
+	timeProblem,
+} from "./parts/sim-time.ts";
+import type { Camera } from "./scene.ts";
 
-/** A parameter: a slider over a range or a list of numbers, or a switch between a few choices. */
-export type SimParam = { id: string; label: string; value?: number } & (
-	| { range: [number, number, number]; format?: NumberFormat }
-	| { values: number[]; texts: string[] }
-	| { choice: string[]; values?: number[] }
-);
-/** The parameters' values by id, as step, draw and the other functions get them. */
-export type SimValues = Record<string, number>;
-export type SimView = StageView;
+export type { Rail, SimHandle } from "./parts/knobs.tsx";
+export type { SimParam, SimValues } from "./parts/sim-params.tsx";
+/** What draw gets: Stage's view, and the orbit's camera when the Sim has one. */
+export type SimView = StageView & { camera?: Camera };
 export type SimPointer = StagePointer;
-/** A point pointer can move, in CSS pixels, with its accessible name. */
-export type SimHandleSpot = { x: number; y: number; label: string };
 
-export interface SimProps<S> {
+export interface SimProps<S> extends SimTime<S> {
 	id: string;
 	label: string;
 	params?: SimParam[];
-	init: (p: SimValues) => S;
-	/** Returns the next state, or changes `state` in place and returns nothing (inferred as void). */
-	step:
-		| ((state: S, dt: number, p: SimValues) => S | undefined)
-		| ((state: S, dt: number, p: SimValues) => void);
 	draw: (view: SimView, state: S, p: SimValues) => void;
 	readout?: (state: S, p: SimValues) => string;
+	handles?: (state: S, p: SimValues, size: { w: number; h: number }) => SimHandle[];
+	drag?: (
+		state: S,
+		id: string,
+		to: { x: number; y: number; w: number; h: number },
+		p: SimValues,
+	) => void;
 	pointer?: (state: S, pointer: SimPointer, p: SimValues) => boolean | undefined;
-	handles?: (state: S, p: SimValues, size: { w: number; h: number }) => SimHandleSpot[];
+	orbit?: Camera;
 	rate?: number;
-	maxDt?: number;
-	still?: number;
 	restartOn?: string[];
 	speeds?: number[];
-	height?: string;
+	aspect?: number | [number, number];
 	children?: ComponentChildren;
 }
 
 /** The longest frame the clock counts: a stalled tab resumes where it was, not with one huge step. */
 const MAX_FRAME_S = 1 / 20;
-/** How far an arrow key drags a handle, in CSS pixels; Shift multiplies it by 4. */
-const KEY_STEP = 8;
-const ARROWS: Record<string, [number, number]> = {
-	ArrowLeft: [-1, 0],
-	ArrowRight: [1, 0],
-	ArrowUp: [0, -1],
-	ArrowDown: [0, 1],
-};
-
-/**
- * A param as its control shows it: the values p can get with their texts, and the index it starts at; a range keeps its
- * slider's own numbers, so its input holds the value itself (kit keep, check's set:).
- */
-interface ShownParam {
-	param: SimParam;
-	values: number[];
-	texts: string[];
-	start: number;
-	range?: { min: number; step: number; digits: number };
-}
-
-const fail = (sim: string, message: string): never => {
-	throw new Error(`<Sim id="${sim}"> ${message}`);
-};
-
-/** `param` as its control shows it, or pack's error saying what to write. */
-function shownParam(sim: string, param: SimParam): ShownParam {
-	if (!(param.id && param.label)) {
-		return fail(sim, "every param needs an id, which keeps its value across reloads, and a label");
-	}
-	const failed = (message: string) => fail(sim, `param "${param.id}": ${message}`);
-	if ("range" in param) {
-		const range = rangeControl(failed, param.range, param.format);
-		const { min, step, digits, texts } = range;
-		const values = texts.map((_, i) => +(min + i * step).toFixed(digits));
-		const at = Math.round(((param.value ?? min) - min) / step);
-		return { param, values, texts, start: Math.min(Math.max(at, 0), texts.length - 1), range };
-	}
-	const choice = "choice" in param;
-	const texts = choice ? param.choice : param.texts;
-	const values = param.values ?? texts.map((_, i) => i);
-	if (texts.length < 2 || values.length !== texts.length) {
-		return failed(
-			choice
-				? "choice needs two or more texts, and values, when given, one per text"
-				: "values and texts need one text per value, two or more",
-		);
-	}
-	const start = param.value === undefined ? 0 : values.indexOf(param.value);
-	if (start < 0) {
-		return failed(
-			`value ${param.value} is not one of the values p gets (${values.join(", ")}): start on one of them`,
-		);
-	}
-	return { param, values, texts: [...texts], start };
-}
-
-const DEFAULT_DT = 1 / 60;
-/** Whether `maxDt` can split time into steps: a step of 0 or less (or NaN) never ends the loop in advance. */
-const validDt = (maxDt: number | undefined): maxDt is number =>
-	maxDt !== undefined && Number.isFinite(maxDt) && maxDt > 0;
 
 /** The params as their controls show them, once the props are ones the clock can run; else pack's error. */
-function shownParams<S>({ id, params = [], maxDt }: SimProps<S>): ShownParam[] {
-	if (maxDt !== undefined && !validDt(maxDt)) {
-		fail(
-			id,
-			`maxDt is ${maxDt}: give the longest step as a positive number of simulation time (default 1/60)`,
-		);
+function shownParams<S>(props: SimProps<S>): ShownParam[] {
+	const problem = timeProblem(props);
+	if (problem) {
+		simFail(props.id, problem);
 	}
-	return params.map((param) => shownParam(id, param));
+	return (props.params ?? []).map((param) => shownParam(props.id, param));
 }
-
-/** The values params start at, by id. */
-const startValues = (shown: ShownParam[]): SimValues =>
-	Object.fromEntries(shown.map((s) => [s.param.id, s.values[s.start] ?? 0]));
 
 /** The rate the clock starts at: 1× when offered, else the first offered. */
 const firstSpeed = (speeds: number[]): number => (speeds.includes(1) ? 1 : (speeds[0] ?? 1));
 
-/** Advances `state` by `dt` in steps of at most `maxDt` (the default for one pack refused, so no frame can hang). */
-function advance<S>(props: SimProps<S>, state: S, dt: number, p: SimValues): S {
-	const maxDt = validDt(props.maxDt) ? props.maxDt : DEFAULT_DT;
-	let left = dt;
-	let s = state;
-	while (left > 1e-9) {
-		const d = Math.min(left, maxDt);
-		s = props.step(s, d, p) ?? s;
-		left -= d;
-	}
-	return s;
-}
-
-/** The state of the still frame: init, advanced to the still time. */
-const stillState = <S,>(props: SimProps<S>, p: SimValues): S =>
-	advance(props, props.init(p), props.still ?? 0, p);
-
-/** One param's control: a Slider over its range or list, or a Choice; `value` is p's value for it. */
-function ParamControl({
-	sim,
-	shown,
-	value,
-	set,
-}: {
-	sim: string;
-	shown: ShownParam;
-	value: number;
-	set: (update: (old: SimValues) => SimValues) => void;
-}) {
-	const { param, values, texts, range } = shown;
-	const id = `${sim}-${param.id}`;
-	const index = Math.max(0, values.indexOf(value));
-	const pick = (i: number) => {
-		const picked = values[Math.min(Math.max(i, 0), values.length - 1)];
-		if (picked !== undefined) {
-			set((old) => ({ ...old, [param.id]: picked }));
-		}
-	};
-	if ("choice" in param) {
-		return <Choice {...{ id, label: param.label, texts, value: index }} onChange={pick} />;
-	}
-	const text = texts[index] ?? "";
-	if (range) {
-		const { min, step, digits } = range;
-		return (
-			<Slider
-				{...{ id, label: param.label, min, step, text }}
-				max={(min + (texts.length - 1) * step).toFixed(digits)}
-				value={(min + index * step).toFixed(digits)}
-				onInput={(v) => pick(Math.round((v - min) / step))}
-			/>
-		);
-	}
-	return (
-		<Slider
-			{...{ id, label: param.label, min: 0, max: values.length - 1, step: 1, value: index, text }}
-			onInput={pick}
-		/>
-	);
-}
-
-/** The rate switch in the Transport row: ¼×, 1×, 2×, its radios id-0, id-1, ... */
-function Speeds({
-	id,
-	rates,
-	rate,
-	set,
-}: {
-	id: string;
-	rates: number[];
-	rate: number;
-	set: (rate: number) => void;
-}) {
-	return (
-		<Choice
-			bare
-			id={id}
-			label={leafText("speed")}
-			texts={rates.map(speedText)}
-			value={Math.max(0, rates.indexOf(rate))}
-			onChange={(i) => set(rates[i] ?? 1)}
-		/>
-	);
+/** The still frame's time and state: init's state for a Sim without time. */
+function stillFrame<S>(props: SimProps<S>, p: SimValues): Moving<S> {
+	const time = stillTime(props);
+	return { time, state: stateAt(props, hasTime(props) ? time : 0, p) };
 }
 
 /** What the clock and the paint share between frames, outside Preact's state. */
-interface Live<S> {
+interface Live<S> extends Moving<S> {
 	props: SimProps<S>;
-	state: S;
+	shown: Map<string, ShownParam>;
 	values: SimValues;
 	playing: boolean;
 	speed: number;
@@ -264,62 +155,84 @@ interface Live<S> {
 	raf: number;
 	last: number;
 	size: { w: number; h: number };
-	spots: SimHandleSpot[];
-	/** The reader moved something with the pointer or a handle since the last start: the still frame is then their arrangement. */
+	spots: Spot[];
+	/** The reader moved something since the last start: the still frame is then their arrangement. */
 	touched: boolean;
-	still?: { values: SimValues; state: S };
+	/** A time knob is held: the clock waits. */
+	held: boolean;
+	orbit?: Orbit;
+	still?: { values: SimValues; frame: Moving<S> };
 }
 
 /**
- * The state drawn: the still frame's when the view asks for it (made once per set of values), unless the reader has arranged the
- * running one, else the running one.
+ * The time and state drawn: the still frame's when the view asks for it (made once per set of values), unless the reader has
+ * arranged the running one, else the running one (a closed form's again at its time, so a paused Sim follows its params).
  */
-function drawnState<S>(sim: Live<S>, still: boolean): S {
-	if (!still || sim.touched) {
-		return sim.state;
+function drawn<S>(sim: Live<S>, still: boolean): Moving<S> {
+	if (still && !sim.touched) {
+		if (sim.still?.values !== sim.values) {
+			sim.still = { values: sim.values, frame: stillFrame(sim.props, sim.values) };
+		}
+		return sim.still.frame;
 	}
-	if (sim.still?.values !== sim.values) {
-		sim.still = { values: sim.values, state: stillState(sim.props, sim.values) };
+	if (sim.props.at) {
+		sim.state = sim.props.at(sim.time, sim.values);
 	}
-	return sim.still.state;
+	return sim;
 }
 
-/** Moves the handle buttons to their points; true when the handles' count or names changed, so they must render again. */
-function placeHandles(
-	buttons: HTMLButtonElement[],
-	spots: SimHandleSpot[],
-	shown: SimHandleSpot[],
+/** One paint: the drawing, the readout written in place and the knobs moved to their points (rendered again when they change). */
+function drawFrame<S>(
+	sim: Live<S>,
+	view: StageView,
+	out: HTMLElement | null,
+	knobs: { buttons: HTMLButtonElement[]; shown: Spot[]; set: (spots: Spot[]) => void },
 ) {
-	spots.forEach((spot, i) => {
-		const button = buttons[i];
-		if (button) {
-			button.style.left = `${spot.x}px`;
-			button.style.top = `${spot.y}px`;
-		}
+	sim.size = { w: view.w, h: view.h };
+	const frame = drawn(sim, view.still);
+	const authored = view.still && !sim.touched;
+	const camera = sim.orbit && (authored ? sim.props.orbit : sim.orbit.camera);
+	sim.props.draw({ ...view, ...(camera && { camera }) }, frame.state, sim.values);
+	const text = sim.props.readout?.(frame.state, sim.values);
+	if (text !== undefined && out && out.textContent !== text) {
+		out.textContent = text;
+	}
+	const handles = sim.props.handles?.(frame.state, sim.values, sim.size) ?? [];
+	sim.spots = spotsOf(
+		{ sim: sim.props.id, ...sim, time: frame.time, duration: sim.props.duration },
+		handles,
+	);
+	sim.spots.forEach((spot, i) => {
+		placeKnob(knobs.buttons[i], spot);
 	});
-	return spots.length !== shown.length || spots.some((spot, i) => spot.label !== shown[i]?.label);
+	if (knobsChanged(sim.spots, knobs.shown)) {
+		knobs.set(sim.spots);
+	}
 }
 
 /**
- * The clock: a frame advances the state by the time since the last one (times rate and speed) and paints, while the sim plays,
- * its figure is on screen and the tab is shown; otherwise the frame paints and the clock stops until kick().
+ * The clock: a frame advances the time since the last one (times rate and speed) and paints, while the sim plays, its figure is
+ * on screen, the tab is shown and no time knob is held, and while a released orbit still spins; otherwise the frame paints and
+ * the clock stops until kick().
  */
 function useClock<S>(
 	sim: Live<S>,
 	stage: { current: StageHandle | null },
 	figure: { current: HTMLElement | null },
 ) {
-	const running = () => sim.playing && sim.onScreen && !document.hidden;
+	const running = () =>
+		hasTime(sim.props) && sim.playing && sim.onScreen && !document.hidden && !sim.held;
 	const frame = (now: number) => {
 		sim.raf = 0;
 		const run = running();
 		if (run && sim.last) {
 			const dt = Math.min((now - sim.last) / 1000, MAX_FRAME_S) * (sim.props.rate ?? 1) * sim.speed;
-			sim.state = advance(sim.props, sim.state, dt, sim.values);
+			tick(sim.props, sim, dt, sim.values);
 		}
 		sim.last = run ? now : 0;
+		const spinning = !!sim.orbit && orbitSpin(sim.orbit, now, reducedMotion());
 		stage.current?.paint();
-		if (run) {
+		if (run || spinning) {
 			sim.raf = requestAnimationFrame(frame);
 		}
 	};
@@ -344,124 +257,205 @@ function useClock<S>(
 			document.removeEventListener("visibilitychange", kick);
 		};
 	}, []);
-	/** Starts again: at the still frame when `held` (reduced motion, not playing), else at init. */
+	/** Starts again: at the still frame when `held` (reduced motion, not playing), else at time 0. */
 	const restart = (held: boolean) => {
-		sim.state = held ? stillState(sim.props, sim.values) : sim.props.init(sim.values);
+		Object.assign(sim, held ? stillFrame(sim.props, sim.values) : { time: 0 });
+		if (!held) {
+			sim.state = stateAt(sim.props, 0, sim.values);
+		}
 		kick();
 	};
 	return { kick, restart };
 }
 
-/** The handles over the canvas: a button per spot, moved by placeHandles; keys and clicks go to `act`. */
-function Handles({
+/** A knob's drag or key applied: a param's new value, a new time, or the Sim's drag for a free knob. */
+function moveKnob<S>(
+	sim: Live<S>,
+	spot: Spot,
+	asked: KnobAct,
+	setValues: (update: (old: SimValues) => SimValues) => void,
+) {
+	if (spot.kind === "param") {
+		const index = paramIndex(asked, spot);
+		const param = sim.shown.get(spot.key.slice(6));
+		if (index !== undefined && param) {
+			setValues((old) => pickIndex(old, param, index));
+		}
+	} else if (spot.kind === "time") {
+		sim.time = scrubTime(asked, spot, sim.time, sim.props.duration ?? 1);
+		sim.state = stateAt(sim.props, sim.time, sim.values);
+	} else {
+		const to = freeTarget(asked, spot, sim.size);
+		const asks = to && sim.props.drag?.(sim.state, spot.key.slice(5), to, sim.values);
+		if (asks) {
+			setValues((old) => nearestValues(old, sim.shown, asks));
+		}
+	}
+}
+
+/** The reader's hands on the figure: knobs, the canvas's drags (orbit or pointer) and the orbit's keys. */
+function useHands<S>(
+	sim: Live<S>,
+	setValues: (update: (old: SimValues) => SimValues) => void,
+	kick: () => void,
+	paint: () => void,
+	touch: () => void,
+) {
+	const pointer = (at: SimPointer) => {
+		if (at.kind === "down") {
+			touch();
+		}
+		if (sim.orbit) {
+			const redraw = orbitPointer(sim.orbit, at, performance.now());
+			kick();
+			return redraw;
+		}
+		return sim.props.pointer?.(sim.state, at, sim.values);
+	};
+	const act = (i: number, asked: KnobAct) => {
+		const spot = sim.spots[i];
+		if (!spot) {
+			return;
+		}
+		if ("grab" in asked || "drop" in asked) {
+			sim.held = "grab" in asked && spot.kind === "time";
+			if ("grab" in asked) {
+				touch();
+			}
+			kick();
+			return;
+		}
+		moveKnob(sim, spot, asked, setValues);
+		paint();
+	};
+	const orbitKeys = (event: KeyboardEvent) => {
+		if (sim.orbit && orbitKey(sim.orbit, event.key, event.shiftKey)) {
+			event.preventDefault();
+			touch();
+			paint();
+		}
+	};
+	return { pointer, act, orbitKeys };
+}
+
+/** The params' controls under the figure, and the speed switch when the Sim offers speeds. */
+function SimControls({
+	id,
+	shown,
+	values,
+	setValues,
+	speeds,
+	speed,
+	setSpeed,
+}: {
+	id: string;
+	shown: ShownParam[];
+	values: SimValues;
+	setValues: (update: (old: SimValues) => SimValues) => void;
+	speeds: number[] | undefined;
+	speed: number;
+	setSpeed: (speed: number) => void;
+}) {
+	if (!(shown.length || speeds)) {
+		return null;
+	}
+	return (
+		<div class="controls">
+			{shown.map((param) => (
+				<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
+			))}
+			{speeds && (
+				<Choice
+					id={`${id}-speed`}
+					label={leafText("speed")}
+					texts={speeds.map(speedText)}
+					value={Math.max(0, speeds.indexOf(speed))}
+					onChange={(i) => setSpeed(speeds[i] ?? 1)}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** The Sim's live parts, made once and kept across renders: the clock's and the paint's shared state. */
+function useLive<S>(props: SimProps<S>, values: SimValues, playing: boolean, speed: number) {
+	const live = useRef<Live<S> | null>(null);
+	live.current ??= {
+		...{ props, shown: new Map(), values, playing, speed, onScreen: true, raf: 0, last: 0 },
+		...{ time: 0, state: stateAt(props, 0, values), size: { w: 0, h: 0 }, spots: [] },
+		...{ touched: false, held: false, ...(props.orbit && { orbit: orbitStart(props.orbit) }) },
+	};
+	return Object.assign(live.current, { props, playing, speed });
+}
+
+/** What lies over the canvas: the readout, the knobs and the orbit's keyboard button. */
+function Overlays<S>({
+	props,
+	firstReadout,
+	readoutEl,
 	spots,
 	buttons,
-	act,
+	hands,
 }: {
-	spots: SimHandleSpot[];
+	props: SimProps<S>;
+	firstReadout: string | undefined;
+	readoutEl: { current: HTMLDivElement | null };
+	spots: Spot[];
 	buttons: { current: HTMLButtonElement[] };
-	act: (i: number, arrow?: [number, number]) => void;
+	hands: ReturnType<typeof useHands<S>>;
 }) {
 	return (
 		<>
-			{spots.map((spot, i) => (
+			{props.readout && <Readout elRef={readoutEl}>{firstReadout}</Readout>}
+			{props.handles && <Knobs spots={spots} buttons={buttons} act={hands.act} />}
+			{props.orbit && (
 				<button
 					type="button"
-					class="sim-handle"
-					aria-label={spot.label}
-					style={`left:${spot.x}px;top:${spot.y}px`}
-					ref={(el) => {
-						if (el) {
-							buttons.current[i] = el;
-						}
-					}}
-					onKeyDown={(event) => {
-						const arrow = ARROWS[event.key];
-						if (arrow) {
-							event.preventDefault();
-							act(i, event.shiftKey ? [arrow[0] * 4, arrow[1] * 4] : arrow);
-						}
-					}}
-					onClick={() => act(i)}
+					class="sim-orbit"
+					aria-label={leafText("rotate")}
+					onKeyDown={hands.orbitKeys}
 				/>
-			))}
+			)}
 		</>
 	);
 }
 
-/** Hands `sim`'s pointer a gesture at handle `i`: a press in place, or a drag by `arrow` key steps, kept inside the canvas. */
-function handleGesture<S>(sim: Live<S>, i: number, arrow?: [number, number]): boolean {
-	const spot = sim.spots[i];
-	const pointer = sim.props.pointer;
-	if (!(spot && pointer)) {
-		return false;
-	}
-	const { w, h } = sim.size;
-	const to = arrow && {
-		x: Math.min(w, Math.max(0, spot.x + arrow[0] * KEY_STEP)),
-		y: Math.min(h, Math.max(0, spot.y + arrow[1] * KEY_STEP)),
-	};
-	pointer(sim.state, { kind: "down", x: spot.x, y: spot.y, w, h }, sim.values);
-	if (to) {
-		pointer(sim.state, { kind: "move", ...to, w, h }, sim.values);
-	}
-	pointer(sim.state, { kind: "up", ...(to ?? spot), w, h }, sim.values);
-	return true;
-}
-
-/** One paint: the drawing, the readout written in place and the handles moved to their points (rendered again when they change). */
-function drawFrame<S>(
-	sim: Live<S>,
-	view: SimView,
-	out: HTMLElement | null,
-	buttons: HTMLButtonElement[],
-	shown: SimHandleSpot[],
-	setSpots: (spots: SimHandleSpot[]) => void,
-) {
-	const s = drawnState(sim, view.still);
-	sim.size = { w: view.w, h: view.h };
-	sim.props.draw(view, s, sim.values);
-	const text = sim.props.readout?.(s, sim.values);
-	if (text !== undefined && out && out.textContent !== text) {
-		out.textContent = text;
-	}
-	sim.spots = sim.props.handles?.(s, sim.values, sim.size) ?? [];
-	if (placeHandles(buttons, sim.spots, shown)) {
-		setSpots(sim.spots);
-	}
-}
-
 export function Sim<S>(props: SimProps<S>) {
-	const { id, label, params = [], speeds = [0.25, 1, 2], height } = props;
-	const shown = useMemo(() => shownParams(props), [params, props.maxDt]);
+	const { id, label, params = [], speeds, aspect = [2, 1.25] } = props;
+	const shown = useMemo(() => shownParams(props), [params, props.maxDt, props.duration]);
 	const [values, setValues] = useState(() => startValues(shown));
 	const [playing, setPlaying] = useState(true);
-	const [speed, setSpeed] = useState(() => firstSpeed(speeds));
+	const [speed, setSpeed] = useState(() => firstSpeed(speeds ?? [1]));
 	// Whether the reader set it moving since the last start: reduced motion shows the still frame until then.
 	const [moved, setMoved] = useState(false);
-	const [spots, setSpots] = useState<SimHandleSpot[]>([]);
+	const [spots, setSpots] = useState<Spot[]>([]);
 	const figure = useRef<HTMLElement>(null);
 	const stage = useRef<StageHandle>(null);
 	const readoutEl = useRef<HTMLDivElement>(null);
 	const buttons = useRef<HTMLButtonElement[]>([]);
-	const live = useRef<Live<S> | null>(null);
-	live.current ??= {
-		...{ props, state: props.init(values), values, playing, speed, onScreen: true },
-		...{ raf: 0, last: 0, size: { w: 0, h: 0 }, spots: [], touched: false },
-	};
-	const sim = live.current;
-	Object.assign(sim, { props, playing, speed });
+	const sim = useLive(props, values, playing, speed);
+	sim.shown = new Map(shown.map((s) => [s.param.id, s]));
 	const spotsShown = useRef(spots);
 	spotsShown.current = spots;
+	const timed = hasTime(props);
 	// The readout as pack writes it (the still frame's); the paint writes it from then on, so Preact never re-renders it.
-	const [firstReadout] = useState(() => props.readout?.(stillState(props, values), values));
+	const [firstReadout] = useState(() => props.readout?.(stillFrame(props, values).state, values));
 	const { kick, restart } = useClock(sim, stage, figure);
-
-	const draw = (view: SimView) =>
-		drawFrame(sim, view, readoutEl.current, buttons.current, spotsShown.current, setSpots);
+	const paint = () => stage.current?.paint();
+	const touch = () => {
+		sim.touched = true;
+		setMoved(true);
+	};
+	const hands = useHands(sim, setValues, kick, paint, touch);
+	const draw = (view: StageView) =>
+		drawFrame(sim, view, readoutEl.current, {
+			buttons: buttons.current,
+			shown: spotsShown.current,
+			set: setSpots,
+		});
 
 	useEffect(() => {
-		if (reducedMotion()) {
+		if (reducedMotion() && timed) {
 			setPlaying(false);
 			sim.playing = false;
 			restart(true);
@@ -470,7 +464,7 @@ export function Sim<S>(props: SimProps<S>) {
 	}, []);
 	// A running readout changes every frame: it is announced only while paused, so a screen reader is not flooded.
 	useEffect(() => {
-		readoutEl.current?.setAttribute("aria-live", playing ? "off" : "polite");
+		readoutEl.current?.setAttribute("aria-live", playing && timed ? "off" : "polite");
 		kick();
 	}, [playing]);
 	useEffect(kick, [speed]);
@@ -484,20 +478,6 @@ export function Sim<S>(props: SimProps<S>) {
 		kick();
 	}, [values]);
 
-	const pointer = (at: SimPointer) => {
-		if (at.kind === "down") {
-			sim.touched = true;
-			setMoved(true);
-		}
-		return props.pointer?.(sim.state, at, sim.values);
-	};
-	const act = (i: number, arrow?: [number, number]) => {
-		if (handleGesture(sim, i, arrow)) {
-			sim.touched = true;
-			setMoved(true);
-			stage.current?.paint();
-		}
-	};
 	const reset = () => {
 		const held = reducedMotion() && !sim.playing;
 		sim.touched = false;
@@ -508,37 +488,24 @@ export function Sim<S>(props: SimProps<S>) {
 		setMoved(true);
 		setPlaying((on) => !on);
 	};
+	const canvasDrags = props.pointer || props.orbit;
 
 	return (
-		<figure ref={figure} class="fig wide sim" id={id}>
-			<Transport
-				play={{ playing, onToggle: toggle }}
-				speeds={<Speeds id={`${id}-speed`} rates={speeds} rate={speed} set={setSpeed} />}
-				reset={{ onClick: reset }}
-			/>
-			{shown.length > 0 && (
-				<div class="controls">
-					{shown.map((param) => (
-						<ParamControl
-							sim={id}
-							shown={param}
-							value={values[param.param.id] ?? 0}
-							set={setValues}
-						/>
-					))}
-				</div>
-			)}
-			{props.readout && <Readout elRef={readoutEl}>{firstReadout}</Readout>}
+		<figure ref={figure} class="fig wide sim" id={id} data-orbit={props.orbit ? "" : undefined}>
 			<Stage
-				label={label}
-				draw={draw}
+				{...{ label, draw, aspect, stageRef: stage }}
 				motion={moved}
-				stageRef={stage}
-				{...(height && { height })}
-				{...(props.pointer && { onPointer: pointer })}
+				{...(canvasDrags && { onPointer: hands.pointer })}
 			>
-				{props.handles && <Handles spots={spots} buttons={buttons} act={act} />}
+				<Overlays {...{ props, firstReadout, readoutEl, spots, buttons, hands }} />
+				{timed && (
+					<Transport compact play={{ playing, onToggle: toggle }} reset={{ onClick: reset }} />
+				)}
 			</Stage>
+			<SimControls
+				{...{ id, shown, values, setValues, speed, setSpeed }}
+				speeds={timed ? speeds : undefined}
+			/>
 			{props.children && <figcaption>{props.children}</figcaption>}
 		</figure>
 	);

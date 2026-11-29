@@ -1,0 +1,323 @@
+/* scene: draws a small 3D scene on a Stage's or Sim's canvas, in the page's tokens: lines, arrows, flat-shaded polygons, tubes
+   (wires), dots and labels, seen through an orbit camera and drawn far to near (painter's order; labels last, on top).
+   const s = scene(view);                                     // in a draw: view.camera if a Sim orbits, else yaw -30, pitch 20
+   s.poly([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], { fill: "--accent-soft" });
+   s.tube([[0, 0, 0], [0, 1, 0], [1, 1, 0]], 0.05, { fill: "--warn" });
+   s.arrow([0, 0, 0], [0, 0, 1], { color: "--info" });
+   s.label("B", [0, 0, 1.15]);
+   s.flush();                                                 // nothing shows until flush
+     Vec3       [x, y, z] in world units: y up, z toward the reader at yaw 0, pitch 0; [-1, 1] fits the canvas at zoom 1
+     camera     { yaw, pitch } in degrees (yaw turns about y, pitch looks down from above), zoom (1), distance (6: the
+                perspective's strength; Infinity draws it orthographic); an argument wins over view.camera
+     style      color (strokes, default --ink), fill (faces, default --accent), width (1.5), dash, alpha, shade (false: flat
+                fill), size (label text, 13), align (label, center); colours are tokens ("--info") or CSS colours
+     point(p)   [x, y, depth] in canvas CSS pixels (depth grows toward the reader), for 2D drawing over the scene
+   Faces are lit from the upper left and show both sides; a tube's far side is left out. Each part sorts by its middle's depth,
+   so split a large face that lines or other faces cross. */
+export type Vec3 = [number, number, number];
+
+export interface Camera {
+	yaw: number;
+	pitch: number;
+	zoom?: number;
+	distance?: number;
+}
+
+/**
+ * What scene reads of a Stage's view (leaves/stage.tsx's StageView, which it takes as it is), written out so this module needs
+ * no JSX to typecheck and Bun-typed tests can import it.
+ */
+interface StageView {
+	ctx: CanvasRenderingContext2D;
+	w: number;
+	h: number;
+	theme: {
+		color: (token: string) => string;
+		rgb: (token: string) => number[];
+		font: string;
+		dark: boolean;
+	};
+}
+
+export interface SceneStyle {
+	color?: string;
+	fill?: string;
+	width?: number;
+	dash?: number[];
+	alpha?: number;
+	shade?: boolean;
+	size?: number;
+	align?: CanvasTextAlign;
+}
+
+export interface Scene {
+	point(p: Vec3): [x: number, y: number, depth: number];
+	line(pts: Vec3[], style?: SceneStyle): void;
+	arrow(from: Vec3, to: Vec3, style?: SceneStyle): void;
+	poly(pts: Vec3[], style?: SceneStyle): void;
+	tube(path: Vec3[], r: number, style?: SceneStyle & { sides?: number }): void;
+	dot(p: Vec3, r: number, style?: SceneStyle): void;
+	label(text: string, p: Vec3, style?: SceneStyle): void;
+	flush(): void;
+}
+
+const DEG = Math.PI / 180;
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+	a[1] * b[2] - a[2] * b[1],
+	a[2] * b[0] - a[0] * b[2],
+	a[0] * b[1] - a[1] * b[0],
+];
+const unit = (a: Vec3): Vec3 => add([0, 0, 0], a, 1 / (Math.hypot(...a) || 1));
+const mean = (vs: Vec3[]): Vec3 => vs.reduce((m, v) => add(m, v, 1 / vs.length), [0, 0, 0]);
+/**
+ * The light's direction in view space, a unit vector: from the upper left and a little in front, so it turns with the camera.
+ * Written as numbers, not computed, so the module has no top-level call and a page that never uses it leaves it out.
+ */
+const LIGHT: Vec3 = [-0.48, 0.72, 0.5];
+
+/**
+ * The rings of a tube around `path`: per point, `sides` offsets of length r, turned along the path by parallel transport so the
+ * quads between rings do not twist.
+ */
+function rings(path: Vec3[], r: number, sides: number): Vec3[][] {
+	let u: Vec3 = [0, 0, 0];
+	return path.map((p, i) => {
+		const t = unit(
+			add(path[Math.min(i + 1, path.length - 1)] ?? p, path[Math.max(i - 1, 0)] ?? p, -1),
+		);
+		if (i === 0) {
+			u = cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+		}
+		u = unit(add(u, t, -dot3(u, t)));
+		const v = cross(t, u);
+		return Array.from({ length: sides }, (_, j) => {
+			const a = (2 * Math.PI * j) / sides;
+			return add(add([0, 0, 0], u, r * Math.cos(a)), v, r * Math.sin(a));
+		});
+	});
+}
+
+type Screen = [x: number, y: number, depth: number];
+
+/** The camera's maths and the queue of what to draw, shared by the primitives. */
+interface Env {
+	view: StageView;
+	/** World to view space: x right, y up, z toward the reader (a rotation only, so it turns directions too). */
+	turn: (p: Vec3) => Vec3;
+	/** View space to canvas CSS pixels, the depth kept. */
+	screen: (v: Vec3) => Screen;
+	/** From a view-space point toward the eye. */
+	eye: (v: Vec3) => Vec3;
+	/** Queues `draw` at `depth` with the style's stroke, width, dash and alpha set. */
+	queue: (depth: number, style: SceneStyle, draw: () => void) => void;
+	trace: (pts: number[][], close?: boolean) => void;
+}
+
+function camera(view: StageView & { camera?: Camera }, cam?: Camera) {
+	const { w, h } = view;
+	const { yaw, pitch, zoom = 1, distance = 6 } = cam ?? view.camera ?? { yaw: -30, pitch: 20 };
+	const sin = (a: number) => Math.sin(a * DEG);
+	const [sy, cy, sp, cp] = [sin(yaw), sin(yaw + 90), sin(pitch), sin(pitch + 90)];
+	const scale = (zoom * Math.min(w, h)) / 4;
+	const far = Number.isFinite(distance);
+	return {
+		turn: ([x, y, z]: Vec3): Vec3 => {
+			const zr = x * sy + z * cy;
+			return [x * cy - z * sy, y * cp - zr * sp, y * sp + zr * cp];
+		},
+		screen: ([x, y, z]: Vec3): Screen => {
+			const f = far ? distance / Math.max(distance - z, distance / 20) : 1;
+			return [w / 2 + scale * f * x, h / 2 - scale * f * y, z];
+		},
+		eye: (c: Vec3): Vec3 => (far ? [-c[0], -c[1], distance - c[2]] : [0, 0, 1]),
+	};
+}
+
+function painter({ ctx, theme }: StageView, items: [number, () => void][]) {
+	return {
+		queue: (depth: number, style: SceneStyle, draw: () => void) => {
+			items.push([
+				depth,
+				() => {
+					ctx.save();
+					ctx.globalAlpha = style.alpha ?? 1;
+					ctx.lineWidth = style.width ?? 1.5;
+					ctx.setLineDash(style.dash ?? []);
+					ctx.lineCap = "round";
+					ctx.lineJoin = "round";
+					ctx.strokeStyle = theme.color(style.color ?? "--ink");
+					draw();
+					ctx.restore();
+				},
+			]);
+		},
+		trace: (pts: number[][], close = false) => {
+			ctx.beginPath();
+			for (const [x = 0, y = 0] of pts) {
+				ctx.lineTo(x, y);
+			}
+			if (close) {
+				ctx.closePath();
+			}
+		},
+	};
+}
+
+/**
+ * Flat Lambert: the token's colour as it is where the face turns halfway to the light, mixed up to 30% toward white facing it
+ * and up to 40% toward the shadow facing away: black on a light page, the tone under a dark one, so a dark page never draws black.
+ */
+function lit({ theme }: StageView, token: string, n: Vec3): string {
+	const s = 2 * Math.max(0, dot3(n, LIGHT)) - 1;
+	const [to, k] =
+		s > 0 ? [[255, 255, 255], 0.3 * s] : [theme.dark ? theme.rgb("--bg") : [0, 0, 0], -0.4 * s];
+	return `rgb(${theme
+		.rgb(token)
+		.map((c, i) => Math.round(c + k * ((to[i] ?? 0) - c)))
+		.join(",")})`;
+}
+
+/** A face given in view space with its normal toward the reader; without a color its own fill hides the seams. */
+function face(env: Env, vs: Vec3[], n: Vec3, style: SceneStyle) {
+	const { ctx, theme } = env.view;
+	env.queue(mean(vs)[2], style, () => {
+		const token = style.fill ?? "--accent";
+		const fill = style.shade === false ? theme.color(token) : lit(env.view, token, n);
+		env.trace(vs.map(env.screen), true);
+		ctx.fillStyle = fill;
+		ctx.fill();
+		if (!style.color) {
+			ctx.strokeStyle = fill;
+			ctx.lineWidth = 0.5;
+		}
+		if (style.color || (style.alpha ?? 1) >= 1) {
+			ctx.stroke();
+		}
+	});
+}
+
+function faces(env: Env): Pick<Scene, "poly" | "tube"> {
+	const { turn, eye } = env;
+	return {
+		poly(pts, style = {}) {
+			const vs = pts.map(turn);
+			// Newell's normal, turned toward the reader: an open polygon shows both sides.
+			const n = unit(
+				vs.reduce<Vec3>((m, v, i) => add(m, cross(v, vs[(i + 1) % vs.length] ?? v)), [0, 0, 0]),
+			);
+			face(env, vs, dot3(n, eye(mean(vs))) < 0 ? add([0, 0, 0], n, -1) : n, style);
+		},
+		tube(path, r, style = {}) {
+			const sides = style.sides ?? 8;
+			const ring = rings(path, r, sides);
+			for (let i = 1; i < path.length; i++) {
+				for (let j = 0; j < sides; j++) {
+					const k = (j + 1) % sides;
+					const offsets = [
+						ring[i - 1]?.[j],
+						ring[i - 1]?.[k],
+						ring[i]?.[k],
+						ring[i]?.[j],
+					] as Vec3[];
+					const vs = offsets.map((o, c) => turn(add(path[c < 2 ? i - 1 : i] ?? o, o)));
+					const n = unit(turn(mean(offsets)));
+					// The far side of a closed tube is hidden by its near side: left out.
+					if (dot3(n, eye(mean(vs))) > 0) {
+						face(env, vs, n, style);
+					}
+				}
+			}
+		},
+	};
+}
+
+function strokes(env: Env, point: (p: Vec3) => Screen): Pick<Scene, "line" | "arrow" | "dot"> {
+	const { queue, trace } = env;
+	const { ctx, theme } = env.view;
+	return {
+		line(pts, style = {}) {
+			const ps = pts.map(point);
+			for (let i = 1; i < ps.length; i++) {
+				const [a = [0, 0, 0], b = a] = [ps[i - 1], ps[i]];
+				queue((a[2] + b[2]) / 2, style, () => {
+					trace([a, b]);
+					ctx.stroke();
+				});
+			}
+		},
+		arrow(from, to, style = {}) {
+			const [a, b] = [point(from), point(to)];
+			const head = 3 * (style.width ?? 1.5) + 5;
+			const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+			// Along and across the arrow, in pixels, scaled to the head.
+			const [ux, uy] = [((b[0] - a[0]) / len) * head, ((b[1] - a[1]) / len) * head];
+			queue((a[2] + b[2]) / 2, style, () => {
+				if (len > head) {
+					trace([a, [b[0] - ux * 0.8, b[1] - uy * 0.8]]);
+					ctx.stroke();
+				}
+				const [bx, by] = [b[0] - ux, b[1] - uy];
+				trace([b, [bx - uy * 0.45, by + ux * 0.45], [bx + uy * 0.45, by - ux * 0.45]], true);
+				ctx.fillStyle = ctx.strokeStyle;
+				ctx.fill();
+			});
+		},
+		dot(p, r, style = {}) {
+			const [x, y, z] = point(p);
+			queue(z, style, () => {
+				ctx.beginPath();
+				ctx.arc(x, y, r, 0, 2 * Math.PI);
+				ctx.fillStyle = theme.color(style.fill ?? style.color ?? "--ink");
+				ctx.fill();
+				if (style.fill && style.color) {
+					ctx.stroke();
+				}
+			});
+		},
+	};
+}
+
+/** A scene drawn into `view`'s canvas through `cam`, else `view.camera`, else yaw -30 and pitch 20. */
+export function scene(view: StageView & { camera?: Camera }, cam?: Camera): Scene {
+	const { ctx, theme } = view;
+	const items: [number, () => void][] = [];
+	const labels: (() => void)[] = [];
+	const env: Env = { view, ...camera(view, cam), ...painter(view, items) };
+	const point = (p: Vec3) => env.screen(env.turn(p));
+	return {
+		point,
+		...strokes(env, point),
+		...faces(env),
+		label(text, p, style = {}) {
+			const [x, y] = point(p);
+			labels.push(() => {
+				ctx.save();
+				ctx.globalAlpha = style.alpha ?? 1;
+				ctx.font = `${style.size ?? 13}px ${theme.font}`;
+				ctx.textAlign = style.align ?? "center";
+				ctx.textBaseline = "middle";
+				ctx.lineJoin = "round";
+				ctx.lineWidth = 3;
+				ctx.strokeStyle = theme.color("--bg");
+				ctx.strokeText(text, x, y);
+				ctx.fillStyle = theme.color(style.color ?? "--ink");
+				ctx.fillText(text, x, y);
+				ctx.restore();
+			});
+		},
+		// Far first; labels after everything, so a label is never hidden behind the part it names.
+		flush() {
+			items.sort((a, b) => a[0] - b[0]);
+			for (const [, paint] of items) {
+				paint();
+			}
+			for (const paint of labels) {
+				paint();
+			}
+			items.length = 0;
+			labels.length = 0;
+		},
+	};
+}

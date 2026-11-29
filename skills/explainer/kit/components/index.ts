@@ -50,9 +50,11 @@ export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";
 export { Recall, Term } from "./recall.tsx";
 export { Records, type RecordsProps } from "./records.tsx";
+export { type Camera, type Scene, type SceneStyle, scene, type Vec3 } from "./scene.ts";
 export {
+	type Rail,
 	Sim,
-	type SimHandleSpot,
+	type SimHandle,
 	type SimParam,
 	type SimPointer,
 	type SimProps,

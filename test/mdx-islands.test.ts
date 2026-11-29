@@ -519,6 +519,10 @@ export function clockDraw() {}
 
 /** A View, Recall or Term inside a client component fails the pack (mdx-recall.test.ts for the last two): no later use. */
 const NO_LATER_USE = ["View", "Recall", "Term"];
+/** Exports that are functions client code calls, not components a page renders. */
+const HELPERS = ["scene"];
+/** Every name the kit exports to pages and client code. */
+const EXPORTED = [...Object.keys(COMPONENT_USES), ...NO_LATER_USE, ...HELPERS];
 
 describe("kit scripts", () => {
 	test("a Question a client component reveals after a click brings reply.js, and its answer is kept", async () => {
@@ -602,7 +606,7 @@ export function Later({ id }: { id: string }) {
 		const exported = new Bun.Transpiler({ loader: "ts" }).scan(
 			readFileSync(new URL("../skills/explainer/kit/components/index.ts", import.meta.url), "utf8"),
 		).exports;
-		expect([...Object.keys(COMPONENT_USES), ...NO_LATER_USE].sort()).toEqual(exported.sort());
+		expect(EXPORTED.sort()).toEqual(exported.sort());
 		dir.write("clock.tsx", CLOCK);
 		const found = await Promise.all(
 			Object.entries(COMPONENT_USES).map(async ([name, { use, imports = "" }]) => {

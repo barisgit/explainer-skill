@@ -16,7 +16,6 @@ export function clockStep(s, dt) { s.t += dt; }
 export function clockDraw(v, s) { window.stills = (window.stills || []).concat(v.still); v.ctx.fillStyle = v.theme.color("--ink"); v.ctx.fillRect(0, 0, 10 + 10 * s.t, 10); }
 export const clockReadout = (s) => s.t.toFixed(3);
 export const dotInit = () => ({ x: 100, clicks: 0, held: false, moved: false });
-export function dotStep() {}
 export function dotDraw() {}
 export function dotPointer(s, e) {
 	if (e.kind === "down") { s.held = Math.abs(e.x - s.x) < 20; s.moved = false; }
@@ -25,8 +24,15 @@ export function dotPointer(s, e) {
 	if (e.kind === "cancel") s.held = false;
 	return true;
 }
-export const dotHandles = (s) => [{ x: s.x, y: 50, label: "Dot" }];
 export const dotReadout = (s) => s.x + " " + s.clicks;
+export const freeKnobs = (s) => [{ id: "dot", x: s.x, y: 50, label: "Dot" }];
+export function freeDrag(s, id, to) { if (id === "dot") s.x = Math.round(to.x); }
+export const railKnobs = () => [{ param: "k", rail: [20, 50, 420, 50] }];
+export const railReadout = (s, p) => "k " + p.k;
+export const waveAt = (t) => ({ t });
+export const timeKnobs = () => [{ time: true, rail: [0, 20, 400, 20] }];
+export const timeReadout = (s) => s.t.toFixed(2);
+export function orbitDraw(v) { window.camera = v.camera; }
 export function slowDraw() {}
 `;
 
@@ -36,17 +42,25 @@ beforeAll(async () => {
 		dir,
 		"sim",
 		`import { Sim } from "kit";
-import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotStep, dotDraw, dotPointer, dotHandles, dotReadout, slowDraw } from "./clock.tsx";
+import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw } from "./clock.tsx";
 
 # Sim
 
-<Sim id="clock" label="A clock" init={clockInit} step={clockStep} draw={clockDraw} readout={clockReadout} still={2} />
+<Sim id="clock" label="A clock" init={clockInit} step={clockStep} draw={clockDraw} readout={clockReadout} still={2} speeds={[0.25, 1, 2]} />
 
 <Sim id="slow" label="A clock offered no 1×" init={clockInit} step={clockStep} draw={slowDraw} readout={clockReadout} speeds={[0.5, 2]} />
 
 <div style="height: 3000px"></div>
 
-<Sim id="dot" label="A dot" init={dotInit} step={dotStep} draw={dotDraw} readout={dotReadout} pointer={dotPointer} handles={dotHandles} />
+<Sim id="dot" label="A dot" init={dotInit} draw={dotDraw} readout={dotReadout} pointer={dotPointer} />
+
+<Sim id="free" label="A free knob" init={dotInit} draw={dotDraw} readout={dotReadout} handles={freeKnobs} drag={freeDrag} />
+
+<Sim id="rail" label="A rail knob" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4], texts: ["a", "b", "c", "d", "e"] }]} draw={dotDraw} readout={railReadout} handles={railKnobs} />
+
+<Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
+
+<Sim id="orbit" label="A turning view" draw={orbitDraw} orbit={{ yaw: 10, pitch: 20 }} />
 `,
 		{ "clock.tsx": CLOCK },
 	);
@@ -74,7 +88,7 @@ test("under reduced motion a Sim waits, paused, on its still frame until Play", 
 	const seen = await inPage(output, async (cdp) => {
 		const held = await after(cdp, 300);
 		const button = await cdp.evaluate<string>(
-			`document.querySelector("#clock [data-play]").textContent`,
+			`document.querySelector("#clock [data-play]").getAttribute("aria-label")`,
 		);
 		const still = await cdp.evaluate<boolean>("window.stills.at(-1)");
 		await act(cdp, `document.querySelector("#clock [data-play]").click()`, "0");
@@ -153,24 +167,133 @@ test("Reset starts a Sim again, 2× runs its clock at twice the page's time, and
 	expect(seen.slow).toBeLessThan(0.6);
 }, 30_000);
 
-test("a pointer Sim's handles move by the arrow keys and click with Enter, and only its canvas takes touch drags", async () => {
+/** Page expression: the centre of the first match of `css`, in viewport pixels, after scrolling it into view. */
+const centre = (css: string) =>
+	`(() => { const el = document.querySelector(${JSON.stringify(css)}); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
+
+/** Page expression: `expression` after `ms` of the page's time. */
+const later = (expression: string, ms = 300) =>
+	`new Promise((done) => setTimeout(() => done(${expression}), ${ms}))`;
+
+/** A left-button press at `from`, moves by (dx, dy) viewport pixels in a few steps, and, unless `hold`, the release. */
+async function drag(cdp: Cdp, from: { x: number; y: number }, dx: number, dy = 0, hold = false) {
+	const mouse = (type: string, x: number, y: number) =>
+		cdp.send("Input.dispatchMouseEvent", {
+			...{ type, x, y, button: "left", clickCount: 1 },
+			buttons: type === "mouseReleased" ? 0 : 1,
+		});
+	await mouse("mousePressed", from.x, from.y);
+	for (const k of [0.25, 0.5, 0.75, 1]) {
+		await mouse("mouseMoved", from.x + dx * k, from.y + dy * k);
+	}
+	if (!hold) {
+		await mouse("mouseReleased", from.x + dx, from.y + dy);
+	}
+	return () => mouse("mouseReleased", from.x + dx, from.y + dy);
+}
+
+/** Focuses `css` and presses `key` on it. */
+async function press(cdp: Cdp, css: string, key: string) {
+	await cdp.evaluate(`document.querySelector(${JSON.stringify(css)}).focus()`);
+	await runStep(cdp, `key:${key}`, () => "");
+}
+
+test("a free knob is a button over the canvas that a drag and the arrow keys move, and alone takes touch drags", async () => {
 	const seen = await inPage(output, async (cdp) => {
-		const readout = `document.querySelector("#dot [data-readout]").textContent`;
-		await cdp.evaluate(`document.querySelector("#dot .sim-handle").focus()`);
-		const key = (name: string) => runStep(cdp, `key:${name}`, () => "");
-		await key("ArrowRight");
-		const moved = await act(cdp, "", readout);
-		await key("Enter");
-		const clicked = await act(cdp, "", readout);
+		const readout = `document.querySelector("#free [data-readout]").textContent`;
+		await press(cdp, "#free .knob", "ArrowRight");
+		const keyed = await act(cdp, "", readout);
+		await drag(cdp, await cdp.evaluate(centre("#free .knob")), 40);
+		const dragged = await act(cdp, "", readout);
 		const touch = await cdp.evaluate<string[]>(
-			`["clock", "dot"].map((id) => getComputedStyle(document.querySelector("#" + id + " canvas")).touchAction)`,
+			`["#free canvas", "#free .knob", "#dot canvas"].map((css) => getComputedStyle(document.querySelector(css)).touchAction)`,
 		);
 		const name = await cdp.evaluate<string>(
-			`document.querySelector("#dot .sim-handle").getAttribute("aria-label")`,
+			`document.querySelector("#free .knob").getAttribute("aria-label")`,
 		);
-		return { moved, clicked, touch, name };
+		return { keyed, dragged, touch, name };
 	});
-	expect(seen).toEqual({ moved: "108 0", clicked: "108 1", touch: ["auto", "none"], name: "Dot" });
+	expect(seen).toEqual({
+		keyed: "108 0",
+		dragged: "148 0",
+		touch: ["auto", "none", "none"],
+		name: "Dot",
+	});
+}, 30_000);
+
+test("a knob on a param's rail is a slider sharing the param's value with its range both ways, kept across a reload", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		const knob = `document.querySelector("#rail .knob")`;
+		const state = `[document.getElementById("rail-k").value, ${knob}.getAttribute("aria-valuenow"), ${knob}.getAttribute("aria-valuetext"), Math.round(parseFloat(${knob}.style.left))]`;
+		const role = await cdp.evaluate<string>(`${knob}.getAttribute("role")`);
+		await press(cdp, "#rail .knob", "ArrowRight");
+		const keyed = await act(cdp, "", state);
+		await runStep(cdp, "set:#rail-k=3", () => "");
+		const set = await act(cdp, "", state);
+		await drag(cdp, await cdp.evaluate(centre("#rail .knob")), -200);
+		const dragged = await act(cdp, "", state);
+		await runStep(cdp, "reload", () => "");
+		const kept = await act(cdp, "", state);
+		return { role, keyed, set, dragged, kept };
+	});
+	expect(seen).toEqual({
+		role: "slider",
+		keyed: ["1", "1", "b", 120],
+		set: ["3", "3", "d", 320],
+		dragged: ["1", "1", "b", 120],
+		kept: ["1", "1", "b", 120],
+	});
+}, 30_000);
+
+test("a time knob scrubs the loop: the clock waits while it is held, and the keys step it", async () => {
+	const seen = await moving(async (cdp) => {
+		const readout = `document.querySelector("#wave [data-readout]").textContent`;
+		const from = await cdp.evaluate<{ x: number; y: number }>(centre("#wave .knob"));
+		const left = await cdp.evaluate<number>(
+			`document.querySelector("#wave canvas").getBoundingClientRect().left`,
+		);
+		const release = await drag(cdp, from, left + 200 - from.x, 0, true);
+		const held = [await act(cdp, "", readout), await cdp.evaluate<string>(later(readout), true)];
+		await release();
+		const released = await cdp.evaluate<string>(later(readout), true);
+		await cdp.evaluate(`document.querySelector("#wave [data-play]").click()`);
+		await press(cdp, "#wave .knob", "Home");
+		const home = await act(cdp, "", readout);
+		await runStep(cdp, "key:ArrowRight", () => "");
+		const stepped = await act(cdp, "", readout);
+		return { held, released, home, stepped };
+	});
+	expect(seen.held).toEqual(["2.00", "2.00"]);
+	expect(Number(seen.released)).toBeGreaterThan(2.1);
+	// Paused, Home goes to the loop's start and an arrow a fiftieth of it on.
+	expect([seen.home, seen.stepped]).toEqual(["0.00", "0.08"]);
+}, 30_000);
+
+test("an orbit turns its camera from the authored one with a drag on the canvas and the arrow keys, with no spin under reduced motion", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		const camera = "[window.camera.yaw, window.camera.pitch]";
+		const authored = await cdp.evaluate<number[]>(camera);
+		await drag(cdp, await cdp.evaluate(centre("#orbit canvas")), 100, -50);
+		const dragged = await act(cdp, "", camera);
+		const after = await cdp.evaluate<number[]>(later(camera), true);
+		await press(cdp, "#orbit .sim-orbit", "ArrowLeft");
+		const keyed = await act(cdp, "", camera);
+		const touch = await cdp.evaluate<string>(
+			`getComputedStyle(document.querySelector("#orbit canvas")).touchAction`,
+		);
+		const play = await cdp.evaluate<boolean>(
+			`!!document.querySelector("#orbit [data-play], #rail [data-play]")`,
+		);
+		return { authored, dragged, after, keyed, touch, play };
+	});
+	expect(seen).toEqual({
+		authored: [10, 20],
+		dragged: [50, 0],
+		after: [50, 0],
+		keyed: [44, 0],
+		touch: "pan-y",
+		play: false,
+	});
 }, 30_000);
 
 test("a press the browser cancels reaches a Sim's pointer as cancel, not as an up that clicks", async () => {
@@ -191,7 +314,7 @@ test("a press the browser cancels reaches a Sim's pointer as cancel, not as an u
 	expect(seen).toEqual({ cancelled: "100 0", tapped: "100 1" });
 }, 30_000);
 
-test("pack fails on a Sim whose maxDt is not a positive number, which would never finish a step", async () => {
+test("pack fails on a Sim whose maxDt or duration is not a positive number, or that gives both at and step", async () => {
 	for (const [name, maxDt] of [
 		["zero", "0"],
 		["negative", "-0.01"],
@@ -200,6 +323,15 @@ test("pack fails on a Sim whose maxDt is not a positive number, which would neve
 		const { result } = await packMdx(dir, `dt-${name}`, page, { "clock.tsx": CLOCK });
 		expect(result.code).not.toBe(0);
 		expect(result.stderr).toContain(`<Sim id="p"> maxDt is ${maxDt}`);
+	}
+	for (const [name, props, message] of [
+		["both", "at={clockInit}", "give at (the state at time t) or step"],
+		["loop", "duration={0}", "duration is 0"],
+	] as const) {
+		const page = paramsPage("[]").replace("params={[]}", props);
+		const { result } = await packMdx(dir, `time-${name}`, page, { "clock.tsx": CLOCK });
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain(message);
 	}
 }, 30_000);
 

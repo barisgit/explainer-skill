@@ -7,7 +7,8 @@
                 font family and theme.dark whether the tone under it is dark; still asks for the still frame (no motion trails)
      still      is true while printing, and under prefers-reduced-motion until motion is set
      motion     the reader set it moving (Play, a drag), so reduced motion no longer holds the still frame; print still does
-     label      the accessible name; height the canvas's CSS height (default clamp(16rem, 30vw, 22rem))
+     label      the accessible name; aspect its width / height, or [desktop, phone] (below 40rem), so the box fits the drawing
+                with no empty band; height a CSS height instead (default clamp(16rem, 30vw, 22rem))
      onPointer  ({ kind: "down" | "move" | "up" | "cancel", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from
                 down to up, or to cancel when the browser takes the press over (no click); given, a touch on the canvas drags
                 instead of scrolling the page
@@ -51,6 +52,7 @@ export interface StageProps {
 	label: string;
 	draw: (view: StageView) => void;
 	height?: string;
+	aspect?: number | [number, number];
 	motion?: boolean;
 	onPointer?: (pointer: StagePointer) => boolean | undefined;
 	stageRef?: Ref<StageHandle>;
@@ -158,10 +160,20 @@ function onPointers(
 	};
 }
 
+/** The canvas's size: a ratio (one, or the desktop's and the phone's) that 03-stage.css applies, else a height. */
+function boxStyle(height: string, aspect: StageProps["aspect"]): string {
+	if (aspect === undefined) {
+		return `block-size:${height}`;
+	}
+	const [wide, narrow] = typeof aspect === "number" ? [aspect, aspect] : aspect;
+	return `--aspect:${wide};--aspect-narrow:${narrow}`;
+}
+
 export function Stage({
 	label,
 	draw,
 	height = "clamp(16rem, 30vw, 22rem)",
+	aspect,
 	motion = false,
 	onPointer,
 	stageRef,
@@ -238,7 +250,7 @@ export function Stage({
 
 	return (
 		<div class="stage" data-stage="" data-pointer={onPointer ? "" : undefined}>
-			<canvas ref={canvas} role="img" aria-label={label} style={`block-size:${height}`} />
+			<canvas ref={canvas} role="img" aria-label={label} style={boxStyle(height, aspect)} />
 			<span ref={probe} hidden />
 			{children}
 		</div>

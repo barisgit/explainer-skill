@@ -1,0 +1,138 @@
+import { afterAll, expect, test } from "bun:test";
+import { type Camera, scene } from "../skills/explainer/kit/components/scene.ts";
+import { packedMdx, scratch } from "./support.ts";
+
+const dir = scratch();
+afterAll(dir.cleanup);
+
+/**
+ * A 400 by 200 view whose canvas records each fill and text as "fill <fillStyle>" and "text <text>", and whose theme gives a
+ * token back as its colour, so a test reads which token was drawn when.
+ */
+function fakeView(camera?: Camera) {
+	const drawn: string[] = [];
+	const state: { fillStyle?: unknown; [key: string | symbol]: unknown } = {};
+	const record = (name: string) => (text?: unknown) => {
+		if (name === "fill") {
+			drawn.push(`fill ${String(state.fillStyle)}`);
+		} else if (name === "fillText") {
+			drawn.push(`text ${String(text)}`);
+		}
+	};
+	const ctx = new Proxy(state, {
+		get: (target, key) => (key in target ? target[key] : record(String(key))),
+	}) as unknown as CanvasRenderingContext2D;
+	const view: Parameters<typeof scene>[0] = {
+		ctx,
+		w: 400,
+		h: 200,
+		theme: { color: (token) => token, rgb: () => [100, 100, 100], font: "Geist", dark: false },
+		...(camera && { camera }),
+	};
+	return { view, drawn };
+}
+
+const FRONT: Camera = { yaw: 0, pitch: 0, distance: Number.POSITIVE_INFINITY };
+
+test("at yaw 0 and pitch 0 x is right, y up and z toward the reader; one unit is zoom times a quarter of the short side", () => {
+	const s = scene(fakeView().view, FRONT);
+	expect(s.point([0, 0, 0])).toEqual([200, 100, 0]);
+	expect(s.point([1, 0, 0])).toEqual([250, 100, 0]);
+	expect(s.point([0, 1, 0])).toEqual([200, 50, 0]);
+	expect(s.point([0, 0, 1])[2]).toBeGreaterThan(s.point([0, 0, -1])[2]);
+	expect(scene(fakeView().view, { ...FRONT, zoom: 2 }).point([1, 0, 0])[0]).toBe(300);
+});
+
+test("perspective draws the near end of an edge larger; the camera turns the world, an argument over view.camera", () => {
+	const near = scene(fakeView().view, { yaw: 0, pitch: 0 });
+	expect(near.point([1, 0, 1])[0]).toBeGreaterThan(near.point([1, 0, -1])[0]);
+	// From the right (yaw 90) [1, 0, 0] is the nearest point, straight ahead; looking down (pitch 90) [0, 1, 0] is.
+	const right = scene(fakeView({ yaw: 90, pitch: 0 }).view).point([1, 0, 0]);
+	expect(right[0]).toBeCloseTo(200);
+	expect(right[2]).toBeCloseTo(1);
+	expect(scene(fakeView({ yaw: 90, pitch: 0 }).view, FRONT).point([1, 0, 0])[0]).toBe(250);
+	expect(scene(fakeView().view, { yaw: 0, pitch: 90 }).point([0, 1, 0])[2]).toBeCloseTo(1);
+});
+
+test("flush draws far before near whatever the order queued, and labels last", () => {
+	const { view, drawn } = fakeView();
+	const s = scene(view, FRONT);
+	const square = (z: number): [number, number, number][] => [
+		[-1, -1, z],
+		[1, -1, z],
+		[1, 1, z],
+		[-1, 1, z],
+	];
+	s.label("name", [0, 0, 5]);
+	s.poly(square(1), { fill: "--near", shade: false });
+	s.dot([0, 0, 0], 3, { fill: "--middle" });
+	s.poly(square(-1), { fill: "--far", shade: false });
+	expect(drawn).toEqual([]);
+	s.flush();
+	expect(drawn).toEqual(["fill --far", "fill --middle", "fill --near", "text name"]);
+	s.flush();
+	expect(drawn).toHaveLength(4);
+});
+
+test("a face turned to the light is lighter, either side up, and a tube leaves out its far side", () => {
+	const { view, drawn } = fakeView();
+	const s = scene(view, FRONT);
+	// Normals [-1, 1, 1] (up, left, toward the reader, as the light) and [-1, 1, -1], which shows its other side, [1, -1, 1].
+	s.poly(
+		[
+			[0, 0, 0],
+			[1, 1, 0],
+			[0, 1, -1],
+		],
+		{ fill: "--a" },
+	);
+	s.poly(
+		[
+			[0, 0, 0],
+			[1, 1, 0],
+			[1, 0, -1],
+		],
+		{ fill: "--a" },
+	);
+	s.flush();
+	expect(drawn).toEqual(["fill rgb(145,145,145)", "fill rgb(60,60,60)"]);
+	drawn.length = 0;
+	s.tube(
+		[
+			[0, 0, 0],
+			[1, 0, 0],
+		],
+		0.1,
+		{ sides: 8 },
+	);
+	s.flush();
+	expect(drawn).toHaveLength(4);
+});
+
+/** A page whose client module draws on a Stage, with scene or without. */
+const stagePage = (name: string, imports: string, body: string) =>
+	packedMdx(dir, name, `import { Figure } from "./${name}.tsx";\n\n# Stage\n\n<Figure />\n`, {
+		[`${name}.tsx`]: `"use client";
+import { ${imports} } from "kit";
+export function Figure() {
+	return <Stage label="A figure" draw={(view) => { ${body} }} />;
+}
+`,
+	});
+
+test("only a page that calls scene carries it", async () => {
+	const without = await Bun.file(
+		await stagePage("plain", "Stage", "view.ctx.fillRect(0, 0, 10, 10);"),
+	).text();
+	const withScene = await Bun.file(
+		await stagePage(
+			"cube",
+			"Stage, scene",
+			`const s = scene(view); s.tube([[0, 0, 0], [1, 0, 0]], 0.1); s.flush();`,
+		),
+	).text();
+	// The light's direction, which nothing else in the kit writes.
+	expect(withScene).toContain("-0.48,0.72,0.5]");
+	expect(without).not.toContain("-0.48,0.72,0.5]");
+	expect(without).toContain("data-stage");
+}, 30_000);
