@@ -40,16 +40,6 @@
 [data-stage] > .knob[data-dragging] {
 	cursor: grabbing;
 }
-/* Placeholder until the controls part styles .knob as a plain element: zero specificity, so that rule wins. */
-:where([data-stage] > .knob) {
-	inline-size: 1.5rem;
-	block-size: 1.5rem;
-	padding: 0;
-	border: 0.1875rem solid var(--bg);
-	border-radius: 50%;
-	background: var(--knob-tint, var(--ink));
-	box-shadow: 0 0 0 1px var(--knob-tint, var(--ink));
-}
 /* The readout is small text in the figure's top left, as a value written on a drawing is. */
 [data-stage] > [data-readout] {
 	position: absolute;

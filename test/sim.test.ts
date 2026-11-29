@@ -29,6 +29,9 @@ export const freeKnobs = (s) => [{ id: "dot", x: s.x, y: 50, label: "Dot" }];
 export function freeDrag(s, id, to) { if (id === "dot") s.x = Math.round(to.x); }
 export const railKnobs = () => [{ param: "k", rail: [20, 50, 420, 50] }];
 export const railReadout = (s, p) => "k " + p.k;
+export const stopKnobs = () => [{ param: "k", rail: [20, 50, 420, 50], stops: [0, 0.1, 0.2, 0.6, 1] }];
+export const pickKnobs = (s, p) => [{ id: "pick", x: 20 + p.k * 100, y: 50, label: "Pick" }];
+export const pickDrag = (s, id, to) => ({ k: (to.x - 20) / 100 });
 export const waveAt = (t) => ({ t });
 export const timeKnobs = () => [{ time: true, rail: [0, 20, 400, 20] }];
 export const timeReadout = (s) => s.t.toFixed(2);
@@ -42,7 +45,7 @@ beforeAll(async () => {
 		dir,
 		"sim",
 		`import { Sim } from "kit";
-import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw } from "./clock.tsx";
+import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, stopKnobs, pickKnobs, pickDrag, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw } from "./clock.tsx";
 
 # Sim
 
@@ -57,6 +60,10 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 <Sim id="free" label="A free knob" init={dotInit} draw={dotDraw} readout={dotReadout} handles={freeKnobs} drag={freeDrag} />
 
 <Sim id="rail" label="A rail knob" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4], texts: ["a", "b", "c", "d", "e"] }]} draw={dotDraw} readout={railReadout} handles={railKnobs} />
+
+<Sim id="stops" label="A rail with its own stops" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={stopKnobs} />
+
+<Sim id="pick" label="A free knob that picks a param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={pickKnobs} drag={pickDrag} />
 
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
 
@@ -243,6 +250,23 @@ test("a knob on a param's rail is a slider sharing the param's value with its ra
 		dragged: ["1", "1", "b", 120],
 		kept: ["1", "1", "b", 120],
 	});
+}, 30_000);
+
+test("a rail's stops place its values, and a free knob's drag may set a param, snapped to the nearest value offered", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		const left = (sim: string) =>
+			`[document.getElementById("${sim}-k").value, Math.round(parseFloat(document.querySelector("#${sim} .knob").style.left))]`;
+		await runStep(cdp, "set:#stops-k=3", () => "");
+		const set = await act(cdp, "", left("stops"));
+		await drag(cdp, await cdp.evaluate(centre("#stops .knob")), -140);
+		const dragged = await act(cdp, "", left("stops"));
+		await drag(cdp, await cdp.evaluate(centre("#pick .knob")), 230);
+		const picked = await act(cdp, "", left("pick"));
+		return { set, dragged, picked };
+	});
+	// 3 sits at 0.6 of the rail (260 px); dragged to 120 px (0.25) it takes the nearest stop, 0.2: value 2. The pick knob
+	// dragged from 20 to 250 px asks for k 2.3, and gets 2.
+	expect(seen).toEqual({ set: ["3", 260], dragged: ["2", 100], picked: ["2", 220] });
 }, 30_000);
 
 test("a time knob scrubs the loop: the clock waits while it is held, and the keys step it", async () => {

@@ -10,7 +10,7 @@
      camera     { yaw, pitch } in degrees (yaw turns about y, pitch looks down from above), zoom (1), distance (6: the
                 perspective's strength; Infinity draws it orthographic); an argument wins over view.camera
      style      color (strokes, default --ink), fill (faces, default --accent), width (1.5), dash, alpha, shade (false: flat
-                fill), size (label text, 13), align (label, center); colours are tokens ("--info") or CSS colours
+                fill), size (label text, 13), align (label, center), offset ([dx, dy] px, a label's); colours are tokens ("--info") or CSS colours
      point(p)   [x, y, depth] in canvas CSS pixels (depth grows toward the reader), for 2D drawing over the scene
    Faces are lit from the upper left and show both sides; a tube's far side is left out. Each part sorts by its middle's depth,
    so split a large face that lines or other faces cross. */
@@ -48,6 +48,7 @@ export interface SceneStyle {
 	shade?: boolean;
 	size?: number;
 	align?: CanvasTextAlign;
+	offset?: [number, number];
 }
 
 export interface Scene {
@@ -188,9 +189,10 @@ function face(env: Env, vs: Vec3[], n: Vec3, style: SceneStyle) {
 		env.trace(vs.map(env.screen), true);
 		ctx.fillStyle = fill;
 		ctx.fill();
+		// An opaque face is outlined in its own fill, a pixel wide, so neighbouring faces leave no light seam between them.
 		if (!style.color) {
 			ctx.strokeStyle = fill;
-			ctx.lineWidth = 0.5;
+			ctx.lineWidth = 1;
 		}
 		if (style.color || (style.alpha ?? 1) >= 1) {
 			ctx.stroke();
@@ -291,7 +293,8 @@ export function scene(view: StageView & { camera?: Camera }, cam?: Camera): Scen
 		...strokes(env, point),
 		...faces(env),
 		label(text, p, style = {}) {
-			const [x, y] = point(p);
+			const [px, py] = point(p);
+			const [x, y] = [px + (style.offset?.[0] ?? 0), py + (style.offset?.[1] ?? 0)];
 			labels.push(() => {
 				ctx.save();
 				ctx.globalAlpha = style.alpha ?? 1;

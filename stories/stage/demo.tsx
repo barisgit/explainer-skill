@@ -12,24 +12,28 @@ const TOKENS = [
 	...["--accent-soft", "--info-soft", "--ok-soft", "--warn-soft", "--bad-soft"],
 ];
 
-/** A wave along the box at phase `t`, its crest marked; the still frame (t = 0) puts the crest a third of the way in. */
+/**
+ * A wave along the box at phase `t`, its crest marked; the still frame (t = 0) puts the crest a third of the way in. It stands on
+ * a baseline near the bottom and reaches near the top, so the box's aspect leaves no empty band.
+ */
 function wave({ ctx, w, h, theme }: StageView, t: number, crest: number) {
+	const base = h - 26;
 	ctx.strokeStyle = theme.color("--rule");
 	ctx.beginPath();
-	ctx.moveTo(0, h / 2);
-	ctx.lineTo(w, h / 2);
+	ctx.moveTo(0, base);
+	ctx.lineTo(w, base);
 	ctx.stroke();
 	ctx.strokeStyle = theme.color("--accent");
 	ctx.lineWidth = 2;
 	ctx.beginPath();
 	for (let x = 0; x <= w; x += 2) {
 		const u = (x - crest * w - t * 80) / (0.12 * w);
-		ctx.lineTo(x, h / 2 - 0.35 * h * Math.exp(-u * u));
+		ctx.lineTo(x, base - (base - 14) * Math.exp(-u * u));
 	}
 	ctx.stroke();
 	ctx.fillStyle = theme.color("--muted");
 	ctx.font = `13px ${theme.font}`;
-	ctx.fillText(theme.dark ? "dark tone" : "light tone", 8, h - 10);
+	ctx.fillText(theme.dark ? "dark tone" : "light tone", 8, h - 7);
 }
 
 /**
@@ -92,7 +96,7 @@ export function StageDemo({ mode }: { mode: Mode }) {
 			draw={draw}
 			motion={mode === "moving"}
 			stageRef={stage}
-			{...(mode === "short" && { height: "6rem" })}
+			{...(mode !== "tokens" && { aspect: mode === "short" ? [8, 4] : [3.2, 1.6] })}
 			{...(mode === "tokens" && { height: "16rem" })}
 			{...(mode === "pointer" && {
 				onPointer: ({ x, w }) => {

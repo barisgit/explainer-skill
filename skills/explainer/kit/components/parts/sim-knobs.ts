@@ -26,7 +26,14 @@ function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>
 	}
 	const max = shown.values.length - 1;
 	const now = Math.max(0, shown.values.indexOf(c.values[handle.param] ?? Number.NaN));
-	const [x, y] = along(handle.rail, max ? now / max : 0);
+	const stops = handle.stops;
+	if (stops && stops.length !== shown.values.length) {
+		return simFail(
+			c.sim,
+			`the "${handle.param}" handle's stops need one place per value: ${shown.values.length}`,
+		);
+	}
+	const [x, y] = along(handle.rail, stops?.[now] ?? (max ? now / max : 0));
 	const label = handle.label ?? shown.param.label;
 	const text = shown.texts[now] ?? "";
 	return {
@@ -36,6 +43,7 @@ function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>
 		y,
 		label,
 		rail: handle.rail,
+		...(stops && { stops }),
 		now,
 		max,
 		text,
@@ -80,11 +88,19 @@ const stepBy = (step: number, max: number, one: number): number => {
 	return Math.sign(step) * (size >= 1e9 ? max : size === 10 ? Math.max(one, max / 10) : one);
 };
 
+/** The index of the stop nearest `f`. */
+const nearestStop = (stops: number[], f: number): number =>
+	stops.reduce(
+		(best, stop, i) => (Math.abs(stop - f) < Math.abs((stops[best] ?? 0) - f) ? i : best),
+		0,
+	);
+
 /** The index a param knob asks for: the rail's nearest value, or its value moved by a slider's step. */
 export function paramIndex(act: KnobAct, spot: Spot): number | undefined {
 	const max = spot.max ?? 0;
 	if ("to" in act && spot.rail) {
-		return project(spot.rail, ...act.to) * max;
+		const f = project(spot.rail, ...act.to);
+		return spot.stops ? nearestStop(spot.stops, f) : f * max;
 	}
 	return "step" in act ? (spot.now ?? 0) + Math.round(stepBy(act.step, max, 1)) : undefined;
 }

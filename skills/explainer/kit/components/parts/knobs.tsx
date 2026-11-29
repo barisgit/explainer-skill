@@ -11,7 +11,7 @@ export type Rail = [x0: number, y0: number, x1: number, y1: number];
  */
 export type SimHandle =
 	| { id?: string; x: number; y: number; label: string }
-	| { param: string; rail: Rail; label?: string }
+	| { param: string; rail: Rail; stops?: number[]; label?: string }
 	| { time: true; rail: Rail; label?: string };
 
 /** A handle as its knob shows it: where it is, its name and, on a rail, its value as a slider has one. */
@@ -22,6 +22,8 @@ export interface Spot {
 	y: number;
 	label: string;
 	rail?: Rail;
+	/** Where along the rail a param knob's values sit (0 to 1, one per value), when not evenly. */
+	stops?: number[];
 	/** A rail knob's value, out of `max` (an index into the param's values, or the time), and its text. */
 	now?: number;
 	max?: number;

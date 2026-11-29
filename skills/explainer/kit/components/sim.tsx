@@ -31,9 +31,10 @@
      draw      (view, state, p): view { ctx, w, h, theme, still, camera }: draw in CSS pixels in tokens, theme.color("--ink"),
                theme.rgb("--accent"); still is the still frame (print, reduced motion); camera the orbit's, for kit scene
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
-     handles   (state, p, { w, h }) => knobs on the canvas, in CSS pixels, each one of:
+     handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
                { param: "len", rail: [x0, y0, x1, y1] }  its place along the rail is the param's value (start = first value):
-                                                        it and the slider move together; a list param snaps to its values
+                                                        it and the slider move together; a list param snaps to its values,
+                                                        evenly spaced unless stops gives each one's place (0 to 1)
                { time: true, rail }                     scrubs the time (needs duration)
                { id: "probe", x, y, label }             free: drag (state, id, { x, y, w, h }, p) moves it in your state,
                                                         or returns params to set ({ load: 3 }: the nearest value offered)
@@ -41,7 +42,7 @@
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
                the still frame. pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
    params    sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step] (format:
-             { digits, unit }), values: [...] with texts: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
+             { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
    still     the time of the still frame (default 0), shown in print and under reduced motion until Play: pick the moment that tells
              the story. Once the reader drags something, the still frame is their arrangement
    aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]): no fixed heights, no empty bands
@@ -107,7 +108,8 @@ export interface SimProps<S> extends SimTime<S> {
 	params?: SimParam[];
 	draw: (view: SimView, state: S, p: SimValues) => void;
 	readout?: (state: S, p: SimValues) => string;
-	handles?: (state: S, p: SimValues, size: { w: number; h: number }) => SimHandle[];
+	/** The knobs, in the view's CSS pixels; the view is draw's, so scene(view).point places a knob on a 3D drawing. */
+	handles?: (state: S, p: SimValues, view: SimView) => SimHandle[];
 	drag?: (
 		state: S,
 		id: string,
@@ -192,12 +194,13 @@ function drawFrame<S>(
 	const frame = drawn(sim, view.still);
 	const authored = view.still && !sim.touched;
 	const camera = sim.orbit && (authored ? sim.props.orbit : sim.orbit.camera);
-	sim.props.draw({ ...view, ...(camera && { camera }) }, frame.state, sim.values);
+	const seen: SimView = { ...view, ...(camera && { camera }) };
+	sim.props.draw(seen, frame.state, sim.values);
 	const text = sim.props.readout?.(frame.state, sim.values);
 	if (text !== undefined && out && out.textContent !== text) {
 		out.textContent = text;
 	}
-	const handles = sim.props.handles?.(frame.state, sim.values, sim.size) ?? [];
+	const handles = sim.props.handles?.(frame.state, sim.values, seen) ?? [];
 	sim.spots = spotsOf(
 		{ sim: sim.props.id, ...sim, time: frame.time, duration: sim.props.duration },
 		handles,

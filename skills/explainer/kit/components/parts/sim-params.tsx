@@ -6,7 +6,7 @@ import { rangeControl } from "./explore-controls.ts";
 /** A parameter: a slider over a range or a list of numbers, or a switch between a few choices. */
 export type SimParam = { id: string; label: string; value?: number } & (
 	| { range: [number, number, number]; format?: NumberFormat }
-	| { values: number[]; texts: string[] }
+	| { values: number[]; texts?: string[] }
 	| { choice: string[]; values?: number[] }
 );
 /** The parameters' values by id, as step, draw and the other functions get them. */
@@ -45,13 +45,14 @@ export function shownParam(sim: string, param: SimParam): ShownParam {
 		return { param, values, texts, start: Math.min(Math.max(at, 0), texts.length - 1), range };
 	}
 	const choice = "choice" in param;
-	const texts = choice ? param.choice : param.texts;
+	// A list without texts writes its numbers as they are.
+	const texts = choice ? param.choice : (param.texts ?? param.values.map(String));
 	const values = param.values ?? texts.map((_, i) => i);
 	if (texts.length < 2 || values.length !== texts.length) {
 		return failed(
 			choice
 				? "choice needs two or more texts, and values, when given, one per text"
-				: "values and texts need one text per value, two or more",
+				: "values need two or more, and texts, when given, one per value",
 		);
 	}
 	const start = param.value === undefined ? 0 : values.indexOf(param.value);
