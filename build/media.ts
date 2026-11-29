@@ -135,12 +135,13 @@ const EXAMPLES: Example[] = [
 			{
 				...CLIP,
 				name: "terms",
-				scrollTo: "section:has(#k)",
-				region: { selector: "section:has(#k)", pad: 4 },
+				scrollTo: "#zoom",
+				region: { selector: "#zoom", pad: 4 },
 				actions: [
+					// Reset starts the Sim at one term; the Terms knob then rides its log axis out to a thousand.
+					{ do: "click", target: "#zoom [data-reset]", hold: 0 },
 					{ do: "wait", ms: 600 },
-					{ do: "drag", selector: "#k", values: [1, 9], ms: 1400 },
-					{ do: "drag", selector: "#k", values: [9, 200], ms: 2600, travel: 300, hold: 1500 },
+					{ do: "pull", target: "#zoom .knob", by: [900, 0], ms: 3200, hold: 1500 },
 				],
 			},
 		],

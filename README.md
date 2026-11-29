@@ -146,7 +146,7 @@ Twelve questions, each answered with a page. The [gallery](https://barisgit.gith
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/media/fourier-series-terms-dark.webp">
-  <img alt="Fourier series page: dragging the terms slider from 1 to 200 changes the sum while its peak settles at the marked limit" src="examples/media/fourier-series-terms-light.webp">
+  <img alt="Fourier series page: pulling the terms knob from 1 to about 700 changes the sum while its peak settles at the marked limit" src="examples/media/fourier-series-terms-light.webp">
 </picture>
 
 **Marks that are the control.** A choice can be the plot's own columns: pick one and the key reads its values.
