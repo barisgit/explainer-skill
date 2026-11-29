@@ -30,7 +30,8 @@
    in the browser, and handles there too but for one call without view.ctx, to learn which params have knobs.
      at        (t, p) => state at simulation time t (your unit: seconds unless rate says otherwise): a closed form. Or init
                (p) => state and step (state, dt, p) => next state (change it in place or return a new one; steps of at most
-               maxDt, default 1/60). Neither: no time, no Play
+               maxDt, default 1/60). Neither: no time, no Play, and
+               Reset (how it opened, params too) once the reader changes something
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
      draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
@@ -537,10 +538,19 @@ export function Sim<S>(props: SimProps<S>) {
 		kick();
 	}, [values]);
 
+	const start = useMemo(() => startValues(shown), [shown]);
 	const reset = () => {
 		const held = reducedMotion() && !sim.playing;
 		sim.touched = false;
-		setMoved(!held);
+		setMoved(timed && !held);
+		// Without time there is nothing to replay: Reset puts back how it opened, params and camera too.
+		if (!timed) {
+			sim.values = start;
+			setValues(start);
+			if (props.orbit) {
+				sim.orbit = orbitStart(props.orbit);
+			}
+		}
 		restart();
 	};
 	const toggle = () => {
@@ -548,6 +558,8 @@ export function Sim<S>(props: SimProps<S>) {
 		setPlaying((on) => !on);
 	};
 	const canvasDrags = props.pointer || props.orbit;
+	// A Sim without time shows Reset only once the reader has changed something, as there is no clock to start again.
+	const changed = moved || Object.keys(start).some((key) => values[key] !== start[key]);
 
 	return (
 		<figure ref={figure} class="fig wide sim" id={id} data-orbit={props.orbit ? "" : undefined}>
@@ -557,8 +569,10 @@ export function Sim<S>(props: SimProps<S>) {
 				{...(canvasDrags && { onPointer: hands.pointer })}
 			>
 				<Overlays {...{ props, firstReadout, readoutEl, spots, buttons, hands }} />
-				{timed && (
+				{timed ? (
 					<Transport compact play={{ playing, onToggle: toggle }} reset={{ onClick: reset }} />
+				) : (
+					changed && <Transport compact reset={{ onClick: reset }} />
 				)}
 			</Stage>
 			<SimControls

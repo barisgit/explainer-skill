@@ -284,6 +284,34 @@ test("a knob on a param's rail is a slider sharing the param's value with its ra
 	});
 }, 30_000);
 
+test("a Sim without time shows Reset, not Play, once the reader changes something, and Reset puts back its state and params", async () => {
+	const seen = await inPage(output, async (cdp) => {
+		const shown = (sim: string) =>
+			`[document.querySelector("#${sim} [data-readout]").textContent, !!document.querySelector("#${sim} [data-reset]"), !!document.querySelector("#${sim} [data-play]")]`;
+		const opened = await cdp.evaluate(`[${shown("free")}, ${shown("rail")}]`);
+		await press(cdp, "#free .knob", "ArrowRight");
+		await press(cdp, "#rail .knob", "ArrowRight");
+		const changed = await act(cdp, "", `[${shown("free")}, ${shown("rail")}]`);
+		const reset = await act(
+			cdp,
+			`document.querySelector("#free [data-reset]").click(); document.querySelector("#rail [data-reset]").click();`,
+			`[${shown("free")}, ${shown("rail")}, document.getElementById("rail-k").value]`,
+		);
+		return { opened, changed, reset };
+	});
+	expect(seen).toEqual({
+		opened: [
+			["100 0", false, false],
+			["k 0", false, false],
+		],
+		changed: [
+			["108 0", true, false],
+			["k 1", true, false],
+		],
+		reset: [["100 0", false, false], ["k 0", false, false], "0"],
+	});
+}, 30_000);
+
 test("a rail's stops place its values, and a param's knob off a rail is dragged through drag, snapped to the nearest value offered", async () => {
 	const seen = await inPage(output, async (cdp) => {
 		const left = (sim: string) =>
