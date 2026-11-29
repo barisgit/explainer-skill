@@ -1,27 +1,31 @@
 /* Sim: a live figure: a canvas drawn from a state, knobs to drag on it, sliders under it, Play when it moves in time.
-   pendulum.tsx                                          page.mdx
-     "use client";                                         import { Sim } from "kit";
-     import type { SimHandle, SimValues, SimView } from "kit"; import { swingAt, swingDraw, swingKnobs } from "./pendulum.tsx";
+   pendulum.tsx
+     "use client";
+     import type { SimHandle, SimValues, SimView } from "kit";
      type Swing = { angle: number };
-     export const swingAt = (t: number, p: SimValues): Swing => <Sim id="swing" label="A pendulum swinging"
-       ({ angle: 0.5 * Math.cos(Math.sqrt(9.8 / p.len) * t) });   params={[{ id: "len", label: "Length", range: [0.5, 2, 0.1], value: 1, format: { unit: "m" } }]}
-     const bob = (v: SimView, s: Swing, p: SimValues) => {          at={swingAt} duration={6} draw={swingDraw} handles={swingKnobs}
-       const r = (p.len / 2) * (v.h - 40);                          readout={(s) => ...} />  (readout too comes from the module)
-       return [v.w / 2 + r * Math.sin(s.angle), 20 + r * Math.cos(s.angle)];
+     export const swingAt = (t: number, p: SimValues): Swing => ({ angle: 0.5 * Math.cos(Math.sqrt(9.8 / (p.len ?? 1)) * t) });
+     export const swingReadout = (s: Swing) => `${Math.round((s.angle * 180) / Math.PI)}°`;
+     // The bob at length len along the string, which hangs from (w / 2, 20).
+     const at = (v: SimView, a: number, len: number): [number, number] => {
+       const r = (len / 2) * (v.h - 40);
+       return [v.w / 2 + r * Math.sin(a), 20 + r * Math.cos(a)];
      };
      export function swingDraw(v: SimView, s: Swing, p: SimValues) {
-       const [x, y] = bob(v, s, p);
+       const [x, y] = at(v, s.angle, p.len ?? 1);
        v.ctx.strokeStyle = v.theme.color("--ink");
        v.ctx.beginPath(); v.ctx.moveTo(v.w / 2, 20); v.ctx.lineTo(x, y); v.ctx.stroke();
        v.ctx.fillStyle = v.theme.color("--accent");
        v.ctx.beginPath(); v.ctx.arc(x, y, 10, 0, 7); v.ctx.fill();
      }
-     // The bob is a knob on a rail along the string: dragging it sets the length, the slider under the figure follows.
-     export const swingKnobs = (s: Swing, p: SimValues, v: { w: number; h: number }): SimHandle[] => {
-       const top = 20, a = s.angle, k = (v.h - 40) / 2;
-       const rail = [v.w / 2 + 0.5 * k * Math.sin(a), top + 0.5 * k * Math.cos(a), v.w / 2 + 2 * k * Math.sin(a), top + 2 * k * Math.cos(a)];
-       return [{ param: "len", rail }];
-     };
+     // The bob is a knob on a rail along the string: dragging it sets the length, and the slider under the figure follows.
+     export const swingKnobs = (s: Swing, _p: SimValues, v: SimView): SimHandle[] =>
+       [{ param: "len", rail: [...at(v, s.angle, 0.5), ...at(v, s.angle, 2)] }];
+   page.mdx
+     import { Sim } from "kit";
+     import { swingAt, swingDraw, swingKnobs, swingReadout } from "./pendulum.tsx";
+
+     <Sim id="swing" label="A pendulum swinging" params={[{ id: "len", label: "Length", range: [0.5, 2, 0.1], value: 1, format: { unit: "m" } }]}
+       at={swingAt} duration={6} draw={swingDraw} handles={swingKnobs} readout={swingReadout} />
    Functions come from a "use client" module; p is the params by id. init, at, step and readout also run while pack renders
    (the readout at the still frame is in the file), so they must not touch window or document; draw, handles, drag and pointer
    run only in the browser.
