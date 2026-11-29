@@ -149,34 +149,47 @@ export function freeTarget(
 export const knobbedOf = (spots: Spot[]): string =>
 	spots.flatMap((s) => (s.kind === "param" ? [s.key.slice(6)] : [])).join(" ");
 
+/** The canvas-less call's stand-in for view.ctx: any use of it throws this, which tells pack the knobs wait for the canvas. */
+const NO_CANVAS = new Error("handles needs the canvas");
+const noCanvas = new Proxy({} as CanvasRenderingContext2D, {
+	get() {
+		throw NO_CANVAS;
+	},
+});
+
 /**
  * The params `handles` puts knobs on at `state`, asked in a nominal 720 px view without a canvas, so pack and hydration both
- * leave out their controls from the start; "" when handles needs a real canvas, and then the first paint decides.
+ * leave out their controls from the start; "" when handles uses view.ctx, and then the first paint decides. Any other throw is
+ * pack's error, naming the Sim.
  */
 export function nominalKnobbed<S>(
-	handles: (state: S, p: SimValues, view: StageView & { camera?: Camera }) => SimHandle[],
+	sim: {
+		id: string;
+		handles: (state: S, p: SimValues, view: StageView & { camera?: Camera }) => SimHandle[];
+		aspect?: number | [number, number] | undefined;
+		orbit?: Camera | undefined;
+	},
 	state: S,
 	p: SimValues,
-	{
-		aspect = 2,
-		orbit,
-	}: { aspect?: number | [number, number] | undefined; orbit?: Camera | undefined },
 ): string {
+	const { aspect = 2, orbit } = sim;
 	const w = 720;
 	const h = w / (Array.isArray(aspect) ? aspect[0] : aspect);
 	const theme = {
 		...{ color: () => "#000", rgb: (): [number, number, number] => [0, 0, 0] },
 		...{ font: "13px sans-serif", dark: false },
 	};
-	const ctx = undefined as unknown as CanvasRenderingContext2D;
 	const none = () => undefined;
 	const drawing = { line: none, dot: none, label: () => 0, arrow: none };
+	const view = { ctx: noCanvas, w, h, theme, still: true, ...drawing };
+	let handles: SimHandle[];
 	try {
-		const view = { ctx, w, h, theme, still: true, ...drawing };
-		return handles(state, p, { ...view, ...(orbit && { camera: orbit }) })
-			.flatMap((handle) => ("param" in handle ? [handle.param] : []))
-			.join(" ");
-	} catch {
-		return "";
+		handles = sim.handles(state, p, { ...view, ...(orbit && { camera: orbit }) });
+	} catch (error) {
+		if (error === NO_CANVAS) {
+			return "";
+		}
+		return simFail(sim.id, `handles threw ${error instanceof Error ? error.message : error}`);
 	}
+	return handles.flatMap((handle) => ("param" in handle ? [handle.param] : [])).join(" ");
 }

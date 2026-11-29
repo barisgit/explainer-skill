@@ -48,6 +48,8 @@ export function penDraw(v) {
 	window.accent = v.theme.rgb("--accent");
 }
 export const toneKnobs = () => [{ param: "k", rail: [20, 50, 120, 50], tone: "info" }];
+export const brokenKnobs = () => { throw new Error("no knobs today"); };
+export const canvasKnobs = (s, p, v) => [{ param: "k", rail: [0, 0, 100 + v.ctx.measureText("k").width, 0] }];
 `;
 
 let output = "";
@@ -401,6 +403,29 @@ test("pack fails on a Sim whose maxDt or duration is not a positive number, or t
 		expect(result.code).not.toBe(0);
 		expect(result.stderr).toContain(message);
 	}
+}, 30_000);
+
+/** A Sim page with param k whose knobs come from `props` (Sim props naming exports of clock.tsx). */
+const knobPage = (props: string) => `import { Sim } from "kit";
+import * as c from "./clock.tsx";
+
+# Knobs
+
+<Sim id="k" label="Knobs" params={[{ id: "k", label: "K", values: [0, 1, 2] }]} init={c.dotInit} draw={c.slowDraw} ${props} />
+`;
+
+test("pack fails on handles that throw, naming the Sim and the error, but leaves to the first paint handles that need the canvas", async () => {
+	const broken = await packMdx(dir, "broken-knobs", knobPage("handles={c.brokenKnobs}"), {
+		"clock.tsx": CLOCK,
+	});
+	expect(broken.result.code).not.toBe(0);
+	expect(broken.result.stderr).toContain('<Sim id="k"> handles threw no knobs today');
+	const canvas = await packMdx(dir, "canvas-knobs", knobPage("handles={c.canvasKnobs}"), {
+		"clock.tsx": CLOCK,
+	});
+	expect(canvas.result.code).toBe(0);
+	// Not known at pack, the param's control shows until the first paint finds its knob.
+	expect(await Bun.file(canvas.output).text()).not.toContain("<div hidden>");
 }, 30_000);
 
 /** A Sim page whose params are `params`, as the page writes them, in `lang`. */

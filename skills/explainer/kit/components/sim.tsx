@@ -479,7 +479,11 @@ export function Sim<S>(props: SimProps<S>) {
 	const [spots, setSpots] = useState<Spot[]>([]);
 	const [knobbed, setKnobbed] = useState(() =>
 		props.handles
-			? nominalKnobbed(props.handles, stillFrame(props, values).state, values, props)
+			? nominalKnobbed(
+					{ ...props, handles: props.handles },
+					stillFrame(props, values).state,
+					values,
+				)
 			: "",
 	);
 	const figure = useRef<HTMLElement>(null);
