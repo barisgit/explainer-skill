@@ -1,5 +1,6 @@
 /* The 2D drawing a Stage's view carries, named as kit scene's: line, dot, label and arrow in canvas CSS pixels, styled in tokens.
    Each call draws at once and leaves the context as it was. */
+import { arrow, haloText, inked } from "./ink.ts";
 
 /** How a 2D part is drawn: colours are tokens ("--info") or CSS colours. */
 export interface PenStyle {
@@ -35,17 +36,8 @@ export function pen(
 	color: (token: string) => string,
 	font: string,
 ): Pen {
-	const styled = (style: PenStyle, draw: () => void) => {
-		ctx.save();
-		ctx.globalAlpha = style.alpha ?? 1;
-		ctx.lineWidth = style.width ?? 1.5;
-		ctx.setLineDash(style.dash ?? []);
-		ctx.lineCap = "round";
-		ctx.lineJoin = "round";
-		ctx.strokeStyle = ctx.fillStyle = color(style.color ?? "--ink");
-		draw();
-		ctx.restore();
-	};
+	const styled = (style: PenStyle, draw: () => void) =>
+		inked(ctx, style, color(style.color ?? "--ink"), draw);
 	const trace = (points: [number, number][]) => {
 		ctx.beginPath();
 		for (const [x, y] of points) {
@@ -82,41 +74,13 @@ export function pen(
 				ctx.font = `${style.weight ?? 400} ${style.size ?? 13}px ${font}`;
 				ctx.textAlign = style.align ?? "center";
 				ctx.textBaseline = style.baseline ?? "middle";
-				if (style.halo !== false) {
-					ctx.lineWidth = 3;
-					ctx.strokeStyle = color("--bg");
-					ctx.strokeText(text, x, y);
-				}
-				ctx.fillText(text, x, y);
+				haloText(ctx, text, x, y, style.halo === false ? undefined : color("--bg"));
 				width = ctx.measureText(text).width;
 			});
 			return width;
 		},
 		arrow(x0, y0, x1, y1, style = {}) {
-			const head = 3 * (style.width ?? 1.5) + 5;
-			const len = Math.hypot(x1 - x0, y1 - y0);
-			if (len < 1) {
-				return;
-			}
-			// Along the arrow, scaled to the head.
-			const [ux, uy] = [((x1 - x0) / len) * head, ((y1 - y0) / len) * head];
-			styled(style, () => {
-				if (len > head) {
-					trace([
-						[x0, y0],
-						[x1 - ux * 0.8, y1 - uy * 0.8],
-					]);
-					ctx.stroke();
-				}
-				const [bx, by] = [x1 - ux, y1 - uy];
-				ctx.setLineDash([]);
-				trace([
-					[x1, y1],
-					[bx - uy * 0.45, by + ux * 0.45],
-					[bx + uy * 0.45, by - ux * 0.45],
-				]);
-				ctx.fill();
-			});
+			styled(style, () => arrow(ctx, trace, [x0, y0, x1, y1], style.width));
 		},
 	};
 }

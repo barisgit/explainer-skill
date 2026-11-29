@@ -18,6 +18,8 @@
      point(p)   [x, y, depth] in canvas CSS pixels (depth grows toward the reader), for 2D drawing over the scene
    Faces are lit from the upper left and show both sides; a tube's far side is left out. Each part sorts by its middle's depth,
    so split a large face that lines or other faces cross. */
+import { arrow, haloText, inked } from "./parts/ink.ts";
+
 export type Vec3 = [number, number, number];
 
 export interface Camera {
@@ -175,20 +177,7 @@ function camera(view: StageView & { camera?: Camera }, cam?: Camera, framing: Sc
 function painter({ ctx, theme }: StageView, items: [number, () => void][]) {
 	return {
 		queue: (depth: number, style: SceneStyle, draw: () => void) => {
-			items.push([
-				depth,
-				() => {
-					ctx.save();
-					ctx.globalAlpha = style.alpha ?? 1;
-					ctx.lineWidth = style.width ?? 1.5;
-					ctx.setLineDash(style.dash ?? []);
-					ctx.lineCap = "round";
-					ctx.lineJoin = "round";
-					ctx.strokeStyle = theme.color(style.color ?? "--ink");
-					draw();
-					ctx.restore();
-				},
-			]);
+			items.push([depth, () => inked(ctx, style, theme.color(style.color ?? "--ink"), draw)]);
 		},
 		trace: (pts: number[][], close = false) => {
 			ctx.beginPath();
@@ -287,20 +276,9 @@ function strokes(env: Env, point: (p: Vec3) => Screen): Pick<Scene, "line" | "ar
 		},
 		arrow(from, to, style = {}) {
 			const [a, b] = [point(from), point(to)];
-			const head = 3 * (style.width ?? 1.5) + 5;
-			const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-			// Along and across the arrow, in pixels, scaled to the head.
-			const [ux, uy] = [((b[0] - a[0]) / len) * head, ((b[1] - a[1]) / len) * head];
-			queue((a[2] + b[2]) / 2, style, () => {
-				if (len > head) {
-					trace([a, [b[0] - ux * 0.8, b[1] - uy * 0.8]]);
-					ctx.stroke();
-				}
-				const [bx, by] = [b[0] - ux, b[1] - uy];
-				trace([b, [bx - uy * 0.45, by + ux * 0.45], [bx + uy * 0.45, by - ux * 0.45]], true);
-				ctx.fillStyle = ctx.strokeStyle;
-				ctx.fill();
-			});
+			queue((a[2] + b[2]) / 2, style, () =>
+				arrow(ctx, trace, [a[0], a[1], b[0], b[1]], style.width),
+			);
 		},
 		dot(p, r, style = {}) {
 			const [x, y, z] = point(p);
@@ -344,12 +322,8 @@ export function scene(
 				ctx.font = `${style.size ?? 13}px ${theme.font}`;
 				ctx.textAlign = style.align ?? "center";
 				ctx.textBaseline = "middle";
-				ctx.lineJoin = "round";
-				ctx.lineWidth = 3;
-				ctx.strokeStyle = theme.color("--bg");
-				ctx.strokeText(text, x, y);
 				ctx.fillStyle = theme.color(style.color ?? "--ink");
-				ctx.fillText(text, x, y);
+				haloText(ctx, text, x, y, theme.color("--bg"));
 				ctx.restore();
 			});
 		},
