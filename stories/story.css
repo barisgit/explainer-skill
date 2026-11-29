@@ -26,3 +26,33 @@
 	color: var(--muted);
 	font-size: var(--size-label);
 }
+/* A stand-in figure: a few strokes for a knob, a corner player or a readout to sit on, placed as a Sim places them. */
+.story-figure {
+	position: relative;
+	block-size: 9rem;
+	color: var(--ink);
+}
+.story-figure > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
+.story-figure > .knob,
+.story-figure > .player.compact {
+	position: absolute;
+}
+.story-figure > .knob {
+	translate: -50% -50%;
+}
+.story-figure > .player.compact {
+	inset-block-end: 0.5rem;
+	inset-inline-start: 0.5rem;
+}
+.story-figure > [data-readout] {
+	position: absolute;
+	inset-block-start: 0.5rem;
+	inset-inline-start: 0.75rem;
+}
+.story-accent {
+	--knob-tint: var(--accent);
+}

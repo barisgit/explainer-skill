@@ -91,7 +91,7 @@
 		const bar = document.createElement("div");
 		bar.className = "player";
 		bar.setAttribute("role", "group");
-		bar.innerHTML = `${button('data-go="-1"')}${button("data-play", true)}${button('data-go="1"')}<input type="range" min="1" data-keep="off"><output></output>`;
+		bar.innerHTML = `${button('data-go="-1"')}${button('data-play aria-pressed="false"', true)}${button('data-go="1"')}<input type="range" min="1" data-keep="off"><output></output>`;
 		return bar;
 	}
 
@@ -228,6 +228,7 @@
 			clearInterval(this.timer);
 			this.timer = undefined;
 			this.play.textContent = kitText("play");
+			this.play.setAttribute("aria-pressed", "false");
 		}
 
 		bindControls() {
@@ -250,6 +251,7 @@
 					this.show(1, e.isTrusted);
 				}
 				this.play.textContent = kitText("pause");
+				this.play.setAttribute("aria-pressed", "true");
 				this.timer = setInterval(
 					() => (this.step < this.total ? this.show(this.step + 1, e.isTrusted) : this.stop()),
 					PLAY_MS,

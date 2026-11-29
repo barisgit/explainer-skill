@@ -2,7 +2,8 @@
    <Slider id="m" label="Modulation index" min={0} max={1.5} step={0.05} value={m} text={m.toFixed(2)} onInput={setM} />
      id       the input's id (kit keep restores it; check --do set:#m=0.8 moves it)
      text     what the output shows for the current value
-     onInput  (value) => void with the input's number; a function, so only inside a "use client" component */
+     onInput  (value) => void with the input's number; a function, so only inside a "use client" component
+   The knob and the filled track take --knob-tint, ink unless a figure or page sets it (--knob-tint: var(--accent)). */
 
 export interface SliderProps {
 	id: string;

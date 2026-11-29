@@ -65,7 +65,7 @@ export function Transport(props: TransportProps) {
 					type="button"
 					class="btn primary"
 					data-play=""
-					aria-pressed={play.onToggle ? play.playing : undefined}
+					aria-pressed={play.playing}
 					onClick={play.onToggle}
 				>
 					{leafText(play.playing ? "pause" : "play")}
@@ -120,7 +120,7 @@ function compactPlayer({ label, play, reset, hidden }: TransportProps) {
 					type="button"
 					class="btn"
 					data-play=""
-					aria-pressed={play.onToggle ? play.playing : undefined}
+					aria-pressed={play.playing}
 					aria-label={leafText(play.playing ? "pause" : "play")}
 					onClick={play.onToggle}
 				/>
