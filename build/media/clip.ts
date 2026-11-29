@@ -241,6 +241,15 @@ async function perform(cdp: Cdp, rec: Recorder, action: Action, theme: Theme) {
 			await rec.scroll(await scrollTopOf(cdp, action.to), action.ms);
 			await rec.hold(action.hold ?? DEFAULT_HOLD);
 			return;
+		case "pull": {
+			const from = await centreOf(cdp, action.target);
+			await rec.travel(from, travel);
+			await rec.press();
+			await rec.travel({ x: from.x + action.by[0], y: from.y + action.by[1] }, action.ms);
+			await rec.release();
+			await rec.hold(action.hold ?? DEFAULT_HOLD);
+			return;
+		}
 		case "drag": {
 			const [first = 0, ...rest] = action.values;
 			await rec.travel(await thumbAt(cdp, action.selector, first), travel);

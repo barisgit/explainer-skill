@@ -29,6 +29,8 @@ export type Action =
 	| { do: "hover"; target: string; at?: [number, number]; travel?: number; hold?: number }
 	/** Presses a range input's thumb at the first value and drags it through the others, `ms` per leg. */
 	| { do: "drag"; selector: string; values: number[]; ms: number; travel?: number; hold?: number }
+	/** Presses the target's centre (a figure's knob) and drags it `by` CSS pixels over `ms`, then lets go. */
+	| { do: "pull"; target: string; by: [number, number]; ms: number; travel?: number; hold?: number }
 	/** Scrolls the page over `ms` until the first element matching `to` is at the top of the viewport; the cursor is put away. */
 	| { do: "scroll"; to: string; ms: number; hold?: number }
 	/**

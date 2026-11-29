@@ -182,7 +182,7 @@ const EXAMPLES: Example[] = [
 					// comes back upright (Γ = +1).
 					{ do: "click", target: "#line [data-reset]", hold: 0 },
 					{ do: "wait", ms: 4800 },
-					{ do: "drag", selector: "#line-load", values: [0, 6], ms: 1200, hold: 5000 },
+					{ do: "pull", target: "#line .knob", by: [0, -400], ms: 1200, hold: 5000 },
 				],
 			},
 		],
