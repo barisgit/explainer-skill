@@ -117,5 +117,7 @@ function terms(v: SimView, f: Frame) {
 /** The time knob on the terms axis: where log10 k is. */
 export function zoomKnobs(_s: Zoom, _p: SimValues, v: SimView): SimHandle[] {
 	const f = frame(v);
-	return [{ time: true, rail: [kx(f, 1), f.axis, kx(f, 1000), f.axis], label: "Terms" }];
+	return [
+		{ time: true, rail: [kx(f, 1), f.axis, kx(f, 1000), f.axis], label: "Terms", tone: "accent" },
+	];
 }

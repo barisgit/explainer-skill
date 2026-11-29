@@ -236,5 +236,5 @@ export function riseKnobs(_s: unknown, _p: SimValues, v: SimView): SimHandle[] {
 	const f = frame(v);
 	const y = vy(f, 0.7);
 	const at = E12.map((r) => (tx(f, riseNs(r)) - tx(f, 0)) / (tx(f, T1) - tx(f, 0)));
-	return [{ param: "r", rail: [tx(f, 0), y, tx(f, T1), y], stops: at }];
+	return [{ param: "r", rail: [tx(f, 0), y, tx(f, T1), y], stops: at, tone: "accent" }];
 }

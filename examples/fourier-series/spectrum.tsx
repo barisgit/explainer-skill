@@ -146,5 +146,11 @@ export function cutDraw(v: SimView, _s: unknown, p: SimValues) {
 /** The cut: a knob on the amplitudes' baseline between the last harmonic kept and the next. */
 export function cutKnobs(_s: unknown, _p: SimValues, v: SimView): SimHandle[] {
 	const f = frame(v);
-	return [{ param: "terms", rail: [harmonicX(f, 2), f.base, harmonicX(f, 2 * MAX), f.base] }];
+	return [
+		{
+			param: "terms",
+			rail: [harmonicX(f, 2), f.base, harmonicX(f, 2 * MAX), f.base],
+			tone: "accent",
+		},
+	];
 }

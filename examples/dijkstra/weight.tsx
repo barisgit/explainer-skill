@@ -35,14 +35,18 @@ export const weightReadout = (_s: unknown, p: SimValues) => {
 type Point = [number, number];
 
 /** Where the nodes and the knob's rail sit in a w by h canvas: the graph, and the rail right of A with its name beside it,
-    centred together. */
+    centred together both ways, the graph as large as the box allows (the readout's line kept free above). */
 function layout(v: SimView) {
 	const small = v.w < 600;
-	const span = Math.min(v.w * (small ? 0.5 : 0.46), v.h * 1.3);
+	const r = small ? 16 : 20;
+	// Room over A's row for the two answers and the rail's top, and under B for its circle.
+	const above = small ? 52 : 64;
+	const readout = 28;
+	const span = Math.min(v.w * (small ? 0.5 : 0.46), (v.h - readout - above - r - 12) / 0.42);
 	const gap = small ? 56 : 96;
 	const label = small ? 72 : 92;
 	const left = (v.w - span - gap - label) / 2;
-	const top = v.h * (small ? 0.36 : 0.32);
+	const top = readout + above + (v.h - readout - above - span * 0.42 - r - 12) / 2;
 	const node: Record<string, Point> = {
 		S: [left, top],
 		A: [left + span, top],
@@ -51,7 +55,7 @@ function layout(v: SimView) {
 	const x = left + span + gap;
 	return {
 		node,
-		r: small ? 16 : 20,
+		r,
 		rail: [x, top + span * 0.42, x, top - (small ? 36 : 56)] as const,
 		small,
 	};
@@ -209,5 +213,5 @@ function rail(v: SimView, [x, y0, , y1]: readonly [number, number, number, numbe
 
 export function weightKnobs(_s: unknown, _p: SimValues, v: SimView): SimHandle[] {
 	const [x0, y0, x1, y1] = layout(v).rail;
-	return [{ param: "w", rail: [x0, y0, x1, y1] }];
+	return [{ param: "w", rail: [x0, y0, x1, y1], tone: "accent" }];
 }

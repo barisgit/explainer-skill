@@ -1,5 +1,4 @@
 import { Sim } from "kit";
 import { RESISTORS, RESISTOR_TEXTS, riseDraw, riseKnobs, riseReadout } from "./rise.tsx";
-import "./knobs.css";
 
 <Sim id="rise" label="SDA rising from 0 towards VDD through the chosen pull-up, timed from 0.3 VDD; the rise time ends where it crosses 0.7 VDD, against the 300 ns limit at 400 kHz and 1000 ns at 100 kHz" params={[{ id: "r", label: "Pull-up", values: RESISTORS, texts: RESISTOR_TEXTS, value: 10000 }]} draw={riseDraw} handles={riseKnobs} readout={riseReadout} aspect={[2.2, 1.05]} />

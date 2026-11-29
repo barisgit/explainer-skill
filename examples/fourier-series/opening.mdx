@@ -1,5 +1,4 @@
 import { Sim } from "kit";
 import { TERMS, TERM_TEXTS, cutDraw, cutKnobs, cutReadout } from "./spectrum.tsx";
-import "./knobs.css";
 
 <Sim id="cut" label="Above, the square wave and the sum of its first sine terms, with the limit of the first peak dashed; below, the sine amplitudes of harmonics 1 to 79, the kept ones in the accent colour and the rest faint, and the cut between them" params={[{ id: "terms", label: "Terms", values: TERMS, texts: TERM_TEXTS, value: 5 }]} draw={cutDraw} handles={cutKnobs} readout={cutReadout} aspect={[2, 0.9]} />
