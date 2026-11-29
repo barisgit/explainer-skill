@@ -24,7 +24,7 @@ const VOL = 0.4;
 /** Rise time per unit RC: t(0.7 VDD) − t(0.3 VDD) of V = VDD (1 − e^(−t/RC)), which UM10204 rounds to 0.8473. */
 export const K = Math.log((1 - LOW) / (1 - HIGH));
 /** Time from the start of the charge to 0.3 VDD and to 0.7 VDD, per unit RC. */
-const T_LOW = -Math.log(1 - LOW);
+export const T_LOW = -Math.log(1 - LOW);
 const T_HIGH = -Math.log(1 - HIGH);
 
 export type Mode = { name: string; fSCL: number; tr: number; cb: number; iol: number };
@@ -36,6 +36,9 @@ export const MODES: Mode[] = [
 	{ name: "Fast-mode Plus", fSCL: 1000e3, tr: 120e-9, cb: 550e-12, iol: 20e-3 },
 ];
 const [STANDARD, FAST] = MODES as [Mode, Mode, Mode];
+/** The two modes' rise-time limits, in ns. */
+export const FAST_TR = Math.round(FAST.tr * 1e9);
+export const STANDARD_TR = Math.round(STANDARD.tr * 1e9);
 
 /** Rise time, seconds, of a line pulled up through `r` ohms onto `cb` farads. */
 export const riseTime = (r: number, cb = CB): number => K * r * cb;
@@ -45,6 +48,9 @@ export const sink = (r: number): number => (VDD - VOL) / r;
 export const rMax = (mode: Mode, cb = CB): number => mode.tr / (K * cb);
 /** The smallest pull-up a mode allows at VDD (Section 7.1, Equation 2). */
 export const rMin = (mode: Mode): number => (VDD - VOL) / mode.iol;
+
+/** The smallest pull-up a pin's guaranteed Fast-mode sink holds at VOL. */
+export const MIN_SINK_R = rMin(FAST);
 
 /** E12 values from 680 Ω to 10 kΩ. */
 export const E12 = [

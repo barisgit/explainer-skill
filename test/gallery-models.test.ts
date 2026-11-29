@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { termsFrame } from "../examples/fourier-series/terms.ts";
+import { referenceWave } from "../examples/fourier-series/fourier.ts";
 import { stripFrame } from "../examples/i2c-pull-ups/bus.ts";
 
-test("the Fourier explorer's reference repeats at every jump within the scaled window", () => {
-	const curve = termsFrame(1).plot.series[0]?.data ?? [];
+test("the Fourier zoom's reference repeats at every jump within the scaled window", () => {
+	const curve = referenceWave(1);
 	const probes: [number, number][] = [
 		[-2.5, -1],
 		[-1.5, 1],

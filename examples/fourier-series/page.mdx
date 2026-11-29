@@ -1,40 +1,26 @@
 ---
 title: The Gibbs overshoot of a square wave
+look: book
 ---
-import { Explore, Plot, Question } from "kit";
+import { Plot, Question, Sim } from "kit";
 import Opening from "./opening.mdx";
-import { termsFrame } from "./terms.ts";
-import { LIMIT, JUMP, stems, fixed, overshoot, pct, peak, peakAt, sumLine, THOUSAND } from "./fourier.ts";
+import { ZOOM_LOOP, ZOOM_STILL, zoomAt, zoomDraw, zoomKnobs, zoomReadout } from "./zoom.tsx";
+import { LIMIT, JUMP, fixed, overshoot, pct, peak, peakAt, sumLine, THOUSAND } from "./fourier.ts";
 import "./colours.css";
 
 # The *Gibbs overshoot* of a square wave
 
-A thousand sines still overshoot the corner by {pct(overshoot(peak(THOUSAND)), 0)}. The jump from −1 to +1 is {JUMP}; the sum peaks at {fixed(peak(THOUSAND))}, {fixed(peak(THOUSAND) - 1)} above the plateau, which is {pct(overshoot(peak(THOUSAND)), 2)} of the jump.
+A thousand sines still overshoot the corner by {pct(overshoot(peak(THOUSAND)), 0)}. The jump from −1 to +1 is {JUMP}; the sum peaks at {fixed(peak(THOUSAND))}, {fixed(peak(THOUSAND) - 1)} above the plateau, which is {pct(overshoot(peak(THOUSAND)), 2)} of the jump. Drag the cut along the harmonics:
 
 <Opening />
 
+Only odd harmonics appear, with $b_n = 4/(n\pi)$. More terms squeeze the ringing towards the jump, but the first peak keeps its height: the tail the cut throws away is still large near the corner.
+
 ## More terms
 
-<Explore
-	label="The square wave's sum against the limit of its peak"
-	controls={[{ id: "k", label: "Terms in the sum", range: [1, 200, 1], value: 1 }]}
-	frame={termsFrame}
-/>
+Count $x$ in half-widths $\pi/k$ and the ringing holds its place. Play adds terms, up to a thousand, or drag the terms along their axis:
 
-## Coefficients
-
-<Plot
-	label="The sine amplitudes of the square wave for n from 1 to 15"
-	height="clamp(13rem, 22vw, 14rem)"
-	option={{
-		series: [{ name: "b", type: "stem", ...stems(15), color: "var(--accent)" }],
-		x: { min: 0, max: 16, step: 1, name: "harmonic n" },
-		y: { min: 0, max: 1.5 },
-		legend: false,
-	}}
-/>
-
-Only odd harmonics appear, with $b_n = 4/(n\pi)$. Cutting the sum at $k$ terms throws away a tail that is still large near the corner.
+<Sim id="zoom" label="The sum near the jump with x in half-widths π/k, so the ringing keeps its place as terms are added, from 1 to 1000; the peak's height settles on the dashed limit" at={zoomAt} duration={ZOOM_LOOP} still={ZOOM_STILL} rate={0.5} draw={zoomDraw} handles={zoomKnobs} readout={zoomReadout} aspect={[2.4, 1.1]} />
 
 ## Derivation
 

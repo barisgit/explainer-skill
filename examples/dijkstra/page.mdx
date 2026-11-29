@@ -9,9 +9,11 @@ import "./colours.css";
 
 # Dijkstra's algorithm with a *negative edge*
 
-In a graph of {EDGES.length} one-way edges, one of them negative, Dijkstra gives the distance from S to {TARGET} as {DIJKSTRA.dist[TARGET]} where the shortest path is {BELLMAN.dist[TARGET]}.
+In a graph of {EDGES.length} one-way edges, one of them negative, Dijkstra gives the distance from S to {TARGET} as {DIJKSTRA.dist[TARGET]} where the shortest path is {BELLMAN.dist[TARGET]}. Drag the weight of B → A:
 
 <Opening />
+
+Below −1 the way through B beats S → A's 2, but Dijkstra has already settled A.
 
 ## Settling A before B
 

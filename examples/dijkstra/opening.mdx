@@ -1,15 +1,5 @@
-import { Graph } from "./graph.tsx";
-import { BELLMAN, BELLMAN_PATH, DIJKSTRA, DIJKSTRA_PATH, TARGET } from "./model.ts";
+import { Sim } from "kit";
+import { START, WEIGHTS, WEIGHT_TEXTS, weightDraw, weightKnobs, weightReadout } from "./weight.tsx";
+import "./knobs.css";
 
-<figure class="fig">
-<div class="split">
-<div>
-<p class="label">Dijkstra: {TARGET} is {DIJKSTRA.dist[TARGET]} from S, by {DIJKSTRA_PATH.join(" → ")}</p>
-<Graph dist={DIJKSTRA.dist} settled={["S", "A", "B"]} accent={[TARGET]} edges={{ "S>A": "accent" }} />
-</div>
-<div>
-<p class="label">Bellman–Ford: {TARGET} is {BELLMAN.dist[TARGET]} from S, by {BELLMAN_PATH.join(" → ")}</p>
-<Graph dist={BELLMAN.dist} edges={{ "S>B": "ink", "B>A": "ink" }} />
-</div>
-</div>
-</figure>
+<Sim id="weight" label="The graph S, A, B with B to A's weight on a knob: the shortest path from S to A in ink and, when it differs, the path Dijkstra reports in the accent, with both distances at A" params={[{ id: "w", label: "B → A", values: WEIGHTS, texts: WEIGHT_TEXTS, value: START }]} draw={weightDraw} handles={weightKnobs} readout={weightReadout} aspect={[2.4, 1.2]} />
