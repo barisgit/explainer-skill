@@ -1,5 +1,5 @@
-/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs, answers. The range and the knob are in
-   04-knob.css, playback in 04-player.css. */
+/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs. The range and the knob are in 04-knob.css,
+   playback in 04-player.css, a Question's answers in 04-question.css. */
 /* One control style: square-ish, a 1px edge in --rule-strong (3:1 on every tone), the chosen or pressed state filled in ink, text
    at the label's size. Focus rings keep the accent, links the --link colour. What a reader drags (a range's thumb, a figure's
    .knob) is one round knob in --knob-tint: ink unless a figure or page sets it (--knob-tint: var(--accent), or a role colour). */
@@ -120,14 +120,14 @@ legend {
 	padding: 0;
 	font-weight: 600;
 }
-/* Segmented choice: the cells on one sunken track, the chosen one filled in ink as a range's knob is, the others in muted text
+/* Segmented choice: the cells on one sunken track (a step of ink over the tone under it, so it shows in a band too), the chosen one filled in ink as a range's knob is, the others in muted text
    that a pointer darkens. A wrapped row stays on its one track. */
 .seg {
 	display: inline-flex;
 	flex-wrap: wrap;
 	gap: 0.125rem;
 	padding: 0.1875rem;
-	background: var(--sunken);
+	background: color-mix(in oklab, var(--ink) 6%, var(--under));
 	border-radius: calc(var(--radius) * 2);
 }
 .seg label {
@@ -159,7 +159,9 @@ legend {
 }
 .seg input:checked + span {
 	background: var(--ink);
-	color: var(--bg);
+	color: var(--under);
+	/* Printers drop backgrounds by default; the fill is what marks the choice, so it prints. */
+	print-color-adjust: exact;
 }
 .seg input:focus-visible + span {
 	outline: var(--ring);
@@ -365,238 +367,4 @@ output {
 		flex: 1;
 		min-inline-size: 0;
 	}
-}
-/* Answer choices (a Question, a Records answer): each option a row of its own in text, with a radio dot or a check box, so it
-   reads as something to answer rather than a setting. The chosen row takes --choice-mark (ink, a self-check's --ok or --bad) as
-   its edge, dot and tint. A recommended option carries its mark after its text as generated content, so the reply sends the bare
-   label. Phones stack a Question's choices. */
-fieldset:is([data-reply], .self-check) > .seg {
-	--choice-mark: var(--ink);
-	gap: 0.5rem;
-	padding: 0;
-	background: none;
-	border-radius: 0;
-}
-fieldset:is([data-reply], .self-check) > .seg span {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	margin: 0;
-	min-block-size: 2.75rem;
-	padding: 0.5rem 0.875rem 0.5rem 0.75rem;
-	color: var(--ink);
-	font-weight: 500;
-	background: none;
-	border: 1px solid var(--rule-strong);
-	transition:
-		border-color var(--dur-fast),
-		background var(--dur-fast);
-}
-fieldset:is([data-reply], .self-check) > .seg span::before {
-	content: "";
-	flex: none;
-	inline-size: 1rem;
-	block-size: 1rem;
-	border: 1.5px solid var(--ink);
-	border-radius: 50%;
-	background: var(--under);
-	/* Printers drop backgrounds by default; the chosen dot is the mark, so it prints. */
-	print-color-adjust: exact;
-}
-fieldset:is([data-reply], .self-check) > .seg input[type="checkbox"] + span::before {
-	border-radius: var(--radius);
-}
-fieldset:is([data-reply], .self-check) > .seg label:hover span {
-	border-color: var(--ink);
-}
-fieldset:is([data-reply], .self-check) > .seg input:checked + span {
-	font-weight: 600;
-	color: var(--ink);
-	background: color-mix(in oklab, var(--choice-mark) 9%, var(--under));
-	border-color: var(--choice-mark);
-	box-shadow: inset 0 0 0 1px var(--choice-mark);
-}
-fieldset:is([data-reply], .self-check) > .seg input:checked + span::before {
-	border-color: var(--choice-mark);
-	background: var(--choice-mark);
-	box-shadow: inset 0 0 0 0.1875rem var(--under);
-}
-fieldset:is([data-reply], .self-check) > .seg [data-recommended]::after,
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
-	content: attr(data-recommended);
-	padding-inline: 0.375rem;
-	font-size: var(--size-label);
-	font-weight: 500;
-	line-height: 1.25rem;
-	color: var(--muted);
-	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
-}
-/* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
-   row from a plain click elsewhere on it, leaving the cells' text selectable and their own controls theirs). The input is the
-   dot (or box) itself. The chosen row is tinted and its name bold beside a filled dot, so it never shows by colour alone, on
-   paper too. By structure, so an author's own label or input in a cell keeps its look. */
-fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) {
-	cursor: pointer;
-}
-fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):hover {
-	background: color-mix(in oklab, var(--ink) 4%, var(--under));
-}
-fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
-	background: color-mix(in oklab, var(--ink) 9%, var(--under));
-	print-color-adjust: exact;
-}
-/* The dot sits on the name's first line, where a narrow cell wraps the name or its Recommended mark under it. */
-fieldset[data-reply] .compare tbody > tr > th > label:first-child {
-	display: inline-flex;
-	max-inline-size: 100%;
-	align-items: flex-start;
-	gap: 0.625rem;
-	font-weight: 500;
-}
-/* A flex label must shrink its text inside the phone's sticky row-name cell, rather than paint over its neighbour. */
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > span {
-	min-inline-size: 0;
-	overflow-wrap: anywhere;
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:checked) {
-	font-weight: 600;
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
-	display: inline-block;
-	margin-inline-start: 0.5rem;
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > input {
-	flex: none;
-	inline-size: 1rem;
-	block-size: 1rem;
-	margin: 0;
-	margin-block-start: calc((1lh - 1rem) / 2);
-	font-size: inherit;
-	line-height: inherit;
-	appearance: none;
-	border: 1.5px solid var(--ink);
-	border-radius: 50%;
-	background: var(--under);
-	print-color-adjust: exact;
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > input[type="checkbox"] {
-	border-radius: var(--radius);
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checked {
-	background: var(--ink);
-	box-shadow: inset 0 0 0 0.1875rem var(--under);
-}
-fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:focus-visible {
-	outline: var(--ring);
-	outline-offset: 2px;
-}
-/* Forced colours drop the fills and shadows that draw a chosen mark: a row's input goes back to the system's own, and an
-   option's dot is drawn in system colours the mode keeps. */
-@media (forced-colors: active) {
-	fieldset[data-reply] .compare tbody > tr > th > label:first-child > input {
-		appearance: auto;
-	}
-	fieldset:is([data-reply], .self-check) > .seg span::before {
-		forced-color-adjust: none;
-		border-color: CanvasText;
-		background: Canvas;
-	}
-	fieldset:is([data-reply], .self-check) > .seg input:checked + span::before {
-		background: CanvasText;
-		box-shadow: inset 0 0 0 0.1875rem Canvas;
-	}
-}
-/* On a phone the row's name stays in view over the cells scrolling under it (05-data.css), so it takes the row's background,
-   tint included: rows start in the page's ground, which the hover and chosen tints above replace. */
-@media screen and (max-width: 48rem) {
-	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) {
-		background: var(--under);
-	}
-	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) > th {
-		background: inherit;
-	}
-}
-@media (max-width: 40rem) {
-	fieldset:is([data-reply], .self-check):not(.answer) > .seg {
-		display: flex;
-		flex-direction: column;
-	}
-}
-/* A Question's note fills the choices' column. By attribute, so a page's own .note stays its own. */
-fieldset[data-reply] > [data-note] {
-	display: block;
-	inline-size: 100%;
-	margin-block-start: 0.625rem;
-}
-/* Kit writing fields grow from one line, wrap unbroken words, and scroll only once they take a substantial part of the screen. */
-textarea[data-grow] {
-	field-sizing: content;
-	min-inline-size: 0;
-	inline-size: 100%;
-	min-block-size: 2.25rem;
-	max-block-size: min(20rem, 40vh);
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-	overflow: auto;
-}
-/* Plain text copies made only for printing can wrap and break across sheets, unlike a textarea's internal scroll box. */
-[data-grow-print] {
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
-@media print {
-	textarea[data-grow]:has(+ [data-grow-print]) {
-		display: none;
-	}
-}
-/* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice is ringed
-   in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
-   restores is marked as well; keep.js speaks the verdict through the hidden status for the reader's own choice. */
-.self-check > .explain {
-	margin-block-start: 0.75rem;
-}
-[data-verdict="right"] {
-	color: var(--ok);
-}
-[data-verdict="wrong"] {
-	color: var(--bad);
-}
-.self-check > p:has(> [data-verdict]) {
-	margin-block: 0.625rem 0;
-	font-weight: 600;
-}
-.numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
-.numeric[data-numeric-result=""] > p:has(> [data-verdict]),
-.numeric:not([data-numeric-result="right"]) > p > [data-verdict="right"],
-.numeric:not([data-numeric-result="wrong"]) > p > [data-verdict="wrong"],
-.numeric:not([data-numeric-result="invalid"]) > p > [data-verdict="invalid"],
-.self-check:not(.numeric, :has(> .seg input:checked)) > :is(.explain, p:has(> [data-verdict])),
-.self-check:has(> .seg input[data-right]:checked) > p > [data-verdict="wrong"],
-.self-check:has(> .seg input:checked:not([data-right])) > p > [data-verdict="right"] {
-	display: none;
-}
-.self-check > [role="status"] {
-	position: absolute;
-	inline-size: 1px;
-	block-size: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-fieldset.self-check > .seg input:checked:not([data-right]) + span {
-	--choice-mark: var(--bad);
-	color: var(--bad);
-	text-decoration: line-through;
-}
-fieldset.self-check:has(> .seg input:checked) > .seg input[data-right] + span {
-	--choice-mark: var(--ok);
-	color: var(--ok);
-	font-weight: 600;
-	border-color: var(--ok);
-	box-shadow: inset 0 0 0 1px var(--ok);
-}
-/* Written answer (a Question without options): the question, its box and the model answer keep the measure of the text. */
-.written {
-	max-inline-size: 66ch;
 }
