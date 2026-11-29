@@ -108,7 +108,8 @@ interface Frame {
 }
 
 const TOP = 36;
-const BOTTOM = 70;
+/** Room under the time axis's numbers for the compact Play and Reset in the corner. */
+const BOTTOM = 84;
 const BETWEEN = 44;
 /** The line's scale against the scope's. */
 const LINE_SCALE = 0.55;
@@ -137,28 +138,6 @@ const tintAlpha = (v: SimView): number => (v.theme.dark ? 0.2 : 0.15);
 
 type Pt = [number, number];
 
-/** Text with a 3 px halo in the page's tone, so it reads over any line it crosses. */
-function label(
-	v: SimView,
-	text: string,
-	x: number,
-	y: number,
-	style: { align?: CanvasTextAlign; color?: string; size?: number } = {},
-) {
-	const { ctx, theme } = v;
-	ctx.save();
-	ctx.font = `${style.size ?? 13}px ${theme.font}`;
-	ctx.textAlign = style.align ?? "center";
-	ctx.textBaseline = "middle";
-	ctx.lineJoin = "round";
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = theme.color("--bg");
-	ctx.strokeText(text, x, y);
-	ctx.fillStyle = theme.color(style.color ?? "--ink");
-	ctx.fillText(text, x, y);
-	ctx.restore();
-}
-
 function stroke(ctx: Ctx, pts: Pt[]) {
 	ctx.beginPath();
 	for (const [x, y] of pts) {
@@ -167,35 +146,13 @@ function stroke(ctx: Ctx, pts: Pt[]) {
 	ctx.stroke();
 }
 
-function hairline(v: SimView, pts: Pt[], token: string, width = 1, dash: number[] = []) {
-	v.ctx.save();
-	v.ctx.strokeStyle = v.theme.color(token);
-	v.ctx.lineWidth = width;
-	v.ctx.setLineDash(dash);
-	stroke(v.ctx, pts);
-	v.ctx.restore();
-}
-
 /** The area between a curve and the level `base`, a faint tint of one tone. */
 function tint(v: SimView, pts: Pt[], base: number, token: string, alpha: number) {
-	const { ctx, theme } = v;
 	const first = pts[0];
 	const last = pts.at(-1);
-	if (!(first && last)) {
-		return;
+	if (first && last) {
+		v.line([[first[0], base], ...pts, [last[0], base]], { fill: token, alpha });
 	}
-	ctx.save();
-	ctx.globalAlpha = alpha;
-	ctx.fillStyle = theme.color(token);
-	ctx.beginPath();
-	ctx.moveTo(first[0], base);
-	for (const [x, y] of pts) {
-		ctx.lineTo(x, y);
-	}
-	ctx.lineTo(last[0], base);
-	ctx.closePath();
-	ctx.fill();
-	ctx.restore();
 }
 
 /** A curve in one tone, drawn only where it leaves `base`, so a wave lying flat adds no line over the wires or the axis. */
@@ -269,31 +226,27 @@ function sample(
 function wires(v: SimView, f: Frame, s: Setup) {
 	const { ctx, theme } = v;
 	for (const dy of [-f.gap, f.gap]) {
-		hairline(
-			v,
+		v.line(
 			[
 				[f.x0, f.y + dy],
 				[f.x1, f.y + dy],
 			],
-			"--muted",
-			1.5,
+			{ color: "--muted", width: 1.5 },
 		);
 	}
 	ctx.fillStyle = theme.color("--muted");
 	ctx.fillRect(f.x0 - 12, f.y - f.gap - 7, 12, 2 * f.gap + 14);
 	const name = s.source ? `source · ${s.source}` : "source";
-	label(v, name, f.x0 - 12, f.y + f.gap + 20, { align: "left", color: "--muted", size: 12 });
+	v.label(name, f.x0 - 12, f.y + f.gap + 20, { align: "left", color: "--muted", size: 12 });
 	if (s.load >= OPEN) {
 		return;
 	}
-	hairline(
-		v,
+	v.line(
 		[
 			[f.x1, f.y - f.gap],
 			[f.x1, f.y + f.gap],
 		],
-		"--muted",
-		1.5,
+		{ color: "--muted", width: 1.5 },
 	);
 	if (s.load > 0) {
 		ctx.fillStyle = theme.color("--warn");
@@ -304,9 +257,9 @@ function wires(v: SimView, f: Frame, s: Setup) {
 /** The load named beside its end, with its Γ, the finding, in the accent. */
 function loadLabel(v: SimView, f: Frame, s: Setup) {
 	const x = f.x1 + 12;
-	label(v, loadName(s.load), x, f.y - 9, { align: "left" });
+	v.label(loadName(s.load), x, f.y - 9, { align: "left" });
 	const gl = s.line.gl;
-	label(v, `Γ ${signed(gl)}`, x, f.y + 9, { align: "left", color: "--accent" });
+	v.label(`Γ ${signed(gl)}`, x, f.y + 9, { align: "left", color: "--accent" });
 }
 
 /** The voltage along the line at time t, standing on the midline as on the opening: a thin ink line over faint tints of
@@ -326,35 +279,32 @@ function lineVoltage(v: SimView, f: Frame, s: Setup, t: number) {
 function probe(v: SimView, f: Frame, s: Setup, t: number, rail: boolean) {
 	const px = f.x0 + s.probe * (f.x1 - f.x0);
 	if (rail) {
-		hairline(
-			v,
+		v.line(
 			[
 				[f.x0, f.rail],
 				[f.x1, f.rail],
 			],
-			"--rule-strong",
+			{ color: "--rule-strong", width: 1 },
 		);
 		for (const x of PROBES) {
 			const tx = f.x0 + x * (f.x1 - f.x0);
-			hairline(
-				v,
+			v.line(
 				[
 					[tx, f.rail - 3],
 					[tx, f.rail + 3],
 				],
-				"--rule-strong",
+				{ color: "--rule-strong", width: 1 },
 			);
 		}
 	}
 	const volt = volts(s, s.probe, t);
 	const py = f.y - volt * f.a;
-	hairline(
-		v,
+	v.line(
 		[
 			[px, Math.min(py, f.y - f.gap) - 6],
 			[px, rail ? f.rail : f.y + f.gap + 6],
 		],
-		"--ink",
+		{ color: "--ink", width: 1 },
 	);
 	dot(v, px, py, "--ink");
 }
@@ -372,45 +322,42 @@ function dot(v: SimView, x: number, y: number, token: string) {
 
 /** The scope's frame: the time axis with a tick per T, the 0 V line, and a few volt levels named at the left. */
 function axes(v: SimView, f: Frame, s: Setup) {
-	hairline(
-		v,
+	v.line(
 		[
 			[f.x0, f.s1],
 			[f.x1, f.s1],
 		],
-		"--ink",
+		{ color: "--ink", width: 1 },
 	);
-	hairline(
-		v,
+	v.line(
 		[
 			[f.x0, scopeY(f, s, 0)],
 			[f.x1, scopeY(f, s, 0)],
 		],
-		"--rule-strong",
+		{ color: "--rule-strong", width: 1 },
 	);
 	const every = f.small && s.duration > 5 ? 2 : 1;
 	for (let t = 0; t <= s.duration; t++) {
 		const x = timeX(f, s, t);
-		hairline(
-			v,
+		v.line(
 			[
 				[x, f.s1],
 				[x, f.s1 + 4],
 			],
-			"--ink",
+			{ color: "--ink", width: 1 },
 		);
 		if (t % every === 0) {
-			label(v, t === 0 ? "0" : `${t} T`, x, f.s1 + 22, { color: "--muted", size: 12 });
+			v.label(t === 0 ? "0" : `${t} T`, x, f.s1 + 22, { color: "--muted", size: 12 });
 		}
 	}
-	label(v, `voltage at ${s.final ? "the load" : "the probe"}`, f.x0, f.s0 - 22, {
+	v.label(`voltage at ${s.final ? "the load" : "the probe"}`, f.x0, f.s0 - 22, {
 		align: "left",
 		color: "--muted",
 		size: 12,
 	});
 	for (let volt = Math.ceil(s.lo); volt <= s.hi; volt++) {
 		const text = volt === 1 ? `1 ${s.unit}` : signed(volt);
-		label(v, text, f.x0 - 8, scopeY(f, s, volt), { align: "right", color: "--muted", size: 12 });
+		v.label(text, f.x0 - 8, scopeY(f, s, volt), { align: "right", color: "--muted", size: 12 });
 	}
 }
 
@@ -427,7 +374,7 @@ function trace(v: SimView, f: Frame, s: Setup, t: number) {
 	stroke(v.ctx, sample(0, s.duration, n, at));
 	v.ctx.restore();
 	const head = at(t);
-	hairline(v, [head, [head[0], f.s1]], "--rule");
+	v.line([head, [head[0], f.s1]], { color: "--rule", width: 1 });
 	if (t > 0) {
 		const m = Math.max(2, Math.round((n * t) / s.duration));
 		const zero = scopeY(f, s, 0);
@@ -461,7 +408,7 @@ function partNames(v: SimView, f: Frame, s: Setup, t: number) {
 		}
 		// A wave going down is named just under 0, inside its dip, clear of the time axis.
 		const y = at[name.key] < 0 ? scopeY(f, s, 0) + 14 : scopeY(f, s, at.sum) - 14;
-		label(v, name.text, x, y, { color: name.token, size: 12 });
+		v.label(name.text, x, y, { color: name.token, size: 12 });
 	}
 }
 
@@ -471,22 +418,19 @@ function finalLevel(v: SimView, f: Frame, s: Setup) {
 		return;
 	}
 	const y = scopeY(f, s, s.final.level);
-	hairline(
-		v,
+	v.line(
 		[
 			[f.x0, y],
 			[f.x1, y],
 		],
-		"--accent",
-		1,
-		[4, 4],
+		{ color: "--accent", width: 1, dash: [4, 4] },
 	);
-	label(v, s.final.rings ? "rings round" : "settles at", f.x1 + 10, y - 9, {
+	v.label(s.final.rings ? "rings round" : "settles at", f.x1 + 10, y - 9, {
 		align: "left",
 		color: "--muted",
 		size: 12,
 	});
-	label(v, `${signed(s.final.level)} ${s.unit}`, f.x1 + 10, y + 9, {
+	v.label(`${signed(s.final.level)} ${s.unit}`, f.x1 + 10, y + 9, {
 		align: "left",
 		color: "--accent",
 	});

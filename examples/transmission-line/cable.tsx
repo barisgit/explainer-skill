@@ -214,13 +214,22 @@ function rail(s: ReturnType<typeof scene>, r: number, gl: number, small: boolean
 			],
 			{ color: "--rule-strong", width: 1 },
 		);
-		// A phone names only the ends: seven names a few pixels apart would run together.
-		if (i !== chosen && (!small || i === 0 || i === LOADS.length - 1)) {
+		// A phone names only the ends, right of the rail as the chosen load is (left of it, short would run into the cable's
+		// end), and not beside the chosen load's two lines: seven names a few pixels apart would run together.
+		const end = i === 0 || i === LOADS.length - 1;
+		if (!small && i !== chosen) {
 			s.label(loadName(load), [RAIL_X, y, 0], {
 				align: "right",
 				color: "--muted",
 				size: 12,
 				offset: [-12, 0],
+			});
+		} else if (small && end && Math.abs(i - chosen) > 1) {
+			s.label(loadName(load), [RAIL_X, y, 0], {
+				align: "left",
+				color: "--muted",
+				size: 12,
+				offset: [14, 0],
 			});
 		}
 	});

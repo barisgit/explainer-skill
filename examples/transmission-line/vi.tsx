@@ -66,124 +66,60 @@ const at = (pl: Plane, i: number, u: number): [number, number] => [
 const direction = (r: number): [number, number] =>
 	r >= OPEN ? [0, 1] : [1 / Math.hypot(1, r), r / Math.hypot(1, r)];
 
-interface Style {
-	color?: string;
-	align?: CanvasTextAlign;
-	size?: number;
-	weight?: number;
-}
-
-/** Text on a halo of the background, so it stays legible over a line. Returns its width. */
-function text(v: SimView, words: string, x: number, y: number, style: Style = {}): number {
-	const { ctx, theme } = v;
-	ctx.save();
-	ctx.font = `${style.weight ?? 400} ${style.size ?? 13}px ${theme.font}`;
-	ctx.textAlign = style.align ?? "left";
-	ctx.textBaseline = "middle";
-	ctx.lineJoin = "round";
-	ctx.lineWidth = 4;
-	ctx.strokeStyle = theme.color("--bg");
-	ctx.strokeText(words, x, y);
-	ctx.fillStyle = theme.color(style.color ?? "--ink");
-	ctx.fillText(words, x, y);
-	const width = ctx.measureText(words).width;
-	ctx.restore();
-	return width;
-}
-
 /** Words in several tones on one line, from x: each run as [words, tone]. */
 function runs(v: SimView, parts: [string, string][], x: number, y: number, size = 13) {
 	let left = x;
 	for (const [words, color] of parts) {
-		left += text(v, words, left, y, { color, size, weight: color === "--ink" ? 600 : 400 });
+		left += v.label(words, left, y, {
+			align: "left",
+			color,
+			size,
+			weight: color === "--ink" ? 600 : 400,
+		});
 	}
-}
-
-function segment(
-	v: SimView,
-	a: [number, number],
-	b: [number, number],
-	color: string,
-	width = 1,
-	dash: number[] = [],
-) {
-	const { ctx, theme } = v;
-	ctx.save();
-	ctx.strokeStyle = theme.color(color);
-	ctx.lineWidth = width;
-	ctx.setLineDash(dash);
-	ctx.beginPath();
-	ctx.moveTo(...a);
-	ctx.lineTo(...b);
-	ctx.stroke();
-	ctx.restore();
-}
-
-/** An arrow from a to b with a filled head, which a short arrow keeps in proportion. */
-function arrow(v: SimView, a: [number, number], b: [number, number], color: string) {
-	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-	if (length < 2) {
-		return;
-	}
-	const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-	const head = Math.min(13, length * 0.4);
-	const base: [number, number] = [b[0] - ux * head, b[1] - uy * head];
-	segment(v, a, base, color, 2.5);
-	const { ctx, theme } = v;
-	ctx.beginPath();
-	ctx.moveTo(...b);
-	ctx.lineTo(base[0] - uy * head * 0.42, base[1] + ux * head * 0.42);
-	ctx.lineTo(base[0] + uy * head * 0.42, base[1] - ux * head * 0.42);
-	ctx.closePath();
-	ctx.fillStyle = theme.color(color);
-	ctx.fill();
 }
 
 /** The axes, their ticks at 1 and 2 (left out where the sum's own reading stands), and their names. */
 function axes(v: SimView, pl: Plane, sum: [number, number]) {
-	segment(v, at(pl, 0, 0), at(pl, pl.right, 0), "--rule-strong");
-	segment(v, at(pl, 0, 0), at(pl, 0, TOP), "--rule-strong");
+	v.line([at(pl, 0, 0), at(pl, pl.right, 0)], { color: "--rule-strong", width: 1 });
+	v.line([at(pl, 0, 0), at(pl, 0, TOP)], { color: "--rule-strong", width: 1 });
 	const tick = { color: "--muted", size: 12 };
 	for (const n of [1, 2]) {
-		segment(v, at(pl, n, 0), at(pl, n, -0.05), "--rule-strong");
-		segment(v, at(pl, 0, n), at(pl, -0.05, n), "--rule-strong");
+		v.line([at(pl, n, 0), at(pl, n, -0.05)], { color: "--rule-strong", width: 1 });
+		v.line([at(pl, 0, n), at(pl, -0.05, n)], { color: "--rule-strong", width: 1 });
 		if (Math.abs(sum[0] - n) > 0.2) {
-			text(v, String(n), at(pl, n, 0)[0], pl.y0 + 16, { ...tick, align: "center" });
+			v.label(String(n), at(pl, n, 0)[0], pl.y0 + 16, { ...tick, align: "center" });
 		}
 		if (Math.abs(sum[1] - n) > 0.12) {
-			text(v, String(n), pl.x0 - 10, at(pl, 0, n)[1], { ...tick, align: "right" });
+			v.label(String(n), pl.x0 - 10, at(pl, 0, n)[1], { ...tick, align: "right" });
 		}
 	}
-	text(v, "current × Z₀", at(pl, pl.right, 0)[0], pl.y0 + 36, { ...tick, align: "right" });
-	text(v, "voltage", pl.x0 + 8, at(pl, 0, TOP)[1] + 2, tick);
+	v.label("current × Z₀", at(pl, pl.right, 0)[0], pl.y0 + 36, { ...tick, align: "right" });
+	v.label("voltage", pl.x0 + 8, at(pl, 0, TOP)[1] + 2, { align: "left", ...tick });
 }
 
 /** The sum at the load read off both axes: dashed guides to them and its two values on them, in ink. */
 function readings(v: SimView, pl: Plane, i: number, u: number) {
 	const dot = at(pl, i, u);
-	segment(v, dot, at(pl, i, 0), "--rule-strong", 1, [2, 3]);
-	segment(v, dot, at(pl, 0, u), "--rule-strong", 1, [2, 3]);
+	v.line([dot, at(pl, i, 0)], { color: "--rule-strong", width: 1, dash: [2, 3] });
+	v.line([dot, at(pl, 0, u)], { color: "--rule-strong", width: 1, dash: [2, 3] });
 	const ink = { weight: 600 };
-	text(v, signed(i), dot[0], pl.y0 + 16, { ...ink, align: "center" });
-	text(v, signed(u), pl.x0 - 10, dot[1], { ...ink, align: "right" });
-	const { ctx, theme } = v;
-	ctx.beginPath();
-	ctx.arc(...dot, 5, 0, 2 * Math.PI);
-	ctx.fillStyle = theme.color("--ink");
-	ctx.fill();
+	v.label(signed(i), dot[0], pl.y0 + 16, { ...ink, align: "center" });
+	v.label(signed(u), pl.x0 - 10, dot[1], { ...ink, align: "right" });
+	v.dot(...dot, { r: 5 });
 }
 
 /** The line every returning wave keeps to, through the arriving wave's point (I·Z0 = −V, slope −1), named along the half of it
     the returning arrow leaves free, on the side away from 0. */
 function returnLine(v: SimView, pl: Plane, g: number) {
-	segment(v, at(pl, 0, 2), at(pl, 2, 0), "--muted", 1, [3, 4]);
+	v.line([at(pl, 0, 2), at(pl, 2, 0)], { color: "--muted", width: 1, dash: [3, 4] });
 	// The lower half's name sits further out, clear of the returning arrow's name at its start.
 	const [x, y] = g > 0 ? at(pl, 1.6, 0.4) : at(pl, 0.5, 1.5);
 	const { ctx } = v;
 	ctx.save();
 	ctx.translate(x + 7, y - 7);
 	ctx.rotate(Math.PI / 4);
-	text(v, "returning waves add along here", 0, 0, {
+	v.label("returning waves add along here", 0, 0, {
 		color: "--muted",
 		size: 12,
 		align: "center",
@@ -196,10 +132,10 @@ function returnLine(v: SimView, pl: Plane, g: number) {
 function loadLine(v: SimView, pl: Plane, r: number) {
 	const [dx, dy] = direction(r);
 	const [kx, ky] = at(pl, dx * REACH, dy * REACH);
-	segment(v, at(pl, 0, 0), [kx, ky], "--ink", 1.5);
+	v.line([at(pl, 0, 0), [kx, ky]], { color: "--ink", width: 1.5 });
 	const steep = dy > 0.85;
 	const under = dy > 0.2 ? 26 : -38;
-	text(v, `load ${loadName(r)}`, steep ? kx + 18 : kx + 12, steep ? ky + 4 : ky + under, {
+	v.label(`load ${loadName(r)}`, steep ? kx + 18 : kx + 12, steep ? ky + 4 : ky + under, {
 		align: steep ? "left" : "right",
 		weight: 600,
 	});
@@ -207,15 +143,20 @@ function loadLine(v: SimView, pl: Plane, r: number) {
 
 /** The two waves as arrows: the arriving one from 0 to (1, 1), the returning one from there to the sum, each named by its tone. */
 function waves(v: SimView, pl: Plane, g: number) {
-	arrow(v, at(pl, 0, 0), at(pl, 1, 1), ARRIVING);
-	text(v, "arriving", ...at(pl, 0.56, 0.4), { color: ARRIVING });
-	arrow(v, at(pl, 1, 1), at(pl, 1 - g, 1 + g), RETURNING);
+	v.arrow(...at(pl, 0, 0), ...at(pl, 1, 1), { color: ARRIVING, width: 2.5 });
+	v.label("arriving", ...at(pl, 0.56, 0.4), { align: "left", color: ARRIVING });
+	v.arrow(...at(pl, 1, 1), ...at(pl, 1 - g, 1 + g), { color: RETURNING, width: 2.5 });
 	// Right of the arriving tip, where the returning arrow starts: every load's line and the returning arrow leave it free.
 	const [tx, ty] = at(pl, 1, 1);
-	const width = text(v, g === 0 ? "nothing returns, " : "returning, ", tx + 16, ty - 3, {
+	const width = v.label(g === 0 ? "nothing returns, " : "returning, ", tx + 16, ty - 3, {
+		align: "left",
 		color: RETURNING,
 	});
-	text(v, `Γ ${signed(g)}`, tx + 16 + width, ty - 3, { color: FINDING, weight: 600 });
+	v.label(`Γ ${signed(g)}`, tx + 16 + width, ty - 3, {
+		align: "left",
+		color: FINDING,
+		weight: 600,
+	});
 }
 
 /** The sums at the load, written out: each axis's arriving value plus the returning one gives what the load shows. */
@@ -228,7 +169,7 @@ function sums(v: SimView, pl: Plane, g: number) {
 	];
 	lines.forEach(([name, back], row) => {
 		const line = y + row * LINE;
-		text(v, name, x, line, { color: "--muted", size: 13 });
+		v.label(name, x, line, { align: "left", color: "--muted", size: 13 });
 		runs(
 			v,
 			[
