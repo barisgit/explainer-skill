@@ -414,6 +414,21 @@ import * as c from "./clock.tsx";
 <Sim id="k" label="Knobs" params={[{ id: "k", label: "K", values: [0, 1, 2] }]} init={c.dotInit} draw={c.slowDraw} ${props} />
 `;
 
+test("pack fails on a knob at { x, y } with no drag to move it, saying what to write", async () => {
+	for (const [name, handles, knob] of [
+		["free", "c.freeKnobs", '"dot" knob'],
+		["placed", "c.pickKnobs", '"k" knob'],
+	] as const) {
+		const { result } = await packMdx(dir, `undragged-${name}`, knobPage(`handles={${handles}}`), {
+			"clock.tsx": CLOCK,
+		});
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain(
+			`<Sim id="k"> the ${knob} at { x, y } moves only through drag: give the Sim drag={...}`,
+		);
+	}
+}, 30_000);
+
 test("pack fails on handles that throw, naming the Sim and the error, but leaves to the first paint handles that need the canvas", async () => {
 	const broken = await packMdx(dir, "broken-knobs", knobPage("handles={c.brokenKnobs}"), {
 		"clock.tsx": CLOCK,

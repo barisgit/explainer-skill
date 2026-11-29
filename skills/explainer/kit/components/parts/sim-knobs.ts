@@ -157,6 +157,18 @@ const noCanvas = new Proxy({} as CanvasRenderingContext2D, {
 	},
 });
 
+/** Fails, saying what to write, on a knob off any rail when the Sim has no drag to move it. */
+export function needsDrag(sim: string, handles: SimHandle[], drag: unknown) {
+	const placed = handles.find((h) => !("rail" in h));
+	if (placed && !drag) {
+		const name = "param" in placed ? `"${placed.param}" ` : "id" in placed ? `"${placed.id}" ` : "";
+		simFail(
+			sim,
+			`the ${name}knob at { x, y } moves only through drag: give the Sim drag={...}, a "use client" export (state, id, to, p) => params to set or a change to state, or put the knob on a rail`,
+		);
+	}
+}
+
 /**
  * The params `handles` puts knobs on at `state`, asked in a nominal 720 px view without a canvas, so pack and hydration both
  * leave out their controls from the start; "" when handles uses view.ctx, and then the first paint decides. Any other throw is
@@ -166,6 +178,7 @@ export function nominalKnobbed<S>(
 	sim: {
 		id: string;
 		handles: (state: S, p: SimValues, view: StageView & { camera?: Camera }) => SimHandle[];
+		drag?: unknown;
 		aspect?: number | [number, number] | undefined;
 		orbit?: Camera | undefined;
 	},
@@ -191,5 +204,6 @@ export function nominalKnobbed<S>(
 		}
 		return simFail(sim.id, `handles threw ${error instanceof Error ? error.message : error}`);
 	}
+	needsDrag(sim.id, handles, sim.drag);
 	return handles.flatMap((handle) => ("param" in handle ? [handle.param] : [])).join(" ");
 }

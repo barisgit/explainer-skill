@@ -48,7 +48,7 @@
                and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default).
                A param's knob replaces its control under the figure (the param's control: true shows both); param and time
                knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
-     drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob dragged to (x, y), id its id or param:
+     drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param:
                  export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
@@ -90,6 +90,7 @@ import { type Orbit, orbitKey, orbitPointer, orbitSpin, orbitStart } from "./par
 import {
 	freeTarget,
 	knobbedOf,
+	needsDrag,
 	nominalKnobbed,
 	paramIndex,
 	scrubTime,
@@ -227,6 +228,7 @@ function drawFrame<S>(
 		out.textContent = text;
 	}
 	const handles = sim.props.handles?.(frame.state, sim.values, seen) ?? [];
+	needsDrag(sim.props.id, handles, sim.props.drag);
 	sim.spots = spotsOf(
 		{ sim: sim.props.id, ...sim, time: frame.time, duration: sim.props.duration },
 		handles,
