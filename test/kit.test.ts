@@ -42,8 +42,9 @@ test("kit is an index within v0.8.2's size (17 lines, 347 words) whose every ent
 	const names = lines.slice(1, -1).map((line) => line.split(" ")[0] ?? "");
 	const listedLeaves = await leaves();
 	expect(names.filter((name) => listedLeaves.includes(name))).toEqual([]);
-	// Controls is documented with Explore and Term with Recall, whose lines name them: the listing has no room for lines of their own.
-	const documentedWith = ["Controls", "Term"];
+	// Controls is documented with Explore, Term with Recall and scene (a helper) with Sim, whose docs name them: the listing has no
+	// room for lines of their own.
+	const documentedWith = ["Controls", "Term", "scene"];
 	expect([...names, ...listedLeaves]).toEqual(
 		expect.arrayContaining(exported.filter((name) => !documentedWith.includes(name))),
 	);

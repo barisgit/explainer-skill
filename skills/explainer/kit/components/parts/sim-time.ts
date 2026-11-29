@@ -21,7 +21,9 @@ export const positive = (n: number | undefined): n is number =>
 	n !== undefined && Number.isFinite(n) && n > 0;
 
 /** Whether the Sim moves in time, so it has a clock and Play. */
-export const hasTime = <S>(props: SimTime<S>): boolean => !!(props.at || props.step);
+export function hasTime<S>(props: SimTime<S>): boolean {
+	return !!(props.at || props.step);
+}
 
 /** `state` advanced by `dt` in steps of at most `maxDt` (the default for one pack refused, so no frame can hang). */
 export function advance<S>(props: SimTime<S>, state: S, dt: number, p: SimValues): S {
@@ -50,7 +52,9 @@ export const looped = (t: number, duration?: number): number =>
 	positive(duration) ? t - duration * Math.floor(t / duration) : t;
 
 /** The still frame's time: `still`, inside the loop. */
-export const stillTime = <S>(props: SimTime<S>): number => looped(props.still ?? 0, props.duration);
+export function stillTime<S>(props: SimTime<S>): number {
+	return looped(props.still ?? 0, props.duration);
+}
 
 /** The clock's moving state: its time and the state there. */
 export interface Moving<S> {

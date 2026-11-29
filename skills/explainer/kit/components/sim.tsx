@@ -1,4 +1,4 @@
-/* Sim: a live figure: a canvas you draw from a state, knobs the reader drags on it, sliders under it, Play when it moves in time.
+/* Sim: a live figure: a canvas drawn from a state, knobs to drag on it, sliders under it, Play when it moves in time.
    pendulum.tsx                                          page.mdx
      "use client";                                         import { Sim } from "kit";
      import type { SimHandle, SimValues, SimView } from "kit"; import { swingAt, swingDraw, swingKnobs } from "./pendulum.tsx";

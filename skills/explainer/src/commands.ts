@@ -147,6 +147,8 @@ const FEATURES: Feature[] = [
 		doc: () => MERMAID_DOC,
 	},
 	{ name: "schematic", files: [], doc: () => SCHEMATIC_DOC },
+	// A helper a Sim draws with, documented with Sim (which names it) rather than listed.
+	{ name: "scene", files: [], doc: () => kitHeader("components/scene.ts") },
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
 	{
