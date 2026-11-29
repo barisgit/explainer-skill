@@ -5,7 +5,7 @@
 
 /** Open: JSON has no Infinity, so the pages pass this stand-in, which no other value reaches. */
 export const OPEN = 1e9;
-/** The loads the figures offer, in Z0: the rows of the page's table. */
+/** The loads the figures offer, in Z0. */
 export const LOADS = [0, 1 / 3, 0.5, 1, 2, 3, OPEN];
 
 /** The reflection coefficient of r times Z0. */

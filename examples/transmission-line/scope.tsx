@@ -110,7 +110,7 @@ function frame(v: SimView, s: Setup): Frame {
 	const rail = y + Math.max(-s.lo * a, gap) + 16;
 	const s0 = rail + BETWEEN;
 	const x0 = small ? 46 : 64;
-	return { x0, x1: v.w - (small ? 66 : 88), y, a, gap, rail, s0, s1: s0 + span * b, b, small };
+	return { x0, x1: v.w - (small ? 76 : 88), y, a, gap, rail, s0, s1: s0 + span * b, b, small };
 }
 
 const scopeY = (f: Frame, s: Setup, volt: number): number => f.s0 + (s.hi - volt) * f.b;
@@ -431,14 +431,14 @@ export const matchDraw = (v: SimView, c: Scope, p: SimValues): void =>
 
 const timeKnob = (v: SimView, s: Setup): SimHandle => {
 	const f = frame(v, s);
-	return { time: true, rail: [f.x0, f.s1, f.x1, f.s1], label: "Time" };
+	return { time: true, rail: [f.x0, f.s1, f.x1, f.s1] };
 };
 
 /** The probe on its rail under the line, and the time on the scope's axis. */
 export function probeKnobs(_c: Scope, p: SimValues, v: SimView): SimHandle[] {
 	const s = probeSetup(p);
 	const f = frame(v, s);
-	return [{ param: "probe", rail: [f.x0, f.rail, f.x1, f.rail], label: "Probe" }, timeKnob(v, s)];
+	return [{ param: "probe", rail: [f.x0, f.rail, f.x1, f.rail] }, timeKnob(v, s)];
 }
 
 export const matchKnobs = (_c: Scope, p: SimValues, v: SimView): SimHandle[] => [

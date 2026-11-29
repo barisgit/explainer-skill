@@ -229,9 +229,7 @@ export function fieldKnobs(_state: unknown, _p: SimValues, v: SimView): SimHandl
 	const [x1, y1] = places[places.length - 1] ?? [0, 0];
 	const length = Math.hypot(x1 - x0, y1 - y0) || 1;
 	const stops = places.map(([x, y]) => Math.hypot(x - x0, y - y0) / length);
-	return [
-		{ param: "spacing", rail: [x0 + dx, y0 + dy, x1 + dx, y1 + dy], stops, label: "Wire spacing" },
-	];
+	return [{ param: "spacing", rail: [x0 + dx, y0 + dy, x1 + dx, y1 + dy], stops }];
 }
 
 /** The key number: Z₀ of the pair at this spacing. */

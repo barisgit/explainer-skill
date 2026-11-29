@@ -2,4 +2,4 @@ import { Sim } from "kit";
 import { CABLE_LOOP, cableAt, cableDraw, cableKnobs } from "./cable.tsx";
 import { LOADS, LOAD_TEXTS } from "./model.ts";
 
-<Sim id="line" label="A pulse running along a two-wire line to its load and back: the voltage stands on the line as a sheet, orange where positive, blue where negative; past the load, dashed, the image of what the load sends back" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]} at={cableAt} duration={CABLE_LOOP} still={1.5} rate={0.5} draw={cableDraw} handles={cableKnobs} aspect={[2.5, 1.2]} />
+<Sim id="line" label="A pulse running along a two-wire line to its load and back: the voltage stands on the line as a sheet, orange where positive, blue where negative" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]} at={cableAt} duration={CABLE_LOOP} still={1.5} rate={0.5} draw={cableDraw} handles={cableKnobs} aspect={[2.5, 1.2]} />

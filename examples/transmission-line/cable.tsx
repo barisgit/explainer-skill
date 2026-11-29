@@ -58,7 +58,7 @@ function framing(v: SimView): { cam: Camera; dx: number; dy: number } {
 	};
 }
 
-/** The sheet of voltage f along the line from u0 to u1, a quad per sample, coloured by sign; `ghost` draws only its edge. */
+/** The sheet of voltage f along the line from u0 to u1, a quad per sample, coloured by sign. */
 function sheet(s: ReturnType<typeof scene>, f: (u: number) => number, u0: number, u1: number) {
 	const n = Math.round((u1 - u0) * 140);
 	for (let i = 0; i < n; i++) {
@@ -81,7 +81,7 @@ function sheet(s: ReturnType<typeof scene>, f: (u: number) => number, u0: number
 	}
 }
 
-/** A curve over the line from u0 to u1 at height f(u), as one polyline (a line per run where f is not 0 when `only`). */
+/** A curve over the line from u0 to u1 at height f(u), as polylines, one per run where f is not 0. */
 function edge(u0: number, u1: number, f: (u: number) => number): Vec3[][] {
 	const runs: Vec3[][] = [];
 	let run: Vec3[] = [];
