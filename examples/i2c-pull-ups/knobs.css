@@ -1,0 +1,4 @@
+/* The edge's knob and its slider in the trace's colour. Imported by the opening, so the gallery's card has it too. */
+#rise {
+	--knob-tint: var(--accent);
+}
