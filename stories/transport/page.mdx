@@ -2,6 +2,7 @@
 title: Transport
 ---
 import { Choice, Transport } from "kit";
+import { Figure } from "../figure.tsx";
 import { Story } from "../story.tsx";
 import "../story.css";
 
@@ -14,4 +15,6 @@ import "../story.css";
 	{ name: "With Play and a scrubber", show: () => <Transport back={{}} play={{ playing: false }} next={{}} scrubber={{ min: 1, max: 7, value: 3 }} count="3 / 7" /> },
 	{ name: "Playing", show: () => <Transport back={{}} play={{ playing: true }} next={{}} scrubber={{ min: 1, max: 7, value: 5 }} count="5 / 7" /> },
 	{ name: "Play, speeds and Reset, as a simulation", show: (s) => <Transport play={{ playing: false }} speeds={<Choice bare id={`speed-${s}`} label="Speed" texts={["¼×", "1×", "2×"]} value={1} />} reset={{}} scrubber={{ min: 0, max: 100, value: 40 }} count="4.0 s" /> },
+	{ name: "Compact, in a figure's corner: paused", show: () => <Figure><Transport compact play={{ playing: false }} reset={{}} /></Figure> },
+	{ name: "Compact: playing", show: () => <Figure><Transport compact play={{ playing: true }} reset={{}} /></Figure> },
 ]} />

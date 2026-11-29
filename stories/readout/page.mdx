@@ -2,6 +2,7 @@
 title: Readout
 ---
 import { Readout } from "kit";
+import { Figure } from "../figure.tsx";
 import { Story } from "../story.tsx";
 import "../story.css";
 
@@ -11,5 +12,6 @@ import "../story.css";
 	{ name: "A short value", show: () => <figure class="fig"><Readout>Γ = 0.50</Readout></figure> },
 	{ name: "A sentence that wraps", show: () => <figure class="fig"><Readout>3.4 kWh left at 21:59, enough for the evening but not the night</Readout></figure> },
 	{ name: "HTML pack rendered", show: () => <figure class="fig"><Readout html="Payback in <strong>11 years</strong>" /></figure> },
+	{ name: "Over a drawing, as a Sim places it", show: () => <Figure><Readout>V = 1.08 V at 3.20 ns</Readout></Figure> },
 	{ name: "Empty", show: () => <figure class="fig"><Readout /></figure> },
 ]} />

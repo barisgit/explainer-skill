@@ -1,6 +1,8 @@
-/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, playback, tabs. */
+/* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs, answers. The range and the knob are in
+   04-knob.css, playback in 04-player.css. */
 /* One control style: square-ish, a 1px edge in --rule-strong (3:1 on every tone), the chosen or pressed state filled in ink, text
-   at the label's size. Focus rings keep the accent, links the --link colour. */
+   at the label's size. Focus rings keep the accent, links the --link colour. What a reader drags (a range's thumb, a figure's
+   .knob) is one round knob in --knob-tint: ink unless a figure or page sets it (--knob-tint: var(--accent), or a role colour). */
 /* Controls: a row right above the figure it acts on. Field captions keep the case you write. */
 .controls {
 	display: flex;
@@ -24,12 +26,27 @@
 }
 /* Explore's readout is a block, so it can hold a paragraph or a div; it keeps the spacing of a figure's own paragraph. It is the
    figure's key number, set a step above the text so it reads first. */
+[data-readout] {
+	font-variant-numeric: tabular-nums lining-nums;
+}
 .fig > [data-readout] {
 	padding-block: 0.75rem;
 	font-size: clamp(1.07rem, 2vw, 1.36rem);
 	font-weight: 600;
 	line-height: 1.3;
-	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.01em;
+}
+/* Over a drawing (a Sim places its readout in the stage's corner) the number keeps its size and takes a halo of the tone under
+   it, so a line passing behind it never cuts a digit. */
+[data-stage] > [data-readout] {
+	font-size: clamp(0.94rem, 1.6vw, 1.12rem);
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	text-shadow:
+		0 0 2px var(--under),
+		0 0 4px var(--under),
+		0 0 6px var(--under);
 }
 /* What a figure that follows a Controls shows, and the way back to them. On screen it is left out of a figure right under its
    Controls (pack marks it, data-under), where the controls are in sight; printed, the controls are not, so every figure says it. */
@@ -66,19 +83,31 @@
 	font-weight: 500;
 	color: var(--muted);
 }
-/* A slider field takes the row's spare width, so caption, slider and readout stay on one line on a phone. */
+/* A slider field: its caption and value on one line above a track as wide as the field, so the tracks of a block line up and a
+   long caption wraps over its track instead of squeezing it. In a row, slider fields share one basis and one cap (about 380 px),
+   so two side by side stay equal. */
+.field:has(> input[type="range"]) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 0.125rem 1rem;
+	inline-size: min(100%, 24rem);
+}
 .controls > .field:has(> input[type="range"]) {
-	flex: 1 1 16rem;
-	flex-wrap: nowrap;
-	max-inline-size: 30rem;
+	flex: 1 1 14rem;
+	inline-size: auto;
+	max-inline-size: 24rem;
 }
 .field > input[type="range"] {
-	flex: 1 1 4rem;
-	min-inline-size: 4rem;
-	inline-size: auto;
+	grid-column: 1 / -1;
+	inline-size: 100%;
 }
-.field > output {
-	min-inline-size: 3ch;
+.field:has(> input[type="range"]) > output {
+	grid-row: 1;
+	grid-column: 2;
+	color: var(--ink);
+	text-align: end;
+	white-space: nowrap;
 }
 fieldset {
 	min-inline-size: 0;
@@ -91,19 +120,19 @@ legend {
 	padding: 0;
 	font-weight: 600;
 }
-/* Segmented choice: a row of cells sharing their edges; the chosen one is filled in ink. The cells overlap by their border, so a
-   wrapped row stays one grid, and the chosen or hovered cell rises over its neighbours' edges. */
+/* Segmented choice: the cells on one sunken track, the chosen one filled in ink as a range's knob is, the others in muted text
+   that a pointer darkens. A wrapped row stays on its one track. */
 .seg {
 	display: inline-flex;
 	flex-wrap: wrap;
-	padding: 0 1px 1px 0;
+	gap: 0.125rem;
+	padding: 0.1875rem;
+	background: var(--sunken);
+	border-radius: calc(var(--radius) * 2);
 }
 .seg label {
 	position: relative;
 	display: block;
-}
-.seg label:is(:hover, :has(input:checked)) {
-	z-index: 1;
 }
 .seg input {
 	position: absolute;
@@ -114,23 +143,22 @@ legend {
 }
 .seg span {
 	display: block;
-	margin: 0 -1px -1px 0;
-	padding: 0.375rem 0.75rem;
-	min-block-size: 2.25rem;
+	padding: 0.25rem 0.75rem;
+	min-block-size: 1.875rem;
 	line-height: 1.375rem;
-	border: 1px solid var(--rule-strong);
 	border-radius: var(--radius);
-	color: var(--ink);
+	color: var(--muted);
+	font-weight: 500;
 	transition:
 		background var(--dur-fast),
-		border-color var(--dur-fast);
+		color var(--dur-fast);
 }
 .seg label:hover span {
-	border-color: var(--ink);
+	color: var(--ink);
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 .seg input:checked + span {
 	background: var(--ink);
-	border-color: var(--ink);
 	color: var(--bg);
 }
 .seg input:focus-visible + span {
@@ -214,11 +242,6 @@ textarea {
 	inline-size: 100%;
 	resize: vertical;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped slider rule above outranks this default by specificity, so their order does not matter */
-input[type="range"] {
-	accent-color: var(--ink);
-	inline-size: min(14rem, 60vw);
-}
 /* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped readout rule above sets only min-inline-size, a property this default leaves alone */
 output {
 	font: 500 var(--size-label) var(--font);
@@ -250,6 +273,12 @@ output {
 	border-color: var(--ink);
 	color: var(--bg);
 }
+/* A primary that cannot act now (Next on the last step) keeps only its edge, so it reads as unavailable, not as a grey action. */
+.btn.primary:disabled {
+	background: none;
+	border-color: var(--rule-strong);
+	color: inherit;
+}
 .btn.primary:hover:not(:disabled) {
 	background: color-mix(in oklab, var(--ink) 85%, var(--bg));
 }
@@ -265,19 +294,6 @@ output {
 	text-underline-offset: 0.2em;
 	min-block-size: 2.25rem;
 }
-/* Playback: Back / Play / Next, a range over the steps, and a step counter in an output */
-.player {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	padding-block: 0.5rem 0.75rem;
-	font-size: var(--size-label);
-}
-.player input[type="range"] {
-	flex: 1 1 8rem;
-}
-
 /* Tabs for parallel panels inside one figure; not for page navigation (use sections or views) */
 [role="tablist"] {
 	display: flex;
@@ -358,6 +374,8 @@ fieldset:is([data-reply], .self-check) > .seg {
 	--choice-mark: var(--ink);
 	gap: 0.5rem;
 	padding: 0;
+	background: none;
+	border-radius: 0;
 }
 fieldset:is([data-reply], .self-check) > .seg span {
 	display: flex;
