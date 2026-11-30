@@ -1,7 +1,7 @@
 /* scrolly: a Stepper in <div class="scrolly"> steps as its captions scroll past (kit layouts). pack includes it, with kit:layouts.css,
    for that markup. From 56rem the captions stand as text beside the pinned figure and the caption crossing the middle of the window
-   is the step; Back, Next or the arrow keys scroll to their caption, so scroll and step never disagree. Narrower, and in print, it
-   is the plain Stepper. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
+   is the step; the player hides there, and the arrow keys (stepper focused) scroll to their caption, so scroll and step never
+   disagree. Narrower, and in print, it is the plain Stepper with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
 (() => {
 	const WIDE = matchMedia("screen and (min-width: 56rem)");
 	const STILL = matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,7 +57,7 @@
 		}
 	}
 
-	/** A step the reader took with the stepper's own controls or keys: scroll its caption to the reading line. */
+	/** A step the reader took with the stepper's keys (its player is hidden here): scroll its caption to the reading line. */
 	function follow(s: Scrolly, step: number) {
 		if (!WIDE.matches || step === s.step) {
 			return;

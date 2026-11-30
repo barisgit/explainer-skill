@@ -12,7 +12,8 @@
      </Stepper>
      </div>
      From 56rem the captions become the text, one paragraph a step, beside the pinned figure, and the caption crossing the
-     middle of the window is the step; Back, Next and the arrow keys scroll to theirs. A phone and print get the plain Stepper.
+     middle of the window is the step; the player hides, and the arrow keys (stepper focused) scroll to theirs. A phone
+     and print get the plain Stepper with its controls.
      Write each caption as a short paragraph; the figure is its first child, in about 3/5 of the width, so stack a wide
      drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
