@@ -1,0 +1,19 @@
+---
+title: Stepper
+---
+import { Stepper } from "kit";
+import { CAPTIONS, Path, Sentence } from "./demo.tsx";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Stepper
+
+<Story states={[
+	{ name: "The first step, opened with start", show: () => <Stepper start={1} captions={CAPTIONS}><Path /></Stepper> },
+	{ name: "A middle step: parts reached stay, the current one is lit", show: () => <Stepper start={3} captions={CAPTIONS}><Path /></Stepper> },
+	{ name: "The last step, the default opening: the whole picture", show: () => <Stepper captions={CAPTIONS}><Path /></Stepper> },
+	{ name: "Five steps: the scrubber", show: () => <Stepper start={2} captions={[...CAPTIONS, "The page goes back the way it came."]}><Path /></Stepper> },
+	{ name: "With Play", show: () => <Stepper start={2} play captions={CAPTIONS}><Path /></Stepper> },
+	{ name: "Captions first", show: () => <Stepper start={2} captionsFirst captions={CAPTIONS}><Path /></Stepper> },
+	{ name: "Phrases of a sentence as parts", show: () => <Stepper start={2} captions={CAPTIONS}><Sentence /></Stepper> },
+]} />

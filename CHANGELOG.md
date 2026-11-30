@@ -19,6 +19,9 @@
 - When the reader changes a Plot (a slider, a choice, a toggle), a faint copy of its lines and stems as they were stays under it while they keep changing, then fades, so the change reads against where it started. Reduced motion and print show none.
 - Chart tooltips are the page's popover: padded, rounded, names muted, values in 600 with tabular digits, under a solid hairline axis pointer; line symbols are solid dots ringed in the page's tone, so dark pages no longer show white rings.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
+- A Stepper's captions keep the height of its longest, so stepping no longer moves what is below them, and a new caption comes in from the side the reader stepped towards. Its scrubber has a tick per step.
+- A lit or current Mermaid node is tinted in the accent with a heavier outline, its edges heavier too, so the part a step or a hovered word names stands out; a current node with a role (`:::info`) takes the accent label. Code a step names gets the accent ring lit code has.
+- An open Term takes its reminder's tone, and the reminder is a rounded box without the accent bar; opening and closing it eases its height, so the sentence after it moves rather than jumps (still under reduced motion).
 
 ## v0.21.0
 
