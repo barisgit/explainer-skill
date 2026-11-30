@@ -89,7 +89,12 @@ var contract = settled.then(async () => {
 </script></body></html>`;
 
 test("a route change the reader makes marks its direction for the theme, and the first draw and an anchor stay still", async () => {
-	expect(await packAndRun(dir, "motion", MOTION_PAGE)).toEqual([]);
+	expect(await packAndRun(dir, "motion", MOTION_PAGE, { motion: true })).toEqual([]);
+}, 30_000);
+
+test("under reduced motion a route change sets no data-view-motion, so check waits on no timer", async () => {
+	const still = MOTION_PAGE.replace('[null, null, "in", "back"]', "[null, null, null, null]");
+	expect(await packAndRun(dir, "motion-still", still)).toEqual([]);
 }, 30_000);
 
 /** A view whose handler draws a link to a paragraph further down the same view, and an overview link back. */

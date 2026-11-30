@@ -58,8 +58,15 @@ test("checks a comma decimal in the shown unit, then keeps the solution and verd
 				false,
 			]);
 		}
-		// The reader's own check marks the verdict's motion at once (the theme eases it in); the mark is gone soon after.
+		// Under reduced motion (as check runs) the reader's check sets no mark, so no timer holds check's settle.
 		const motion = `document.querySelector("fieldset").dataset.verdictMotion ?? null`;
+		expect(await cdp.evaluate(`(() => { ${type("−7.83")} ${click}; return ${motion}; })()`)).toBe(
+			null,
+		);
+		// With motion allowed it marks the verdict at once (the theme eases it in); the mark is gone soon after.
+		await cdp.send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+		});
 		expect(await cdp.evaluate(`(() => { ${type("−7,84")} ${click}; return ${motion}; })()`)).toBe(
 			"in",
 		);

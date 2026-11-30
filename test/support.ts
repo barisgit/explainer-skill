@@ -191,6 +191,8 @@ export interface RunOptions {
 	widths?: Viewport[];
 	/** `check --do` steps, run in order at each width once the page has `settled`, before its pageContract checks. */
 	steps?: string[];
+	/** Lets the page move (prefers-reduced-motion: no-preference); by default it runs with reduced motion, as `check` does. */
+	motion?: boolean;
 }
 
 /** Defines `stepsDone` before any page script runs, so a pageContract waits until `finishSteps()` says the steps have run. */
@@ -236,7 +238,7 @@ export async function packAndRun(
  */
 export function runPacked(
 	output: string,
-	{ slowdown = 1, media = "screen", widths = WIDTHS, steps = [] }: RunOptions = {},
+	{ slowdown = 1, media = "screen", widths = WIDTHS, steps = [], motion = false }: RunOptions = {},
 ): Promise<string[]> {
 	return withTestPage(async (cdp) => {
 		const failures: string[] = [];
@@ -251,7 +253,7 @@ export function runPacked(
 		await cdp.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
 		await cdp.send("Emulation.setEmulatedMedia", {
 			media,
-			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+			features: [{ name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }],
 		});
 		for (const viewport of widths) {
 			width = viewport.width;
