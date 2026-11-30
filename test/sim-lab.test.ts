@@ -13,6 +13,7 @@ export function labDraw() {}
 export const labReadout = (s, p) => ({ Time: s.t.toFixed(3), K: String(p.k), A: String(p.a) });
 export const labTrace = (s) => ({ Time: s.t, Double: 2 * s.t });
 export const plainReadout = (s) => s.t.toFixed(3);
+export function midTrace(s) { (globalThis.midTimes ??= []).push(s.t); return s.t; }
 `;
 
 let lab = "";
@@ -22,7 +23,7 @@ beforeAll(async () => {
 		dir,
 		"lab",
 		`import { Sim } from "kit";
-import { labInit, labStep, labDraw, labReadout, labTrace } from "./lab.tsx";
+import { labInit, labStep, labDraw, labReadout, labTrace, midTrace } from "./lab.tsx";
 
 # Lab
 
@@ -34,6 +35,8 @@ import { labInit, labStep, labDraw, labReadout, labTrace } from "./lab.tsx";
 		{ id: "a", label: "A", group: "First", range: [0, 10, 1], value: 3 },
 		{ id: "b", label: "B", group: "Second", range: [0, 10, 1], value: 7 },
 	]} />
+
+<Sim lab id="mid" label="A lab clock that opens at 2" init={labInit} step={labStep} draw={labDraw} trace={midTrace} still={2} />
 `,
 		{ "lab.tsx": LAB },
 	);
@@ -111,4 +114,18 @@ test("Step moves a paused lab one frame on; a preset sets its params, starts aga
 		preset: ["0.000", "1", ["true", "false"]],
 		opened: ["Second7", "true", true],
 	});
+});
+
+test("a lab that opens mid-run traces the run that led to its still frame, once", async () => {
+	const seen = await inPage(lab, (cdp) =>
+		act(
+			cdp,
+			"",
+			"({ times: globalThis.midTimes.length, lo: Math.min(...globalThis.midTimes), hi: Math.round(Math.max(...globalThis.midTimes) * 1e6) / 1e6 })",
+		),
+	);
+	expect(seen).toMatchObject({ lo: 0, hi: 2 });
+	// About one sample per window / 512 up to the still frame, and the still frame read once more for itself.
+	expect((seen as { times: number }).times).toBeGreaterThan(90);
+	expect((seen as { times: number }).times).toBeLessThan(120);
 });

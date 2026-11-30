@@ -1,6 +1,8 @@
 /* Sim's trace: a quantity sampled as the clock runs, kept for the last `span` of simulation time, and drawn as a small line over
    time on a Stage, the newest value written at its end. Time going back (a restart, a loop's wrap, a scrub) starts it empty. */
 import type { StageView } from "../leaves/stage.tsx";
+import type { SimValues } from "./sim-params.tsx";
+import { advance, type SimTime, stateAt } from "./sim-time.ts";
 
 /** The samples kept: one per span / SAMPLES of simulation time at most, so any speed fills the same ring. */
 const SAMPLES = 1024;
@@ -19,6 +21,33 @@ export interface Recorder {
 	/** Each key's lowest and highest value since it was last emptied: the scale only grows, so the line never jumps. */
 	lo: number[];
 	hi: number[];
+}
+
+/**
+ * A lab's trace takes the frame painted. The authored still frame joins it once, after the run that led to it (from a state of
+ * its own), so a Sim that opens mid-run shows what led there, and a print or a pause never empties what ran.
+ */
+export function recordTrace<S>(
+	r: Recorder,
+	props: SimTime<S> & { trace?: ((state: S, p: SimValues) => TraceValue) | undefined },
+	frame: { time: number; state: S },
+	p: SimValues,
+	authored: boolean,
+) {
+	const trace = props.trace;
+	if (!trace || (authored && r.count)) {
+		return;
+	}
+	const dt = r.span / (SAMPLES / 2);
+	let time = authored ? Math.max(0, frame.time - r.span) : frame.time;
+	let s = time < frame.time ? stateAt(props, time, p) : frame.state;
+	while (time < frame.time - dt) {
+		const state = s;
+		sample(r, time, () => trace(state, p));
+		time += dt;
+		s = props.at ? props.at(time, p) : advance(props, s, dt, p);
+	}
+	sample(r, frame.time, () => trace(frame.state, p));
 }
 
 /** The names a trace value offers ("" for a lone number). */

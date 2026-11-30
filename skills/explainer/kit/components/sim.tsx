@@ -144,7 +144,13 @@ import {
 	tick,
 	timeProblem,
 } from "./parts/sim-time.ts";
-import { type Recorder, recorder, sample, type TraceValue, traceKeys } from "./parts/sim-trace.ts";
+import {
+	type Recorder,
+	recorder,
+	recordTrace,
+	type TraceValue,
+	traceKeys,
+} from "./parts/sim-trace.ts";
 import type { Camera } from "./scene.ts";
 
 export type { Rail, SimHandle, Tone } from "./parts/knobs.tsx";
@@ -275,10 +281,8 @@ function drawFrame<S>(
 	if (readout !== undefined && shownIn) {
 		showReadout(shownIn, readout);
 	}
-	const trace = sim.props.trace;
-	// The authored still frame joins the trace only as its first point, so a print or a pause never empties what ran.
-	if (sim.recorder && trace && !(authored && sim.recorder.count)) {
-		sample(sim.recorder, frame.time, () => trace(frame.state, sim.values));
+	if (sim.recorder) {
+		recordTrace(sim.recorder, sim.props, frame, sim.values, authored);
 	}
 	const handles = sim.props.handles?.(frame.state, sim.values, seen) ?? [];
 	needsDrag(sim.props.id, handles, sim.props.drag);
