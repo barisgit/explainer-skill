@@ -23,6 +23,10 @@
 .records .incomplete {
 	cursor: help;
 }
+/* Holds the .vh text, which a phone's scrolled table would otherwise place past the page's edge. */
+.records .scroll {
+	position: relative;
+}
 .records .vh {
 	position: absolute;
 	inline-size: 1px;
