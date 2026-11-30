@@ -410,6 +410,19 @@
 	> .pele-marker[stroke="none"] {
 	fill: var(--accent);
 }
+/* Lit or current: heavier lines, a node tinted, a current one's label in the accent, roles too. */
+.mermaid
+	> svg
+	:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> :not(text, [stroke="none"]) {
+	stroke-width: 1.5;
+}
+.mermaid > svg .pele-node:is(.is-lit, .is-now, [data-kit-state][data-state~="now"]) > :not(text) {
+	fill: var(--accent-soft);
+}
+.mermaid > svg .pele-node:is(.is-now, [data-kit-state][data-state~="now"]) {
+	color: var(--accent);
+}
 /* A flowchart or state diagram too wide for a phone comes with a copy laid out across it (svg[data-phone]), shown on phones in
    its place. */
 @media screen and (width >= 40rem) {
