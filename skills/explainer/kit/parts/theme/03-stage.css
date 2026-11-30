@@ -49,23 +49,17 @@
 [data-stage]:has(> .knob[data-dragging]) > :is(canvas, .knob) {
 	cursor: grabbing;
 }
-/* The readout is small text in the figure's top left, as a value written on a drawing is. A Sim's corner holds it and, for a Sim
-   without time, the Reset that puts it back, just after the number it changes. */
-[data-stage] > :is([data-readout], .sim-corner) {
+/* A Sim's corner, the figure's top left, holds its readout and, for a Sim without time, the Reset that puts it back, just after
+   the number it changes. The readout is the figure's key number with a halo of the tone under it, as 04-controls sets a readout
+   over a stage. */
+.sim-corner {
 	position: absolute;
 	inset-block-start: 0.5rem;
 	inset-inline-start: 0.75rem;
-	pointer-events: none;
-}
-[data-stage] > [data-readout] {
-	font-size: var(--size-label);
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
-}
-.sim-corner {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
+	pointer-events: none;
 }
 .sim-corner > [data-readout] {
 	font-size: clamp(0.94rem, 1.6vw, 1.12rem);
