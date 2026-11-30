@@ -218,11 +218,11 @@ textarea[data-grow] {
 [data-verdict-motion="in"] > .explain {
 	animation: kit-in var(--dur) var(--ease) backwards;
 }
-/* Also eases a view in (06-notes-views.css sets --in). */
+/* Also eases a view in (06-notes-views.css sets --_in). */
 @keyframes kit-in {
 	from {
 		opacity: 0;
-		translate: var(--in, 0 -0.375rem);
+		translate: var(--_in, 0 -0.375rem);
 	}
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,

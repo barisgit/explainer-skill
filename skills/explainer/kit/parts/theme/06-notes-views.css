@@ -244,10 +244,10 @@ details > :last-child:not(summary) {
 }
 /* Set by views.js while the route changes; within the gutter, so nothing passes the window's edge. */
 [data-view-motion] {
-	--in: 1rem;
+	--_in: 1rem;
 }
 [data-view-motion="back"] {
-	--in: -1rem;
+	--_in: -1rem;
 }
 [data-view-motion] :is(.view.active, [data-overview]) {
 	animation: kit-in var(--dur) var(--ease);
