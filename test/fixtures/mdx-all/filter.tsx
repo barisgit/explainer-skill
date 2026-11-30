@@ -63,3 +63,6 @@ export function filterDraw({ ctx, w, h, theme }: SimView, s: Filter, p: SimValue
 
 export const filterReadout = (s: Filter, p: SimValues) =>
 	`${s.v.toFixed(1)} V after ${s.t.toFixed(1)} ms; τ = ${tau(p).toFixed(1)} ms`;
+
+/** The lab's trace: the capacitor's voltage over time. */
+export const filterTrace = (s: Filter) => s.v;

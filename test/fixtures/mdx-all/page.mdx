@@ -4,7 +4,7 @@ title: Home battery size
 import { Chart, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, View } from "kit";
 import { euro, MONTHS, month, PRODUCTION, payback, quote, SIZE_ROWS, SIZES, supplier, USE } from "./data.ts";
 import { Day } from "./day.tsx";
-import { CAP_TEXTS, CAPS, filterDraw, filterInit, filterReadout, filterStep } from "./filter.tsx";
+import { CAP_TEXTS, CAPS, filterDraw, filterInit, filterReadout, filterStep, filterTrace } from "./filter.tsx";
 import { Evening } from "./evening.tsx";
 import { CHARGE, JULY } from "./july.ts";
 import "./page.css";
@@ -102,6 +102,32 @@ The <span data-ref="R_lim">series resistor</span> sets the lamp's current, about
 After one time constant the capacitor is at 63% of the supply; the still frame shows the step 4 ms in.
 
 </Sim>
+
+The same filter as a lab, its part in a group, a preset and the voltage traced over time:
+
+<Sim lab id="filter-lab" label="The filter on the bench" params={[{ id: "r", label: "R", range: [0.5, 4, 0.5], value: 2, format: { digits: 1, unit: "kΩ" } }, { id: "c", label: "C", group: "Capacitor", choice: CAP_TEXTS, values: CAPS, value: 1 }]} presets={[{ label: "Slow", values: { r: 4, c: 2 } }]} restartOn={["r", "c"]} init={filterInit} step={filterStep} draw={filterDraw} readout={filterReadout} trace={filterTrace} traceWindow={10} rate={4} still={4} />
+
+<h2 data-nav="Settling">The filter settles in three steps</h2>
+
+<div class="scrolly">
+<Stepper start={1} label="The filter settling" captions={["The supply steps to 12 V.", "After one time constant the capacitor is at 63%.", "After five it is at the supply."]}>
+<svg class="flow" viewBox="0 0 360 120" role="img" aria-label="The capacitor's voltage climbing to 12 V">
+<path d="M20 100 H340" />
+<g data-step="1"><path d="M20 20 H340" /></g>
+<g data-step="2"><path d="M20 100 Q80 40 120 50" /></g>
+<g data-step="3"><path d="M120 50 Q200 22 340 20" /></g>
+</svg>
+</Stepper>
+</div>
+
+<figure class="fig">
+<svg class="flow" viewBox="0 0 240 80" role="img" aria-label="Two curves: a fast and a slow charge"><path d="M10 70 Q50 10 230 10" /><path d="M10 70 Q150 40 230 25" /></svg>
+<div class="fig-side">
+
+The steep curve is 0.5 µF, the shallow one 2 µF.
+
+</div>
+</figure>
 
 <h2 data-nav="Meter">The meter reads the inverter every minute</h2>
 
