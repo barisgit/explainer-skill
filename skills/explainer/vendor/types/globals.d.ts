@@ -501,6 +501,14 @@ declare var PlotDraw: (env: {
 	): { start: number; end: number; count: number; vertical: boolean } | undefined;
 	/** Per series: whether it is switched on, given the names switched off. */
 	switchedOn(series: PlotSeries[], off: Set<string | undefined>): boolean[];
+	/** A line or stem plot's box (px) and numeric axes as render lays them out at W x H; undefined for bars or without room. */
+	points(
+		option: PlotOption,
+		W: number,
+		H: number,
+		textWidth: (s: unknown) => number,
+		shown: boolean[],
+	): { L: number; R: number; T: number; B: number; xa: PlotScale; ya: PlotScale } | undefined;
 	/** How many lines the markers' labels take on top of the plot at W x H, which push it down, in the layout render draws. */
 	markLines(
 		option: PlotOption,
@@ -517,6 +525,13 @@ declare var PlotDraw: (env: {
 	crowded(): PlotCrowded;
 };
 
+/** A numeric axis as laid out: its range, ticks, and at(v), the px a value stands at. */
+interface PlotScale {
+	lo: number;
+	hi: number;
+	ticks: number[];
+	at(v: number): number;
+}
 /** A mark's value text from its value, its index in the series and, for a stem, its x. */
 type PlotLabeller = (value: number, i: number, x: number) => string;
 // An image or font a page's module imports is its data: URL, which pack embeds: import icon from "./icon.svg" (src/data-uri.ts).

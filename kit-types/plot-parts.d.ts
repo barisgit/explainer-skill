@@ -254,6 +254,17 @@ declare var PlotTween: () => {
 	/** Whether two options are the same, value for value (functions by identity). */
 	same(a: unknown, b: unknown): boolean;
 };
+/** What a line or stem plot shows under a pointer at px `at` across it: a hairline, a dot and value per series, the x on its axis. */
+declare var PlotHover: (env: { lang: () => string }) => {
+	markup(
+		option: PlotOption,
+		frame: { L: number; R: number; T: number; B: number; xa: PlotScale; ya: PlotScale },
+		shown: boolean[],
+		at: number,
+		textWidth: (s: unknown) => number,
+		size: number,
+	): string;
+};
 declare var PlotMarks: (env: PlotSvg) => {
 	/** An area, a polygon in px, in a tint of colour (true) or a state; open when a label on it reads as one outside it. */
 	area(

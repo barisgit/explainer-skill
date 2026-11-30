@@ -115,6 +115,7 @@
 	position: relative;
 	flex: 1;
 	min-block-size: 0;
+	isolation: isolate;
 }
 .plot svg {
 	position: absolute;
@@ -136,7 +137,7 @@
 	fill: var(--ink);
 }
 /* A value on a mark, a line's name at its end, a marker's label and a note. */
-.plot :is(.value, .end, .mark-label, .note) {
+.plot :is(.value, .end, .mark-label, .note, .hover-value) {
 	fill: var(--ink);
 	paint-order: stroke;
 	stroke: var(--under);
@@ -146,7 +147,7 @@
 .plot .value-ground {
 	fill: var(--bg);
 }
-.plot .value {
+.plot :is(.value, .hover-value, .hover-x) {
 	font-weight: 600;
 }
 /* A value or a series' name inside its bar, or a note inside a solid area: near white on a dark colour, near black on a light
@@ -244,6 +245,26 @@
 	stroke: var(--ink);
 	stroke-width: 1;
 	stroke-dasharray: 3 3;
+}
+/* Under a mouse: a hairline at the nearest x, a ringed dot per line, values, the x on a tag. Under the plot while a control moves
+   it: where it started, faint, until it settles. */
+.plot .hover-rule {
+	stroke: var(--rule-strong);
+}
+.plot .hover-dot {
+	fill: var(--c);
+	stroke: var(--under);
+	stroke-width: 2;
+}
+.plot .hover-tag {
+	fill: var(--ink);
+}
+.plot .hover-x {
+	fill: var(--under);
+}
+.plot-ghost {
+	z-index: -1;
+	opacity: 0.35;
 }
 /* A picked category (option.pick): its bars framed in ink, its name in ink, and the legend as its key, the name first and each
    value after its series' name. */

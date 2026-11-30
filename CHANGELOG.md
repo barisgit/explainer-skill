@@ -15,6 +15,8 @@
 - Play and Pause are an icon button (its name is still the kit label); speeds are a quiet row of texts and Reset a text button. `<Transport compact>` gives only Play or Pause and Reset as small icon buttons for a figure's corner. `Choice` is a sunken track with the chosen text filled in ink.
 - A `Question`'s options are tiles in the controls' weights: sunken, darker under the pointer, the chosen one filled in ink with its dot, so a Choice and a Question read as one family. A self-check still marks its verdict as a tint and ring in green or red, and its Right or Wrong line keeps the controls' face under a look that sets the text in a serif.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
+- A mouse or pen over a line or stem Plot draws a hairline at the nearest x with a dot and the value of each line there, and the x on a tag over its axis; touch still scrolls and taps pick. Values use the series' `label` format, else the y axis's.
+- When the reader changes a Plot (a slider, a choice, a toggle), a faint copy of its lines and stems as they were stays under it while they keep changing, then fades, so the change reads against where it started. Reduced motion and print show none.
 - Chart tooltips are the page's popover: padded, rounded, names muted, values in 600 with tabular digits, under a solid hairline axis pointer; line symbols are solid dots ringed in the page's tone, so dark pages no longer show white rings.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 

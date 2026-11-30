@@ -585,6 +585,12 @@ window.PlotDraw = ({ lang, size }) => {
 			return drawn && pick.bands(option, drawn.laid.ctx);
 		},
 		switchedOn: legend.switchedOn,
+		// A line or stem plot's box and axes as render lays them out, for code that maps a pointer to its values.
+		points(option: PlotOption, W: number, H: number, textWidth: TextWidth, shown: boolean[]) {
+			const laid = option.categories ? undefined : laidOut(option, W, H, textWidth, shown, option);
+			const { xa, ya } = laid?.ctx ?? {};
+			return laid && xa && ya && !xa.names && !ya.names ? { ...laid.ctx, xa, ya } : undefined;
+		},
 		// In the layout the plot is drawn in; a plot too small to draw counts its lines as if it had no names.
 		markLines(
 			option: PlotOption,
