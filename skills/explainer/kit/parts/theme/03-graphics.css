@@ -44,6 +44,19 @@
 	}
 }
 
+/* A Chart's tooltip: names muted, values 600 in tabular digits (ECharts writes 400 and 900 inline). */
+.kit-tip {
+	font-variant-numeric: tabular-nums;
+}
+.kit-tip span[style*="weight:400"] {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides ECharts' inline style */
+	color: var(--muted) !important;
+}
+.kit-tip [style*="weight:900"] {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides ECharts' inline style */
+	font-weight: 600 !important;
+}
+
 /* Plots (kit:plot.js) on the same .chart element: a legend row above an SVG that fills the rest, drawn at pixel size so text stays
    at the label's size, which plot.js reads from the legend. */
 .plot {

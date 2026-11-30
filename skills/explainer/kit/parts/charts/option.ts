@@ -328,6 +328,29 @@ window.ChartsOption = ({ color, lang, size, text }) => {
 		"boxplot",
 	];
 
+	/**
+	 * The tooltip: the page's popover (kit-tip in theme.css sets its numbers and weights), its axis pointer the hairline a Plot
+	 * draws under the pointer.
+	 */
+	const tooltipTheme = ({
+		surface,
+		ruleStrong,
+		ink,
+		fontSize,
+	}: Record<string, string | number>) => ({
+		className: "kit-tip",
+		backgroundColor: surface,
+		borderColor: ruleStrong,
+		padding: [8, 12],
+		textStyle: { color: ink, fontSize },
+		extraCssText: "box-shadow:var(--shadow-floating);border-radius:var(--radius-lg)",
+		axisPointer: {
+			lineStyle: { color: ruleStrong, type: "solid", width: 1 },
+			crossStyle: { color: ruleStrong },
+			label: { backgroundColor: ink, color: surface, fontSize },
+		},
+	});
+
 	/** ECharts theme object built from the tokens, so every component starts in the page's look, its text at the label size. */
 	function theme({ under, font, animation }: { under: string; font: string; animation: boolean }) {
 		const token = (name: string) => color(`var(--${name})`);
@@ -361,7 +384,15 @@ window.ChartsOption = ({ color, lang, size, text }) => {
 		const tile = { color: ink, textBorderWidth: 0, fontSize };
 		return {
 			...Object.fromEntries(LABELLED.map((type) => [type, label])),
-			line: { ...label, endLabel: label.label },
+			// A line's points are dots in its colour ringed in the tone under it, as a Plot's under the pointer: ECharts' hollow
+			// default fills white, a bright dot on a dark page.
+			line: {
+				...label,
+				endLabel: label.label,
+				symbol: "circle",
+				symbolSize: 6,
+				itemStyle: { borderColor: under, borderWidth: 1.5 },
+			},
 			grid: { __kitLegendRoom: true, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
 			color: [1, 2, 3, 4, 5, 6].map((i) => token(`c${i}`)),
 			backgroundColor: "transparent",
@@ -387,16 +418,7 @@ window.ChartsOption = ({ color, lang, size, text }) => {
 				pageTextStyle: { color: muted, fontSize },
 				pageIconColor: accent,
 			},
-			tooltip: {
-				backgroundColor: surface,
-				borderColor: ruleStrong,
-				textStyle: { color: ink, fontSize },
-				axisPointer: {
-					lineStyle: { color: muted },
-					crossStyle: { color: muted },
-					label: { backgroundColor: ink, color: surface, fontSize },
-				},
-			},
+			tooltip: tooltipTheme({ surface, ruleStrong, ink, fontSize }),
 			dataZoom: {
 				// Quiet until touched: neutral track and handles, the accent only on hover and drag.
 				borderColor: rule,
