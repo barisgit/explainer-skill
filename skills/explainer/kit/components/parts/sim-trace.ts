@@ -4,8 +4,6 @@ import type { StageView } from "../leaves/stage.tsx";
 
 /** The samples kept: one per span / SAMPLES of simulation time at most, so any speed fills the same ring. */
 const SAMPLES = 1024;
-/** Room on the right for the newest value, in CSS pixels. */
-const VALUE_ROOM = 64;
 
 /** What trace returns: one number, or named ones the reader picks between. */
 export type TraceValue = number | Record<string, number>;
@@ -75,9 +73,15 @@ export function sample(r: Recorder, t: number, read: () => TraceValue) {
 	}
 }
 
-/** `v` with as many digits as a span of `size` needs to tell values apart, and a true minus. */
+/**
+ * `v` with the digits a span of `size` needs to tell values apart (two significant ones of the span), and a true minus; a
+ * span below 0.001 writes three significant digits of the value instead of a run of zeros.
+ */
 function format(v: number, size: number): string {
-	const digits = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(Math.max(size, 1e-9)))));
+	if (size < 0.001 && v !== 0) {
+		return v.toPrecision(3).replace("-", "−");
+	}
+	const digits = Math.max(0, Math.min(3, 1 - Math.floor(Math.log10(Math.max(size, 1e-9)))));
 	return (Object.is(+v.toFixed(digits), -0) ? 0 : v).toFixed(digits).replace("-", "−");
 }
 
@@ -119,7 +123,12 @@ export function drawTrace(v: StageView, r: Recorder, k: number, sweep: boolean) 
 		return;
 	}
 	const { lo, hi, size, from: bottom, to: top } = scale(r, k);
-	const plotW = v.w - VALUE_ROOM;
+	const newest = r.values[k]?.[at(r, r.count - 1)] ?? Number.NaN;
+	const ends = hi > lo ? [hi, lo] : [];
+	// The column on the right takes the widest of its texts, so none is cut at the panel's edge.
+	v.ctx.font = `600 12px ${v.theme.font}`;
+	const room = Math.max(...[newest, ...ends].map((n) => v.ctx.measureText(format(n, size)).width));
+	const plotW = v.w - Math.ceil(room) - 12;
 	const y = (value: number) => 6 + (1 - (value - bottom) / (top - bottom)) * (v.h - 12);
 	const now = r.times[at(r, r.count - 1)] ?? 0;
 	const from = sweep ? now - (now % r.span) : Math.max(r.times[r.head] ?? 0, now - r.span);
@@ -135,13 +144,11 @@ export function drawTrace(v: StageView, r: Recorder, k: number, sweep: boolean) 
 	const points = pointsOf(r, k, from, (t) => ((t - from) / r.span) * plotW, y);
 	v.line(points, { width: 1.5 });
 	const head = points.at(-1);
-	const newest = r.values[k]?.[at(r, r.count - 1)] ?? Number.NaN;
 	if (head && Number.isFinite(newest)) {
 		v.dot(head[0], head[1], { r: 3.5, color: "--accent" });
 		v.label(format(newest, size), plotW + 8, head[1], { align: "left", weight: 600, size: 12 });
 	}
 	// The scale's ends, small in the same column, unless the newest value is written there.
-	const ends = hi > lo ? [hi, lo] : [];
 	for (const end of ends.filter((e) => !head || Math.abs(y(e) - head[1]) > 14)) {
 		v.label(format(end, size), plotW + 8, y(end), { align: "left", color: "--muted", size: 11 });
 	}

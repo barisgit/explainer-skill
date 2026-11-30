@@ -1,9 +1,9 @@
 "use client";
 /*
- * A double pendulum for kit Sim's lab: RK4 on both arms, and a twin started a hair apart in the accent, so the panel can show
- * chaos as a number growing. Physics inline; a shared integrator would save the rk4 function below.
+ * A double pendulum for kit Sim's lab: kit's rk4 on both arms, and a twin started a hair apart in the accent, so the panel can
+ * show chaos as a number growing. Each bob is its start angle's knob, the size it is drawn.
  */
-import type { SimHandle, SimPoint, SimValues, SimView } from "kit";
+import { rk4, type SimHandle, type SimPoint, type SimValues, type SimView } from "kit";
 
 /** Angles from straight down (rad) and their rates (rad/s): upper, lower, then the twin's. */
 type Arms = [number, number, number, number];
@@ -35,17 +35,6 @@ function slope([a1, w1, a2, w2]: Arms, p: SimValues): Arms {
 	return [w1, top / (l1 * den) - damping * w1, w2, low / (l2 * den) - damping * w2];
 }
 
-function rk4(y: Arms, dt: number, p: SimValues): Arms {
-	const add = (a: Arms, b: Arms, k: number) => a.map((v, i) => v + (b[i] ?? 0) * k) as Arms;
-	const k1 = slope(y, p);
-	const k2 = slope(add(y, k1, dt / 2), p);
-	const k3 = slope(add(y, k2, dt / 2), p);
-	const k4 = slope(add(y, k3, dt), p);
-	return y.map(
-		(v, i) => v + (dt / 6) * ((k1[i] ?? 0) + 2 * (k2[i] ?? 0) + 2 * (k3[i] ?? 0) + (k4[i] ?? 0)),
-	) as Arms;
-}
-
 /** The bobs' places in metres from the pivot, y down. */
 function bobs([a1, , a2]: Arms, p: SimValues) {
 	const { l1 = 1, l2 = 1 } = p;
@@ -60,8 +49,8 @@ export const swingInit = (p: SimValues): Swing => {
 };
 
 export function swingStep(s: Swing, dt: number, p: SimValues) {
-	s.main = rk4(s.main, dt, p);
-	s.twin = rk4(s.twin, dt, p);
+	s.main = rk4((y) => slope(y, p), s.main, dt);
+	s.twin = rk4((y) => slope(y, p), s.twin, dt);
 	s.steps++;
 	if (s.steps % 4 === 0) {
 		const { x2, y2 } = bobs(s.main, p);
@@ -110,9 +99,16 @@ export const swingTrace = (s: Swing, p: SimValues) => ({
 	Energy: energy(s.main, p),
 });
 
-/** The pivot and the pixels per metre: both arms at their longest reach the box's edge in every direction. */
+/** The bobs' radii in pixels, by their masses: what is drawn and what the reader takes. */
+const radius = (m = 1) => 5 + 4 * Math.sqrt(m);
+
+/**
+ * The pivot and the pixels per metre. Both arms at their longest, hanging, reach near the bottom; the pivot sits a little above
+ * the middle, which leaves room over it for the highest a pendulum started at rest can climb (the lower bob about 1.6 m up at
+ * the default lengths), and for its full width either side.
+ */
 function frame(w: number, h: number) {
-	return { px: w / 2, py: h / 2, scale: (Math.min(w, h) / 2 - 18) / 2.4 };
+	return { px: w / 2, py: 0.42 * h, scale: Math.min(0.54 * h, 0.47 * w) / 2.4 };
 }
 
 function pendulum(v: SimView, arms: Arms, p: SimValues, color: string, alpha: number) {
@@ -120,8 +116,8 @@ function pendulum(v: SimView, arms: Arms, p: SimValues, color: string, alpha: nu
 	const { x1, y1, x2, y2 } = bobs(arms, p);
 	const at = (x: number, y: number): [number, number] => [px + x * scale, py + y * scale];
 	v.line([at(0, 0), at(x1, y1), at(x2, y2)], { color, width: 2, alpha });
-	v.dot(...at(x1, y1), { r: 5 + 4 * Math.sqrt(p.m1 ?? 1), color, alpha });
-	v.dot(...at(x2, y2), { r: 5 + 4 * Math.sqrt(p.m2 ?? 1), color, alpha });
+	v.dot(...at(x1, y1), { r: radius(p.m1), color, alpha });
+	v.dot(...at(x2, y2), { r: radius(p.m2), color, alpha });
 }
 
 export function swingDraw(v: SimView, s: Swing, p: SimValues) {
@@ -155,8 +151,8 @@ export function swingKnobs(s: Swing, p: SimValues, v: SimView): SimHandle[] {
 	const { px, py, scale } = frame(v.w, v.h);
 	const { x1, y1, x2, y2 } = bobs(s.main, p);
 	return [
-		{ param: "th1", x: px + x1 * scale, y: py + y1 * scale, label: "Upper bob" },
-		{ param: "th2", x: px + x2 * scale, y: py + y2 * scale, label: "Lower bob" },
+		{ param: "th1", x: px + x1 * scale, y: py + y1 * scale, r: radius(p.m1), label: "Upper bob" },
+		{ param: "th2", x: px + x2 * scale, y: py + y2 * scale, r: radius(p.m2), label: "Lower bob" },
 	];
 }
 
