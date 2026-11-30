@@ -40,18 +40,14 @@ Databases mostly use the B+ tree variant: keys are copied up as signposts, but a
 
 An insert goes to the leaf where its key belongs. Only when that leaf is full does the tree change shape, and then only locally.
 
-<div class="beside" data-width="full">
+<div class="scrolly">
 
-<div>
-
-1. Insert 76. The descent lands on <span data-ref="s_e">the leaf</span> that holds 65, 71 and 74, which is full.
-2. The database allocates a new page and moves the upper half of the keys to it, then adds 76: <span data-ref="s_e1">65 71</span> and <span data-ref="s_e2">74 76</span>.
-3. The new leaf needs a signpost. Its lowest key, 74, is copied into <span data-ref="s_i2">the parent</span>, which gains one key.
-4. Nothing else moves: the other leaves, the root and every other lookup path are unchanged.
-
-</div>
-
-<figure>
+<Stepper start={1} label="Inserting 76 into a full leaf" captions={[
+	<>Insert 76. The descent lands on <span data-ref="s_e">the leaf</span> that holds 65, 71 and 74, which is full.</>,
+	<>The database allocates a new page and moves the upper half of the keys to it, then adds 76: <span data-ref="s_e1">65 71</span> and <span data-ref="s_e2">74 76</span>.</>,
+	<>The new leaf needs a signpost. Its lowest key, 74, is copied into <span data-ref="s_i2">the parent</span>, which gains one key.</>,
+	"Nothing else moves: the other leaves, the root and every other lookup path are unchanged.",
+]} refs={["s_e", "s_e1 s_e2", "s_i2", "a_d a_f"]}>
 
 ```mermaid
 flowchart TB
@@ -66,9 +62,11 @@ flowchart TB
 		s_i2 --> s_e2["74 76"]:::ok
 		s_i2 --> a_f["80 85 93"]:::info
 	end
+	before ~~~ after
 ```
 
-</figure>
+
+</Stepper>
 
 </div>
 

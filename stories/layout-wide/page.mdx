@@ -1,0 +1,28 @@
+---
+title: Wide stage
+---
+import { Plot } from "kit";
+
+# Wide stage
+
+A figure that carries the page takes more room than the text: `.wide` gives it up to 88rem, `data-width="full"` beside it the window between the gutters. The text keeps its measure.
+
+<div class="wide">
+
+<Plot label="Load over a day, in megawatts" height="20rem" option={{ series: [{ name: "Demand", type: "line", data: [[0, 31], [3, 27], [6, 30], [9, 41], [12, 44], [15, 43], [18, 49], [21, 40], [24, 32]] }, { name: "Solar", type: "line", color: "var(--accent)", data: [[0, 0], [3, 0], [6, 3], [9, 14], [12, 21], [15, 15], [18, 2], [21, 0], [24, 0]] }] }} />
+
+</div>
+
+The evening peak comes as the solar output falls away, so the two lines cross twice a day.
+
+<figure class="fig wide" data-width="full">
+
+<svg viewBox="0 0 1200 220" role="img" aria-label="A row of twelve wind turbines along a ridge">
+	<path d="M0 190 C 200 150, 400 170, 600 150 S 1000 160, 1200 140 L 1200 220 L 0 220 Z" fill="var(--sunken)" />
+	{Array.from({ length: 12 }, (_, i) => { const x = 60 + i * 98; const y = 175 - Math.sin(i / 2) * 18; return <g><line x1={x} y1={y} x2={x} y2={y - 90} stroke="currentColor" stroke-width="3" /><circle cx={x} cy={y - 90} r="4" fill="currentColor" /><path d={`M${x} ${y - 90} l0 -42 M${x} ${y - 90} l36 21 M${x} ${y - 90} l-36 21`} stroke="currentColor" stroke-width="2.5" /></g>; })}
+</svg>
+<figcaption>Twelve turbines on a ridge, drawn edge to edge between the gutters.</figcaption>
+
+</figure>
+
+Text after the figure returns to the column.

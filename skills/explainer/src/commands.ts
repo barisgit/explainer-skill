@@ -168,6 +168,7 @@ const FEATURES: Feature[] = [
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
 	{ name: "lab.css", files: ["lab.css"], doc: () => kitHeader("lab.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
+	{ name: "layouts", files: ["layouts.css", "scrolly.js"], doc: () => kitHeader("layouts.css") },
 	{ name: "looks", files: [], doc: () => LOOKS_DOC() },
 	{
 		name: "math.css",
@@ -178,7 +179,7 @@ const FEATURES: Feature[] = [
 	{
 		name: "theme.css",
 		files: ["theme.css", "scheme.js"],
-		line: "warm-paper classes and tokens; a System, Light or Dark picker.",
+		line: "warm-paper classes, tokens, layouts (kit layouts); a scheme picker.",
 		doc: () => kitHeader("theme.css"),
 	},
 	{

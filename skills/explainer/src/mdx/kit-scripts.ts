@@ -19,6 +19,7 @@ export type KitScript =
 	| "plot.js"
 	| "views.js"
 	| "steps.js"
+	| "scrolly.js"
 	| "link.js"
 	| "recall.js"
 	| "keep.js"
@@ -149,6 +150,11 @@ const MARKERS: { html: string; code: (code: string) => boolean; scripts: KitScri
 		scripts: ["steps.js"],
 	},
 	{
+		html: ".scrolly > [data-stepper]",
+		code: matches(/["'`][^"'`]*\bscrolly\b/),
+		scripts: ["steps.js", "scrolly.js"],
+	},
+	{
 		html: "[data-ref]",
 		code: matches(new RegExp(`${literal("data-ref")}|\\bdataset\\.ref\\b`)),
 		scripts: ["link.js"],
@@ -175,6 +181,7 @@ export const BEFORE_ISLANDS: KitScript[] = ["echarts.js", "charts.js", "plot.js"
 export const AFTER_ISLANDS: KitScript[] = [
 	"views.js",
 	"steps.js",
+	"scrolly.js",
 	"link.js",
 	"recall.js",
 	"keep.js",
@@ -404,10 +411,8 @@ export async function scriptsInHtml(html: string): Promise<Set<KitScript>> {
 }
 
 /**
- * kit:lab.css's link for a page that holds a lab Sim: its prerendered figure (data-lab), or a `lab: true` prop in its client
+ * Whether a page holds a lab Sim, which brings kit:lab.css: its prerendered figure (data-lab), or a `lab: true` prop in its client
  * code, for a Sim a client component renders later (the kit's own code writes no such prop); none for any other page.
  */
-export const labLink = (html: string, scan: string): string[] =>
-	/<figure [^>]*\bdata-lab[\s=>]/.test(html) || /\blab:\s*(?:true|!0)\b/.test(scan)
-		? ['<link rel="stylesheet" href="kit:lab.css">']
-		: [];
+export const holdsLab = (html: string, scan: string): boolean =>
+	/<figure [^>]*\bdata-lab[\s=>]/.test(html) || /\blab:\s*(?:true|!0)\b/.test(scan);
