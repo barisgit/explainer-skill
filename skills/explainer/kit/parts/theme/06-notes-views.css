@@ -226,6 +226,17 @@ details > :last-child:not(summary) {
 .view[data-fill]:not(.active) {
 	display: none;
 }
+/* Set by views.js while the route changes. */
+[data-view-motion] {
+	--in: 1.5rem;
+	overflow-x: clip;
+}
+[data-view-motion="back"] {
+	--in: -1.5rem;
+}
+[data-view-motion] :is(.view.active, [data-overview]) {
+	animation: kit-in var(--dur) var(--ease);
+}
 @keyframes kit-in {
 	from {
 		opacity: 0;

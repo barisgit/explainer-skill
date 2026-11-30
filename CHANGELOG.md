@@ -15,6 +15,7 @@
 - Play and Pause are an icon button (its name is still the kit label); speeds are a quiet row of texts and Reset a text button. `<Transport compact>` gives only Play or Pause and Reset as small icon buttons for a figure's corner. `Choice` is a sunken track with the chosen text filled in ink.
 - A `Question`'s options are tiles in the controls' weights: sunken, darker under the pointer, the chosen one filled in ink with its dot, so a Choice and a Question read as one family. A self-check still marks its verdict as a tint and ring in green or red, and its Right or Wrong line keeps the controls' face under a look that sets the text in a serif.
 - A self-check's verdict and its explanation read as one answer: both sit on a rule in the verdict's colour (green, red, or amber for "Enter a number."), the numeric field's edge takes that colour, and when the reader answers, the verdict and the explanation it opens ease in. A restored answer and reduced motion stay still.
+- Opening a View eases it in from the end of the line, and going back (Back, the trail, the previous link or the browser's Back) brings the part returned to in from the start; the first load, anchors and reduced motion stay still.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 
