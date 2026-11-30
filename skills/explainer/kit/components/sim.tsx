@@ -75,6 +75,8 @@
          trace={pendTrace} presets={[{ label: "Wide", values: { th1: 90 } }]}
          params={[{ id: "th1", label: "Upper angle", range: [-180, 180, 1], value: 90 },
                   { id: "g", label: "Gravity", group: "Surroundings", range: [1, 25, 0.1], value: 9.8 }]} />
+   Helpers to import from "kit" in your module, each carried only when imported: rk4 (a step for step: kit integrate), fieldLines,
+   fieldAt and potential (charges' field: kit field), heatmap (a quantity as a colour ramp: kit heatmap), scene (3D: kit scene).
    Params are kept across reloads (kit keep), a knob's too; check: set:#swing-len=1.5 sets one (its knob follows),
    click:'#swing [data-play]' plays.
    Props are JSON (no Infinity: use a large stand-in your module treats as unbounded). Without scripts the canvas is empty. */
