@@ -19,6 +19,7 @@
 - A Records table's sortable heads show, under the pointer, the order a click gives (numbers largest first), the arrow hanging past the label so heads keep their column's edge, and rows glide to their new places when the sort changes. On a phone, a scrolled Records table no longer lets the page scroll sideways.
 - A tree's rows take a light tint under the pointer.
 - A table's rows take the same tint under the pointer, and a lit row (a linked part pointed at) adds an accent edge at its start.
+- What a fold opens eases in under its summary; closing is at once, and folds open on load, in print or under reduced motion stay still.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 
