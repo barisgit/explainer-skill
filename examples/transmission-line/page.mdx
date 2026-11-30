@@ -3,7 +3,7 @@ title: Reflections on a transmission line
 ---
 import { Question, Sim } from "kit";
 import Opening from "./opening.mdx";
-import { FIELD_CAMERA, fieldDraw, fieldKnobs, fieldReadout, SPACINGS, SPACING_TEXTS } from "./field.tsx";
+import { fieldDraw, fieldKnobs, fieldReadout, SPACING } from "./field.tsx";
 import { LOADS, LOAD_TEXTS } from "./model.ts";
 import {
 	MATCH_LOOP,
@@ -59,9 +59,9 @@ A real source has a resistance $R_s$ of its own, so a returning wave reflects ag
 
 ## Where Z₀ comes from
 
-$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$. Drag the wire apart, or turn the pair to look along it:
+$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$. Here the pair is cut across, with the field between the wires and the dashed lines of equal voltage round each; drag either wire:
 
-<Sim id="field" label="Two parallel wires and the electric field between them, from the positive wire to the negative one" params={[{ id: "spacing", label: "Spacing", values: SPACINGS, texts: SPACING_TEXTS, value: 2 }]} draw={fieldDraw} handles={fieldKnobs} readout={fieldReadout} orbit={FIELD_CAMERA} aspect={[1.8, 1.3]} />
+<Sim id="field" label="Two parallel wires cut across: the field lines run from the positive wire to the negative one, crowding on the sides that face each other, and dashed lines of equal voltage ring each wire" params={[{ id: "spacing", label: "Spacing D/d", range: SPACING, value: 2, format: { digits: 1 } }]} draw={fieldDraw} handles={fieldKnobs} readout={fieldReadout} />
 
 Wires closer together hold more charge for the same voltage, and the impedance falls.
 
