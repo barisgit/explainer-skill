@@ -49,9 +49,13 @@
 .page :where(p, ul, ol) {
 	max-inline-size: 66ch;
 }
-/* Prose lines a little apart, so lines that hold an inline formula do not crowd the next. */
+/* Prose lines a little apart, so lines that hold an inline formula do not crowd the next; the items of a plain list a little
+   apart too, so a list of sentences reads as separate points. */
 .page :where(p, li) {
 	line-height: 1.65;
+}
+:where(.page :is(ul, ol):not([class], nav *) > li + li) {
+	margin-block-start: 0.375em;
 }
 /* Running text in the prose face, scaled once (not again inside a list item or quote), at no specificity so any component's
    own font wins; a list in the contents rail is navigation, in the kit's face. */
@@ -157,11 +161,14 @@ h3 {
 /* Wider than the reading column on big screens, for tables and side-by-side panels; full column width on phones. Expand all just
    above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start. */
 .wide,
+.fig.wide,
 .fold-all:has(+ .wide) {
 	margin-inline: calc(50% - min(44rem, 50vw - var(--gutter)));
 }
-/* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. */
+/* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. A .fig takes either on
+   itself as well as from a wrapper: the qualified selector outranks the figure's own margin. */
 .wide[data-width="full"],
+.fig.wide[data-width="full"],
 .fold-all:has(+ .wide[data-width="full"]) {
 	margin-inline: calc(50% - (50vw - var(--gutter)));
 }
@@ -210,7 +217,7 @@ h3 {
 .fig {
 	--pad: 0px;
 	container-type: inline-size;
-	margin: 2rem 0;
+	margin: clamp(2rem, 4vw, 2.75rem) 0;
 }
 .fig:is(.panel, [data-stepper], :has(input, select, textarea, [role="tablist"], .player)) {
 	display: flow-root;
