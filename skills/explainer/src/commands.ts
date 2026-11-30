@@ -163,6 +163,7 @@ const FEATURES: Feature[] = [
 	// A helper a Sim draws with, documented with Sim (which names it) rather than listed.
 	{ name: "scene", files: [], doc: () => kitHeader("components/scene.ts") },
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
+	{ name: "lab.css", files: ["lab.css"], doc: () => kitHeader("lab.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
 	{ name: "looks", files: [], doc: () => LOOKS_DOC() },
 	{

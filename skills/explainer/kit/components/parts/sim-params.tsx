@@ -5,9 +5,15 @@ import { rangeControl } from "./explore-controls.ts";
 
 /**
  * A parameter: a slider over a range or a list of numbers, or a switch between a few choices; `control: true` shows it under the
- * figure even when a knob drags it.
+ * figure even when a knob drags it; `group` names its heading in a lab's panel.
  */
-export type SimParam = { id: string; label: string; value?: number; control?: boolean } & (
+export type SimParam = {
+	id: string;
+	label: string;
+	value?: number;
+	control?: boolean;
+	group?: string;
+} & (
 	| { range: [number, number, number]; format?: NumberFormat }
 	| { values: number[]; texts?: string[] }
 	| { choice: string[]; values?: number[] }

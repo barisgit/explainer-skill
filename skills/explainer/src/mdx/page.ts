@@ -16,6 +16,7 @@ import {
 	AFTER_ISLANDS,
 	BEFORE_ISLANDS,
 	type KitScript,
+	labLink,
 	scriptsInCode,
 	scriptsInHtml,
 } from "./kit-scripts.ts";
@@ -322,6 +323,7 @@ export async function mdxPage(
 		...(page.front.display ? ['<link rel="stylesheet" href="kit:display.css">'] : []),
 		...(MATH_ELEMENT.test(html) ? ['<link rel="stylesheet" href="kit:math.css">'] : []),
 		...(holdsFence(html, scan) ? ['<link rel="stylesheet" href="kit:code.css">'] : []),
+		...labLink(html, scan),
 		...links,
 		"</head>",
 		"<body>",

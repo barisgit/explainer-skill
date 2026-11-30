@@ -1,0 +1,190 @@
+/* lab.css: kit Sim's lab layout (<Sim lab>), which pack links only on a page that has one. The figure is large, with Play, Step, the
+   speeds and Reset right under it; the panel stands beside it from 56rem and under it below: presets, the readouts as named
+   values, the trace over time, then the params by group, later groups folded with their values written on the fold. The panel is
+   quiet structure on the page's own tone: space and hairlines, no box or tint. Printed, it keeps the readouts, the trace and
+   every param's value, without the controls. */
+.sim[data-lab] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+}
+.sim-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	min-inline-size: 0;
+	font-size: var(--size-label);
+}
+@media (max-width: 56rem) {
+	.sim-panel {
+		padding-block-start: 1.25rem;
+	}
+}
+/* The caption stays with the figure on a phone, before the panel. */
+.sim[data-lab] > .sim-panel {
+	order: 1;
+}
+/* The figure takes the width its ratio fills at two thirds of the screen's height (as a Stage narrows itself), the panel up to
+   19rem, and the two are centred together, so a tall drawing leaves no band between them. */
+@media (min-width: 56rem) {
+	.sim[data-lab] {
+		grid-template-columns: minmax(0, calc(65svh * var(--lab-aspect, 99))) minmax(15rem, 19rem);
+		grid-template-rows: auto auto 1fr;
+		justify-content: center;
+		column-gap: clamp(1.75rem, 3vw, 3rem);
+	}
+	.sim[data-lab] > * {
+		grid-column: 1;
+	}
+	.sim[data-lab] > .sim-panel {
+		grid-column: 2;
+		grid-row: 1 / span 3;
+	}
+}
+.sim[data-lab] > [data-stage] {
+	inline-size: 100%;
+}
+.sim[data-lab] > .player {
+	padding-block: 0.5rem 0;
+}
+/* Presets: a row of plain buttons; the one the params still match is filled in ink, as a chosen control is. */
+.sim-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+.sim-presets > .btn {
+	padding-inline: 0.75rem;
+}
+.sim-presets > .btn[aria-pressed="true"] {
+	background: var(--ink);
+	border-color: var(--ink);
+	color: var(--bg);
+}
+/* Readouts: each name small over its value, in columns that fill the panel, numbers in fixed widths so they do not jitter. */
+.sim-readouts {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+	gap: 0.875rem 1.25rem;
+	margin: 0;
+}
+.sim-readouts > div {
+	display: grid;
+	gap: 0.125rem;
+	min-inline-size: 0;
+}
+.sim-readouts dt {
+	color: var(--muted);
+}
+.sim-readouts dd {
+	margin: 0;
+	font-size: var(--size-text);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	font-variant-numeric: tabular-nums lining-nums;
+	white-space: nowrap;
+}
+/* The trace: its switch over a small canvas the width of the panel. */
+.sim-trace {
+	display: grid;
+	gap: 0.5rem;
+}
+.sim-trace > .seg {
+	justify-self: start;
+}
+/* Groups: folds between hairlines, as the page's folds are; a closed one writes its params' values at its end. */
+.sim-group {
+	border-block-start: 1px solid var(--rule);
+}
+.sim-group + .sim-group {
+	margin-block-start: -1.5rem;
+}
+.sim-group:not(:has(~ .sim-group)) {
+	border-block-end: 1px solid var(--rule);
+}
+.sim-panel > .controls + .sim-group {
+	margin-block-start: -0.25rem;
+}
+.sim-fold {
+	display: flex;
+	align-items: baseline;
+	gap: 0.75rem;
+	inline-size: 100%;
+	min-block-size: 2.75rem;
+	padding: calc((2.75rem - 1lh) / 2) 0;
+	border: 0;
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-weight: 500;
+	text-align: start;
+	cursor: pointer;
+}
+.sim-fold::before {
+	content: "";
+	flex: none;
+	inline-size: 0.4375rem;
+	block-size: 0.4375rem;
+	margin-inline: 0.125rem -0.25rem;
+	border: solid var(--muted);
+	border-width: 0 1.5px 1.5px 0;
+	transform: translateY(-0.1em) rotate(-45deg);
+	transition: transform var(--dur) var(--ease);
+}
+.sim-fold[aria-expanded="true"]::before {
+	transform: translateY(-0.2em) rotate(45deg);
+}
+.sim-fold:hover {
+	color: var(--accent);
+}
+.sim-fold:focus-visible {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+.sim-fold-values {
+	min-inline-size: 0;
+	margin-inline-start: auto;
+	overflow: hidden;
+	color: var(--muted);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sim-fold[aria-expanded="true"] > .sim-fold-values {
+	visibility: hidden;
+}
+/* Params stack, one to a row the panel's width, so their tracks line up. */
+.sim-panel .controls {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.875rem;
+	padding-block: 0;
+}
+.sim-panel .controls > .field:has(> input[type="range"]) {
+	flex: none;
+	inline-size: auto;
+	max-inline-size: none;
+}
+.sim-group > .controls {
+	padding-block-end: 1rem;
+}
+.sim-group:not([data-open]) > .controls {
+	display: none;
+}
+@media print {
+	.sim-presets,
+	.sim-trace > .seg,
+	.sim-fold::before,
+	.sim-fold-values {
+		display: none;
+	}
+	.sim-panel .controls,
+	.sim-group:not([data-open]) > .controls {
+		display: flex;
+	}
+	.sim-panel .controls input,
+	.sim-panel .seg label:not(:has(:checked)) {
+		display: none;
+	}
+}
