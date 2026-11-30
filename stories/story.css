@@ -15,8 +15,8 @@
 	background: var(--bg);
 	color: var(--ink);
 }
-/* A card is narrower than the column, so a .wide figure (every Sim) stays in it. */
-.story-scheme .wide {
+/* A card is narrower than the column, so what a state shows stays in it, a .wide figure (every Sim) too. */
+.story-state > * {
 	margin-inline: 0;
 }
 .story-light {
