@@ -238,7 +238,8 @@
 
 	/** Eases in a route the reader changed to, after the first; the direction from history, else depth, else the link's rel. */
 	function moveAfter(from: Route, at: Route, rel: string | null | undefined) {
-		if (at !== from && drawnOnce) {
+		// Under reduced motion the theme draws it still, so no mark or timer (check, which emulates it, waits on timers).
+		if (at !== from && drawnOnce && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			const back =
 				traversedBack ?? (depth(at) === depth(from) ? rel === "prev" : depth(at) < depth(from));
 			moveView(back ? "back" : "in");

@@ -473,7 +473,8 @@
 		}
 		const before = verdicts.get(check) ?? "";
 		verdicts.set(check, verdict);
-		if (!applying && verdict) {
+		// Under reduced motion the theme draws it still, so no mark or timer (check, which emulates it, waits on timers).
+		if (!applying && verdict && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			moveVerdict(check, /right|wrong/.test(before) ? "change" : "in");
 		}
 		status.textContent = "";
