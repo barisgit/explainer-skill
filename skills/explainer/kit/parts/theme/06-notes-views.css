@@ -181,6 +181,17 @@ details > :last-child:not(summary) {
 	margin: 0;
 	border-block-end: 0;
 }
+/* An opening fold eases in. */
+@media screen and (prefers-reduced-motion: no-preference) {
+	details[open]::details-content {
+		transition: var(--dur) var(--ease);
+		transition-property: opacity, translate;
+	}
+	details:not([open])::details-content {
+		opacity: 0;
+		translate: 0 -0.375rem;
+	}
+}
 
 /* Views (kit:views.js): the overview is the page; #name/param shows <section class="view" data-view="name">.
    Without JS every view stays visible below the overview; print shows everything but a filled view (data-fill), which holds
