@@ -1,5 +1,6 @@
 /* theme: quiet warm-paper house style; page shell, figures, controls, charts, diagrams, views, trees.
-   One loud thing per screen, the headline; everything else is set in plain sentence case and recedes. Labels keep the case you write.
+   One loud thing per screen, the headline, set large in a serif (Fraunces); everything else is Geist in plain sentence case and
+   recedes. Labels keep the case you write.
    Three text roles: display, --size-text and --size-label (figures, controls, captions). Headings have their own scale:
    h1 at --size-headline, h2 at --size-display and h3 (a topic in a section) at 19px.
    Per topic, choose the accent (from the subject or a brand), dark enough for white text in light mode and light in dark mode
@@ -65,9 +66,11 @@
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
-   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
-   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
-   headings, display: condensed in the frontmatter (kit display).
+   --display-case, --display-tracking, --display-em (a heading's *em*: italic, or normal). data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
+   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. The
+   headline and section headings are Fraunces (SIL OFL 1.1, licenses/fraunces.txt), 46 KB more on a page whose headings are the
+   kit's and 28 KB for the italic of an accent phrase; --font-display: var(--font) on :root sets them in Geist. For poster headings, display: condensed in the frontmatter
+   (kit display).
    Mono is for code, numbers and source lines, not for labels.
    Page CSS wins over the kit (pack puts the kit in @layer kit); pack warns when a page rule styles a class the kit styles itself.
    For an intended restyle, add a class the kit does not use to the element and the selector's last compound: class="chip verdict", .chip.verdict.

@@ -84,7 +84,7 @@ h1 {
 /* The accent phrase stays on one line from tablet width up: a break at "18-minute" splits the one highlighted fact. Keep it a few words;
    on a phone it wraps like the rest of the headline, since a long phrase would run off the screen. */
 h1 em {
-	font-style: normal;
+	font-style: var(--display-em);
 	color: var(--accent);
 }
 @media (min-width: 40rem) {
@@ -104,7 +104,7 @@ h2 {
 	text-wrap: balance;
 }
 h2 em {
-	font-style: normal;
+	font-style: var(--display-em);
 	color: var(--accent);
 }
 /* Under a look's capitals (--display-case), words whose case means something keep it: pack wraps them in .cased, and code

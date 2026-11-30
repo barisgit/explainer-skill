@@ -1,0 +1,13 @@
+/* headings: Fraunces, the serif of the kit's own headline and section headings (--font-display); text, figures and controls stay
+   in Geist. pack adds it to a page whose headings are the kit's (no look or display that sets its own), 46 KB in the file;
+   latin-ext.css only where the page holds such a letter, and the -italic files (28 KB, 15 KB) only where a heading marks its
+   accent phrase with an *em*. One weight, 560, drawn finer as the heading grows (its optical size). */
+@font-face {
+	font-family: "Fraunces";
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("../fonts/fraunces-latin.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+		U+2215;
+}
