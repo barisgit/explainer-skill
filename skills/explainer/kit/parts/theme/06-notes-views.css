@@ -237,13 +237,12 @@ details > :last-child:not(summary) {
 .view[data-fill]:not(.active) {
 	display: none;
 }
-/* Set by views.js while the route changes. */
+/* Set by views.js while the route changes; within the gutter, so nothing passes the window's edge. */
 [data-view-motion] {
-	--in: 1.5rem;
-	overflow-x: clip;
+	--in: 1rem;
 }
 [data-view-motion="back"] {
-	--in: -1.5rem;
+	--in: -1rem;
 }
 [data-view-motion] :is(.view.active, [data-overview]) {
 	animation: kit-in var(--dur) var(--ease);
