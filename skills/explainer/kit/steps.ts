@@ -142,7 +142,7 @@
 		show(target: number, animate = false) {
 			const step = Math.max(1, Math.min(this.total, target));
 			if (step !== this.step) {
-				this.stepMotion(animate && this.step > 0);
+				this.stepMotion(animate && this.step > 0 ? step - this.step : 0);
 			}
 			this.step = step;
 			for (const { el, steps } of this.parts) {
@@ -162,15 +162,20 @@
 			}
 		}
 
-		/** Scopes the transitions to a step change, so later hovering and theme changes stay instant. */
-		stepMotion(on: boolean) {
+		/**
+		 * Scopes the transitions to a step change, so later hovering and theme changes stay instant. The attribute names the
+		 * direction of `by` steps (forward or back), which the new caption comes in from; 0 ends the motion.
+		 */
+		stepMotion(by: number) {
 			clearTimeout(this.motionTimer);
-			this.root.toggleAttribute("data-step-motion", on);
-			if (on) {
+			if (by) {
+				this.root.dataset.stepMotion = by > 0 ? "forward" : "back";
 				this.motionTimer = window.setTimeout(
 					() => delete this.root.dataset.stepMotion,
 					MOTION_WINDOW_MS,
 				);
+			} else {
+				delete this.root.dataset.stepMotion;
 			}
 		}
 
@@ -333,6 +338,8 @@
 			}
 			captionList?.setAttribute("aria-live", "polite");
 			this.range.max = String(this.total);
+			// The theme draws a tick under the scrubber per step.
+			this.range.style.setProperty("--_steps", String(this.total));
 			root.tabIndex = 0;
 			root.setAttribute("role", "group");
 			root.dataset.live = "";
@@ -349,7 +356,7 @@
 				// Too short to step through: no controls, and without data-live everything shows (the no-JS picture).
 				this.stop();
 				delete this.root.dataset.live;
-				this.stepMotion(false);
+				this.stepMotion(0);
 				this.step = this.total = 0; // so growing again reopens on the last step
 				this.announced = "";
 				this.declareStates();
