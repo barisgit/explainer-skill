@@ -12,5 +12,5 @@ import "./story-local.css";
 <Story states={[
 	{ name: "Tree, the first phase open", show: (s) => <div class="story-records"><Records {...plan} id={`tree-${s}`} views={["tree"]} facets={["owner"]} open={1} /></div> },
 	{ name: "Table, sorted by hours, longest first", show: (s) => <div class="story-records"><Records {...plan} id={`table-${s}`} views={["table"]} sort={{ field: "hours", desc: true }} search={["title"]} /></div> },
-	{ name: "Board, a lane per status", show: (s) => <div class="story-records"><Records {...plan} id={`board-${s}`} views={["board"]} groupBy={["status"]} groups={[]} columns={["id", "title", "owner", "hours"]} /></div> },
+	{ name: "Board, a lane per status", show: (s) => <div class="story-records"><Records {...plan} id={`board-${s}`} views={["board"]} groupBy={["status"]} groups={[]} columns={["id", "title", "hours", "owner"]} /></div> },
 ]} />

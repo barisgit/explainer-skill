@@ -53,7 +53,7 @@ export const plan = {
 		},
 		hours: { label: "Hours", kind: "number", unit: "h", sum: true },
 	},
-	columns: ["id", "title", "owner", "area", "hours"],
+	columns: ["id", "title", "area", "owner", "hours"],
 	groupBy: ["phase"],
 	groups: [
 		{ path: ["A"], title: "Phase A: design and parts" },

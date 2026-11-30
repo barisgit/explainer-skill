@@ -12,7 +12,7 @@ const row = (cells: string[]) => cells.map((text) => <span>{text}</span>);
 export function PlanTree({ open = [], lit, head = true }: TreeState) {
 	const is = (id: string) => open.includes(id);
 	const task = (id: string, cells: string[], text: string) => (
-		<details class={lit === id ? "is-lit" : undefined}>
+		<details class={lit === id ? "is-lit" : undefined} open={is(id)}>
 			<summary>{row(cells)}</summary>
 			<p>{text}</p>
 		</details>
