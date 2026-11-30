@@ -1,0 +1,16 @@
+---
+title: Explore
+---
+import { Explore } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+import { forecast, MONTHS, month, panels, plan } from "./frames.ts";
+
+# Explore
+
+<Story states={[
+	{ name: "A slider over a plot, with a readout", show: (s) => <Explore label="Roof output by panel size" controls={[{ id: `kw-${s}`, label: "Panels", range: [2, 10, 1], value: 6, format: { unit: " kW" } }]} frame={panels} /> },
+	{ name: "A choice, with stats", show: (s) => <Explore label="Cost share by plan" controls={[{ id: `plan-${s}`, label: "Plan", choice: { basic: "Basic", plus: "Plus", pro: "Pro" }, value: "plus" }]} frame={plan} /> },
+	{ name: "A toggle", show: (s) => <Explore label="Measured output and the forecast" controls={[{ id: `fc-${s}`, label: "Forecast", toggle: true }]} frame={forecast} /> },
+	{ name: "An axis choice: the columns pick", show: (s) => <Explore label="Energy made and used per month" controls={[{ id: `month-${s}`, label: "Month", choice: MONTHS, value: "Apr", axis: true }]} frame={month} /> },
+]} />

@@ -1,0 +1,20 @@
+---
+title: Plot
+---
+import { Plot } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+import { ARROW, BARS, DAY, LEGEND, PICKED, REGION, STATES, STEMS } from "./data.ts";
+
+# Plot
+
+<Story states={[
+	{ name: "Two named lines, a marker and a note", show: () => <Plot label="Roof output and house use over a day" option={DAY} /> },
+	{ name: "A region between two lines and a span", show: () => <Plot label="What goes to the battery" option={REGION} /> },
+	{ name: "An arrow between two points", show: () => <Plot label="The peak two hours later" option={ARROW} /> },
+	{ name: "Stems with their values", show: () => <Plot label="Odd harmonics" option={STEMS} /> },
+	{ name: "Bars side by side, values printed", show: () => <Plot label="Sales per quarter" option={BARS} /> },
+	{ name: "Horizontal bars in the accent's states", show: () => <Plot label="Years to pay back" option={STATES} /> },
+	{ name: "Stacked, the third picked", show: () => <Plot label="Energy per quarter" option={PICKED} /> },
+	{ name: "With a legend", show: () => <Plot label="Roof output and house use over a day" option={LEGEND} /> },
+]} />

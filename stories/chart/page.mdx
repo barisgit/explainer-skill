@@ -1,0 +1,17 @@
+---
+title: Chart
+---
+import { Chart } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
+import { BARS, HEAT, LINES, SCATTER, TREE } from "./data.ts";
+
+# Chart
+
+<Story states={[
+	{ name: "Two named lines, a marker, an axis tooltip", show: () => <Chart label="Requests per hour" option={LINES} /> },
+	{ name: "Bars with a legend", show: () => <Chart label="Sales per quarter" option={BARS} /> },
+	{ name: "Scatter", show: () => <Chart label="Latency against load" option={SCATTER} /> },
+	{ name: "Heatmap with a visual map", show: () => <Chart label="Load by weekday and hour" option={HEAT} /> },
+	{ name: "Treemap, one item in the accent", show: () => <Chart label="Disk use by folder" option={TREE} /> },
+]} />
