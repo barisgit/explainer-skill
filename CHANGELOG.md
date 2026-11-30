@@ -16,6 +16,9 @@
 - A `Question`'s options are tiles in the controls' weights: sunken, darker under the pointer, the chosen one filled in ink with its dot, so a Choice and a Question read as one family. A self-check still marks its verdict as a tint and ring in green or red, and its Right or Wrong line keeps the controls' face under a look that sets the text in a serif.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
+- A Stepper's captions keep the height of its longest, so stepping no longer moves what is below them, and a new caption comes in from the side the reader stepped towards. Its scrubber has a tick per step.
+- A lit or current Mermaid node is tinted in the accent with a heavier outline, its edges heavier too, so the part a step or a hovered word names stands out; a current node with a role (`:::info`) takes the accent label. Code a step names gets the accent ring lit code has.
+- An open Term takes its reminder's tone, and the reminder is a rounded box without the accent bar; opening and closing it eases its height, so the sentence after it moves rather than jumps (still under reduced motion).
 
 ## v0.21.0
 
