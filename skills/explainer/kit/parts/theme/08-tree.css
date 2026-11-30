@@ -115,6 +115,9 @@
 .tree details > :is(details, a, .tree-row):last-child {
 	margin-block-end: 0;
 }
+.tree :where(summary, a):hover {
+	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+}
 /* A closed branch that holds a row kit:link.js lights is tinted as the row would be. */
 .tree details:not([open]):has(.is-lit) > summary {
 	background: var(--accent-soft);
