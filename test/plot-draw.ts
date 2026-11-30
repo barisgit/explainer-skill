@@ -29,6 +29,13 @@ export type PlotDrawing = {
 		from?: object,
 	): { start: number; end: number; count: number; vertical: boolean } | undefined;
 	crowded(): { notes: string[]; names: string[]; arrows: string[] };
+	points(
+		option: object,
+		W: number,
+		H: number,
+		width: (s: unknown) => number,
+		shown: boolean[],
+	): object | undefined;
 };
 export const plotDrawAt = (size: number) =>
 	(

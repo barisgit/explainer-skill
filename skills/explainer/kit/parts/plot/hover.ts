@@ -1,7 +1,8 @@
 /* plot hover: what a line or stem plot shows under a mouse or pen, not referenced from pages: pack joins it in front of plot.js,
    which draws it over the plot. PlotHover({ lang }) gives markup(option, frame, shown, px, textWidth, size): at the data x nearest
    the pointer's px, a hairline down the plot, a dot on each line or stem shown there and its value beside it, and the x itself
-   on the axis, unless the axis writes texts of its own; "" off the plot. Values are written by the axis's format, else to a
+   on the axis, unless the axis writes texts of its own (labels: [...]) or none (labels: false); "" off the plot. Only plot.js
+   decides who sees it: a mouse or pen, never a touch, and nothing in print. Values are written by the axis's format, else to a
    digit past the axis's step. */
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: the function only scopes the part's names away from the page; the code in it is split into small functions
 window.PlotHover = ({ lang }) => {

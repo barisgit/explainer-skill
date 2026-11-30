@@ -442,7 +442,8 @@
 
 	/**
 	 * What a mouse or pen over a line or stem plot shows (PlotHover), drawn in `layer` over the area until `signal` aborts: again
-	 * as it moves, and when the plot is drawn (the function returned), so it follows a move. A touch scrolls the page instead.
+	 * as it moves, and when the plot is drawn (show), so it follows a move; forget drops it until the pointer moves again (print).
+	 * A touch scrolls the page instead.
 	 */
 	function pointerOf(
 		area: HTMLElement,
@@ -475,7 +476,12 @@
 			{ signal },
 		);
 		area.addEventListener("pointerleave", () => to(undefined), { signal });
-		return show;
+		const forget = () => {
+			at = undefined;
+			cancelAnimationFrame(frame);
+			layer.replaceChildren();
+		};
+		return { show, forget };
 	}
 
 	/** The plot's text, 500 at the label size in the element's font (`legend` carries the size), and a text's width in it. */
@@ -537,7 +543,7 @@
 			trace.fit();
 			svg.innerHTML = render(preview.look(shown), W, H, textWidth, on(), option, from);
 			drawn = true;
-			pointed();
+			pointed.show();
 			if (picker?.strip) {
 				lineUp(picker.strip, option, W, H, textWidth);
 			}
@@ -558,6 +564,7 @@
 		function finish() {
 			cancelAnimationFrame(timer.id);
 			trace.clear();
+			pointed.forget(); // nor what was under the pointer, for print
 			preview.end();
 			show(option);
 		}
