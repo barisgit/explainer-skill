@@ -161,16 +161,18 @@ export function drawTrace(v: StageView, r: Recorder, k: number, sweep: boolean) 
 	const y = (value: number) => 6 + (1 - (value - bottom) / (top - bottom)) * (v.h - 12);
 	const now = r.times[at(r, r.count - 1)] ?? 0;
 	const from = sweep ? now - (now % r.span) : Math.max(r.times[r.head] ?? 0, now - r.span);
-	if (bottom < 0 && top > 0) {
-		v.line(
-			[
-				[0, y(0)],
-				[plotW, y(0)],
-			],
-			{ color: "--rule" },
-		);
-	}
-	const points = pointsOf(r, k, from, (t) => ((t - from) / r.span) * plotW, y);
+	// The time axis: at 0 when the scale spans it, through the value while it has not changed (the still frame, before Play,
+	// so the window the line will run along shows), else along the bottom.
+	const axis = bottom < 0 && top > 0 ? y(0) : hi > lo ? v.h - 6 : y(newest);
+	v.line(
+		[
+			[0, axis],
+			[plotW, axis],
+		],
+		{ color: "--rule" },
+	);
+	// The line starts its head's radius in, so the first dot is whole.
+	const points = pointsOf(r, k, from, (t) => 4 + ((t - from) / r.span) * (plotW - 4), y);
 	v.line(points, { width: 1.5 });
 	const head = points.at(-1);
 	if (head && Number.isFinite(newest)) {
