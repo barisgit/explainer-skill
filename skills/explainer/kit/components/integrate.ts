@@ -5,14 +5,14 @@
    export const swingStep = (s: Swing, dt: number, p: SimValues): Swing =>
      rk4((y) => [y[1], -(9.8 / (p.len ?? 1)) * Math.sin(y[0])], s, dt);
      rk4(f, y, dt, t?)  y advanced by dt along dy/dt = f(y, t): a new array, y unchanged; t (0) only reaches f
-   A tuple type for the state names its parts and lets f read them unchecked. The error per step falls as dt⁵, so the Sim's
+   y may be a tuple type (its parts named, read unchecked, and the step returns that type) or number[]; f returns plain numbers. The error per step falls as dt⁵, so the Sim's
    default steps (maxDt 1/60) keep an orbit's energy for minutes; halve maxDt when it drifts. Pure maths: no page needed. */
 
-/** dy/dt at y and time t: one number per number of y. */
-export type Derivative<Y extends number[]> = (y: Y, t: number) => Y;
+/** dy/dt at y and time t: one number per number of y (any number array, so f need not restate y's tuple type). */
+export type Derivative<Y extends number[]> = (y: Y, t: number) => readonly number[];
 
 /** y + k·h, element by element. */
-const ahead = <Y extends number[]>(y: Y, k: Y, h: number): Y =>
+const ahead = <Y extends number[]>(y: Y, k: readonly number[], h: number): Y =>
 	y.map((v, i) => v + (k[i] ?? 0) * h) as Y;
 
 /** One RK4 step: y at t advanced by dt along f. */
