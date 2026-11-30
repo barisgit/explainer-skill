@@ -171,14 +171,14 @@ test("native node roles tint both copies, follow the theme picker and local toke
 				textReadable: true,
 				edgesNeutral: true,
 				unassignedPlain: true,
-				strokes: ["52,94,143", "138,90,0", "138,90,0", "24,116,75", "179,50,42"],
+				strokes: ["31,87,168", "138,87,0", "138,87,0", "15,115,71", "180,38,40"],
 			},
 			dark: { textReadable: true, edgesNeutral: true, unassignedPlain: true },
 			override: { textReadable: true },
 			tintChanges: true,
 			tag: "2, hybrid inverter",
 		});
-		expect(looks).toHaveProperty("dark.strokes.0", "159,190,237");
+		expect(looks).toHaveProperty("dark.strokes.0", "143,185,245");
 		expect(looks).toHaveProperty("override.strokes.0", "233,139,206");
 	}
 }, 30_000);

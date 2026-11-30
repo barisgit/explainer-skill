@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, extname, relative } from "node:path";
 import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { safeScript } from "../escape.ts";
+import { headingFaces } from "../headings.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
 import { PackError } from "../pack-error.ts";
 import { shownPath } from "../paths.ts";
@@ -247,10 +248,23 @@ async function kitScripts(html: string, scan: string, front: Frontmatter): Promi
 	]);
 }
 
+/** The kit's stylesheets a page links, in cascade order: the theme, then what its frontmatter and its markup (`html`, and `scan`, its client code) ask for. */
+function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
+	const names = [
+		"theme",
+		...(front.look ? [`looks/${front.look}`] : []),
+		...headingFaces(front, `${html}${scan}`).map((face) => `headings/${face}`),
+		...(front.display ? ["display"] : []),
+		...(MATH_ELEMENT.test(html) ? ["math"] : []),
+		...(holdsFence(html, scan) ? ["code"] : []),
+	];
+	return names.map((name) => `<link rel="stylesheet" href="kit:${name}.css">`);
+}
+
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, the stylesheets its modules import, the islands' props and client
+ * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, else the kit's heading face (headingFaces), kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
@@ -317,11 +331,7 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(page.title ?? basename(path, extname(path)))}</title>`,
 		'<script src="kit:scheme.js"></script>',
-		'<link rel="stylesheet" href="kit:theme.css">',
-		...(page.front.look ? [`<link rel="stylesheet" href="kit:looks/${page.front.look}.css">`] : []),
-		...(page.front.display ? ['<link rel="stylesheet" href="kit:display.css">'] : []),
-		...(MATH_ELEMENT.test(html) ? ['<link rel="stylesheet" href="kit:math.css">'] : []),
-		...(holdsFence(html, scan) ? ['<link rel="stylesheet" href="kit:code.css">'] : []),
+		...kitStyles(page.front, html, scan),
 		...links,
 		"</head>",
 		"<body>",

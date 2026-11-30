@@ -1,0 +1,9 @@
+/* headings, Latin Extended-A: the letters of Czech, Polish, Slovenian, Turkish and their neighbours, so a title in them is in
+   one face. 25 KB in the file, only on a page that holds one. */
+@font-face {
+	font-family: "Fraunces";
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("../fonts/fraunces-latin-ext.woff2") format("woff2");
+	unicode-range: U+0100-017F, U+0218-021B, U+1E9E;
+}

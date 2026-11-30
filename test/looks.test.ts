@@ -114,8 +114,8 @@ describe("looks", () => {
 		};
 		const fonts = (file: string) =>
 			(readFileSync(file, "utf8").match(/data:font\/woff2;base64/g) ?? []).length;
-		// Geist and Geist Mono on every page; Barlow Condensed's two files, or STIX Two Text upright and italic, on top.
-		expect([fonts(pages.plain), fonts(pages.blueprint), fonts(pages.book)]).toEqual([2, 4, 4]);
+		// Geist and Geist Mono on every page; the kit's heading face, Barlow Condensed's two files, or STIX Two Text upright and italic, on top.
+		expect([fonts(pages.plain), fonts(pages.blueprint), fonts(pages.book)]).toEqual([3, 4, 4]);
 		const seen = (file: string) =>
 			inPage(file, (cdp) =>
 				cdp.evaluate<string[]>(
@@ -132,7 +132,7 @@ describe("looks", () => {
 				),
 			);
 		expect(await seen(pages.plain)).toEqual([
-			"Geist",
+			"Fraunces",
 			"none",
 			"-",
 			"Geist",
@@ -160,3 +160,22 @@ describe("looks", () => {
 		]);
 	}, 60_000);
 });
+
+test("the kit's heading face comes with a page whose headings are the kit's, its Latin Extended-A file only with such a letter", async () => {
+	const fonts = async (name: string, source: string) =>
+		(
+			(await Bun.file(await packedMdx(dir, name, source)).text()).match(
+				/data:font\/woff2;base64/g,
+			) ?? []
+		).length;
+	// Geist and Geist Mono, then: Fraunces' Latin file; with a title in Czech its second file too; under display: condensed
+	// Barlow Condensed's two files and no Fraunces.
+	expect([
+		await fonts("face-plain", "# Reflections on a line\n\nText.\n"),
+		await fonts("face-extended", "# Odrazy na vedení: časový průběh\n\nText.\n"),
+		await fonts(
+			"face-display",
+			"---\ndisplay: condensed\n---\n\n# Odrazy na vedení: časový průběh\n\nText.\n",
+		),
+	]).toEqual([3, 4, 4]);
+}, 30_000);

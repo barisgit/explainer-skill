@@ -35,13 +35,13 @@ body { --c3: light-dark(#ece6dc, #c0b8aa); }
 	expect(checked.code).toBe(0);
 	const lines = tokenWarnings(checked.stdout).map((line) => line.trim());
 	expect(lines).toEqual([
-		"--accent in light (:root) is 1.70:1 on --sunken #efebe3; text in it needs 4.5:1: darken it",
+		"--accent in light (:root) is 1.70:1 on --sunken #f1ebdf; text in it needs 4.5:1: darken it",
 		"--accent-ink in light (:root) is 2.02:1 on --accent #e0b000; text on the accent needs 4.5:1: change --accent-ink or --accent",
-		"--c2 in light (:root) is 1.24:1 on --bg #f7f4ee; a mark in it needs 3:1: darken it",
-		"--c3 in light (body) is 1.13:1 on --bg #f7f4ee; a mark in it needs 3:1: darken it",
-		"--accent in light (div.mine) is 1.19:1 on --sunken #efebe3; text in it needs 4.5:1: darken it",
+		"--c2 in light (:root) is 1.26:1 on --bg #faf6ee; a mark in it needs 3:1: darken it",
+		"--c3 in light (body) is 1.15:1 on --bg #faf6ee; a mark in it needs 3:1: darken it",
+		"--accent in light (div.mine) is 1.19:1 on --sunken #f1ebdf; text in it needs 4.5:1: darken it",
 		"--accent-ink in light (div.mine) is 1.41:1 on --accent #f5d76e; text on the accent needs 4.5:1: change --accent-ink or --accent",
-		"--accent in dark (:root) is 1.42:1 on --sunken #1c1916; text in it needs 4.5:1: lighten it",
+		"--accent in dark (:root) is 1.32:1 on --sunken #23201c; text in it needs 4.5:1: lighten it",
 		"--accent-ink in dark (:root) is 1.50:1 on --accent #4a3000; text on the accent needs 4.5:1: change --accent-ink or --accent",
 	]);
 	expect(defaults.code).toBe(0);
