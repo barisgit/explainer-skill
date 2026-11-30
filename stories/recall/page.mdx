@@ -1,0 +1,25 @@
+---
+title: Recall
+---
+import { Story } from "../story.tsx";
+import { Recall, Term, View } from "kit";
+import "../story.css";
+
+# Recall
+
+<Recall id="page">The unit a database reads and writes: usually 8 KB, holding dozens to hundreds of rows.</Recall>
+
+<Story states={[
+	{ name: "Closed", show: () => <p>A lookup reads one <Term recall="page">page</Term> per level of the tree.</p> },
+	{ name: "Open", show: () => <p>A lookup reads one <Term recall="page" open>page</Term> per level of the tree, so three levels cost three reads.</p> },
+	{ name: "Open, in bold", show: () => <p>Each <b><Term recall="page" open>page</Term></b> branches about 200 ways.</p> },
+	{ name: "Leads to a View", show: () => <p>Splits keep every leaf at the same <Term view="depth">depth</Term>.</p> },
+]} />
+
+<View name="depth">
+
+# Depth
+
+The number of pages from the root to a leaf.
+
+</View>
