@@ -68,7 +68,7 @@ const READ = (at: number) => `(async () => {
 	await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 	return {
 		step: items.findIndex((li) => li.classList.contains('is-now')) + 1,
-		shown: items.filter((li) => getComputedStyle(li).display !== 'none').length,
+		shown: items.filter((li) => { const s = getComputedStyle(li); return s.display !== 'none' && s.visibility !== 'hidden'; }).length,
 		player: getComputedStyle(root.querySelector('.player')).display !== 'none',
 	};
 })()`;

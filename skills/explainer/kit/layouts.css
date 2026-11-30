@@ -77,8 +77,16 @@
 		color: var(--ink);
 		border-color: var(--accent);
 	}
+	/* Every caption is text in the flow here, not the stepper's one shared cell, and the current one does not slide in. */
+	.scrolly > [data-stepper][data-live] > [data-captions] {
+		display: block;
+	}
+	.scrolly > [data-stepper][data-live] > [data-captions] > li {
+		animation: none;
+	}
 	.scrolly > [data-stepper][data-live] > [data-captions] > li:not(.is-now) {
 		display: block;
+		visibility: visible;
 	}
 }
 
