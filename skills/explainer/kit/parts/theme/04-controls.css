@@ -36,9 +36,9 @@
 	line-height: 1.3;
 	letter-spacing: -0.01em;
 }
-/* Over a drawing (a Sim places its readout in the stage's corner) the number keeps its size and takes a halo of the tone under
+/* Over a drawing (a Stage, or a Sim's corner) the number keeps its size and takes a halo of the tone under
    it, so a line passing behind it never cuts a digit. */
-[data-stage] > [data-readout] {
+:is([data-stage], .sim-corner) > [data-readout] {
 	font-size: clamp(0.94rem, 1.6vw, 1.12rem);
 	font-weight: 600;
 	line-height: 1.3;

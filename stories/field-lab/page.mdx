@@ -1,0 +1,59 @@
+---
+title: Sim helpers
+---
+import { Sim } from "kit";
+import { FieldDemo, ThrowDemo } from "./demo.tsx";
+import { flightDrag, flightDraw, flightInit, flightKnobs, flightReadout, flightStep, flightTrace } from "./lab.tsx";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Sim helpers
+
+## An electric-field lab
+
+<Sim
+	lab
+	id="field"
+	label="A light charge launched among two fixed charges, over their field lines"
+	aspect={[1.6, 1.25]}
+	still={9}
+	init={flightInit}
+	step={flightStep}
+	draw={flightDraw}
+	handles={flightKnobs}
+	drag={flightDrag}
+	readout={flightReadout}
+	trace={flightTrace}
+	traceWindow={12}
+	restartOn={["qt", "speed", "angle", "lx", "ly", "q1", "q2"]}
+	presets={[
+		{ label: "Orbit", values: { q1: -3, q2: 1, x1: 1.05, y1: 0.5, x2: 0.3, y2: 0.5, qt: 1, lx: 1.05, ly: 0.2, speed: 0.3, angle: 0 } },
+		{ label: "Escape", values: { q1: -3, q2: 1, x1: 1.05, y1: 0.5, x2: 0.3, y2: 0.5, qt: 1, lx: 1.05, ly: 0.2, speed: 0.45, angle: 0 } },
+		{ label: "Bounce", values: { q1: -3, q2: 1, x1: 1.05, y1: 0.5, x2: 0.3, y2: 0.5, qt: 1, lx: 0.05, ly: 0.45, speed: 0.4, angle: -10 } },
+		{ label: "Even charges", values: { q1: -3, q2: 3, x1: 1.05, y1: 0.5, x2: 0.3, y2: 0.5, qt: 1, lx: 1.05, ly: 0.2, speed: 0.25, angle: 0 } },
+	]}
+	params={[
+		{ id: "qt", label: "Its charge", group: "Test charge", choice: ["−1", "+1"], values: [-1, 1], value: 1 },
+		{ id: "speed", label: "Launch speed", group: "Test charge", range: [0, 0.8, 0.01], value: 0.3, format: { digits: 2, unit: "m/s" } },
+		{ id: "angle", label: "Launch angle", group: "Test charge", range: [-180, 180, 5], value: 0, format: { unit: "°" } },
+		{ id: "q1", label: "Charge 1", group: "Charges", range: [-4, 4, 1], value: -3 },
+		{ id: "q2", label: "Charge 2", group: "Charges", range: [-4, 4, 1], value: 1 },
+		{ id: "x1", label: "Charge 1 across", control: false, range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
+		{ id: "y1", label: "Charge 1 down", control: false, range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
+		{ id: "x2", label: "Charge 2 across", control: false, range: [0.05, 1.55, 0.01], value: 0.3, format: { unit: "m" } },
+		{ id: "y2", label: "Charge 2 down", control: false, range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
+		{ id: "lx", label: "Launch across", control: false, range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
+		{ id: "ly", label: "Launch down", control: false, range: [0.05, 0.95, 0.01], value: 0.2, format: { unit: "m" } },
+	]}
+>
+Drag either charge or the launch ring. The path stays bounded only while the charges pull it in on balance: try Even charges.
+</Sim>
+
+## The helpers, state by state
+
+<Story states={[
+	{ name: "A dipole: drag either charge (field, heatmap)", show: (s) => <FieldDemo id={`dipole-${s}`} setup="dipole" /> },
+	{ name: "+2 and −1: twice the lines leave the +2", show: (s) => <FieldDemo id={`uneven-${s}`} setup="uneven" /> },
+	{ name: "Two + charges and a −2", show: (s) => <FieldDemo id={`three-${s}`} setup="three" /> },
+	{ name: "A light charge in orbit about a −4 (integrate's rk4): Play", show: (s) => <ThrowDemo id={`throw-${s}`} /> },
+]} />

@@ -34,6 +34,16 @@
    with a functional update (setState((s) => ...)), which the restore and Clear fire too. */
 export { Chart } from "./chart.tsx";
 export { Controls, Explore } from "./explore.tsx";
+export {
+	type Charge,
+	type FieldLine,
+	type FieldLineOptions,
+	fieldAt,
+	fieldLines,
+	potential,
+} from "./field.ts";
+export { type HeatmapOptions, heatmap } from "./heatmap.ts";
+export { type Derivative, rk4 } from "./integrate.ts";
 export { Choice, type ChoiceProps } from "./leaves/choice.tsx";
 export { Readout, type ReadoutProps } from "./leaves/readout.tsx";
 export { Slider, type SliderProps } from "./leaves/slider.tsx";
@@ -60,7 +70,9 @@ export {
 	type SimParam,
 	type SimPoint,
 	type SimPointer,
+	type SimPreset,
 	type SimProps,
+	type SimReadout,
 	type SimValues,
 	type SimView,
 	type Tone,

@@ -5,9 +5,15 @@ import { rangeControl } from "./explore-controls.ts";
 
 /**
  * A parameter: a slider over a range or a list of numbers, or a switch between a few choices; `control: true` shows it under the
- * figure even when a knob drags it.
+ * figure even when a knob drags it, `control: false` never (a knob's drag sets it); `group` names its heading in a lab's panel.
  */
-export type SimParam = { id: string; label: string; value?: number; control?: boolean } & (
+export type SimParam = {
+	id: string;
+	label: string;
+	value?: number;
+	control?: boolean;
+	group?: string;
+} & (
 	| { range: [number, number, number]; format?: NumberFormat }
 	| { values: number[]; texts?: string[] }
 	| { choice: string[]; values?: number[] }
@@ -30,6 +36,10 @@ export interface ShownParam {
 export const simFail = (sim: string, message: string): never => {
 	throw new Error(`<Sim id="${sim}"> ${message}`);
 };
+
+/** Whether a param's control stays hidden: `control: false`, or a knob drags it (`dragged`) and it does not ask for `control`. */
+export const controlHidden = (s: ShownParam, dragged: Set<string>): boolean =>
+	s.param.control === false || (dragged.has(s.param.id) && !s.param.control);
 
 /** `param` as its control shows it, or pack's error saying what to write. */
 export function shownParam(sim: string, param: SimParam): ShownParam {

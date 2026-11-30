@@ -163,10 +163,43 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 	outline: var(--ring);
 	outline-offset: 2px;
 }
+/* A knob that stands for a drawn part (a wire, a charge: data-part, --knob-r its radius) has no disc: the part is what the reader
+   takes. A faint ring of its tint says it can be taken; pointed at, focused or held, the ring firms up and the halo grows. */
+.knob[data-part] {
+	inline-size: max(2.75rem, calc(2 * var(--knob-r) + 0.75rem));
+	block-size: max(2.75rem, calc(2 * var(--knob-r) + 0.75rem));
+}
+.knob[data-part]::before {
+	inline-size: calc(2 * var(--knob-r));
+	block-size: calc(2 * var(--knob-r));
+	background: none;
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 3px color-mix(in oklab, var(--_tint) 45%, transparent);
+}
+.knob[data-part]:is(:hover, :focus-visible)::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 4px var(--_tint),
+		0 0 0 0.5rem var(--_halo);
+}
+.knob[data-part][data-dragging]::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 4px var(--_tint),
+		0 0 0 0.75rem var(--_halo);
+}
+.knob[data-part]:focus-visible::before {
+	outline-offset: 0.625rem;
+}
 @media (forced-colors: active) {
 	.knob::before {
 		forced-color-adjust: none;
 		background: Highlight;
+	}
+	.knob[data-part]::before {
+		background: none;
+		box-shadow: 0 0 0 3px Highlight;
 	}
 }
 @media print {

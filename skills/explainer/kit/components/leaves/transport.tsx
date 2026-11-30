@@ -4,6 +4,7 @@
      speeds={<Choice bare id="line-speed" label="Speed" texts={RATES.map(speedText)} value={RATES.indexOf(speed)} onChange={(i) => setSpeed(RATES[i])} />} />
      back, next    { onClick?, disabled? }: buttons with data-go="-1" and data-go="1" (check --do click:'[data-go="1"]')
      play          { playing, onToggle? }: a button with data-play, aria-pressed while playing; the primary action when shown
+     frame         { onClick?, disabled? }: an icon button with data-frame after Play: one frame on (kit Sim's lab)
      speeds        a rate switch you render, placed after Next: a bare Choice, its texts from speedText (¼×, 1×, 2×)
      reset         { onClick?, disabled? }: starts again
      scrubber      { min, max?, value?, onInput? }: a range, data-keep="off" (time is not kept across reloads); max and value
@@ -12,7 +13,7 @@
      label         the group's accessible name
      hidden        rendered hidden, for a kit script to show once it wires the controls (Stepper's, until steps.js does)
      compact       icon buttons only (Play or Pause, Reset), named by aria-label, for a figure's corner: div.player.compact
-   Texts are the kit labels back, play, pause, next, reset and step (speed names a speeds switch). Without handlers the markup is plain, for a kit script
+   Texts are the kit labels back, play, pause, next, reset, step and frame (speed names a speeds switch). Without handlers the markup is plain, for a kit script
    that wires it by its attributes. */
 import type { ComponentChildren } from "preact";
 import { leafText } from "./labels.ts";
@@ -27,6 +28,8 @@ export interface TransportProps {
 	back?: TransportButton;
 	next?: TransportButton;
 	play?: { playing: boolean; onToggle?: () => void };
+	/** One frame on: an icon button after Play. */
+	frame?: TransportButton;
 	/** A rendered rate switch (a bare Choice); a slot, so Transport itself writes no control with an id (kit keep). */
 	speeds?: ComponentChildren;
 	reset?: TransportButton;
@@ -45,7 +48,7 @@ export function Transport(props: TransportProps) {
 	if (props.compact) {
 		return compactPlayer(props);
 	}
-	const { label, back, next, play, speeds, reset, scrubber, count, hidden } = props;
+	const { label, back, next, play, frame, speeds, reset, scrubber, count, hidden } = props;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: kit steps.js's player is a div[role=group], which pages and check select; a fieldset would change that contract
 		<div class="player" role="group" aria-label={label} hidden={hidden}>
@@ -70,6 +73,16 @@ export function Transport(props: TransportProps) {
 				>
 					{leafText(play.playing ? "pause" : "play")}
 				</button>
+			)}
+			{frame && (
+				<button
+					type="button"
+					class="btn"
+					data-frame=""
+					aria-label={leafText("frame")}
+					disabled={frame.disabled}
+					onClick={frame.onClick}
+				/>
 			)}
 			{next && (
 				<button

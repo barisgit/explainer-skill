@@ -47,6 +47,8 @@ export function penDraw(v) {
 	window.penPixel = [...v.ctx.getImageData(Math.round(35 * d), Math.round(10 * d), 1, 1).data.slice(0, 3)];
 	window.accent = v.theme.rgb("--accent");
 }
+// Two knobs on one param, each the 12 px part drawn there, on mirrored rails.
+export const mirrorKnobs = () => [{ param: "k", rail: [240, 50, 440, 50], r: 12, label: "Right" }, { param: "k", id: "left", rail: [160, 50, 0, 50], r: 12, label: "Left" }];
 export const toneKnobs = () => [{ param: "k", rail: [20, 50, 120, 50], tone: "info" }];
 export const brokenKnobs = () => { throw new Error("no knobs today"); };
 export const canvasKnobs = (s, p, v) => [{ param: "k", rail: [0, 0, 100 + v.ctx.measureText("k").width, 0] }];
@@ -58,7 +60,7 @@ beforeAll(async () => {
 		dir,
 		"sim",
 		`import { Sim } from "kit";
-import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, stopKnobs, pickKnobs, pickDrag, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw, penDraw, toneKnobs } from "./clock.tsx";
+import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPointer, dotReadout, freeKnobs, freeDrag, railKnobs, railReadout, stopKnobs, pickKnobs, pickDrag, waveAt, timeKnobs, timeReadout, orbitDraw, slowDraw, penDraw, toneKnobs, mirrorKnobs } from "./clock.tsx";
 
 # Sim
 
@@ -78,11 +80,13 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="pick" label="A free knob that picks a param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={pickKnobs} drag={pickDrag} />
 
+<Sim id="mirror" label="Two parts on one param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={mirrorKnobs} />
+
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
 
 <Sim id="orbit" label="A turning view" draw={orbitDraw} orbit={{ yaw: 10, pitch: 20 }} />
 
-<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
+<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", values: [0, 1], control: false }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
 `,
 		{ "clock.tsx": CLOCK },
 	);
@@ -250,12 +254,21 @@ test("a free knob is a button over the canvas that a drag and the arrow keys mov
 test("a param's knob replaces its control under the figure, from the packed file on, unless the param asks for its control", async () => {
 	const html = await Bun.file(output).text();
 	// The control stays in the page, hidden: keep restores it and check's set: moves it (the tests below).
-	const hiddenIn = (sim: string) =>
-		new RegExp(`<div hidden><label class="field">(?:(?!</label>).)*id="${sim}-k"`).test(html);
-	expect({ rail: hiddenIn("rail"), pick: hiddenIn("pick"), stops: hiddenIn("stops") }).toEqual({
+	const hiddenIn = (sim: string, param = "k") =>
+		new RegExp(
+			`<div hidden>(?:<label class="field">(?:(?!</label>).)*</label>)*<label class="field">(?:(?!</label>).)*id="${sim}-${param}"`,
+		).test(html);
+	expect({
+		rail: hiddenIn("rail"),
+		pick: hiddenIn("pick"),
+		stops: hiddenIn("stops"),
+		// control: false hides a param no knob names: a drag sets it.
+		unasked: hiddenIn("pen", "j"),
+	}).toEqual({
 		rail: true,
 		pick: true,
 		stops: false,
+		unasked: true,
 	});
 	expect(html).toContain('id="stops-k"');
 });
@@ -309,6 +322,44 @@ test("a Sim without time shows Reset, not Play, once the reader changes somethin
 			["k 1", true, false],
 		],
 		reset: [["100 0", false, false], ["k 0", false, false], "0"],
+	});
+}, 30_000);
+
+test("a knob with r is the drawn part, a ring round it; two knobs share one param on mirrored rails; the rail shows in the reader's hands; a lone Reset sits beside the readout", async () => {
+	const html = await Bun.file(output).text();
+	const seen = await inPage(output, async (cdp) => {
+		const knobs = `[...document.querySelectorAll("#mirror .knob")]`;
+		const parts = await cdp.evaluate(
+			`${knobs}.map((k) => [k.hasAttribute("data-part"), k.style.getPropertyValue("--knob-r"), k.getAttribute("role"), k.getAttribute("aria-label")])`,
+		);
+		// The rail's middle, read back from the canvas: dotDraw draws nothing, so only the kit's rail can paint it.
+		const railInk = `(() => { const c = document.querySelector("#mirror canvas"); const d = devicePixelRatio || 1; return c.getContext("2d").getImageData(Math.round(340 * d), Math.round(50 * d), 1, 1).data[3]; })()`;
+		const idle = await cdp.evaluate<number>(railInk);
+		const at = await cdp.evaluate<{ x: number; y: number }>(centre("#mirror .knob"));
+		await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+		const pointed = await act(cdp, "", railInk);
+		await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y + 200 });
+		const left = await act(cdp, "", railInk);
+		await drag(cdp, await cdp.evaluate(centre("#mirror .knob:nth-of-type(2)")), -80);
+		const state = `[document.getElementById("mirror-k").value, ${knobs}.map((k) => Math.round(parseFloat(k.style.left)))]`;
+		const dragged = await act(cdp, "", state);
+		const corner = await cdp.evaluate(
+			`[...document.querySelector("#mirror .sim-corner").children].map((el) => el.matches("[data-readout]") ? "readout" : el.querySelector("[data-reset]") ? "reset" : el.tagName)`,
+		);
+		return { parts, idle, pointed: Number(pointed) > 0, left, dragged, corner };
+	});
+	expect(html.match(/id="mirror-k"/g)?.length).toBe(1);
+	expect(seen).toEqual({
+		parts: [
+			[true, "12px", "slider", "Right"],
+			[true, "12px", "slider", "Left"],
+		],
+		idle: 0,
+		pointed: true,
+		left: 0,
+		// The left knob dragged 80 px out along its rail (40 px a value) asks for 2; the right one (50 px a value) follows.
+		dragged: ["2", [340, 80]],
+		corner: ["readout", "reset"],
 	});
 }, 30_000);
 
@@ -400,8 +451,9 @@ test("a press the browser cancels reaches a Sim's pointer as cancel, not as an u
 		await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
 		await cdp.evaluate(`document.querySelector("#dot canvas").scrollIntoView({ block: "center" })`);
 		const at = await cdp.evaluate<{ x: number; y: number }>(
-			`(() => { const r = document.querySelector("#dot canvas").getBoundingClientRect(); return { x: r.left + 100, y: r.top + 50 }; })()`,
+			`(() => { const r = document.querySelector("#dot canvas").getBoundingClientRect(); return { x: r.left + 100, y: r.top + 120 }; })()`,
 		);
+		// Below the corner, where Reset shows once the first press changed something.
 		const touch = async (end: "touchEnd" | "touchCancel") => {
 			await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
 			await cdp.send("Input.dispatchTouchEvent", { type: end, touchPoints: [] });

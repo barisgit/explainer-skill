@@ -1,6 +1,7 @@
 /* Sim's handles: a button.knob over the canvas per handle, moved to its point at every paint. A free knob is dragged anywhere and
    moved by the arrow keys; a param's knob (on a rail, or placed by the page and dragged through its drag) and a time knob are
-   role=sliders. */
+   role=sliders. A knob with r stands for a part the page draws (a wire, a charge): it draws no disc of its own, only the states
+   round that part, so the part itself is what the reader takes. */
 import { useState } from "preact/hooks";
 
 /** A straight rail from (x0, y0) to (x1, y1), in CSS pixels: its start is the lowest value, its end the highest. */
@@ -13,10 +14,10 @@ export type Rail = [x0: number, y0: number, x1: number, y1: number];
  */
 export type SimHandle = (
 	| { id?: string; x: number; y: number; label: string }
-	| { param: string; rail: Rail; stops?: number[]; label?: string }
-	| { param: string; x: number; y: number; label?: string }
+	| { param: string; rail: Rail; stops?: number[]; label?: string; id?: string }
+	| { param: string; x: number; y: number; label?: string; id?: string }
 	| { time: true; rail: Rail; label?: string }
-) & { tone?: Tone };
+) & { tone?: Tone | undefined; r?: number };
 
 /** A role colour for a knob, the concept it moves (its --knob-tint); ink without one. */
 export type Tone = "accent" | "info" | "ok" | "warn" | "bad";
@@ -25,10 +26,14 @@ export type Tone = "accent" | "info" | "ok" | "warn" | "bad";
 export interface Spot {
 	key: string;
 	kind: "free" | "param" | "time";
+	/** What the knob moves: its param's id, a free knob's id (or place), or "time". */
+	name: string;
 	x: number;
 	y: number;
 	label: string;
 	tone?: Tone | undefined;
+	/** The radius of the drawn part the knob stands for, in CSS pixels: no disc of its own. */
+	r?: number | undefined;
 	rail?: Rail;
 	/** Where along the rail a param knob's values sit (0 to 1, one per value), when not evenly. */
 	stops?: number[];
@@ -40,6 +45,7 @@ export interface Spot {
 
 /** What a knob asks of its Sim: hold or let go, a point to go to (canvas pixels), a key's move, or a slider's step. */
 export type KnobAct =
+	| { hover: boolean }
 	| { grab: true }
 	| { drop: true }
 	| { to: [number, number] }
@@ -116,7 +122,8 @@ export const knobsChanged = (spots: Spot[], shown: Spot[]): boolean =>
 			spot.key !== shown[i]?.key ||
 			spot.label !== shown[i]?.label ||
 			spot.kind !== shown[i]?.kind ||
-			spot.tone !== shown[i]?.tone,
+			spot.tone !== shown[i]?.tone ||
+			spot.r !== shown[i]?.r,
 	);
 
 /** The pointer at `event` in the canvas's CSS pixels: the canvas is the knob's first sibling. */
@@ -124,6 +131,30 @@ function inCanvas(button: HTMLElement, event: PointerEvent): [number, number] {
 	const canvas = button.parentElement?.querySelector("canvas");
 	const r = canvas?.getBoundingClientRect() ?? { left: 0, top: 0 };
 	return [event.clientX - r.left, event.clientY - r.top];
+}
+
+/** A knob's inline style: its place, its tone and, for a drawn part, that part's radius. */
+const knobStyle = (spot: Spot): string =>
+	[
+		`left:${spot.x}px;top:${spot.y}px`,
+		...(spot.tone ? [`--knob-tint:var(--${spot.tone})`] : []),
+		...(spot.r ? [`--knob-r:${spot.r}px`] : []),
+	].join(";");
+
+/**
+ * Whether a knob is in the reader's hands (pointed at, held or focused), told to the Sim on each change, so it can show the
+ * knob's rail while it is.
+ */
+function useActive(act: (act: KnobAct) => void) {
+	const [hands] = useState({ over: false, held: false, focused: false, on: false });
+	return (change: Partial<typeof hands>) => {
+		Object.assign(hands, change);
+		const on = hands.over || hands.held || hands.focused;
+		if (on !== hands.on) {
+			hands.on = on;
+			act({ hover: on });
+		}
+	};
 }
 
 /** One knob: a pointer drags it from where it was taken (it does not jump to the pointer), keys move or step it. */
@@ -137,12 +168,14 @@ function Knob({
 	refAt: (el: HTMLButtonElement | null) => void;
 }) {
 	const [grip] = useState({ id: -1, dx: 0, dy: 0 });
+	const active = useActive(act);
 	const slider = spot.kind !== "free";
 	const end = (event: PointerEvent) => {
 		if (grip.id === event.pointerId) {
 			grip.id = -1;
 			(event.currentTarget as HTMLElement).removeAttribute("data-dragging");
 			act({ drop: true });
+			active({ held: false });
 		}
 	};
 	return (
@@ -151,6 +184,7 @@ function Knob({
 			class="knob"
 			ref={refAt}
 			aria-label={spot.label}
+			data-part={spot.r ? "" : undefined}
 			{...(slider && {
 				role: "slider",
 				"aria-valuemin": 0,
@@ -158,7 +192,11 @@ function Knob({
 				"aria-valuenow": spot.now,
 				"aria-valuetext": spot.text,
 			})}
-			style={`left:${spot.x}px;top:${spot.y}px${spot.tone ? `;--knob-tint:var(--${spot.tone})` : ""}`}
+			style={knobStyle(spot)}
+			onPointerEnter={() => active({ over: true })}
+			onPointerLeave={() => active({ over: false })}
+			onFocus={() => active({ focused: true })}
+			onBlur={() => active({ focused: false })}
 			onPointerDown={(event) => {
 				const el = event.currentTarget;
 				el.setPointerCapture(event.pointerId);
@@ -168,6 +206,7 @@ function Knob({
 				const dx = x - Number.parseFloat(el.style.left);
 				const dy = y - Number.parseFloat(el.style.top);
 				Object.assign(grip, { id: event.pointerId, dx, dy });
+				active({ held: true });
 				act({ grab: true });
 			}}
 			onPointerMove={(event) => {

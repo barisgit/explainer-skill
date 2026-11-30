@@ -1,0 +1,131 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { act, inPage, packedMdx, scratch } from "./support.ts";
+
+const dir = scratch();
+afterAll(dir.cleanup);
+
+/** A clock whose named readouts are its time and its params, and whose trace is its time and twice it. */
+const LAB = `"use client";
+export const labInit = () => ({ t: 0 });
+export function labStep(s, dt) { s.t += dt; }
+export function labDraw() {}
+export const labReadout = (s, p) => ({ Time: s.t.toFixed(3), K: String(p.k), A: String(p.a) });
+export const labTrace = (s) => ({ Time: s.t, Double: 2 * s.t });
+export const plainReadout = (s) => s.t.toFixed(3);
+export function midTrace(s) { (globalThis.midTimes ??= []).push(s.t); return s.t; }
+`;
+
+let lab = "";
+let plain = "";
+beforeAll(async () => {
+	lab = await packedMdx(
+		dir,
+		"lab",
+		`import { Sim } from "kit";
+import { labInit, labStep, labDraw, labReadout, labTrace, midTrace } from "./lab.tsx";
+
+# Lab
+
+<Sim lab id="lab" label="A lab clock" init={labInit} step={labStep} draw={labDraw} readout={labReadout} trace={labTrace}
+	restartOn={["k"]}
+	presets={[{ label: "One", values: { k: 1 } }, { label: "Zero", values: { k: 0 } }]}
+	params={[
+		{ id: "k", label: "K", values: [0, 1, 2] },
+		{ id: "a", label: "A", group: "First", range: [0, 10, 1], value: 3 },
+		{ id: "b", label: "B", group: "Second", range: [0, 10, 1], value: 7 },
+	]} />
+
+<Sim lab id="mid" label="A lab clock that opens at 2" init={labInit} step={labStep} draw={labDraw} trace={midTrace} still={2} />
+`,
+		{ "lab.tsx": LAB },
+	);
+	plain = await packedMdx(
+		dir,
+		"plain",
+		`import { Sim } from "kit";
+import { labInit, labStep, labDraw, plainReadout, labTrace } from "./lab.tsx";
+
+# Plain
+
+<Sim id="plain" label="A clock" init={labInit} step={labStep} draw={labDraw} readout={plainReadout} trace={labTrace} />
+`,
+		{ "lab.tsx": LAB },
+	);
+}, 30_000);
+
+test("lab.css comes only with a lab Sim, and a Sim without lab draws no panel", () => {
+	const labFile = readFileSync(lab, "utf8");
+	const plainFile = readFileSync(plain, "utf8");
+	expect(labFile).toContain(".sim-panel");
+	expect(plainFile).not.toContain(".sim-panel");
+	expect(plainFile).not.toContain('class="sim-panel"');
+	expect(plainFile).not.toContain('data-frame=""');
+});
+
+/** The panel as a reader sees it: readouts, presets pressed, folds open, the time. */
+const PANEL = `({
+	readouts: [...document.querySelectorAll("#lab .sim-readouts > div")].map((d) => d.textContent),
+	pressed: [...document.querySelectorAll("#lab .sim-presets .btn")].map((b) => b.getAttribute("aria-pressed")),
+	folds: [...document.querySelectorAll("#lab .sim-fold")].map((f) => [f.textContent, f.getAttribute("aria-expanded"), f.nextElementSibling.checkVisibility()]),
+	corner: !!document.querySelector("#lab [data-readout]:not(:empty)"),
+	trace: [...document.querySelectorAll("#lab .sim-trace label")].map((l) => l.textContent),
+})`;
+
+test("a lab lists its named readouts, marks the preset its params match, and folds later groups with their values", async () => {
+	const seen = await inPage(lab, (cdp) => act(cdp, "", PANEL));
+	expect(seen).toEqual({
+		readouts: ["Time0.000", "K0", "A3"],
+		pressed: ["false", "true"],
+		folds: [
+			["First3", "true", true],
+			["Second7", "false", false],
+		],
+		corner: false,
+		trace: ["Time", "Double"],
+	});
+});
+
+test("Step moves a paused lab one frame on; a preset sets its params, starts again and is marked; a fold opens", async () => {
+	const seen = await inPage(lab, async (cdp) => {
+		const time = `document.querySelector("#lab .sim-readouts dd").textContent`;
+		const step = `document.querySelector("#lab [data-frame]")`;
+		const label = await cdp.evaluate<string>(`${step}.getAttribute("aria-label")`);
+		const stepped = await act(cdp, `${step}.click(); ${step}.click();`, time);
+		const playing = await cdp.evaluate<string>(
+			`document.querySelector("#lab [data-play]").getAttribute("aria-pressed")`,
+		);
+		const preset = await act(
+			cdp,
+			`document.querySelectorAll("#lab .sim-presets .btn")[0].click()`,
+			`[${time}, document.getElementById("lab-k").value, ${PANEL}.pressed]`,
+		);
+		const opened = await act(
+			cdp,
+			`document.querySelectorAll("#lab .sim-fold")[1].click()`,
+			`${PANEL}.folds[1]`,
+		);
+		return { label, stepped, playing, preset, opened };
+	});
+	expect(seen).toEqual({
+		label: "Step forward",
+		stepped: "0.033",
+		playing: "false",
+		preset: ["0.000", "1", ["true", "false"]],
+		opened: ["Second7", "true", true],
+	});
+});
+
+test("a lab that opens mid-run traces the run that led to its still frame, once", async () => {
+	const seen = await inPage(lab, (cdp) =>
+		act(
+			cdp,
+			"",
+			"({ times: globalThis.midTimes.length, lo: Math.min(...globalThis.midTimes), hi: Math.round(Math.max(...globalThis.midTimes) * 1e6) / 1e6 })",
+		),
+	);
+	expect(seen).toMatchObject({ lo: 0, hi: 2 });
+	// About one sample per window / 512 up to the still frame, and the still frame read once more for itself.
+	expect((seen as { times: number }).times).toBeGreaterThan(90);
+	expect((seen as { times: number }).times).toBeLessThan(120);
+});

@@ -1,239 +1,190 @@
 "use client";
-/* Where Z₀ comes from: two wires of diameter d at centre distance D, running along z, and the electric field between them drawn in
-   their front cross-section (it is the same all along the line). In a cross-section each
-   wire is a line charge ±λ, whose field falls as 1/r: E = Σ λᵢ (r − rᵢ) / |r − rᵢ|², constants dropped. Field lines start on
-   the + wire (orange) and end on the − wire (blue), twelve per wire, so their density follows |E|. The reader turns the camera
-   by dragging; end on, it is the textbook two-wire picture. The + wire's front end is a knob that moves it outward: both wires
-   move apart symmetrically and Z₀ = (η₀/π) acosh(D/d) grows. */
-import {
-	type Camera,
-	type Scene,
-	type SimHandle,
-	type SimValues,
-	type SimView,
-	scene,
-	type Vec3,
-} from "kit";
+/* Where Z₀ comes from: two wires of diameter d at centre distance D, cut across, the cut the same all along the line. Each wire is
+   an equipotential, so the field outside is exactly that of two line charges ±λ at ±b, b = √(a² − (d/2)²) with a = D/2: its
+   field lines are circles through both charges, and its equipotentials circles round each. Field lines leave the charge at even
+   angles, so each carries the same flux and their density is |E|; they crowd on the facing sides as the wires close in. The reader
+   drags either wire along the axis: the pair moves apart about its middle, the wire taken staying under the pointer, and
+   Z₀ = (η₀/π) acosh(D/d) follows. World units are wire diameters, +x to the right and +y up; canvas y runs down. */
+import type { SimHandle, SimValues, SimView } from "kit";
 
-/** The spacings D/d the slider and the knob offer. */
-export const SPACINGS = [1.25, 1.5, 2, 3, 4, 6];
-export const SPACING_TEXTS = SPACINGS.map((s) => `D/d ${s}`);
-/** The authored camera, the still frame: obliquely from the front left and a little above. */
-export const FIELD_CAMERA: Camera = { yaw: -30, pitch: 16 };
+/** The spacings D/d the knobs offer: a range, so dragging is smooth. */
+export const SPACING: [number, number, number] = [1.1, 6, 0.1];
+const [MIN, MAX] = SPACING;
 
 const ETA0 = 376.73;
-/** Wire radius and diameter, and the wires' length along z, in world units. */
-const R = 0.12;
-const D_WIRE = 2 * R;
-const FRONT = 1.2;
-/** The cross-section the lines are traced in: |x| ≤ BX, |y| ≤ BY; they fade out towards its edge. */
-const BX = 1.35;
-const BY = 0.95;
-const LINES_PER_WIRE = 12;
-const STEP = 0.012;
-/** The traced lines are kept at about this spacing of points, enough for a smooth curve and few segments to sort. */
-const KEEP = 0.07;
+const R = 0.5;
+const LINES = 16;
+/** Equipotentials drawn between each wire and the middle plane, evenly in voltage. */
+const LEVELS = 3;
 
-type Line = Vec3[];
+/** The frame: the middle of the canvas and the pixels per wire diameter, so the widest pair and its dimensions fit. */
+function frame(v: SimView) {
+	const s = Math.min(v.w / (MAX + 2.2), v.h / 3.7);
+	return { s, cx: v.w / 2, cy: v.h / 2 };
+}
 
-const half = (p: SimValues) => ((p.spacing ?? 2) * D_WIRE) / 2;
+/** The half spacing a and the line charges' place b, in wire diameters. */
+function geometry(p: SimValues) {
+	const a = (p.spacing ?? 2) / 2;
+	return { a, b: Math.sqrt(a * a - R * R) };
+}
 
-/** The field at (x, y) of +λ at (a, 0) and −λ at (−a, 0). */
-function field(a: number, x: number, y: number): [number, number] {
-	const [px, nx] = [x - a, x + a];
-	const rp = px * px + y * y || 1e-9;
-	const rn = nx * nx + y * y || 1e-9;
-	return [px / rp - nx / rn, y / rp - y / rn];
+/** The point at parameter t on the field line leaving +b at angle θ: z = b (1 + w) / (1 − w), w = t e^{iθ}. */
+function onLine(b: number, theta: number, t: number): [number, number] {
+	const [c, sn] = [Math.cos(theta), Math.sin(theta)];
+	const den = 1 - 2 * t * c + t * t;
+	return [(b * (1 - t * t)) / den, (2 * b * t * sn) / den];
+}
+
+type Px = [number, number];
+
+/** How strongly a point is drawn: whole inside, fading out over the last eighth of the canvas towards its edge. */
+function fade(v: SimView, [x, y]: Px): number {
+	const edge = Math.max(Math.abs(x / v.w - 0.5), Math.abs(y / v.h - 0.5)) * 2;
+	return Math.min(1, Math.max(0, (1 - edge) / 0.25));
 }
 
 /**
- * One field line from the + wire's surface at angle `angle`, followed along E by midpoint steps until it reaches the − wire or
- * leaves the cross-section; its points in the plane z = 0, thinned to about KEEP apart.
+ * One field line as the canvas shows it: the runs of it outside both wires and inside the canvas, each a list of points about
+ * 3 px apart, from the + wire towards the − wire.
  */
-function trace(a: number, angle: number): Line {
-	let x = a + (R + 0.004) * Math.cos(angle);
-	let y = (R + 0.004) * Math.sin(angle);
-	const pts: Line = [[x, y, 0]];
-	let run = 0;
-	const along = (ax: number, ay: number): [number, number] => {
-		const [ex, ey] = field(a, ax, ay);
-		const m = Math.hypot(ex, ey) || 1;
-		return [ex / m, ey / m];
-	};
-	for (let i = 0; i < 1200; i++) {
-		const [ux, uy] = along(x, y);
-		const [mx, my] = along(x + (ux * STEP) / 2, y + (uy * STEP) / 2);
-		x += mx * STEP;
-		y += my * STEP;
-		run += STEP;
-		const ended = Math.hypot(x + a, y) < R || Math.abs(x) > BX || Math.abs(y) > BY;
-		if (run >= KEEP || ended) {
-			pts.push([x, y, 0]);
-			run = 0;
+function runs(v: SimView, p: SimValues, theta: number): Px[][] {
+	const { s, cx, cy } = frame(v);
+	const { a, b } = geometry(p);
+	const out: Px[][] = [];
+	let run: Px[] = [];
+	for (let u = -9; u <= 9; u += 0.01) {
+		const [x, y] = onLine(b, theta, Math.exp(u));
+		const px: Px = [cx + x * s, cy - y * s];
+		const inside = Math.hypot(x - a, y) < R || Math.hypot(x + a, y) < R;
+		const seen = !inside && fade(v, px) > 0 && Number.isFinite(px[0]);
+		if (!seen) {
+			if (run.length > 1) {
+				out.push(run);
+			}
+			run = [];
+			continue;
 		}
-		if (ended) {
-			break;
+		const last = run[run.length - 1];
+		if (!last || Math.hypot(px[0] - last[0], px[1] - last[1]) > 3) {
+			run.push(px);
 		}
 	}
-	return pts;
-}
-
-/**
- * The field lines for wires at ±a, each pointing along E: traced from the + wire; the − wire's are the + wire's mirrored, run
- * backwards, kept only for lines that left the section (the rest are the + wire's own lines arriving).
- */
-function linesFor(a: number): Line[] {
-	const out: Line[] = [];
-	for (let k = 0; k < LINES_PER_WIRE; k++) {
-		const line = trace(a, ((k + 0.5) / LINES_PER_WIRE) * 2 * Math.PI);
-		out.push(line);
-		const last = line[line.length - 1] ?? [0, 0, 0];
-		if (Math.hypot(last[0] + a, last[1]) >= R) {
-			out.push(line.map(([x, y]): Vec3 => [-x, y, 0]).reverse());
-		}
+	if (run.length > 1) {
+		out.push(run);
 	}
 	return out;
 }
 
-/** Traced once per spacing: orbiting redraws every frame and must not trace again. */
-const cache = new Map<number, Line[]>();
-function lines(a: number): Line[] {
-	let found = cache.get(a);
-	if (!found) {
-		found = linesFor(a);
-		cache.set(a, found);
+/** A run drawn in fading pieces, with an arrowhead at its middle pointing along E. */
+function drawRun(v: SimView, run: Px[]) {
+	for (let i = 1; i < run.length; i++) {
+		const [p, q] = [run[i - 1] as Px, run[i] as Px];
+		const alpha = 0.6 * Math.min(fade(v, p), fade(v, q));
+		if (alpha > 0.02) {
+			v.line([p, q], { width: 1.25, alpha });
+		}
 	}
-	return found;
-}
-
-/** What the figure must show: the front section (where its lines are not faded), and the wires' far ends at the widest spacing. */
-const BOX: Vec3[] = [
-	...[-1, 1].flatMap((sx) => [-1, 1].map((sy): Vec3 => [sx * BX, sy * BY * 0.8, FRONT])),
-	...[-1, 1].flatMap((sx) => [-1, 1].map((sy): Vec3 => [(sx * 6 * D_WIRE) / 2, sy * R, -FRONT])),
-];
-
-/** The middle of the box's drawing and its size, through `cam`, in canvas pixels. */
-function extent(v: SimView, cam: Camera) {
-	const pts = BOX.map((p) => scene(v, cam).point(p));
-	const [x0, x1] = [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))];
-	const [y0, y1] = [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))];
-	return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+	const m = Math.floor(run.length / 2);
+	const [p, q] = [run[m - 1], run[m + 1]];
+	if (p && q && run.length > 8 && fade(v, q) > 0.6) {
+		v.arrow(p[0], p[1], q[0], q[1], { width: 1.25, alpha: 0.6 });
+	}
 }
 
 /**
- * The camera and where the drawing's origin goes: the orbit's yaw and pitch (else the authored ones), zoomed so the box, as the
- * authored camera sees it, fills the canvas (a zoom that does not change while orbiting, so the figure does not breathe as it
- * turns), and shifted so the box's middle, as this camera sees it, is the canvas's.
+ * The equipotentials: circles |z − b| / |z + b| = k round each charge, evenly in voltage between the wire's surface and the
+ * middle plane, dashed in their wire's colour.
  */
-function camera(v: SimView): { camera: Camera; dx: number; dy: number } {
-	const { yaw, pitch } = { ...FIELD_CAMERA, ...v.camera };
-	const authored = extent(v, { ...FIELD_CAMERA, zoom: 1, distance: 9 });
-	const zoom = Math.min((0.96 * v.w) / authored.w, (0.92 * v.h) / authored.h);
-	const cam = { yaw, pitch, zoom, distance: 9 };
-	const now = extent(v, cam);
-	return { camera: cam, dx: v.w / 2 - now.x, dy: v.h / 2 - now.y };
-}
-
-/** How strongly a point of the section is drawn: whole near the wires, fading out towards the section's edge. */
-const fade = ([x, y]: Vec3) => {
-	const edge = Math.max(Math.abs(x) / BX, Math.abs(y) / BY);
-	return Math.min(1, Math.max(0, (1 - edge) / 0.3));
-};
-
-/** The section's field lines at z, with an arrowhead each at its middle; `strength` the lines' alpha where they are whole. */
-function section(s: Scene, a: number, z: number, strength: number) {
-	for (const line of lines(a)) {
-		const at = line.map(([x, y]): Vec3 => [x, y, z]);
-		for (let i = 1; i < at.length; i++) {
-			const p = at[i - 1] as Vec3;
-			const q = at[i] as Vec3;
-			const alpha = strength * Math.min(fade(p), fade(q));
-			if (alpha > 0.02) {
-				s.line([p, q], { color: "--ink", width: 1.25, alpha });
-			}
-		}
-		const m = Math.floor(at.length / 2);
-		const [p, q] = [at[m - 1], at[m]];
-		if (p && q && strength > 0.5 && fade(q) > 0.5) {
-			s.arrow(p, q, { color: "--ink", width: 1, alpha: strength * fade(q) });
+function equipotentials(v: SimView, p: SimValues) {
+	const { s, cx, cy } = frame(v);
+	const { a, b } = geometry(p);
+	const wireK = Math.log((a + R - b) / (a + R + b));
+	for (let j = 1; j <= LEVELS; j++) {
+		const k = Math.exp((wireK * j) / (LEVELS + 1));
+		const centre = (b * (1 + k * k)) / (1 - k * k);
+		const radius = (2 * b * k) / (1 - k * k);
+		for (const side of [1, -1]) {
+			const ring = Array.from({ length: 97 }, (_, i): Px => {
+				const t = (i / 96) * 2 * Math.PI;
+				return [cx + (side * centre + radius * Math.cos(t)) * s, cy - radius * Math.sin(t) * s];
+			});
+			const color = side > 0 ? "--accent" : "--info";
+			v.line(ring, { color, width: 1, dash: [3, 4], alpha: 0.55 });
 		}
 	}
 }
 
-/** A wire: a tube along z, its front end a disc in its charge's colour with the sign on it. */
-function wire(s: Scene, x: number, sign: 1 | -1) {
-	const colour = sign > 0 ? "--accent" : "--info";
-	s.tube(
+/** A dimension line from x0 to x1 at y (pixels) with end ticks and its name. */
+function dimension(v: SimView, x0: number, x1: number, y: number, name: string, below: boolean) {
+	const style = { color: "--muted", width: 1 };
+	v.line(
 		[
-			[x, 0, -FRONT],
-			[x, 0, FRONT],
+			[x0, y],
+			[x1, y],
 		],
-		R,
-		{ fill: "--muted", sides: 14 },
+		style,
 	);
-	const cap = Array.from({ length: 20 }, (_, i): Vec3 => {
-		const t = (i / 20) * 2 * Math.PI;
-		return [x + R * Math.cos(t), R * Math.sin(t), FRONT];
-	});
-	s.poly(cap, { fill: colour, shade: false });
-	s.label(sign > 0 ? "+" : "−", [x, 0, FRONT], { color: "--bg", size: 18 });
+	for (const x of [x0, x1]) {
+		v.line(
+			[
+				[x, y - 5],
+				[x, y + 5],
+			],
+			style,
+		);
+	}
+	v.label(name, (x0 + x1) / 2, y + (below ? 14 : -13), { color: "--muted", size: 14 });
 }
 
-/** D, dimensioned under the front section, and the knob's rail with a tick at each spacing offered. */
-function measures(s: Scene, a: number) {
-	const y = -0.42;
-	const tick = (x: number): Vec3[] => [
-		[x, y - 0.05, FRONT],
-		[x, y + 0.05, FRONT],
-	];
-	s.line(
-		[
-			[-a, y, FRONT],
-			[a, y, FRONT],
-		],
-		{ color: "--muted", width: 1 },
-	);
-	s.line(tick(-a), { color: "--muted", width: 1 });
-	s.line(tick(a), { color: "--muted", width: 1 });
-	s.label("D", [0, y - 0.13, FRONT], { color: "--muted" });
-	const ends = SPACINGS.map((spacing) => (spacing * D_WIRE) / 2);
-	s.line(
-		[
-			[ends[0] ?? 0, 0, FRONT],
-			[ends[ends.length - 1] ?? 0, 0, FRONT],
-		],
-		{ color: "--rule-strong", width: 1, dash: [2, 3] },
-	);
+/** A wire cut across: a disc in its charge's colour with its sign. */
+function wire(v: SimView, x: number, sign: 1 | -1) {
+	const { s, cy } = frame(v);
+	const r = R * s;
+	v.dot(x, cy, { r, fill: sign > 0 ? "--accent" : "--info" });
+	const size = Math.round(Math.min(30, Math.max(14, r * 0.9)));
+	v.label(sign > 0 ? "+" : "−", x, cy + 1, { color: "--bg", size, weight: 600, halo: false });
 }
 
 export function fieldDraw(v: SimView, _state: unknown, p: SimValues) {
-	const a = half(p);
-	const { camera: cam, dx, dy } = camera(v);
-	const s = scene(v, cam);
-	measures(s, a);
-	section(s, a, FRONT, 0.7);
-	wire(s, a, 1);
-	wire(s, -a, -1);
-	v.ctx.save();
-	v.ctx.translate(dx, dy);
-	s.flush();
-	v.ctx.restore();
+	const { s, cx, cy } = frame(v);
+	const { a } = geometry(p);
+	equipotentials(v, p);
+	for (let k = 0; k < LINES; k++) {
+		for (const run of runs(v, p, ((k + 0.5) / LINES) * 2 * Math.PI)) {
+			drawRun(v, run);
+		}
+	}
+	const [left, right] = [cx - a * s, cx + a * s];
+	wire(v, right, 1);
+	wire(v, left, -1);
+	dimension(v, left, right, cy + R * s + 18, "D", true);
+	dimension(v, left - R * s, left + R * s, cy - R * s - 16, "d", false);
 }
 
-/** The knob on the + wire's front end, on a rail along x from the closest spacing to the widest, each spacing at its wire's place. */
+/**
+ * Both wires are knobs on the one spacing: each on a rail along the axis from its place at the closest spacing to the widest, so
+ * the wire taken follows the pointer and the other mirrors it.
+ */
 export function fieldKnobs(_state: unknown, _p: SimValues, v: SimView): SimHandle[] {
-	const { camera: cam, dx, dy } = camera(v);
-	const s = scene(v, cam);
-	const places = SPACINGS.map((spacing) => s.point([(spacing * D_WIRE) / 2, 0, FRONT]));
-	const [x0, y0] = places[0] ?? [0, 0];
-	const [x1, y1] = places[places.length - 1] ?? [0, 0];
-	const length = Math.hypot(x1 - x0, y1 - y0) || 1;
-	const stops = places.map(([x, y]) => Math.hypot(x - x0, y - y0) / length);
-	return [{ param: "spacing", rail: [x0 + dx, y0 + dy, x1 + dx, y1 + dy], stops }];
+	const { s, cx, cy } = frame(v);
+	const r = R * s;
+	const x = (spacing: number, side: number) => cx + (side * spacing * s) / 2;
+	return [
+		{ param: "spacing", rail: [x(MIN, 1), cy, x(MAX, 1), cy], tone: "accent", r, label: "+ wire" },
+		{
+			param: "spacing",
+			id: "minus",
+			rail: [x(MIN, -1), cy, x(MAX, -1), cy],
+			tone: "info",
+			r,
+			label: "− wire",
+		},
+	];
 }
 
-/** The key number: Z₀ of the pair at this spacing. */
+/** The key numbers: the spacing over the diameter, and Z₀ of the pair at it. */
 export function fieldReadout(_state: unknown, p: SimValues): string {
 	const ratio = p.spacing ?? 2;
-	return `D/d = ${ratio} · Z₀ = ${Math.round((ETA0 / Math.PI) * Math.acosh(ratio))} Ω`;
+	return `D/d = ${ratio.toFixed(1)} · Z₀ = ${Math.round((ETA0 / Math.PI) * Math.acosh(ratio))} Ω`;
 }
