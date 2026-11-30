@@ -6,7 +6,7 @@ import { arrow, haloText, inked } from "./ink.ts";
 export interface PenStyle {
 	/** The stroke, and a dot's or arrowhead's fill (default --ink). */
 	color?: string;
-	/** A line's area (the points closed into a polygon), or a dot's fill. */
+	/** A line's area (the points closed into a polygon), or a dot's fill: "none" makes a dot a ring in its color. */
 	fill?: string;
 	width?: number;
 	dash?: number[];
@@ -61,9 +61,11 @@ export function pen(
 			styled(style, () => {
 				ctx.beginPath();
 				ctx.arc(x, y, style.r ?? 4, 0, 2 * Math.PI);
-				ctx.fillStyle = color(style.fill ?? style.color ?? "--ink");
-				ctx.fill();
-				if (style.fill && style.color) {
+				if (style.fill !== "none") {
+					ctx.fillStyle = color(style.fill ?? style.color ?? "--ink");
+					ctx.fill();
+				}
+				if (style.fill === "none" || (style.fill && style.color)) {
 					ctx.stroke();
 				}
 			});

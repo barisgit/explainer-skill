@@ -3,7 +3,10 @@
    values, the trace over time, then the params by group, later groups folded with their values written on the fold. The panel is
    quiet structure on the page's own tone: space and hairlines, no box or tint. Printed, it keeps the readouts, the trace and
    every param's value, without the controls. */
+/* The figure and its transport row share the two thirds of the screen a plain Sim's figure takes (its Play sits inside it), so
+   Play stays in sight with the drawing. */
 .sim[data-lab] {
+	--lab-h: calc(65svh - 3.5rem);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-items: start;
@@ -24,11 +27,14 @@
 .sim[data-lab] > .sim-panel {
 	order: 1;
 }
-/* The figure takes the width its ratio fills at two thirds of the screen's height (as a Stage narrows itself), the panel up to
-   19rem, and the two are centred together, so a tall drawing leaves no band between them. */
+/* The figure takes the width its ratio fills at that height (as a Stage narrows itself), the panel up to 19rem, and the two
+   are centred together, so a tall drawing leaves no band between them. */
 @media (min-width: 56rem) {
 	.sim[data-lab] {
-		grid-template-columns: minmax(0, calc(65svh * var(--lab-aspect, 99))) minmax(15rem, 19rem);
+		grid-template-columns: minmax(0, calc(var(--lab-h) * var(--lab-aspect, 99))) minmax(
+				15rem,
+				19rem
+			);
 		grid-template-rows: auto auto 1fr;
 		justify-content: center;
 		column-gap: clamp(1.75rem, 3vw, 3rem);
@@ -43,6 +49,10 @@
 }
 .sim[data-lab] > [data-stage] {
 	inline-size: 100%;
+	max-inline-size: calc(var(--lab-h) * var(--_ratio, 99));
+}
+.sim[data-lab] > [data-stage] > canvas {
+	max-block-size: var(--lab-h);
 }
 .sim[data-lab] > .player {
 	padding-block: 0.5rem 0;

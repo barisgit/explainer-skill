@@ -45,6 +45,15 @@ describe("rk4", () => {
 		expect(next[0]).toBeCloseTo(3, 12);
 		expect(y[0]).toBe(0);
 	});
+
+	test("takes a derivative as plain numbers for a tuple state, and a number[] state", () => {
+		// The typecheck is the test: f returns number[], the step still returns the tuple.
+		const accel = (y: number[]): number[] => [y[1] ?? 0, -(y[0] ?? 0)];
+		const tuple: Spring = rk4(accel, [1, 0] as Spring, 0.1);
+		const plain: number[] = rk4((y) => y.map((v) => -v), [1, 2, 3], 0.1);
+		expect(tuple).toHaveLength(2);
+		expect(plain.map((v) => +v.toFixed(4))).toEqual([0.9048, 1.8097, 2.7145]);
+	});
 });
 
 describe("field", () => {
