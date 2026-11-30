@@ -186,10 +186,10 @@ textarea[data-grow] {
 		display: none;
 	}
 }
-/* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice is ringed
-   and washed in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
-   restores is marked as well; keep.js speaks the verdict through the hidden status for the reader's own choice. */
-/* Verdict and explanation: one answer. */
+/* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice ringed,
+   washed in --bad and struck through, and the verdict and explanation show. CSS alone, so a restored choice is marked too;
+   keep.js speaks the verdict for the reader's own choice. */
+/* The verdict, in its colour, sits right over its explanation. */
 .self-check:has(> .seg [data-right]:checked),
 [data-numeric-result="right"] {
 	--verdict: var(--ok);
@@ -200,10 +200,6 @@ textarea[data-grow] {
 }
 [data-numeric-result="invalid"] {
 	--verdict: var(--warn);
-}
-.self-check > :is(p:has(> [data-verdict]), .explain) {
-	padding-inline-start: 0.875rem;
-	border-inline-start: 2px solid var(--verdict);
 }
 /* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
