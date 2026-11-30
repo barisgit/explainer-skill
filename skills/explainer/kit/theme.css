@@ -66,10 +66,10 @@
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
-   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
+   --display-case, --display-tracking, --display-em (a heading's *em*: italic, or normal). data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
    Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. The
    headline and section headings are Fraunces (SIL OFL 1.1, licenses/fraunces.txt), 46 KB more on a page whose headings are the
-   kit's; --font-display: var(--font) on :root sets them in Geist. For poster headings, display: condensed in the frontmatter
+   kit's and 28 KB for the italic of an accent phrase; --font-display: var(--font) on :root sets them in Geist. For poster headings, display: condensed in the frontmatter
    (kit display).
    Mono is for code, numbers and source lines, not for labels.
    Page CSS wins over the kit (pack puts the kit in @layer kit); pack warns when a page rule styles a class the kit styles itself.

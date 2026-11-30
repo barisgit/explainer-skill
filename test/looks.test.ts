@@ -161,21 +161,24 @@ describe("looks", () => {
 	}, 60_000);
 });
 
-test("the kit's heading face comes with a page whose headings are the kit's, its Latin Extended-A file only with such a letter", async () => {
+test("the kit's heading face comes with a page whose headings are the kit's, its Latin Extended-A file only with such a letter and its italic only with an accent phrase", async () => {
 	const fonts = async (name: string, source: string) =>
 		(
 			(await Bun.file(await packedMdx(dir, name, source)).text()).match(
 				/data:font\/woff2;base64/g,
 			) ?? []
 		).length;
-	// Geist and Geist Mono, then: Fraunces' Latin file; with a title in Czech its second file too; under display: condensed
-	// Barlow Condensed's two files and no Fraunces.
+	// Geist and Geist Mono, then: Fraunces' Latin file (an em in the text brings nothing); with an accent phrase in a heading
+	// its italic too; with a title in Czech the second file of each; under display: condensed Barlow Condensed's two files and
+	// no Fraunces.
 	expect([
-		await fonts("face-plain", "# Reflections on a line\n\nText.\n"),
+		await fonts("face-plain", "# Reflections on a line\n\nText with *an* em.\n"),
+		await fonts("face-accent", "# Reflections\n\nText.\n\n## What a *probe* sees\n\nText.\n"),
 		await fonts("face-extended", "# Odrazy na vedení: časový průběh\n\nText.\n"),
+		await fonts("face-extended-accent", "# Odrazy na vedení: *časový* průběh\n\nText.\n"),
 		await fonts(
 			"face-display",
 			"---\ndisplay: condensed\n---\n\n# Odrazy na vedení: časový průběh\n\nText.\n",
 		),
-	]).toEqual([3, 4, 4]);
+	]).toEqual([3, 4, 4, 6, 4]);
 }, 30_000);

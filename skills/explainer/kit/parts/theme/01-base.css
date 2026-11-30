@@ -26,6 +26,8 @@
 	--display-weight: 560;
 	--display-case: none;
 	--display-tracking: -0.014em;
+	/* A heading's *em*, its accent phrase: the accent colour in the face's italic (upright in a face without one). */
+	--display-em: italic;
 	/* Warm paper and a brown-black ink; the dark scheme is the same paper at night, not black. */
 	--bg: light-dark(#faf6ee, #131110);
 	--surface: light-dark(#fffdf8, #1b1816);

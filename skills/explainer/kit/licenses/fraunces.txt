@@ -1,5 +1,5 @@
-Fraunces (@fontsource-variable/fraunces 5.3.0): kit/fonts/fraunces-latin.woff2 and kit/fonts/fraunces-latin-ext.woff2,
-cut to weight 560 and to Latin and Latin Extended-A with subset-font.
+Fraunces (@fontsource-variable/fraunces 5.3.0): kit/fonts/fraunces-latin.woff2, kit/fonts/fraunces-latin-ext.woff2 and their
+-italic files, cut to weight 560 (the italic also to optical size 72) and to Latin and Latin Extended-A with subset-font.
 
 Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
 

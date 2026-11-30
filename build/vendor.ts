@@ -20,7 +20,7 @@
  *                                 `pack` to colour code fences, never inlined
  *   kit/fonts/barlow-condensed-*  Barlow Condensed 700, Latin and Latin Extended, the face kit:display.css names
  *   kit/fonts/stix-two-text-*  STIX Two Text, variable weight, Latin, upright and italic: the book look's prose face
- *   kit/fonts/fraunces-*          Fraunces at one weight, Latin and Latin Extended-A: the face of the kit's own headings
+ *   kit/fonts/fraunces-*          Fraunces at one weight, upright and italic, Latin and Latin Extended-A: the face of the kit's own headings
  *                                 (kit/headings/), cut from the variable files with subset-font
  */
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -327,7 +327,8 @@ const chars = (from: number, to: number) =>
  * The face of the kit's own headings: Fraunces from @fontsource-variable. The variable files carry weight and optical size (67 KB
  * for Latin alone), and a heading uses one weight, so each is cut to weight 560 and to the letters its unicode-range in
  * kit/headings/ names: Latin, and Latin Extended-A (with the Romanian comma letters and the capital sharp s) so a Czech, Polish,
- * Slovenian or Turkish title is in one face. It keeps its optical sizes: a headline is drawn finer than a section heading.
+ * Slovenian or Turkish title is in one face. The upright keeps its optical sizes: a headline is drawn finer than a section
+ * heading. The italic, which sets only a heading's accent phrase, is one cut at optical size 72 (the axis would cost 20 KB more).
  */
 async function vendorHeadingFont() {
 	const pkg = "@fontsource-variable/fraunces";
@@ -337,6 +338,8 @@ async function vendorHeadingFont() {
 	const cuts = [
 		["fraunces-latin", "latin-opsz-normal", latin, { wght: 560 }],
 		["fraunces-latin-ext", "latin-ext-opsz-normal", extended, { wght: 560 }],
+		["fraunces-latin-italic", "latin-opsz-italic", latin, { wght: 560, opsz: 72 }],
+		["fraunces-latin-ext-italic", "latin-ext-opsz-italic", extended, { wght: 560, opsz: 72 }],
 	] as const;
 	for (const [name, from, letters, axes] of cuts) {
 		const source = await Bun.file(nm(pkg, "files", `fraunces-${from}.woff2`)).bytes();
@@ -349,7 +352,7 @@ async function vendorHeadingFont() {
 	}
 	writeFileSync(
 		join(skill, "kit/licenses/fraunces.txt"),
-		`Fraunces (${pkg} ${await versionOf(pkg)}): kit/fonts/fraunces-latin.woff2 and kit/fonts/fraunces-latin-ext.woff2,\ncut to weight 560 and to Latin and Latin Extended-A with subset-font.\n\n${(await text(pkg, "LICENSE")).trim()}\n`,
+		`Fraunces (${pkg} ${await versionOf(pkg)}): kit/fonts/fraunces-latin.woff2, kit/fonts/fraunces-latin-ext.woff2 and their\n-italic files, cut to weight 560 (the italic also to optical size 72) and to Latin and Latin Extended-A with subset-font.\n\n${(await text(pkg, "LICENSE")).trim()}\n`,
 	);
 }
 await vendorHeadingFont();
