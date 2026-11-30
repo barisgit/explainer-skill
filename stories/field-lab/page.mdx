@@ -38,12 +38,12 @@ import "../story.css";
 		{ id: "angle", label: "Launch angle", group: "Test charge", range: [-180, 180, 5], value: 0, format: { unit: "°" } },
 		{ id: "q1", label: "Charge 1", group: "Charges", range: [-4, 4, 1], value: -3 },
 		{ id: "q2", label: "Charge 2", group: "Charges", range: [-4, 4, 1], value: 1 },
-		{ id: "x1", label: "Charge 1 across", group: "Places", range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
-		{ id: "y1", label: "Charge 1 down", group: "Places", range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
-		{ id: "x2", label: "Charge 2 across", group: "Places", range: [0.05, 1.55, 0.01], value: 0.3, format: { unit: "m" } },
-		{ id: "y2", label: "Charge 2 down", group: "Places", range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
-		{ id: "lx", label: "Launch across", group: "Places", range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
-		{ id: "ly", label: "Launch down", group: "Places", range: [0.05, 0.95, 0.01], value: 0.2, format: { unit: "m" } },
+		{ id: "x1", label: "Charge 1 across", control: false, range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
+		{ id: "y1", label: "Charge 1 down", control: false, range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
+		{ id: "x2", label: "Charge 2 across", control: false, range: [0.05, 1.55, 0.01], value: 0.3, format: { unit: "m" } },
+		{ id: "y2", label: "Charge 2 down", control: false, range: [0.05, 0.95, 0.01], value: 0.5, format: { unit: "m" } },
+		{ id: "lx", label: "Launch across", control: false, range: [0.05, 1.55, 0.01], value: 1.05, format: { unit: "m" } },
+		{ id: "ly", label: "Launch down", control: false, range: [0.05, 0.95, 0.01], value: 0.2, format: { unit: "m" } },
 	]}
 >
 Drag either charge or the launch ring. The path stays bounded only while the charges pull it in on balance: try Even charges.
