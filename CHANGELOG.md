@@ -35,6 +35,7 @@
 - A Stepper's captions keep the height of its longest, so stepping no longer moves what is below them, and a new caption comes in from the side the reader stepped towards. Its scrubber has a tick per step.
 - A lit or current Mermaid node is tinted in the accent with a heavier outline, its edges heavier too, so the part a step or a hovered word names stands out; a current node with a role (`:::info`) takes the accent label. Code a step names gets the accent ring lit code has.
 - An open Term takes its reminder's tone, and the reminder is a rounded box without the accent bar; opening and closing it eases its height, so the sentence after it moves rather than jumps (still under reduced motion).
+- 3D as line art: `scene(view, cam, { fade: 0.6 })` draws lines, arrows and dots fainter with depth, so a figure of curves alone reads in depth; draw orthographic with `{ ...view.camera, distance: Infinity }` so that seen end on it is the flat figure. In a Sim with `orbit`, a scene's `fit` no longer grows as the reader turns it (it keeps the authored camera's size, shrinking only to stay whole), print shows the authored camera, and a knob on a 3D part placed with `scene(view).point` stays under the pointer at any angle.
 
 ## v0.21.0
 

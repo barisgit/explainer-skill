@@ -10,13 +10,16 @@
      Vec3       [x, y, z] in world units: y up, z toward the reader at yaw 0, pitch 0; [-1, 1] fits the canvas at zoom 1
      camera     { yaw, pitch } in degrees (yaw turns about y, pitch looks down from above), zoom (1), distance (6: the
                 perspective's strength; Infinity draws it orthographic); an argument wins over view.camera
-     fit        { fit: [p, ...], margin? }: those points, as the camera sees them, fill the canvas less margin px (12, or [top,
-                right, bottom, left]); give the extremes of all the scene can draw, so nothing moves as it animates; zoom
-                scales the fit
+     fit        { fit: [p, ...], margin?, fade? }: those points, as the camera sees them, fill the canvas less margin px (12, or
+                [top, right, bottom, left]); give the extremes of all the scene can draw, so nothing moves as it animates; zoom
+                scales the fit. In an orbiting Sim the scene never grows past the size the authored camera (view.authored)
+                gives it, so a turn does not zoom in; it shrinks only to stay whole. fade (0 to 1): a depth cue, strokes drawn fainter with depth,
+                the farthest at 1 − fade of their alpha (the fit's depth, else the scene's)
      style      color (strokes, default --ink), fill (faces, default --accent), width (1.5), dash, alpha, shade (false: flat
                 fill), size (label text, 13), align (label, center), offset ([dx, dy] px, a label's); colours are tokens ("--info") or CSS colours
      point(p)   [x, y, depth] in canvas CSS pixels (depth grows toward the reader), for 2D drawing over the scene
-   Faces are lit from the upper left and show both sides; a tube's far side is left out. Each part sorts by its middle's depth,
+   An orbit prop is JSON: draw orthographic (line art that seen end-on is the flat figure) with scene(view, { ...view.camera,
+   distance: Infinity }). Faces are lit from the upper left and show both sides; a tube's far side is left out. Each part sorts by its middle's depth,
    so split a large face that lines or other faces cross. */
 import { arrow, haloText, inked } from "./parts/ink.ts";
 
@@ -117,12 +120,14 @@ interface Env {
 	screen: (v: Vec3) => Screen;
 	/** From a view-space point toward the eye. */
 	eye: (v: Vec3) => Vec3;
-	/** Queues `draw` at `depth` with the style's stroke, width, dash and alpha set. */
-	queue: (depth: number, style: SceneStyle, draw: () => void) => void;
+	/** Queues `draw` at `depth` with the style's stroke, width, dash and alpha set; a stroke's alpha takes the depth cue. */
+	queue: (depth: number, style: SceneStyle, draw: () => void, stroke?: boolean) => void;
 	trace: (pts: number[][], close?: boolean) => void;
 }
 
 export interface SceneFit {
+	/** A depth cue from 0 to 1: lines, arrows and dots fade with depth, the farthest drawn at 1 − fade of their alpha. */
+	fade?: number;
 	/** Points in world units the scene is scaled and moved to fill the canvas with, as the camera sees them: the extremes of
 	    everything it can draw (a box's corners, a curve's highest point). */
 	fit?: Vec3[];
@@ -144,25 +149,67 @@ function seen(points: Vec3[], turn: (p: Vec3) => Vec3, persp: (z: number) => num
 	return box as [number, number, number, number];
 }
 
-function camera(view: StageView & { camera?: Camera }, cam?: Camera, framing: SceneFit = {}) {
-	const { w, h } = view;
-	const { yaw, pitch, zoom = 1, distance = 6 } = cam ?? view.camera ?? { yaw: -30, pitch: 20 };
+/** World to view space at yaw and pitch (degrees): a rotation only. */
+function rotation(yaw: number, pitch: number) {
 	const sin = (a: number) => Math.sin(a * DEG);
 	const [sy, cy, sp, cp] = [sin(yaw), sin(yaw + 90), sin(pitch), sin(pitch + 90)];
-	const far = Number.isFinite(distance);
-	const persp = (z: number) => (far ? distance / Math.max(distance - z, distance / 20) : 1);
-	const turn = ([x, y, z]: Vec3): Vec3 => {
+	return ([x, y, z]: Vec3): Vec3 => {
 		const zr = x * sy + z * cy;
 		return [x * cy - z * sy, y * cp - zr * sp, y * sp + zr * cp];
 	};
+}
+
+type Persp = (z: number) => number;
+
+/**
+ * The scale and origin that make `fit` fill the canvas less its margin as `turn` sees it; with `home` (the authored camera's
+ * rotation), no larger than `home` would draw it, so turning the camera never zooms in: the scene keeps its authored size and
+ * shrinks only to stay whole, centred.
+ */
+function framed(
+	view: StageView,
+	framing: SceneFit & { fit: Vec3[] },
+	zoom: number,
+	persp: Persp,
+	turn: (p: Vec3) => Vec3,
+	home?: (p: Vec3) => Vec3,
+) {
+	const { w, h } = view;
+	const m = framing.margin ?? 12;
+	const [top, right, bottom, left] = typeof m === "number" ? [m, m, m, m] : m;
+	const [bw, bh] = [Math.max(w - left - right, 1), Math.max(h - top - bottom, 1)];
+	const fill = ([l, t, r, b]: [number, number, number, number]) =>
+		zoom * Math.min(bw / Math.max(r - l, 1e-9), bh / Math.max(t - b, 1e-9));
+	const [l, t, r, b] = seen(framing.fit, turn, persp);
+	const scale = Math.min(
+		fill([l, t, r, b]),
+		home ? fill(seen(framing.fit, home, persp)) : Infinity,
+	);
+	return {
+		scale,
+		ox: left + bw / 2 - (scale * (l + r)) / 2,
+		oy: top + bh / 2 + (scale * (t + b)) / 2,
+	};
+}
+
+function camera(
+	view: StageView & { camera?: Camera; authored?: Camera },
+	cam?: Camera,
+	framing: SceneFit = {},
+) {
+	const { w, h } = view;
+	const { yaw, pitch, zoom = 1, distance = 6 } = cam ?? view.camera ?? { yaw: -30, pitch: 20 };
+	const far = Number.isFinite(distance);
+	const persp = (z: number) => (far ? distance / Math.max(distance - z, distance / 20) : 1);
+	const turn = rotation(yaw, pitch);
 	let [scale, ox, oy] = [(zoom * Math.min(w, h)) / 4, w / 2, h / 2];
 	if (framing.fit?.length) {
-		const m = framing.margin ?? 12;
-		const [top, right, bottom, left] = typeof m === "number" ? [m, m, m, m] : m;
-		const [l, t, r, b] = seen(framing.fit, turn, persp);
-		const [bw, bh] = [Math.max(w - left - right, 1), Math.max(h - top - bottom, 1)];
-		scale = zoom * Math.min(bw / Math.max(r - l, 1e-9), bh / Math.max(t - b, 1e-9));
-		[ox, oy] = [left + bw / 2 - (scale * (l + r)) / 2, top + bh / 2 + (scale * (t + b)) / 2];
+		const home = view.authored;
+		const from =
+			home && (home.yaw !== yaw || home.pitch !== pitch)
+				? rotation(home.yaw, home.pitch)
+				: undefined;
+		({ scale, ox, oy } = framed(view, { ...framing, fit: framing.fit }, zoom, persp, turn, from));
 	}
 	return {
 		turn,
@@ -174,10 +221,19 @@ function camera(view: StageView & { camera?: Camera }, cam?: Camera, framing: Sc
 	};
 }
 
-function painter({ ctx, theme }: StageView, items: [number, () => void][]) {
+/** A queued part: its depth, whether the depth cue fades it, and its paint at an alpha factor. */
+type Item = [depth: number, stroke: boolean, paint: (k: number) => void];
+
+function painter({ ctx, theme }: StageView, items: Item[]) {
 	return {
-		queue: (depth: number, style: SceneStyle, draw: () => void) => {
-			items.push([depth, () => inked(ctx, style, theme.color(style.color ?? "--ink"), draw)]);
+		queue: (depth: number, style: SceneStyle, draw: () => void, stroke = false) => {
+			const color = theme.color(style.color ?? "--ink");
+			items.push([
+				depth,
+				stroke,
+				(k) =>
+					inked(ctx, k === 1 ? style : { ...style, alpha: k * (style.alpha ?? 1) }, color, draw),
+			]);
 		},
 		trace: (pts: number[][], close = false) => {
 			ctx.beginPath();
@@ -268,31 +324,54 @@ function strokes(env: Env, point: (p: Vec3) => Screen): Pick<Scene, "line" | "ar
 			const ps = pts.map(point);
 			for (let i = 1; i < ps.length; i++) {
 				const [a = [0, 0, 0], b = a] = [ps[i - 1], ps[i]];
-				queue((a[2] + b[2]) / 2, style, () => {
-					trace([a, b]);
-					ctx.stroke();
-				});
+				queue(
+					(a[2] + b[2]) / 2,
+					style,
+					() => {
+						trace([a, b]);
+						ctx.stroke();
+					},
+					true,
+				);
 			}
 		},
 		arrow(from, to, style = {}) {
 			const [a, b] = [point(from), point(to)];
-			queue((a[2] + b[2]) / 2, style, () =>
-				arrow(ctx, trace, [a[0], a[1], b[0], b[1]], style.width),
+			queue(
+				(a[2] + b[2]) / 2,
+				style,
+				() => arrow(ctx, trace, [a[0], a[1], b[0], b[1]], style.width),
+				true,
 			);
 		},
 		dot(p, r, style = {}) {
 			const [x, y, z] = point(p);
-			queue(z, style, () => {
-				ctx.beginPath();
-				ctx.arc(x, y, r, 0, 2 * Math.PI);
-				ctx.fillStyle = theme.color(style.fill ?? style.color ?? "--ink");
-				ctx.fill();
-				if (style.fill && style.color) {
-					ctx.stroke();
-				}
-			});
+			queue(
+				z,
+				style,
+				() => {
+					ctx.beginPath();
+					ctx.arc(x, y, r, 0, 2 * Math.PI);
+					ctx.fillStyle = theme.color(style.fill ?? style.color ?? "--ink");
+					ctx.fill();
+					if (style.fill && style.color) {
+						ctx.stroke();
+					}
+				},
+				true,
+			);
 		},
 	};
+}
+
+/** The nearest and farthest of `zs` (depth grows toward the reader). */
+function depths(zs: number[]): [near: number, far: number] {
+	let [near, far] = [-Infinity, Infinity];
+	for (const z of zs) {
+		near = Math.max(near, z);
+		far = Math.min(far, z);
+	}
+	return [near, far];
 }
 
 /**
@@ -300,15 +379,18 @@ function strokes(env: Env, point: (p: Vec3) => Screen): Pick<Scene, "line" | "ar
  * points fill the canvas.
  */
 export function scene(
-	view: StageView & { camera?: Camera },
+	view: StageView & { camera?: Camera; authored?: Camera },
 	cam?: Camera,
 	framing?: SceneFit,
 ): Scene {
 	const { ctx, theme } = view;
-	const items: [number, () => void][] = [];
+	const items: Item[] = [];
 	const labels: (() => void)[] = [];
 	const env: Env = { view, ...camera(view, cam, framing), ...painter(view, items) };
 	const point = (p: Vec3) => env.screen(env.turn(p));
+	const fade = Math.min(1, Math.max(0, framing?.fade ?? 0));
+	/** The depths the cue spans, nearest first: the fit's, else (null) the queued parts' at flush. */
+	const span = fade && framing?.fit?.length ? depths(framing.fit.map((p) => point(p)[2])) : null;
 	return {
 		point,
 		...strokes(env, point),
@@ -330,8 +412,10 @@ export function scene(
 		// Far first; labels after everything, so a label is never hidden behind the part it names.
 		flush() {
 			items.sort((a, b) => a[0] - b[0]);
-			for (const [, paint] of items) {
-				paint();
+			const [near, far] = span ?? depths(items.map((item) => item[0]));
+			for (const [depth, stroke, paint] of items) {
+				const k = stroke && fade && near > far ? 1 - (fade * (near - depth)) / (near - far) : 1;
+				paint(Math.min(1, Math.max(1 - fade, k)));
 			}
 			for (const paint of labels) {
 				paint();

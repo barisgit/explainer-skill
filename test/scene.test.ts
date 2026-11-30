@@ -11,10 +11,12 @@ afterAll(dir.cleanup);
  */
 function fakeView(camera?: Camera) {
 	const drawn: string[] = [];
-	const state: { fillStyle?: unknown; [key: string | symbol]: unknown } = {};
+	const alphas: number[] = [];
+	const state: { fillStyle?: unknown; globalAlpha?: number; [key: string | symbol]: unknown } = {};
 	const record = (name: string) => (text?: unknown) => {
 		if (name === "fill") {
 			drawn.push(`fill ${String(state.fillStyle)}`);
+			alphas.push(Number(state.globalAlpha ?? 1));
 		} else if (name === "fillText") {
 			drawn.push(`text ${String(text)}`);
 		}
@@ -29,7 +31,7 @@ function fakeView(camera?: Camera) {
 		theme: { color: (token) => token, rgb: () => [100, 100, 100], font: "Geist", dark: false },
 		...(camera && { camera }),
 	};
-	return { view, drawn };
+	return { view, drawn, alphas };
 }
 
 const FRONT: Camera = { yaw: 0, pitch: 0, distance: Number.POSITIVE_INFINITY };
@@ -58,6 +60,40 @@ test("fit scales and moves the scene so its points fill the canvas less the marg
 	expect(s.point([3, 0, 0])[0]).toBe(390);
 	expect(s.point([0, 1, 0])[1]).toBe(10);
 	expect(s.point([0, -1, 0])[1]).toBe(190);
+});
+
+test("an orbiting Sim's scene never grows past the size its authored camera gives the fit, and stays centred", () => {
+	const bar: [number, number, number][] = [-2, 2].flatMap((x) =>
+		[-0.5, 0.5].flatMap((y) => [-0.1, 0.1].map((z): [number, number, number] => [x, y, z])),
+	);
+	const side: Camera = { yaw: 90, pitch: 0, distance: Number.POSITIVE_INFINITY };
+	const unit = (view: Parameters<typeof scene>[0]) => {
+		const s = scene(view, side, { fit: bar, margin: 0 });
+		return [s.point([0, 0, 0])[1] - s.point([0, 1, 0])[1], s.point([0, 0, 0])[0]];
+	};
+	// End on, the bar is 0.2 by 1 units: the fit alone fills the 200 px height with it.
+	expect(unit(fakeView().view)).toEqual([200, 200]);
+	// From the front the authored camera saw it 4 units wide in 400 px: 100 px a unit, kept as the reader turns it.
+	expect(unit({ ...fakeView().view, authored: { yaw: 0, pitch: 0 } })).toEqual([100, 200]);
+});
+
+test("fade draws strokes fainter with depth, 1 - fade at the farthest depth drawn, and leaves faces whole", () => {
+	const { view, alphas } = fakeView();
+	const s = scene(view, FRONT, { fade: 0.6 });
+	for (const z of [-1, 0, 1]) {
+		s.dot([0, 0, z], 2, { fill: "--ink" });
+	}
+	s.poly(
+		[
+			[-1, -1, -2],
+			[1, -1, -2],
+			[1, 1, -2],
+		],
+		{ fill: "--face", shade: false },
+	);
+	s.flush();
+	// Without a fit the cue spans the scene's depths, -2 (the face, which stays opaque) to 1: alpha 1 - 0.6 there, 1 at 1.
+	expect(alphas.map((a) => +a.toFixed(2))).toEqual([1, 0.6, 0.8, 1]);
 });
 
 test("perspective draws the near end of an edge larger; the camera turns the world, an argument over view.camera", () => {

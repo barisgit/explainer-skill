@@ -424,6 +424,13 @@ test("an orbit turns its camera from the authored one with a drag on the canvas 
 		const after = await cdp.evaluate<number[]>(later(camera), true);
 		await press(cdp, "#orbit .sim-orbit", "ArrowLeft");
 		const keyed = await act(cdp, "", camera);
+		// Print shows the authored camera however the reader turned it, and the turned one comes back after.
+		const printed = await cdp.evaluate<number[]>(
+			`(dispatchEvent(new Event("beforeprint")), ${camera})`,
+		);
+		const unprinted = await cdp.evaluate<number[]>(
+			`(dispatchEvent(new Event("afterprint")), ${camera})`,
+		);
 		await press(cdp, "#orbit .sim-orbit", "Home");
 		const home = await act(cdp, "", camera);
 		const touch = await cdp.evaluate<string>(
@@ -432,13 +439,15 @@ test("an orbit turns its camera from the authored one with a drag on the canvas 
 		const play = await cdp.evaluate<boolean>(
 			`!!document.querySelector("#orbit [data-play], #rail [data-play]")`,
 		);
-		return { authored, dragged, after, keyed, home, touch, play };
+		return { authored, dragged, after, keyed, printed, unprinted, home, touch, play };
 	});
 	expect(seen).toEqual({
 		authored: [10, 20],
 		dragged: [50, 0],
 		after: [50, 0],
 		keyed: [44, 0],
+		printed: [10, 20],
+		unprinted: [44, 0],
 		home: [10, 20],
 		touch: "pan-y",
 		play: false,

@@ -60,8 +60,9 @@
                CSS pixels in the w x h canvas, so your units are x / w * width (the width your draw maps to w):
                  export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
-     orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
-               the still frame. pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
+     orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas (a phone: sideways) turns view.camera, which kit scene
+               draws with, its fit never larger than at this camera (view.authored); this camera is the still frame and print's.
+               pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
    params    optional: sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step]
              (format: { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
    still     the time it opens at (default 0), also the frame print and reduced motion show until Play: pick the moment that tells
@@ -163,8 +164,9 @@ import type { Camera } from "./scene.ts";
 export type { Rail, SimHandle, Tone } from "./parts/knobs.tsx";
 export type { SimPreset, SimReadout } from "./parts/sim-lab.tsx";
 export type { SimParam, SimValues } from "./parts/sim-params.tsx";
-/** What draw gets: Stage's view, and the orbit's camera when the Sim has one. */
-export type SimView = StageView & { camera?: Camera };
+/** What draw gets: Stage's view and, when the Sim orbits, its camera (the authored one in the still frame, so print shows it)
+    and the authored one, which caps scene's fit. */
+export type SimView = StageView & { camera?: Camera; authored?: Camera };
 export type SimPointer = StagePointer;
 /** Where a knob was dragged to, in the canvas's CSS pixels, and the canvas's size. */
 export type SimPoint = { x: number; y: number; w: number; h: number };
@@ -275,8 +277,8 @@ function drawFrame<S>(
 	sim.size = { w: view.w, h: view.h };
 	const frame = drawn(sim, view.still);
 	const authored = view.still && !sim.touched;
-	const camera = sim.orbit && (authored ? sim.props.orbit : sim.orbit.camera);
-	const seen: SimView = { ...view, ...(camera && { camera }) };
+	const camera = sim.orbit && (view.still ? sim.props.orbit : sim.orbit.camera);
+	const seen: SimView = { ...view, ...(camera && { camera, authored: sim.props.orbit }) };
 	// The rail of the knob in the reader's hands: what it shows is the reader's doing, so reduced motion keeps it too.
 	const guide = sim.spots[sim.active];
 	if (guide) {
