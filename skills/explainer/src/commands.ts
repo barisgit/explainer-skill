@@ -204,8 +204,18 @@ const FEATURES: Feature[] = [
 	},
 ];
 
-/** Components documented with another one: `kit Controls` prints Explore's, which Controls belongs to, and `kit Term` Recall's. */
-const DOCUMENTED_WITH: Record<string, string> = { controls: "explore", term: "recall" };
+/**
+ * Names documented with another topic: `kit Controls` prints Explore's, which Controls belongs to, `kit Term` Recall's, and a Sim
+ * helper's function its module's (`kit rk4` is kit integrate).
+ */
+const DOCUMENTED_WITH: Record<string, string> = {
+	controls: "explore",
+	term: "recall",
+	rk4: "integrate",
+	fieldlines: "field",
+	fieldat: "field",
+	potential: "field",
+};
 
 /** The documentation `kit <topic>` prints: a component's (any case) or a feature's (kit:reply.js and reply.js name reply). */
 function topicDoc(topic: string): string | undefined {

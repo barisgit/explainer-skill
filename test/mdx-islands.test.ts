@@ -520,7 +520,7 @@ export function clockDraw() {}
 /** A View, Recall or Term inside a client component fails the pack (mdx-recall.test.ts for the last two): no later use. */
 const NO_LATER_USE = ["View", "Recall", "Term"];
 /** Exports that are functions client code calls, not components a page renders. */
-const HELPERS = ["scene"];
+const HELPERS = ["scene", "rk4", "fieldLines", "fieldAt", "potential", "heatmap"];
 /** Every name the kit exports to pages and client code. */
 const EXPORTED = [...Object.keys(COMPONENT_USES), ...NO_LATER_USE, ...HELPERS];
 
