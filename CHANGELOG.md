@@ -15,6 +15,8 @@
 - Play and Pause are an icon button (its name is still the kit label); speeds are a quiet row of texts and Reset a text button. `<Transport compact>` gives only Play or Pause and Reset as small icon buttons for a figure's corner. `Choice` is a sunken track with the chosen text filled in ink.
 - A `Question`'s options are tiles in the controls' weights: sunken, darker under the pointer, the chosen one filled in ink with its dot, so a Choice and a Question read as one family. A self-check still marks its verdict as a tint and ring in green or red, and its Right or Wrong line keeps the controls' face under a look that sets the text in a serif.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
+- Layouts (`kit layouts`): wrap a Stepper in `<div class="scrolly">` and, from 56rem, its captions become the text beside the pinned figure, the caption crossing the middle of the window being the step (Back, Next and the arrow keys scroll to theirs); a phone and print get the plain Stepper. `.fig-side` puts a figure's key, readouts or question beside it from 56rem, `.fig-over` lays a few words over its corner; both sit under it on a phone. `class="fig wide"` now widens a figure as a `.wide` wrapper does (the figure's own margin used to win). The layout CSS and the scrolling script come only with a page that uses them.
+- Rhythm: a figure takes a little more room above and below on wide screens (2 to 2.75rem), and the items of a plain list stand a little apart.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
 
 ## v0.21.0
