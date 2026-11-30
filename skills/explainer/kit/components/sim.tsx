@@ -25,19 +25,23 @@
 
      <Sim id="swing" label="A pendulum swinging" params={[{ id: "len", label: "Length", range: [0.5, 2, 0.1], value: 1, format: { unit: "m" } }]}
        at={swingAt} duration={6} draw={swingDraw} handles={swingKnobs} readout={swingReadout} />
-   Functions come from a "use client" module; p is the params by id. init, at, step and readout also run while pack renders
-   (the readout at the still frame is in the file), so they must not touch window or document; draw, drag and pointer run only
-   in the browser, and handles there too but for one call without view.ctx, to learn which params have knobs.
+   Every function given to Sim must be exported by a "use client" module, the one the page imports it from (a model.ts that
+   exports them needs the directive too). p is the params by id (SimValues: numbers; a choice gives its index, or its values
+   entry). init, at, step and readout also run while pack renders (the readout at the still frame is in the file), so they
+   must not touch window or document; draw, drag and pointer run only in the browser, and handles there too but for one call
+   without view.ctx, to learn which params have knobs.
      at        (t, p) => state at simulation time t (your unit: seconds unless rate says otherwise): a closed form. Or init
-               (p) => state and step (state, dt, p) => next state (change it in place or return a new one; steps of at most
-               maxDt, default 1/60). Neither: no time, no Play, and
-               Reset (how it opened, params too) once the reader changes something
+               (p) => the state at time 0 (put sources and starting conditions there: the still frame steps on from it)
+               and step (state, dt, p) => next state (change it in place or return a new one); dt is at most maxDt
+               (default 1/60), the clock splitting longer frames. Neither: no time, no Play, and Reset (how it opened,
+               params too) once the reader changes something
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
      draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
-               style { color, fill (closes and fills a line), width, dash, alpha, r, size, weight, align, halo }; CSS pixels,
-               colours as tokens ("--info": kit theme lists them; an unknown one warns) or CSS colours; theme.color(token)
-               and theme.rgb(token) for ctx itself; still is the still frame (print, reduced motion); camera the orbit's, for kit scene
+               style { color, fill (closes and fills a line; "none" makes a dot a ring), width, dash, alpha, r, size, weight,
+               align, halo }; CSS pixels, colours as tokens ("--info": kit theme lists them; an unknown one warns) or CSS
+               colours; theme.color(token) and theme.rgb(token) for ctx itself; still is the still frame (print, reduced
+               motion); camera the orbit's, for kit scene
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
      handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
                { param: "len", rail: [x0, y0, x1, y1] }  the param's knob: its place along the rail is the value (start = first
@@ -48,10 +52,12 @@
                { id: "probe", x, y, label }             free: drag moves it in your state, or returns params to set
                and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default), and r: the
                radius of the part you draw there (a wire, a charge): the knob is then that part, a ring round it, not a disc
-               over it. A rail shows while its knob is pointed at, held or focused. Two knobs on one param need an id each (mirrored
-               rails: either wire moves the pair). A param's knob replaces its control under the figure (control: true shows
-               both, control: false neither, for a param only a drag sets, such as a place's y); param and time knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
-     drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param:
+               over it. A rail shows while its knob is pointed at, held or focused. Two knobs on one param need an id each
+               (mirrored rails: either wire moves the pair). A param's knob replaces its control under the figure (control:
+               true shows both, control: false neither, for a param only a drag sets, such as a place's y); param and time
+               knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+     drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param;
+               CSS pixels in the w x h canvas, so your units are x / w * width (the width your draw maps to w):
                  export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas turns view.camera (kit scene draws with it); this camera is
@@ -69,8 +75,9 @@
      readout  may return named texts ({ Energy: "12 J", ... }), listed in the panel
      group    on a param: params sharing a group sit under its name, the first group open, later ones folded with their values
      presets  [{ label: "Chaotic", values: { th1: 130 } }]: buttons that set those params (nearest values) and start again
-     trace    (state, p) => a number, or named numbers to switch between: drawn over the last traceWindow (default 10) of
-              simulation time, cleared when it starts again; a Sim without lab ignores it
+     trace    (state, p) => a number, or named numbers to switch between, drawn over time, cleared when it starts again; a
+              Sim without lab ignores it
+     traceWindow  the simulation time the trace shows (default 10)
        <Sim lab id="pend" label="A double pendulum" init={pendInit} step={pendStep} draw={pendDraw} readout={pendReadout}
          trace={pendTrace} presets={[{ label: "Wide", values: { th1: 90 } }]}
          params={[{ id: "th1", label: "Upper angle", range: [-180, 180, 1], value: 90 },
