@@ -166,6 +166,7 @@ const FEATURES: Feature[] = [
 	{ name: "heatmap", files: [], doc: () => kitHeader("components/heatmap.ts") },
 	{ name: "integrate", files: [], doc: () => kitHeader("components/integrate.ts") },
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
+	{ name: "lab.css", files: ["lab.css"], doc: () => kitHeader("lab.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
 	{ name: "looks", files: [], doc: () => LOOKS_DOC() },
 	{

@@ -402,3 +402,12 @@ export async function scriptsInHtml(html: string): Promise<Set<KitScript>> {
 	await rewriter.transform(new Response(html)).text();
 	return needed;
 }
+
+/**
+ * kit:lab.css's link for a page that holds a lab Sim: its prerendered figure (data-lab), or a `lab: true` prop in its client
+ * code, for a Sim a client component renders later (the kit's own code writes no such prop); none for any other page.
+ */
+export const labLink = (html: string, scan: string): string[] =>
+	/<figure [^>]*\bdata-lab[\s=>]/.test(html) || /\blab:\s*(?:true|!0)\b/.test(scan)
+		? ['<link rel="stylesheet" href="kit:lab.css">']
+		: [];

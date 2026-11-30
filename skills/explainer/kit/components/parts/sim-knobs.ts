@@ -214,3 +214,47 @@ export function nominalKnobbed<S>(
 		" ",
 	);
 }
+
+/** The most values a rail marks with a tick each: more read as a solid line. */
+const MAX_TICKS = 13;
+
+/**
+ * The path a knob in the reader's hands moves along, drawn under the figure while it is: its rail, a faint line in the knob's
+ * tone, with a tick at each value a short list offers.
+ */
+export function railGuide(view: StageView, spot: Spot) {
+	const rail = spot.rail;
+	if (!rail) {
+		return;
+	}
+	const color = spot.tone ? `--${spot.tone}` : "--ink";
+	const [x0, y0, x1, y1] = rail;
+	view.line(
+		[
+			[x0, y0],
+			[x1, y1],
+		],
+		{ color, width: 2, alpha: 0.3 },
+	);
+	const max = spot.max ?? 0;
+	const count = spot.kind === "param" ? max + 1 : 0;
+	if (count < 2 || count > MAX_TICKS) {
+		return;
+	}
+	const length = Math.hypot(x1 - x0, y1 - y0) || 1;
+	const [nx, ny] = [(-(y1 - y0) / length) * 5, ((x1 - x0) / length) * 5];
+	for (let i = 0; i < count; i++) {
+		const [x, y] = along(rail, spot.stops?.[i] ?? i / max);
+		view.line(
+			[
+				[x - nx, y - ny],
+				[x + nx, y + ny],
+			],
+			{ color, width: 1.5, alpha: 0.45 },
+		);
+	}
+}
+
+/** The knob in the reader's hands once knob `i` came into them (`on`) or left them; -1 for none. */
+export const nextActive = (active: number, i: number, on: boolean): number =>
+	on ? i : active === i ? -1 : active;

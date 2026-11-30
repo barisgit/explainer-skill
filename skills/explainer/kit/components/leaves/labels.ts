@@ -11,6 +11,9 @@ export const LABELS = {
 	step: "Step",
 	rotate: "Rotate view",
 	time: "Time",
+	frame: "Step forward",
+	presets: "Presets",
+	trace: "Over time",
 };
 
 /** The page's text for `key`, else the English one; kitLabels is set both while pack renders and in the browser. */

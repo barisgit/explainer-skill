@@ -1,0 +1,64 @@
+---
+title: Lab
+---
+import { Sim } from "kit";
+import { swingDrag, swingDraw, swingInit, swingKnobs, swingReadout, swingStep, swingTrace } from "./pendulum.tsx";
+import { throwAt, throwDraw, throwReadout } from "./throw.tsx";
+
+# Lab
+
+## A double pendulum
+
+<Sim
+	lab
+	id="pendulum"
+	label="A double pendulum and its twin, started a hair apart"
+	aspect={[1.25, 1]}
+	init={swingInit}
+	step={swingStep}
+	maxDt={1 / 240}
+	draw={swingDraw}
+	handles={swingKnobs}
+	drag={swingDrag}
+	readout={swingReadout}
+	trace={swingTrace}
+	restartOn={["th1", "th2", "apart"]}
+	presets={[
+		{ label: "Gentle", values: { th1: 20, th2: 25, damping: 0 } },
+		{ label: "Wide", values: { th1: 90, th2: 0, damping: 0 } },
+		{ label: "Chaotic", values: { th1: 130, th2: 160, damping: 0 } },
+	]}
+	params={[
+		{ id: "apart", label: "Twin starts apart by", values: [0, 0.001, 0.01, 0.1, 1], texts: ["off", "0.001°", "0.01°", "0.1°", "1°"], value: 0.01 },
+		{ id: "th1", label: "Upper angle", group: "Start", range: [-180, 180, 1], value: 130, control: true, format: { unit: "°" } },
+		{ id: "th2", label: "Lower angle", group: "Start", range: [-180, 180, 1], value: 160, control: true, format: { unit: "°" } },
+		{ id: "m1", label: "Upper mass", group: "Pendulum", range: [0.5, 3, 0.1], value: 1, format: { unit: "kg" } },
+		{ id: "m2", label: "Lower mass", group: "Pendulum", range: [0.5, 3, 0.1], value: 1, format: { unit: "kg" } },
+		{ id: "l1", label: "Upper length", group: "Pendulum", range: [0.4, 1.2, 0.1], value: 1, format: { unit: "m" } },
+		{ id: "l2", label: "Lower length", group: "Pendulum", range: [0.4, 1.2, 0.1], value: 1, format: { unit: "m" } },
+		{ id: "g", label: "Gravity", group: "Surroundings", range: [1, 25, 0.1], value: 9.8, format: { unit: "m/s²" } },
+		{ id: "damping", label: "Damping", group: "Surroundings", range: [0, 0.5, 0.01], value: 0, format: { unit: "/s" } },
+	]}
+>
+Drag either bob to set where it starts. The twin, in the accent, starts the given angle apart.
+</Sim>
+
+## A throw
+
+<Sim
+	lab
+	id="throw"
+	label="A ball thrown over flat ground"
+	init={throwAt}
+	draw={throwDraw}
+	readout={throwReadout}
+	presets={[
+		{ label: "Farthest", values: { angle: 45 } },
+		{ label: "Flat", values: { angle: 15 } },
+		{ label: "Steep", values: { angle: 75 } },
+	]}
+	params={[
+		{ id: "angle", label: "Angle", range: [5, 85, 1], value: 30, format: { unit: "°" } },
+		{ id: "speed", label: "Speed", range: [5, 20, 0.5], value: 15, format: { unit: "m/s" } },
+	]}
+/>
