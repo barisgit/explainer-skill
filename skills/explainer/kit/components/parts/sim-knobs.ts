@@ -122,7 +122,8 @@ export function paramIndex(act: KnobAct, spot: Spot): number | undefined {
 export function scrubTime(act: KnobAct, spot: Spot, time: number, duration: number): number {
 	let t = time;
 	if ("to" in act && spot.rail) {
-		t = (project(spot.rail, ...act.to) ?? time / duration) * duration;
+		const f = project(spot.rail, ...act.to);
+		t = f === undefined ? time : f * duration;
 	} else if ("step" in act) {
 		t += stepBy(act.step, duration, duration / TIME_STEPS);
 	}

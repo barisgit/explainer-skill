@@ -94,6 +94,20 @@ test("fade draws strokes fainter with depth, 1 - fade at the farthest depth draw
 	s.flush();
 	// Without a fit the cue spans the scene's depths, -2 (the face, which stays opaque) to 1: alpha 1 - 0.6 there, 1 at 1.
 	expect(alphas.map((a) => +a.toFixed(2))).toEqual([1, 0.6, 0.8, 1]);
+	// With a fit the cue spans the fit's depths instead, and a dot past them keeps its bounds: 1 - fade behind, 1 in front.
+	const fitted = fakeView();
+	const f = scene(fitted.view, FRONT, {
+		fit: [
+			[0, 0, -1],
+			[0, 0, 1],
+		],
+		fade: 0.6,
+	});
+	for (const z of [-3, 0, 3]) {
+		f.dot([0, 0, z], 2, { fill: "--ink" });
+	}
+	f.flush();
+	expect(fitted.alphas.map((a) => +a.toFixed(2))).toEqual([0.4, 0.7, 1]);
 });
 
 test("perspective draws the near end of an edge larger; the camera turns the world, an argument over view.camera", () => {
