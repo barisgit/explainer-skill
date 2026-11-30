@@ -43,12 +43,14 @@ function paramSpot(c: KnobContext, handle: Extract<SimHandle, { param: string }>
 	const label = handle.label ?? shown.param.label;
 	const text = shown.texts[now] ?? "";
 	return {
-		key: `param:${handle.param}`,
+		key: `param:${handle.param}${handle.id ? `:${handle.id}` : ""}`,
 		kind: "param",
+		name: handle.param,
 		x,
 		y,
 		label,
 		tone: handle.tone,
+		r: handle.r,
 		...(rail && { rail }),
 		...(stops && { stops }),
 		now,
@@ -67,10 +69,12 @@ function timeSpot(c: KnobContext, handle: Extract<SimHandle, { time: true }>): S
 	return {
 		key: "time",
 		kind: "time",
+		name: "time",
 		x,
 		y,
 		label,
 		tone: handle.tone,
+		r: handle.r,
 		rail: handle.rail,
 		now: +c.time.toFixed(2),
 		max: d,
@@ -86,8 +90,9 @@ export const spotsOf = (c: KnobContext, handles: SimHandle[]): Spot[] =>
 		if ("time" in handle) {
 			return timeSpot(c, handle);
 		}
-		const { x, y, label } = handle;
-		return { key: `free:${handle.id ?? i}`, kind: "free", x, y, label, tone: handle.tone };
+		const { x, y, label, tone, r } = handle;
+		const name = handle.id ?? String(i);
+		return { key: `free:${name}`, kind: "free", name, x, y, label, tone, r };
 	});
 
 /** A slider step as a move along `max`: one, a tenth (a page), or all of it (Home, End). */
@@ -147,7 +152,7 @@ export function freeTarget(
 
 /** The params knobs drag, as one string ("load probe"): their controls are left out from under the figure. */
 export const knobbedOf = (spots: Spot[]): string =>
-	spots.flatMap((s) => (s.kind === "param" ? [s.key.slice(6)] : [])).join(" ");
+	[...new Set(spots.flatMap((s) => (s.kind === "param" ? [s.name] : [])))].join(" ");
 
 /** The canvas-less call's stand-in for view.ctx: any use of it throws this, which tells pack the knobs wait for the canvas. */
 const NO_CANVAS = new Error("handles needs the canvas");
@@ -205,5 +210,7 @@ export function nominalKnobbed<S>(
 		return simFail(sim.id, `handles threw ${error instanceof Error ? error.message : error}`);
 	}
 	needsDrag(sim.id, handles, sim.drag);
-	return handles.flatMap((handle) => ("param" in handle ? [handle.param] : [])).join(" ");
+	return [...new Set(handles.flatMap((handle) => ("param" in handle ? [handle.param] : [])))].join(
+		" ",
+	);
 }

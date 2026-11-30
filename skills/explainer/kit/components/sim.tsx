@@ -16,9 +16,9 @@
        v.dot(x, y, { r: 10, color: "--accent" });
        v.label(`${p.len} m`, x + 16, y, { align: "left", color: "--muted" });
      }
-     // The bob is a knob on a rail along the string: dragging it sets the length.
+     // The bob is the knob (r: its radius), on a rail along the string: dragging it sets the length.
      export const swingKnobs = (s: Swing, _p: SimValues, v: SimView): SimHandle[] =>
-       [{ param: "len", rail: [...at(v, s.angle, 0.5), ...at(v, s.angle, 2)], tone: "accent" }];
+       [{ param: "len", rail: [...at(v, s.angle, 0.5), ...at(v, s.angle, 2)], tone: "accent", r: 10 }];
    page.mdx
      import { Sim } from "kit";
      import { swingAt, swingDraw, swingKnobs, swingReadout } from "./pendulum.tsx";
@@ -46,9 +46,11 @@
                { param: "load", x, y }                  the param's knob where you put it; drag gets its moves (below)
                { time: true, rail }                     scrubs the time (needs duration)
                { id: "probe", x, y, label }             free: drag moves it in your state, or returns params to set
-               and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default).
-               A param's knob replaces its control under the figure (the param's control: true shows both); param and time
-               knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+               and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default), and r: the
+               radius of the part you draw there (a wire, a charge): the knob is then that part, a ring round it, not a disc
+               over it. A rail shows while its knob is pointed at or held. Two knobs on one param need an id each (mirrored
+               rails: either wire moves the pair). A param's knob replaces its control under the figure (control: true shows
+               both); param and time knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
      drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param:
                  export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
@@ -80,6 +82,7 @@ import {
 } from "./leaves/stage.tsx";
 import { speedText, Transport } from "./leaves/transport.tsx";
 import {
+	along,
 	type KnobAct,
 	Knobs,
 	knobsChanged,
@@ -185,6 +188,8 @@ interface Live<S> extends Moving<S> {
 	touched: boolean;
 	/** A time knob is held: the clock waits. */
 	held: boolean;
+	/** The knob in the reader's hands (pointed at, held or focused), whose rail the figure shows; -1 for none. */
+	active: number;
 	orbit?: Orbit;
 	still?: { values: SimValues; frame: Moving<S> };
 }
@@ -206,6 +211,46 @@ function drawn<S>(sim: Live<S>, still: boolean): Moving<S> {
 	return sim;
 }
 
+/** The most values a rail marks with a tick each: more read as a solid line. */
+const MAX_TICKS = 13;
+
+/**
+ * The path a knob in the reader's hands moves along, drawn under the figure while it is: its rail, a faint line in the knob's
+ * tone, with a tick at each value a short list offers.
+ */
+function railGuide(view: StageView, spot: Spot) {
+	const rail = spot.rail;
+	if (!rail) {
+		return;
+	}
+	const color = spot.tone ? `--${spot.tone}` : "--ink";
+	const [x0, y0, x1, y1] = rail;
+	view.line(
+		[
+			[x0, y0],
+			[x1, y1],
+		],
+		{ color, width: 2, alpha: 0.3 },
+	);
+	const max = spot.max ?? 0;
+	const count = spot.kind === "param" ? max + 1 : 0;
+	if (count < 2 || count > MAX_TICKS) {
+		return;
+	}
+	const length = Math.hypot(x1 - x0, y1 - y0) || 1;
+	const [nx, ny] = [(-(y1 - y0) / length) * 5, ((x1 - x0) / length) * 5];
+	for (let i = 0; i < count; i++) {
+		const [x, y] = along(rail, spot.stops?.[i] ?? i / max);
+		view.line(
+			[
+				[x - nx, y - ny],
+				[x + nx, y + ny],
+			],
+			{ color, width: 1.5, alpha: 0.45 },
+		);
+	}
+}
+
 /** One paint: the drawing, the readout written in place and the knobs moved to their points (rendered again when they change). */
 function drawFrame<S>(
 	sim: Live<S>,
@@ -223,6 +268,11 @@ function drawFrame<S>(
 	const authored = view.still && !sim.touched;
 	const camera = sim.orbit && (authored ? sim.props.orbit : sim.orbit.camera);
 	const seen: SimView = { ...view, ...(camera && { camera }) };
+	// The rail of the knob in the reader's hands: what it shows is the reader's doing, so reduced motion keeps it too.
+	const guide = sim.spots[sim.active];
+	if (guide) {
+		railGuide(view, guide);
+	}
 	sim.props.draw(seen, frame.state, sim.values);
 	const text = sim.props.readout?.(frame.state, sim.values);
 	if (text !== undefined && out && out.textContent !== text) {
@@ -308,7 +358,7 @@ function moveKnob<S>(
 	asked: KnobAct,
 	setValues: (update: (old: SimValues) => SimValues) => void,
 ) {
-	const name = spot.key.slice(spot.key.indexOf(":") + 1);
+	const name = spot.name;
 	const dragged = "to" in asked || "by" in asked;
 	if (spot.kind === "time") {
 		sim.time = scrubTime(asked, spot, sim.time, sim.props.duration ?? 1);
@@ -325,6 +375,15 @@ function moveKnob<S>(
 		if (asks) {
 			setValues((old) => nearestValues(old, sim.shown, asks));
 		}
+	}
+}
+
+/** Knob `i` came into the reader's hands (pointed at, held or focused) or left them: the figure shows the active one's rail. */
+function hover<S>(sim: Live<S>, i: number, on: boolean) {
+	if (on) {
+		sim.active = i;
+	} else if (sim.active === i) {
+		sim.active = -1;
 	}
 }
 
@@ -350,6 +409,11 @@ function useHands<S>(
 	const act = (i: number, asked: KnobAct) => {
 		const spot = sim.spots[i];
 		if (!spot) {
+			return;
+		}
+		if ("hover" in asked) {
+			hover(sim, i, asked.hover);
+			paint();
 			return;
 		}
 		if ("grab" in asked || "drop" in asked) {
@@ -434,12 +498,20 @@ function useLive<S>(props: SimProps<S>, values: SimValues, playing: boolean, spe
 	live.current ??= {
 		...{ props, shown: new Map(), values, playing, speed, onScreen: true, raf: 0, last: 0 },
 		...{ ...stillFrame(props, values), size: { w: 0, h: 0 }, spots: [] },
-		...{ touched: false, held: false, ...(props.orbit && { orbit: orbitStart(props.orbit) }) },
+		...{
+			touched: false,
+			held: false,
+			active: -1,
+			...(props.orbit && { orbit: orbitStart(props.orbit) }),
+		},
 	};
 	return Object.assign(live.current, { props, playing, speed });
 }
 
-/** What lies over the canvas: the readout, the knobs and the orbit's keyboard button. */
+/**
+ * What lies over the canvas: in the top left corner the readout and, for a Sim without time, its Reset once there is something
+ * to put back (beside the number it changes, not alone in another corner); the knobs; the orbit's keyboard button.
+ */
 function Overlays<S>({
 	props,
 	firstReadout,
@@ -447,6 +519,7 @@ function Overlays<S>({
 	spots,
 	buttons,
 	hands,
+	reset,
 }: {
 	props: SimProps<S>;
 	firstReadout: string | undefined;
@@ -454,10 +527,16 @@ function Overlays<S>({
 	spots: Spot[];
 	buttons: { current: HTMLButtonElement[] };
 	hands: ReturnType<typeof useHands<S>>;
+	reset: (() => void) | undefined;
 }) {
 	return (
 		<>
-			{props.readout && <Readout elRef={readoutEl}>{firstReadout}</Readout>}
+			{(props.readout || reset) && (
+				<div class="sim-corner">
+					{props.readout && <Readout elRef={readoutEl}>{firstReadout}</Readout>}
+					{reset && <Transport compact reset={{ onClick: reset }} />}
+				</div>
+			)}
 			{props.handles && <Knobs spots={spots} buttons={buttons} act={hands.act} />}
 			{props.orbit && (
 				<button
@@ -568,11 +647,12 @@ export function Sim<S>(props: SimProps<S>) {
 				motion={moved}
 				{...(canvasDrags && { onPointer: hands.pointer })}
 			>
-				<Overlays {...{ props, firstReadout, readoutEl, spots, buttons, hands }} />
-				{timed ? (
+				<Overlays
+					{...{ props, firstReadout, readoutEl, spots, buttons, hands }}
+					reset={!timed && changed ? reset : undefined}
+				/>
+				{timed && (
 					<Transport compact play={{ playing, onToggle: toggle }} reset={{ onClick: reset }} />
-				) : (
-					changed && <Transport compact reset={{ onClick: reset }} />
 				)}
 			</Stage>
 			<SimControls
