@@ -4,6 +4,7 @@ look: book
 ---
 import { Plot, Question, Sim } from "kit";
 import Opening from "./opening.mdx";
+import { STACK_CAMERA, STACK_TERMS, STACK_TEXTS, stackDraw, stackKnobs, stackReadout } from "./stack.tsx";
 import { ZOOM_LOOP, ZOOM_STILL, zoomAt, zoomDraw, zoomKnobs, zoomReadout } from "./zoom.tsx";
 import { LIMIT, JUMP, fixed, overshoot, pct, peak, peakAt, sumLine, THOUSAND } from "./fourier.ts";
 import "./colours.css";
@@ -15,6 +16,12 @@ A thousand sines still overshoot the corner by {pct(overshoot(peak(THOUSAND)), 0
 <Opening />
 
 Only odd harmonics appear, with $b_n = 4/(n\pi)$. More terms squeeze the ringing towards the jump, but the first peak keeps its height: the tail the cut throws away is still large near the corner.
+
+## The sum and its terms
+
+Each term is a sine standing at its own frequency. From the front they add up to the sum; from the side each is a bar of its amplitude, the spectrum above. Drag the figure to turn it, and the dot on the frequency axis to keep more terms:
+
+<Sim id="stack" label="The first eight sine terms of the square wave, each standing at its own depth along a frequency axis, with their sum and the square wave in front; turned to the front the sines lie over the sum, turned to the side their amplitudes stand as bars, harmonic 1 to 15" params={[{ id: "terms", label: "Terms", values: STACK_TERMS, texts: STACK_TEXTS, value: 4 }]} draw={stackDraw} handles={stackKnobs} readout={stackReadout} orbit={STACK_CAMERA} aspect={[2.4, 1.5]} />
 
 ## More terms
 
