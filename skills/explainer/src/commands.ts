@@ -160,8 +160,11 @@ const FEATURES: Feature[] = [
 		doc: () => MERMAID_DOC,
 	},
 	{ name: "schematic", files: [], doc: () => SCHEMATIC_DOC },
-	// A helper a Sim draws with, documented with Sim (which names it) rather than listed.
+	// Helpers a Sim draws with, documented with Sim (which names it) rather than listed.
 	{ name: "scene", files: [], doc: () => kitHeader("components/scene.ts") },
+	{ name: "field", files: [], doc: () => kitHeader("components/field.ts") },
+	{ name: "heatmap", files: [], doc: () => kitHeader("components/heatmap.ts") },
+	{ name: "integrate", files: [], doc: () => kitHeader("components/integrate.ts") },
 	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
 	{ name: "display.css", files: ["display.css"], doc: () => kitHeader("display.css") },
 	{ name: "looks", files: [], doc: () => LOOKS_DOC() },
@@ -201,8 +204,18 @@ const FEATURES: Feature[] = [
 	},
 ];
 
-/** Components documented with another one: `kit Controls` prints Explore's, which Controls belongs to, and `kit Term` Recall's. */
-const DOCUMENTED_WITH: Record<string, string> = { controls: "explore", term: "recall" };
+/**
+ * Names documented with another topic: `kit Controls` prints Explore's, which Controls belongs to, `kit Term` Recall's, and a Sim
+ * helper's function its module's (`kit rk4` is kit integrate).
+ */
+const DOCUMENTED_WITH: Record<string, string> = {
+	controls: "explore",
+	term: "recall",
+	rk4: "integrate",
+	fieldlines: "field",
+	fieldat: "field",
+	potential: "field",
+};
 
 /** The documentation `kit <topic>` prints: a component's (any case) or a feature's (kit:reply.js and reply.js name reply). */
 function topicDoc(topic: string): string | undefined {

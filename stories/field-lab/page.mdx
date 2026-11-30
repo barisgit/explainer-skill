@@ -1,0 +1,15 @@
+---
+title: Sim helpers
+---
+import { FieldDemo, ThrowDemo } from "./demo.tsx";
+import { Story } from "../story.tsx";
+import "../story.css";
+
+# Sim helpers
+
+<Story states={[
+	{ name: "A dipole: drag either charge (field, heatmap)", show: (s) => <FieldDemo id={`dipole-${s}`} setup="dipole" /> },
+	{ name: "+2 and −1: twice the lines leave the +2", show: (s) => <FieldDemo id={`uneven-${s}`} setup="uneven" /> },
+	{ name: "Two + charges and a −2", show: (s) => <FieldDemo id={`three-${s}`} setup="three" /> },
+	{ name: "A light charge in orbit about a −4 (integrate's rk4): Play", show: (s) => <ThrowDemo id={`throw-${s}`} /> },
+]} />
