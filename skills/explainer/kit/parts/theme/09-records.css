@@ -23,7 +23,7 @@
 .records .incomplete {
 	cursor: help;
 }
-/* Holds the .vh text, which a phone's scrolled table would otherwise place past the page's edge. */
+/* Keeps the .vh text inside a phone's scrolled table. */
 .records .scroll {
 	position: relative;
 }
@@ -116,6 +116,7 @@
 
 /* Table: each header is a button that sorts by its column; the arrow shows the order in force. */
 .records .compare .sort {
+	position: relative;
 	min-block-size: 2rem;
 	padding: 0;
 	border: 0;
@@ -131,11 +132,19 @@
 .records .compare [aria-sort] .sort {
 	color: var(--ink);
 }
-.records .compare [aria-sort="ascending"] .sort::after {
-	content: " \2191";
+/* On hover, the order a click gives. */
+.records .sort::after {
+	position: absolute;
+	padding-inline: 0.25rem;
 }
-.records .compare [aria-sort="descending"] .sort::after {
-	content: " \2193";
+.records .num .sort::after {
+	inset-inline-end: 100%;
+}
+.records :is(th:not([aria-sort], .num) .sort:hover, [aria-sort="ascending"] .sort)::after {
+	content: "\2191";
+}
+.records :is(th.num:not([aria-sort]) .sort:hover, [aria-sort="descending"] .sort)::after {
+	content: "\2193";
 }
 .records .compare tfoot :is(th, td) {
 	border-block-start: 1px solid var(--rule-strong);
