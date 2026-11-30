@@ -50,7 +50,8 @@ export function orbitPointer(o: Orbit, e: StagePointer, now: number): boolean {
 		return false;
 	}
 	if (e.kind === "move") {
-		const dYaw = (e.x - from.x) * PER_PX;
+		// Like a ball held under the pointer: the near side follows the drag (a larger yaw turns the near side left).
+		const dYaw = (from.x - e.x) * PER_PX;
 		const dPitch = (e.y - from.y) * PER_PX;
 		const dt = Math.max(1, now - o.at);
 		// The speed of the last moves, smoothed, so a pause before release leaves little spin.
@@ -88,8 +89,8 @@ export function orbitSpin(o: Orbit, now: number, still: boolean): boolean {
 }
 
 const KEYS: Record<string, [number, number]> = {
-	ArrowLeft: [-1, 0],
-	ArrowRight: [1, 0],
+	ArrowLeft: [1, 0],
+	ArrowRight: [-1, 0],
 	ArrowUp: [0, -1],
 	ArrowDown: [0, 1],
 };

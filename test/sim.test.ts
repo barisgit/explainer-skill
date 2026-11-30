@@ -443,11 +443,11 @@ test("an orbit turns its camera from the authored one with a drag on the canvas 
 	});
 	expect(seen).toEqual({
 		authored: [10, 20],
-		dragged: [50, 0],
-		after: [50, 0],
-		keyed: [44, 0],
+		dragged: [-30, 0],
+		after: [-30, 0],
+		keyed: [-24, 0],
 		printed: [10, 20],
-		unprinted: [44, 0],
+		unprinted: [-24, 0],
 		home: [10, 20],
 		touch: "pan-y",
 		play: false,
