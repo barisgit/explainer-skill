@@ -2437,11 +2437,11 @@ textarea[data-grow] {
 [data-verdict-motion="in"] > .explain {
 	animation: kit-in var(--dur) var(--ease) backwards;
 }
-/* Also eases a view in (06-notes-views.css sets --in). */
+/* Also eases a view in (06-notes-views.css sets --_in). */
 @keyframes kit-in {
 	from {
 		opacity: 0;
-		translate: var(--in, 0 -0.375rem);
+		translate: var(--_in, 0 -0.375rem);
 	}
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
@@ -3126,10 +3126,10 @@ details > :last-child:not(summary) {
 }
 /* Set by views.js while the route changes; within the gutter, so nothing passes the window's edge. */
 [data-view-motion] {
-	--in: 1rem;
+	--_in: 1rem;
 }
 [data-view-motion="back"] {
-	--in: -1rem;
+	--_in: -1rem;
 }
 [data-view-motion] :is(.view.active, [data-overview]) {
 	animation: kit-in var(--dur) var(--ease);
