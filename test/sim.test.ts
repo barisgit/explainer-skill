@@ -86,7 +86,7 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="orbit" label="A turning view" draw={orbitDraw} orbit={{ yaw: 10, pitch: 20 }} />
 
-<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
+<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", values: [0, 1], control: false }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
 `,
 		{ "clock.tsx": CLOCK },
 	);
@@ -254,12 +254,21 @@ test("a free knob is a button over the canvas that a drag and the arrow keys mov
 test("a param's knob replaces its control under the figure, from the packed file on, unless the param asks for its control", async () => {
 	const html = await Bun.file(output).text();
 	// The control stays in the page, hidden: keep restores it and check's set: moves it (the tests below).
-	const hiddenIn = (sim: string) =>
-		new RegExp(`<div hidden><label class="field">(?:(?!</label>).)*id="${sim}-k"`).test(html);
-	expect({ rail: hiddenIn("rail"), pick: hiddenIn("pick"), stops: hiddenIn("stops") }).toEqual({
+	const hiddenIn = (sim: string, param = "k") =>
+		new RegExp(
+			`<div hidden>(?:<label class="field">(?:(?!</label>).)*</label>)*<label class="field">(?:(?!</label>).)*id="${sim}-${param}"`,
+		).test(html);
+	expect({
+		rail: hiddenIn("rail"),
+		pick: hiddenIn("pick"),
+		stops: hiddenIn("stops"),
+		// control: false hides a param no knob names: a drag sets it.
+		unasked: hiddenIn("pen", "j"),
+	}).toEqual({
 		rail: true,
 		pick: true,
 		stops: false,
+		unasked: true,
 	});
 	expect(html).toContain('id="stops-k"');
 });

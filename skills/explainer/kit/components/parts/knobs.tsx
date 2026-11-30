@@ -17,7 +17,7 @@ export type SimHandle = (
 	| { param: string; rail: Rail; stops?: number[]; label?: string; id?: string }
 	| { param: string; x: number; y: number; label?: string; id?: string }
 	| { time: true; rail: Rail; label?: string }
-) & { tone?: Tone; r?: number };
+) & { tone?: Tone | undefined; r?: number };
 
 /** A role colour for a knob, the concept it moves (its --knob-tint); ink without one. */
 export type Tone = "accent" | "info" | "ok" | "warn" | "bad";

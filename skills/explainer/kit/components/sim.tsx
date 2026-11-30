@@ -50,7 +50,7 @@
                radius of the part you draw there (a wire, a charge): the knob is then that part, a ring round it, not a disc
                over it. A rail shows while its knob is pointed at or held. Two knobs on one param need an id each (mirrored
                rails: either wire moves the pair). A param's knob replaces its control under the figure (control: true shows
-               both); param and time knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
+               both, control: false neither, for a param only a drag sets, such as a place's y); param and time knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
      drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param:
                  export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
@@ -124,6 +124,7 @@ import {
 	splitReadout,
 } from "./parts/sim-lab.tsx";
 import {
+	controlHidden,
 	nearestValues,
 	ParamControl,
 	pickIndex,
@@ -460,7 +461,7 @@ function SimControls({
 	setSpeed: (speed: number) => void;
 }) {
 	const dragged = new Set(knobbed.split(" "));
-	const hide = (s: ShownParam) => dragged.has(s.param.id) && !s.param.control;
+	const hide = (s: ShownParam) => controlHidden(s, dragged);
 	const control = (param: ShownParam) => (
 		<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
 	);

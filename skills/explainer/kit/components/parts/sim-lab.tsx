@@ -8,7 +8,13 @@ import { Choice } from "../leaves/choice.tsx";
 import { leafText } from "../leaves/labels.ts";
 import { reducedMotion, Stage, type StageHandle, type StageProps } from "../leaves/stage.tsx";
 import { speedText, Transport } from "../leaves/transport.tsx";
-import { nearestValues, ParamControl, type ShownParam, type SimValues } from "./sim-params.tsx";
+import {
+	controlHidden,
+	nearestValues,
+	ParamControl,
+	type ShownParam,
+	type SimValues,
+} from "./sim-params.tsx";
 import { type Moving, type SimTime, tick } from "./sim-time.ts";
 import { drawTrace, type Recorder } from "./sim-trace.ts";
 
@@ -276,7 +282,7 @@ function LabPanel({
 }) {
 	const { id, shown, knobbed, values, setValues } = panel;
 	const dragged = new Set(knobbed.split(" "));
-	const hide = (s: ShownParam) => dragged.has(s.param.id) && !s.param.control;
+	const hide = (s: ShownParam) => controlHidden(s, dragged);
 	const control = (s: ShownParam) => (
 		<ParamControl sim={id} shown={s} value={values[s.param.id] ?? 0} set={setValues} />
 	);
