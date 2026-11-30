@@ -21,6 +21,8 @@ const lookHeadings = (name: string): boolean =>
 /**
  * The kit:headings/<name>.css files of a page with this frontmatter, whose text (its prerendered HTML and its client code, which
  * may draw a heading later) is `text`. A heading that client code draws with an em of its own stays upright in the accent.
+ * A page that overrides --font-display in its own CSS still carries these files: nothing reads its CSS for that. Its em stays
+ * upright when its face has no italic, since the body sets font-synthesis: none.
  */
 export function headingFaces(front: { display?: unknown; look?: string }, text: string): string[] {
 	if (front.display !== undefined || (front.look !== undefined && lookHeadings(front.look))) {
