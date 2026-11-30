@@ -32,6 +32,8 @@ It mostly works in {SECOND_SEASONS.join(" and ")}. In summer the first 5 kWh usu
 
 The {euro(QUOTES[0].price)} is a battery, a new inverter and a new meter.
 
+<figure class="fig wide">
+
 ```mermaid tag:bat=1 tag:inv=2 tag:meter=3
 flowchart LR
   roof["roof panels, 6 kW"] --> inv["hybrid inverter"]:::info
@@ -41,7 +43,12 @@ flowchart LR
   meter <--> grid["grid"]
 ```
 
+<div class="fig-side">
+
 <Table rows={PARTS} cols={[{ head: "Part", value: (p) => (p.tag ? <><span data-ref={p.ref}>{p.tag}</span> {p.part}</> : p.part), note: "note" }, { head: "Price", value: "price", format: { currency: "EUR" } }]} />
+
+</div>
+</figure>
 
 ## Which size?
 
