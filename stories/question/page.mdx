@@ -1,0 +1,37 @@
+---
+title: Question
+---
+import { Question } from "kit";
+import { Story } from "../story.tsx";
+import { all, patched, when } from "../patch.tsx";
+import "../story.css";
+
+export const units = (s, chosen) => patched(
+	<Question name={`unit-${s}`} legend="Which one is energy?" options={["kW", "kWh", "V"]} answer="kWh">A kilowatt-hour is a kilowatt kept up for an hour: power times time.</Question>,
+	when({ tag: "input", value: chosen }, { checked: true }),
+);
+export const volts = (s, result, value) => patched(
+	<Question name={`volts-${s}`} legend="What is the voltage across the 2.2 kΩ resistor?" answer={7.83} tolerance={0.01} unit="V">The current is 3.56 mA, so 3.56 mA × 2.2 kΩ = 7.83 V.</Question>,
+	all(when({ tag: "fieldset" }, { "data-numeric-result": result }), when({ tag: "input", "data-number-min": true }, { value })),
+);
+export const why = (s, open) => patched(
+	<Question name={`why-${s}`} legend="Why does the queue grow at noon?">Orders arrive faster than one barista serves them, so each minute adds to the line.</Question>,
+	all(when({ tag: "details" }, { open }), when({ tag: "textarea" }, { value: open ? "More orders come in than leave." : undefined })),
+);
+export const sizes = [{ size: "Small", cups: 40, price: 12 }, { size: "Medium", cups: 90, price: 21 }, { size: "Large", cups: 160, price: 34 }];
+
+# Question
+
+<Story states={[
+	{ name: "Self-check, unanswered", show: (s) => units(`open-${s}`) },
+	{ name: "Self-check, answered right", show: (s) => units(`right-${s}`, "kWh") },
+	{ name: "Self-check, answered wrong", show: (s) => units(`wrong-${s}`, "kW") },
+	{ name: "Numeric, unanswered", show: (s) => volts(`open-${s}`, "") },
+	{ name: "Numeric, right", show: (s) => volts(`right-${s}`, "right", "7.83") },
+	{ name: "Numeric, wrong", show: (s) => volts(`wrong-${s}`, "wrong", "7.2") },
+	{ name: "Numeric, not a number", show: (s) => volts(`invalid-${s}`, "invalid", "about 8") },
+	{ name: "Written, model answer shut", show: (s) => why(`shut-${s}`, false) },
+	{ name: "Written, model answer open", show: (s) => why(`open-${s}`, true) },
+	{ name: "Reply question, one chosen", show: (s) => <Question name={`fix-${s}`} legend="Which fix would you try first?" options={{ second: "Second barista", steady: "Steadier orders" }} recommended="second" checked="steady" note /> },
+	{ name: "Rows to choose from, one chosen", show: (s) => <Question name={`size-${s}`} legend="Which size?" rows={sizes} cols={[{ head: "Size", value: "size" }, { head: "Cups a day", value: "cups" }, { head: "Price", value: "price", format: { currency: "EUR" } }]} checked="Medium" /> },
+]} />

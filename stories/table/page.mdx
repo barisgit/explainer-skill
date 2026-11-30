@@ -1,0 +1,37 @@
+---
+title: Table
+---
+import { Table } from "kit";
+import { Story } from "../story.tsx";
+import { patched } from "../patch.tsx";
+import Rates from "./rates.mdx";
+import Units from "./units.mdx";
+import "../story.css";
+import "./story-local.css";
+
+export const pumps = [
+	{ id: "p20", name: "Garden P-20", flow: 24, head: 6.5, price: 189, fit: "maybe", why: "Too little head for the roof tank" },
+	{ id: "w45", name: "Well W-45", flow: 45, head: 31, price: 1240, fit: "fit", why: "Reaches the tank with room to spare" },
+	{ id: "s110", name: "Pool S-110", flow: 110, head: 9.2, price: 860, fit: "out", why: "Cannot lift water 12 m" },
+	{ id: "x8", name: "Sump X-8", flow: 8.4, head: 4, price: 96, fit: undefined, why: "" },
+];
+export const cols = [
+	{ head: "Pump", value: "name" },
+	{ head: "Flow", value: "flow", format: { digits: 1, unit: "L/min" } },
+	{ head: "Head", value: "head", format: { digits: 1, unit: "m" } },
+	{ head: "Price", value: "price", format: { currency: "EUR" }, note: "why" },
+];
+export const pumpTable = (lit) => {
+	let row = 0;
+	return patched(<Table rows={pumps} cols={cols} />, (type) => (type === "tr" && row++ === lit ? { class: "is-lit" } : undefined));
+};
+
+# Table
+
+<Story states={[
+	{ name: "Numeric columns", show: () => <Table rows={pumps} cols={cols} /> },
+	{ name: "Fit, maybe and out rows", show: () => <Table rows={pumps} cols={cols} state={(p) => p.fit} /> },
+	{ name: "A lit row (a linked part pointed at)", show: () => pumpTable(2) },
+	{ name: "Markdown table, numeric columns", show: () => <Rates /> },
+	{ name: "Two columns: stacked rows on a phone", show: () => <Units /> },
+]} />
