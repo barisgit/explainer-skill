@@ -113,7 +113,7 @@ export function paramIndex(act: KnobAct, spot: Spot): number | undefined {
 	const max = spot.max ?? 0;
 	if ("to" in act && spot.rail) {
 		const f = project(spot.rail, ...act.to);
-		return spot.stops ? nearestStop(spot.stops, f) : f * max;
+		return f === undefined ? undefined : spot.stops ? nearestStop(spot.stops, f) : f * max;
 	}
 	return "step" in act ? (spot.now ?? 0) + Math.round(stepBy(act.step, max, 1)) : undefined;
 }
@@ -122,7 +122,7 @@ export function paramIndex(act: KnobAct, spot: Spot): number | undefined {
 export function scrubTime(act: KnobAct, spot: Spot, time: number, duration: number): number {
 	let t = time;
 	if ("to" in act && spot.rail) {
-		t = project(spot.rail, ...act.to) * duration;
+		t = (project(spot.rail, ...act.to) ?? time / duration) * duration;
 	} else if ("step" in act) {
 		t += stepBy(act.step, duration, duration / TIME_STEPS);
 	}

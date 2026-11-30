@@ -58,12 +58,15 @@ export const along = ([x0, y0, x1, y1]: Rail, f: number): [number, number] => [
 	y0 + (y1 - y0) * f,
 ];
 
-/** How far along `rail` the point nearest (x, y) is, from 0 to 1. */
-export function project([x0, y0, x1, y1]: Rail, x: number, y: number): number {
+/** How far along `rail` the point nearest (x, y) is, from 0 to 1; none on a rail under 4 px (seen end-on). */
+export function project([x0, y0, x1, y1]: Rail, x: number, y: number): number | undefined {
 	const dx = x1 - x0;
 	const dy = y1 - y0;
 	const length2 = dx * dx + dy * dy;
-	return length2 ? Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / length2)) : 0;
+	// A rail seen end-on (a 3D view turned along it) is a point: a drag on it asks for nothing.
+	return length2 < 16
+		? undefined
+		: Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / length2));
 }
 
 const ARROWS: Record<string, [number, number]> = {
