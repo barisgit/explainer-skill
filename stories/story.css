@@ -15,6 +15,10 @@
 	background: var(--bg);
 	color: var(--ink);
 }
+/* A card is narrower than the column, so a .wide figure (every Sim) stays in it. */
+.story-scheme .wide {
+	margin-inline: 0;
+}
 .story-light {
 	color-scheme: light;
 }
