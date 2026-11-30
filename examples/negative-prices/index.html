@@ -467,6 +467,11 @@ h3 {
 .fold-all:has(+ .wide[data-width="full"]) {
 	margin-inline: calc(50% - (50vw - var(--gutter)));
 }
+/* Inside a box narrower than the column (a two-up's cell, the text beside a figure, a figure's own parts) .wide has no column to
+   reach past, so it stays in its box: a Sim, which is always .fig.wide, can sit in a .cols cell. */
+:is(.cols, .beside, .fig) :is(.wide, .wide[data-width="full"]) {
+	margin-inline: 0;
+}
 /* Band: the one stretch where the reader acts or decides, in the sunken tone from window edge to edge. The content keeps the column;
    the shadow carries the tone sideways and the clip keeps it to the band's height, so nothing scrolls sideways. */
 .band {
@@ -1154,7 +1159,10 @@ figure:not([class]) > img {
 	> :not(text, [stroke="none"]) {
 	stroke-width: 1.5;
 }
-.mermaid > svg .pele-node:is(.is-lit, .is-now, [data-kit-state][data-state~="now"]) > :not(text) {
+.mermaid
+	> svg
+	.pele-node:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> :not(text, svg) {
 	fill: var(--accent-soft);
 }
 .mermaid > svg .pele-node:is(.is-now, [data-kit-state][data-state~="now"]) {
@@ -9006,7 +9014,7 @@ window.PlotTween = () => {
     }
     const before = verdicts.get(check) ?? "";
     verdicts.set(check, verdict);
-    if (!applying && verdict) {
+    if (!applying && verdict && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       moveVerdict(check, /right|wrong/.test(before) ? "change" : "in");
     }
     status.textContent = "";

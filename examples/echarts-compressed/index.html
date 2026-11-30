@@ -87,64 +87,69 @@
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	/* The faces a look changes (kit looks): running text with its scale (a face with a small x-height needs a larger size), and the headline and section headings with their case,
-	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in. */
+	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in.
+	   The kit's own headings are a serif, Fraunces (kit/headings/, which pack adds to a page whose headings are the kit's), so a
+	   page reads as set type while everything measured stays Geist. */
 	--font-prose: var(--font);
 	--prose-scale: 1;
-	--font-display: var(--font);
-	--display-weight: 650;
+	--font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+	--display-weight: 560;
 	--display-case: none;
-	--display-tracking: -0.02em;
-	--bg: light-dark(#f7f4ee, #0b0a09);
-	--surface: light-dark(#fffdfa, #141210);
-	--sunken: light-dark(#efebe3, #1c1916);
-	--ink: light-dark(#1c1915, #eee8de);
-	--muted: light-dark(#665e53, #a59c8f);
+	--display-tracking: -0.014em;
+	/* A heading's *em*, its accent phrase: the accent colour in the face's italic (upright in a face without one). */
+	--display-em: italic;
+	/* Warm paper and a brown-black ink; the dark scheme is the same paper at night, not black. */
+	--bg: light-dark(#faf6ee, #131110);
+	--surface: light-dark(#fffdf8, #1b1816);
+	--sunken: light-dark(#f1ebdf, #23201c);
+	--ink: light-dark(#1b1713, #f0e9de);
+	--muted: light-dark(#675e53, #a89e91);
 	/* --rule divides; --rule-strong draws a control's edge and an axis, at 3:1 or more on --bg, --surface and --sunken. */
-	--rule: light-dark(#e0d9cd, #302b26);
-	--rule-strong: light-dark(#8f8574, #706759);
-	--accent: light-dark(#b93a05, #ff8a3d);
+	--rule: light-dark(#e5ddce, #322d27);
+	--rule-strong: light-dark(#8b806f, #7a7062);
+	--accent: light-dark(#c2330b, #ff8747);
 	/* Links are ink with a quiet underline, so the accent keeps its one meaning; a page rule --link: var(--accent) brings it back. */
 	--link: var(--ink);
 	--accent-ink: light-dark(#fff, #1b1208);
 	/* The soft tints derive from their colour (--accent, --warn, --ok, --bad, --info), so a page that changes one stays consistent. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
-	--ok: light-dark(#18744b, #5fcf99);
-	--bad: light-dark(#b3322a, #f2776b);
-	--warn: light-dark(#8a5a00, #e8b94a);
+	--ok: light-dark(#0f7347, #5fd39b);
+	--bad: light-dark(#b42628, #f77d6f);
+	--warn: light-dark(#8a5700, #edbc49);
 	--warn-soft: color-mix(in oklab, var(--warn) 11%, var(--surface));
 	--ok-soft: color-mix(in oklab, var(--ok) 11%, var(--surface));
 	--bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
 	--info-soft: color-mix(in oklab, var(--info) 11%, var(--surface));
-	--info: light-dark(#345e8f, #9fbeed);
+	--info: light-dark(#1f57a8, #8fb9f5);
 	/* Series colours: muted inks, so colour shows only where the author puts the accent (var(--accent) on the finding). Each is
-	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 84%, in the order that keeps neighbours furthest apart in
+	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 86%, in the order that keeps neighbours furthest apart in
 	   lightness, the last beside the first as in a pie; lines also take a dash per slot (Chart and Plot), and touching fills a
 	   line in the tone under them, so several stay apart without hue, in both schemes and in print. */
 	--c1: color-mix(in oklab, var(--ink) 60%, var(--bg));
-	--c2: color-mix(in oklab, var(--ink) 84%, var(--bg));
+	--c2: color-mix(in oklab, var(--ink) 86%, var(--bg));
 	--c3: color-mix(in oklab, var(--ink) 44%, var(--bg));
-	--c4: color-mix(in oklab, var(--ink) 68%, var(--bg));
+	--c4: color-mix(in oklab, var(--ink) 70%, var(--bg));
 	--c5: color-mix(in oklab, var(--ink) 52%, var(--bg));
-	--c6: color-mix(in oklab, var(--ink) 76%, var(--bg));
+	--c6: color-mix(in oklab, var(--ink) 78%, var(--bg));
 	/* The accent's three states, for marks: solid (--accent); hollow, its tint (--hollow) inside an accent outline; hatch, grey
 	   lines (--hatch) at 45 degrees every 6 px, which --hatch-fill draws as a background. */
 	--hollow: color-mix(in oklab, var(--accent) 18%, var(--bg));
 	--hatch: color-mix(in oklab, var(--ink) 60%, var(--bg));
 	--hatch-fill: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
 	/* Three text roles: display (headings have their own scale), text, and label: everything inside a figure or a control, captions, meta lines and navigation. Plot draws its text at the label's 13 px. */
-	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
-	--size-display: clamp(1.48rem, 2.3vw, 2rem);
+	--size-headline: clamp(2.4rem, 4.7vw, 4.25rem);
+	--size-display: clamp(1.6rem, 2.5vw, 2.2rem);
 	--size-text: 1.0625rem;
 	--size-label: 0.8125rem;
-	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	--lift: light-dark(rgb(48 32 10 / 0.14), rgb(0 0 0 / 0.5));
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--inset: clamp(1rem, 2.5vw, 1.25rem);
 	/* Above the masthead, and above the contents rail beside it. */
 	--page-top: clamp(2.35rem, 4vw, 3.5rem);
 	/* Between sections: the same space on every window height. */
 	--section-gap: clamp(2.25rem, 4.5vw, 3rem);
-	--radius: 0.125rem;
-	--radius-lg: 0.625rem;
+	--radius: 0.25rem;
+	--radius-lg: 0.75rem;
 	--radius-pill: 999px;
 	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
 	--shadow-raised: none;
@@ -157,6 +162,10 @@
 	/* Durations: a control's hover and press, and a change the reader caused (a step). */
 	--dur-fast: 0.15s;
 	--dur: 0.22s;
+	/* The browser's own parts take the page's colours: a native checkbox, radio or range, the text cursor, a scrollbar. */
+	accent-color: var(--accent);
+	caret-color: var(--accent);
+	scrollbar-color: var(--rule-strong) transparent;
 }
 :root[data-scheme="light"] {
 	color-scheme: light;
@@ -198,6 +207,11 @@ body {
 /* Headings that a router focuses after navigation (tabindex="-1") are not controls: no ring. */
 [tabindex="-1"]:focus {
 	outline: none;
+}
+/* A heading's numerals stand on the line at capital height (Fraunces' own hang below it, as in running text). */
+h1,
+h2 {
+	font-variant-numeric: lining-nums;
 }
 button,
 input,
@@ -331,9 +345,13 @@ strong {
 .page :where(p, ul, ol) {
 	max-inline-size: 66ch;
 }
-/* Prose lines a little apart, so lines that hold an inline formula do not crowd the next. */
+/* Prose lines a little apart, so lines that hold an inline formula do not crowd the next; the items of a plain list a little
+   apart too, so a list of sentences reads as separate points. */
 .page :where(p, li) {
 	line-height: 1.65;
+}
+:where(.page :is(ul, ol):not([class], nav *) > li + li) {
+	margin-block-start: 0.375em;
 }
 /* Running text in the prose face, scaled once (not again inside a list item or quote), at no specificity so any component's
    own font wins; a list in the contents rail is navigation, in the kit's face. */
@@ -362,7 +380,7 @@ h1 {
 /* The accent phrase stays on one line from tablet width up: a break at "18-minute" splits the one highlighted fact. Keep it a few words;
    on a phone it wraps like the rest of the headline, since a long phrase would run off the screen. */
 h1 em {
-	font-style: normal;
+	font-style: var(--display-em);
 	color: var(--accent);
 }
 @media (min-width: 40rem) {
@@ -382,7 +400,7 @@ h2 {
 	text-wrap: balance;
 }
 h2 em {
-	font-style: normal;
+	font-style: var(--display-em);
 	color: var(--accent);
 }
 /* Under a look's capitals (--display-case), words whose case means something keep it: pack wraps them in .cased, and code
@@ -439,13 +457,21 @@ h3 {
 /* Wider than the reading column on big screens, for tables and side-by-side panels; full column width on phones. Expand all just
    above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start. */
 .wide,
+.fig.wide,
 .fold-all:has(+ .wide) {
 	margin-inline: calc(50% - min(44rem, 50vw - var(--gutter)));
 }
-/* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. */
+/* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. A .fig takes either on
+   itself as well as from a wrapper: the qualified selector outranks the figure's own margin. */
 .wide[data-width="full"],
+.fig.wide[data-width="full"],
 .fold-all:has(+ .wide[data-width="full"]) {
 	margin-inline: calc(50% - (50vw - var(--gutter)));
+}
+/* Inside a box narrower than the column (a two-up's cell, the text beside a figure, a figure's own parts) .wide has no column to
+   reach past, so it stays in its box: a Sim, which is always .fig.wide, can sit in a .cols cell. */
+:is(.cols, .beside, .fig) :is(.wide, .wide[data-width="full"]) {
+	margin-inline: 0;
 }
 /* Band: the one stretch where the reader acts or decides, in the sunken tone from window edge to edge. The content keeps the column;
    the shadow carries the tone sideways and the clip keeps it to the band's height, so nothing scrolls sideways. */
@@ -492,7 +518,7 @@ h3 {
 .fig {
 	--pad: 0px;
 	container-type: inline-size;
-	margin: 2rem 0;
+	margin: clamp(2rem, 4vw, 2.75rem) 0;
 }
 .fig:is(.panel, [data-stepper], :has(input, select, textarea, [role="tablist"], .player)) {
 	display: flow-root;
@@ -680,7 +706,7 @@ figure:not([class]) > img {
 	background: var(--under);
 }
 
-/* theme part: charts, plots, Mermaid blocks, schematics, svg files per scheme. */
+/* theme part: charts, plots. */
 /* Charts (kit:echarts.js + kit:charts.js, or kit:plot.js): the element needs a height; the chart fills it. */
 .chart {
 	inline-size: 100%;
@@ -724,6 +750,19 @@ figure:not([class]) > img {
 	.chart-drawn > svg[data-fit="phone"] {
 		display: block;
 	}
+}
+
+/* A Chart's tooltip: names muted, values 600 in tabular digits (ECharts writes 400 and 900 inline). */
+.kit-tip {
+	font-variant-numeric: tabular-nums;
+}
+.kit-tip span[style*="weight:400"] {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides ECharts' inline style */
+	color: var(--muted) !important;
+}
+.kit-tip [style*="weight:900"] {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides ECharts' inline style */
+	font-weight: 600 !important;
 }
 
 /* Plots (kit:plot.js) on the same .chart element: a legend row above an SVG that fills the rest, drawn at pixel size so text stays
@@ -784,6 +823,7 @@ figure:not([class]) > img {
 	position: relative;
 	flex: 1;
 	min-block-size: 0;
+	isolation: isolate;
 }
 .plot svg {
 	position: absolute;
@@ -805,7 +845,7 @@ figure:not([class]) > img {
 	fill: var(--ink);
 }
 /* A value on a mark, a line's name at its end, a marker's label and a note. */
-.plot :is(.value, .end, .mark-label, .note) {
+.plot :is(.value, .end, .mark-label, .note, .hover-value) {
 	fill: var(--ink);
 	paint-order: stroke;
 	stroke: var(--under);
@@ -815,7 +855,7 @@ figure:not([class]) > img {
 .plot .value-ground {
 	fill: var(--bg);
 }
-.plot .value {
+.plot :is(.value, .hover-value, .hover-x) {
 	font-weight: 600;
 }
 /* A value or a series' name inside its bar, or a note inside a solid area: near white on a dark colour, near black on a light
@@ -914,6 +954,26 @@ figure:not([class]) > img {
 	stroke-width: 1;
 	stroke-dasharray: 3 3;
 }
+/* Under a mouse: a hairline at the nearest x, a ringed dot per line, values, the x on a tag. Under the plot while a control moves
+   it: where it started, faint, until it settles. */
+.plot .hover-rule {
+	stroke: var(--rule-strong);
+}
+.plot .hover-dot {
+	fill: var(--c);
+	stroke: var(--under);
+	stroke-width: 2;
+}
+.plot .hover-tag {
+	fill: var(--ink);
+}
+.plot .hover-x {
+	fill: var(--under);
+}
+.plot-ghost {
+	z-index: -1;
+	opacity: 0.35;
+}
 /* A picked category (option.pick): its bars framed in ink, its name in ink, and the legend as its key, the name first and each
    value after its series' name. */
 .plot svg .picked {
@@ -991,6 +1051,7 @@ figure:not([class]) > img {
 	translate: var(--shift) 0;
 }
 
+/* theme part: Mermaid, number tags, schematics, svg files per scheme. */
 /* Mermaid blocks: pack renders each to an SVG (plus a phone copy, below) drawn by pele with its --pele-* colour variables, set
    here from the kit's tokens, so a diagram follows light, dark and a page's own tokens. A diagram has no frame or surface of
    its own: it sits on the tone around it like a chart, its nodes and groups unfilled. */
@@ -1091,6 +1152,22 @@ figure:not([class]) > img {
 	:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
 	> .pele-marker[stroke="none"] {
 	fill: var(--accent);
+}
+/* Lit or current: heavier lines, a node tinted, a current one's label in the accent, roles too. */
+.mermaid
+	> svg
+	:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> :not(text, [stroke="none"]) {
+	stroke-width: 1.5;
+}
+.mermaid
+	> svg
+	.pele-node:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> :not(text, svg) {
+	fill: var(--accent-soft);
+}
+.mermaid > svg .pele-node:is(.is-now, [data-kit-state][data-state~="now"]) {
+	color: var(--accent);
 }
 /* A flowchart or state diagram too wide for a phone comes with a copy laid out across it (svg[data-phone]), shown on phones in
    its place. */
@@ -1381,20 +1458,27 @@ figure:not([class]) > img {
 	touch-action: none;
 	cursor: grab;
 }
-[data-stage] > .knob[data-dragging] {
+/* While a knob is held the pointer says so wherever it goes over the figure, since it may leave the knob mid-drag. */
+[data-stage]:has(> .knob[data-dragging]),
+[data-stage]:has(> .knob[data-dragging]) > :is(canvas, .knob) {
 	cursor: grabbing;
 }
-/* The readout is small text in the figure's top left, as a value written on a drawing is. */
-[data-stage] > [data-readout] {
+/* A Sim's corner, the figure's top left, holds its readout and, for a Sim without time, the Reset that puts it back, just after
+   the number it changes. The readout is the figure's key number with a halo of the tone under it, as 04-controls sets a readout
+   over a stage. */
+.sim-corner {
 	position: absolute;
 	inset-block-start: 0.5rem;
 	inset-inline-start: 0.75rem;
-	font-size: var(--size-label);
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 	pointer-events: none;
 }
-/* Play and Reset sit in the bottom left corner, over the drawing's margin. */
+.sim-corner > .player {
+	pointer-events: auto;
+}
+/* Play and Reset sit in the bottom left corner, over the drawing's margin, a Sim's lone Reset excepted (above). */
 [data-stage] > .player {
 	position: absolute;
 	inset-block-end: 0.5rem;
@@ -1463,9 +1547,9 @@ figure:not([class]) > img {
 	line-height: 1.3;
 	letter-spacing: -0.01em;
 }
-/* Over a drawing (a Sim places its readout in the stage's corner) the number keeps its size and takes a halo of the tone under
+/* Over a drawing (a Stage, or a Sim's corner) the number keeps its size and takes a halo of the tone under
    it, so a line passing behind it never cuts a digit. */
-[data-stage] > [data-readout] {
+:is([data-stage], .sim-corner) > [data-readout] {
 	font-size: clamp(0.94rem, 1.6vw, 1.12rem);
 	font-weight: 600;
 	line-height: 1.3;
@@ -1961,10 +2045,43 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 	outline: var(--ring);
 	outline-offset: 2px;
 }
+/* A knob that stands for a drawn part (a wire, a charge: data-part, --knob-r its radius) has no disc: the part is what the reader
+   takes. A faint ring of its tint says it can be taken; pointed at, focused or held, the ring firms up and the halo grows. */
+.knob[data-part] {
+	inline-size: max(2.75rem, calc(2 * var(--knob-r) + 0.75rem));
+	block-size: max(2.75rem, calc(2 * var(--knob-r) + 0.75rem));
+}
+.knob[data-part]::before {
+	inline-size: calc(2 * var(--knob-r));
+	block-size: calc(2 * var(--knob-r));
+	background: none;
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 3px color-mix(in oklab, var(--_tint) 45%, transparent);
+}
+.knob[data-part]:is(:hover, :focus-visible)::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 4px var(--_tint),
+		0 0 0 0.5rem var(--_halo);
+}
+.knob[data-part][data-dragging]::before {
+	box-shadow:
+		0 0 0 2px var(--under),
+		0 0 0 4px var(--_tint),
+		0 0 0 0.75rem var(--_halo);
+}
+.knob[data-part]:focus-visible::before {
+	outline-offset: 0.625rem;
+}
 @media (forced-colors: active) {
 	.knob::before {
 		forced-color-adjust: none;
 		background: Highlight;
+	}
+	.knob[data-part]::before {
+		background: none;
+		box-shadow: 0 0 0 3px Highlight;
 	}
 }
 @media print {
@@ -2005,10 +2122,20 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 	padding: 0;
 	font-size: 0;
 }
+/* Step (kit Sim's lab): one frame on, a plain square beside Play with its icon. */
+.player [data-frame] {
+	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.6v8.8l6.6-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='11.2' y='3.2' width='1.8' height='9.6' rx='0.6'/%3E%3C/svg%3E");
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.25rem;
+	padding: 0;
+	font-size: 0;
+}
 .player [data-play][aria-pressed="true"] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3.5' y='3' width='3.2' height='10' rx='1'/%3E%3Crect x='9.3' y='3' width='3.2' height='10' rx='1'/%3E%3C/svg%3E");
 }
-.player :is([data-play], .compact > [data-reset])::before {
+.player :is([data-play], [data-frame], .compact > [data-reset])::before {
 	content: "";
 	inline-size: 1rem;
 	block-size: 1rem;
@@ -2079,7 +2206,7 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 	}
 }
 @media (forced-colors: active) {
-	.player :is([data-play], .compact > [data-reset])::before {
+	.player :is([data-play], [data-frame], .compact > [data-reset])::before {
 		forced-color-adjust: none;
 		background: ButtonText;
 	}
@@ -2278,23 +2405,44 @@ textarea[data-grow] {
 		display: none;
 	}
 }
-/* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice is ringed
-   and washed in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
-   restores is marked as well; keep.js speaks the verdict through the hidden status for the reader's own choice. */
-.self-check > .explain {
-	margin-block-start: 0.75rem;
+/* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice ringed,
+   washed in --bad and struck through, and the verdict and explanation show. CSS alone, so a restored choice is marked too;
+   keep.js speaks the verdict for the reader's own choice. */
+/* The verdict, in its colour, sits right over its explanation. */
+.self-check:has(> .seg [data-right]:checked),
+[data-numeric-result="right"] {
+	--verdict: var(--ok);
 }
-[data-verdict="right"] {
-	color: var(--ok);
+.self-check:has(> .seg :checked:not([data-right])),
+[data-numeric-result="wrong"] {
+	--verdict: var(--bad);
 }
-[data-verdict="wrong"] {
-	color: var(--bad);
+[data-numeric-result="invalid"] {
+	--verdict: var(--warn);
 }
-/* The verdict belongs to the choices above it, so it keeps their face when a look sets the prose in another. */
+/* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
-	margin-block: 0.625rem 0;
+	margin-block: 0.875rem 0;
+	color: var(--verdict);
 	font-family: var(--font);
 	font-weight: 600;
+}
+.self-check > .explain {
+	display: flow-root;
+}
+.numeric [inputmode] {
+	border-color: var(--verdict, var(--rule-strong));
+}
+[data-verdict-motion] > p,
+[data-verdict-motion="in"] > .explain {
+	animation: kit-in var(--dur) var(--ease) backwards;
+}
+/* Also eases a view in (06-notes-views.css sets --in). */
+@keyframes kit-in {
+	from {
+		opacity: 0;
+		translate: var(--in, 0 -0.375rem);
+	}
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
 .numeric[data-numeric-result=""] > p:has(> [data-verdict]),
@@ -2554,7 +2702,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .compare tbody tr:last-child > * {
 	border-block-end: 0;
 }
-/* A row's name is set in the text's weight, a little firmer: a column of bold names would be the loudest thing on the screen. */
+/* Row names a little firmer than the text: a column of bold names would be the loudest thing on screen. */
 .compare tbody th {
 	font-weight: 500;
 	min-inline-size: 7rem;
@@ -2564,6 +2712,13 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 :where(.compare) tr[data-state="maybe"] > :first-child {
 	box-shadow: inset 3px 0 0 var(--info);
+}
+/* The pointer's row is tinted; a lit row adds the accent's edge. */
+:where(.compare) tbody tr:hover {
+	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+}
+.compare tr:is(.is-lit, [data-kit-state][data-state~="now"]) > :first-child {
+	box-shadow: inset 2px 0 var(--accent);
 }
 /* biome-ignore lint/style/noDescendingSpecificity: the rules above with higher specificity set border-block-end on these cells, never color */
 .compare tr[data-state="out"] > * {
@@ -2822,6 +2977,12 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .term[aria-expanded="true"] {
 	text-decoration-style: solid;
 }
+/* Open, the term takes the reminder's tone. */
+.term[aria-expanded="true"] {
+	border-radius: var(--radius);
+	background: var(--sunken);
+	box-shadow: 0 0 0 0.15em var(--sunken);
+}
 /* A Term that leads to a View (kit Recall) keeps the sentence's ink, as a reminder's term does, with a link's grey solid
    underline: it goes somewhere, where the dotted accent one opens here. */
 a.term {
@@ -2840,8 +3001,7 @@ a.term:hover {
 	margin-block: 0.375rem 0.625rem;
 	padding: 0.5rem 0.75rem;
 	background: var(--sunken);
-	border-inline-start: 2px solid var(--accent);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--shadow-floating);
 	/* Plain text whatever the term's phrase is set in (a Term in bold or italics). */
 	font-style: normal;
@@ -2903,6 +3063,17 @@ details > :last-child:not(summary) {
 	margin: 0;
 	border-block-end: 0;
 }
+/* An opening fold eases in. */
+@media screen and (prefers-reduced-motion: no-preference) {
+	details[open]::details-content {
+		transition: var(--dur) var(--ease);
+		transition-property: opacity, translate;
+	}
+	details:not([open])::details-content {
+		opacity: 0;
+		translate: 0 -0.375rem;
+	}
+}
 
 /* Views (kit:views.js): the overview is the page; #name/param shows <section class="view" data-view="name">.
    Without JS every view stays visible below the overview; print shows everything but a filled view (data-fill), which holds
@@ -2952,6 +3123,16 @@ details > :last-child:not(summary) {
 }
 .view[data-fill]:not(.active) {
 	display: none;
+}
+/* Set by views.js while the route changes; within the gutter, so nothing passes the window's edge. */
+[data-view-motion] {
+	--in: 1rem;
+}
+[data-view-motion="back"] {
+	--in: -1rem;
+}
+[data-view-motion] :is(.view.active, [data-overview]) {
+	animation: kit-in var(--dur) var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3387,6 +3568,9 @@ details > :last-child:not(summary) {
 .tree details > :is(details, a, .tree-row):last-child {
 	margin-block-end: 0;
 }
+.tree :where(summary, a):hover {
+	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+}
 /* A closed branch that holds a row kit:link.js lights is tinted as the row would be. */
 .tree details:not([open]):has(.is-lit) > summary {
 	background: var(--accent-soft);
@@ -3434,6 +3618,10 @@ details > :last-child:not(summary) {
 /* An incomplete sum: "8 h + ?" or "?" on screen with the words as a tooltip; .vh holds the words for screen readers, out of sight. */
 .records .incomplete {
 	cursor: help;
+}
+/* Keeps the .vh text inside a phone's scrolled table. */
+.records .scroll {
+	position: relative;
 }
 .records .vh {
 	position: absolute;
@@ -3524,6 +3712,7 @@ details > :last-child:not(summary) {
 
 /* Table: each header is a button that sorts by its column; the arrow shows the order in force. */
 .records .compare .sort {
+	position: relative;
 	min-block-size: 2rem;
 	padding: 0;
 	border: 0;
@@ -3539,11 +3728,19 @@ details > :last-child:not(summary) {
 .records .compare [aria-sort] .sort {
 	color: var(--ink);
 }
-.records .compare [aria-sort="ascending"] .sort::after {
-	content: " \2191";
+/* On hover, the order a click gives. */
+.records .sort::after {
+	position: absolute;
+	padding-inline: 0.25rem;
 }
-.records .compare [aria-sort="descending"] .sort::after {
-	content: " \2193";
+.records .num .sort::after {
+	inset-inline-end: 100%;
+}
+.records :is(th:not([aria-sort], .num) .sort:hover, [aria-sort="ascending"] .sort)::after {
+	content: "\2191";
+}
+.records :is(th.num:not([aria-sort]) .sort:hover, [aria-sort="descending"] .sort)::after {
+	content: "\2193";
 }
 .records .compare tfoot :is(th, td) {
 	border-block-start: 1px solid var(--rule-strong);
@@ -3706,7 +3903,8 @@ details > :last-child:not(summary) {
 }
 
 /* theme: quiet warm-paper house style; page shell, figures, controls, charts, diagrams, views, trees.
-   One loud thing per screen, the headline; everything else is set in plain sentence case and recedes. Labels keep the case you write.
+   One loud thing per screen, the headline, set large in a serif (Fraunces); everything else is Geist in plain sentence case and
+   recedes. Labels keep the case you write.
    Three text roles: display, --size-text and --size-label (figures, controls, captions). Headings have their own scale:
    h1 at --size-headline, h2 at --size-display and h3 (a topic in a section) at 19px.
    Per topic, choose the accent (from the subject or a brand), dark enough for white text in light mode and light in dark mode
@@ -3720,7 +3918,7 @@ details > :last-child:not(summary) {
    (energy sources, parties) take real hues: --c1..--c6 on :root, as light-dark() pairs like the accent. A mark takes one of the
    accent's three states: solid, hollow (--hollow inside an accent outline) or hatch (--hatch lines at 45 degrees, --hatch-fill as
    a background), for done, planned and estimated, say.
-   Classes: page masthead meta label cols wide band beside minor | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
+   Classes: page masthead meta label cols wide band beside minor (and scrolly, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
    controls seg toggle field player btn reset | stats chip legend callout caveat procedure detail details tabs | rank compare num mark expand |
    view view-head back | tree tree-head (hierarchical records as nested <details>, number columns sized by --tree-cols under an
    optional head) | records (kit Records' block: its tree, table.compare and board) | toolbar (the row over a records section: a .seg view switch, <input
@@ -3772,9 +3970,11 @@ details > :last-child:not(summary) {
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
-   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
-   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
-   headings, display: condensed in the frontmatter (kit display).
+   --display-case, --display-tracking, --display-em (a heading's *em*: italic, or normal). data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
+   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. The
+   headline and section headings are Fraunces (SIL OFL 1.1, licenses/fraunces.txt), 46 KB more on a page whose headings are the
+   kit's and 28 KB for the italic of an accent phrase; --font-display: var(--font) on :root sets them in Geist. For poster headings, display: condensed in the frontmatter
+   (kit display).
    Mono is for code, numbers and source lines, not for labels.
    Page CSS wins over the kit (pack puts the kit in @layer kit); pack warns when a page rule styles a class the kit styles itself.
    For an intended restyle, add a class the kit does not use to the element and the selector's last compound: class="chip verdict", .chip.verdict.
@@ -3806,8 +4006,29 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 [data-live] [data-captions] > li {
 	max-inline-size: 66ch;
 }
-[data-live] [data-captions] > li:not(.is-now) {
-	display: none;
+/* Captions share one cell, as tall as the longest: stepping moves nothing below. */
+@media screen {
+	[data-live] [data-captions] {
+		display: grid;
+	}
+	[data-live] [data-captions] > li {
+		grid-area: 1 / 1;
+	}
+	[data-live] [data-captions] > li:not(.is-now) {
+		visibility: hidden;
+	}
+}
+/* A tick per step under the scrubber. */
+[data-stepper] .player input[type="range"] {
+	--_k: calc(var(--_knob) / 2);
+	background:
+		repeating-linear-gradient(
+			90deg,
+			transparent calc(var(--_k) + 1px - (100% - 2 * var(--_k)) / (var(--_steps, 2) - 1))
+				calc(var(--_k) - 1px),
+			var(--muted) 0 calc(var(--_k) + 1px)
+		)
+		0 calc(50% + 0.5rem) / 100% 0.375rem no-repeat;
 }
 
 /* Keep transitions on the parts between steps, including when a ref loses its state. The old caption leaves the flow at once. */
@@ -3817,23 +4038,26 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 			:is([data-step-motion] [data-step], [data-step-ref])
 			:is(path, rect, circle, ellipse, line, polyline, polygon)
 	) {
-		transition: stroke var(--dur) var(--ease);
+		transition: var(--dur) var(--ease);
+		transition-property: stroke, stroke-width, fill;
 	}
 	:where([data-step-motion] [data-step], [data-step-ref]) {
 		transition-property: opacity, color, stroke, background-color, box-shadow;
 		transition-duration: var(--dur);
 		transition-timing-function: var(--ease);
 	}
+	/* The new caption comes from the side stepped towards. */
 	[data-step-motion] [data-captions] > li.is-now {
 		animation: step-caption 160ms var(--ease);
+	}
+	[data-step-motion="back"] {
+		--_step-from: -0.5rem;
 	}
 }
 @keyframes step-caption {
 	from {
-		opacity: 0.72;
-	}
-	to {
-		opacity: 1;
+		opacity: 0.3;
+		transform: translateX(var(--_step-from, 0.5rem));
 	}
 }
 
@@ -4191,9 +4415,6 @@ dialog.reply-dialog[open] {
 	pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-yet"]) {
 		opacity: 1;
 	}
-	[data-live] [data-captions] > li:not(.is-now) {
-		display: list-item;
-	}
 	.reply-ui,
 	.keep-clear {
 		/* biome-ignore lint/complexity/noImportantStyles: the reply and clear controls never print, whatever display they set */
@@ -4300,8 +4521,9 @@ pre > code:has(> .code-inserted, > .code-deleted) {
 	background: color-mix(in oklab, var(--bad) 9%, transparent);
 }
 
-/* Lit code keeps the light tint every lit part has, which leaves the tokens readable, and an accent ring that shows on --sunken. */
-pre [data-ref].is-lit {
+/* Lit code, and code a step names now, keeps the light tint every lit part has, which leaves the tokens readable, and an accent
+   ring that shows on --sunken. */
+pre :is([data-ref].is-lit, [data-kit-state][data-state~="now"]) {
 	outline: 1px solid var(--accent);
 }
 
@@ -5548,6 +5770,11 @@ window.PlotDraw = ({ lang, size }) => {
       return drawn && pick.bands(option, drawn.laid.ctx);
     },
     switchedOn: legend.switchedOn,
+    points(option, W, H, textWidth, shown) {
+      const laid = option.categories ? undefined : laidOut(option, W, H, textWidth, shown, option);
+      const { xa, ya } = laid?.ctx ?? {};
+      return laid && xa && ya && !xa.names && !ya.names ? { ...laid.ctx, xa, ya } : undefined;
+    },
     markLines(option, W, H, textWidth, texts = option, from) {
       if (!option.marks?.length) {
         return 0;
@@ -5815,6 +6042,91 @@ window.PlotFormat = ({ lang }) => {
     return label === true ? format : numberText(label);
   }
   return { formatter, labeller };
+};
+
+/* plot hover: what a line or stem plot shows under a mouse or pen, not referenced from pages: pack joins it in front of plot.js,
+   which draws it over the plot. PlotHover({ lang }) gives markup(option, frame, shown, px, textWidth, size): at the data x nearest
+   the pointer's px, a hairline down the plot, a dot on each line or stem shown there and its value beside it, and the x itself
+   on the axis, unless the axis writes texts of its own (labels: [...]) or none (labels: false); "" off the plot. Only plot.js
+   decides who sees it: a mouse or pen, never a touch, and nothing in print. Values are written by the axis's format, else to a
+   digit past the axis's step. */
+window.PlotHover = ({ lang }) => {
+  const { formatter } = window.PlotFormat({ lang });
+  const px = (v) => +v.toFixed(1);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const finite = (p) => typeof p !== "number" && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+  function writer(spec, axis) {
+    if (spec?.format) {
+      return formatter(spec.format);
+    }
+    const step = Math.abs((axis.ticks[1] ?? axis.hi) - (axis.ticks[0] ?? axis.lo)) || 1;
+    const digits = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(step))));
+    const intl = new Intl.NumberFormat(lang(), {
+      maximumFractionDigits: digits,
+      useGrouping: "min2"
+    });
+    return (v) => intl.format(v);
+  }
+  function valueAt(s, x) {
+    const points = s.data.filter(finite);
+    const exact = points.find((p) => p[0] === x);
+    if (exact || s.type === "stem") {
+      return exact?.[1];
+    }
+    for (let k = 1;k < points.length; k++) {
+      const [a, b] = [points[k - 1], points[k]];
+      if ((a[0] - x) * (b[0] - x) < 0) {
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return;
+  }
+  function spread(ys, gap, top, bottom) {
+    const out = [...ys];
+    for (let k = 1;k < out.length; k++) {
+      out[k] = Math.max(out[k], out[k - 1] + gap);
+    }
+    const over = (out.at(-1) ?? 0) - bottom;
+    for (let k = out.length - 1;over > 0 && k >= 0; k--) {
+      out[k] = Math.min(out[k] - over, k < out.length - 1 ? out[k + 1] - gap : bottom);
+    }
+    return out.map((y) => Math.max(top, y));
+  }
+  function markup(option, frame, shown, at, textWidth, size) {
+    const { L, R, T, B, xa, ya } = frame;
+    const series = (option.series ?? []).filter((s, i) => shown[i] && s.type !== "bar");
+    const xs = series.flatMap((s) => s.data.filter(finite).map((p) => p[0]));
+    if (at < L - 8 || at > R + 8 || !xs.length) {
+      return "";
+    }
+    const x = xs.reduce((a, b) => Math.abs(xa.at(b) - at) < Math.abs(xa.at(a) - at) ? b : a);
+    const X = px(xa.at(x));
+    const writeY = writer(option.y, ya);
+    const hits = (option.series ?? []).flatMap((s, i) => {
+      const y = shown[i] && s.type !== "bar" ? valueAt(s, x) : undefined;
+      const own = typeof s.label === "object" && !Array.isArray(s.label) && formatter(s.label);
+      const text = s.type === "stem" && s.label ? "" : (own || writeY)(y ?? 0);
+      return y === undefined ? [] : [{ y: ya.at(y), text, colour: s.color ?? `var(--c${i % 6 + 1})` }];
+    });
+    hits.sort((a, b) => a.y - b.y);
+    const texted = hits.filter((h) => h.text);
+    const widest = Math.max(0, ...texted.map((h) => textWidth(h.text)));
+    const right = X + 10 + widest <= R + 12;
+    const ys = spread(texted.map((h) => h.y), size + 3, T, B - size / 2);
+    const dots = hits.map((h) => `<circle class="hover-dot" cx="${X}" cy="${px(h.y)}" r="5" style="--c:${h.colour}"/>`);
+    const values = texted.map((h, k) => `<text class="hover-value" x="${right ? X + 10 : X - 10}" y="${px(ys[k] ?? h.y)}" dy="0.35em" text-anchor="${right ? "start" : "end"}">${esc(h.text)}</text>`);
+    return `<line class="hover-rule" x1="${X}" x2="${X}" y1="${T}" y2="${B}"/>${dots.join("")}${values.join("")}${xTag(option, xa, x, X, B, textWidth, size)}`;
+  }
+  function xTag(option, xa, x, X, B, textWidth, size) {
+    if (Array.isArray(option.x?.labels) || option.x?.labels === false) {
+      return "";
+    }
+    const text = writer(option.x, xa)(x);
+    const w = textWidth(text) + 12;
+    const y = B + 8 + size / 2;
+    return `<rect class="hover-tag" x="${px(X - w / 2)}" y="${px(y - size / 2 - 4)}" width="${px(w)}" height="${size + 8}" rx="3"/><text class="hover-x" x="${X}" y="${px(y)}" dy="0.35em" text-anchor="middle">${esc(text)}</text>`;
+  }
+  return { markup };
 };
 
 /* plot legend: a plot's legend buttons, not referenced from pages: pack joins it in front of plot.js with draw.ts, which uses
@@ -6590,9 +6902,12 @@ window.PlotTween = () => {
      set(patch)  shallow-merges the patch into the option (x and y one level deeper); series is replaced whole. The plot moves from
              what it shows to the new option over half a second (bars grow, lines morph, a line of another length read off the
              old one; series matched by name), its texts the new option's throughout; at once under reduced motion, for print,
-             and until the reader has acted on the page, so the first drawing and a restored control never move.
+             and until the reader has acted on the page, so the first drawing and a restored control never move. Under it a faint
+             copy of the lines and stems as they were stays while the reader keeps changing it, then fades (kit/parts/plot/hover.ts
+             is its neighbour: a mouse or pen over a line or stem plot puts a hairline at the nearest x with each line's value).
      dispose()   stops redrawing on resize, for code that takes the element away
-   Exact values without hovering: label on stems and bars, a readout in the page for lines; each bar (zero ones too) also has a title.
+   Exact values without hovering (a mouse shows a line's, but touch and print do not): label on stems and bars, a readout in the
+   page for lines; each bar (zero ones too) also has a title.
    A bar label sits past the bar's end, or inside the end when the panel has no room past it or a marker's line
    would cross it there (past the line when it fits neither), and moves across off a neighbour. A label on a stacked segment is left out
    when it does not fit the segment: when every exact value must stay visible, add a readout or table next to the plot.
@@ -6601,11 +6916,12 @@ window.PlotTween = () => {
 (() => {
   const measureCtx = document.createElement("canvas").getContext("2d");
   let size = 13;
-  const { render, legendMarkup, switchedOn, markLines, bands, keyText } = window.PlotDraw({
+  const { render, legendMarkup, switchedOn, markLines, bands, keyText, points } = window.PlotDraw({
     lang: () => document.documentElement.lang || "en",
     size: () => size
   });
   const { between, same } = window.PlotTween();
+  const hover = window.PlotHover({ lang: () => document.documentElement.lang || "en" });
   function measure(font, s) {
     if (!measureCtx) {
       throw new Error("kit:plot.js needs a canvas to measure text");
@@ -6628,10 +6944,57 @@ window.PlotTween = () => {
     el.classList.add("plot");
     const legend = Object.assign(document.createElement("ul"), { className: "plot-legend" });
     const area = Object.assign(document.createElement("div"), { className: "plot-area" });
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    area.append(svg);
+    const layer = (className) => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      className && svg.setAttribute("class", className);
+      className && svg.setAttribute("aria-hidden", "true");
+      className && svg.setAttribute("pointer-events", "none");
+      return svg;
+    };
+    const [svg, pointer, ghost] = [layer(""), layer("plot-hover"), layer("plot-ghost")];
+    area.append(svg, pointer, ghost);
     el.replaceChildren(legend, area);
-    return { legend, area, svg };
+    return { legend, area, svg, pointer, ghost };
+  }
+  function ghostOf(ghost, svg) {
+    let timer = 0;
+    const stop = () => {
+      clearTimeout(timer);
+      for (const fade of ghost.getAnimations()) {
+        fade.cancel();
+      }
+    };
+    const clear = () => {
+      stop();
+      ghost.replaceChildren();
+    };
+    const shapes = () => [...svg.querySelectorAll(".line, .stem, .dot")].map((e) => {
+      const copy = e.cloneNode();
+      copy.removeAttribute("class");
+      copy.style.cssText += `;fill:${e.localName === "circle" ? "var(--c)" : "none"};stroke:var(--c);stroke-width:var(--w)`;
+      return copy;
+    });
+    const prune = () => {
+      const now = new Set(shapes().map((e) => e.outerHTML));
+      for (const part of [...ghost.children]) {
+        now.has(part.outerHTML) && part.remove();
+      }
+    };
+    return {
+      clear,
+      fit: () => ghost.getAttribute("viewBox") !== svg.getAttribute("viewBox") && clear(),
+      hold() {
+        stop();
+        if (!ghost.firstChild || ghost.getAttribute("viewBox") !== svg.getAttribute("viewBox")) {
+          ghost.setAttribute("viewBox", svg.getAttribute("viewBox") ?? "");
+          ghost.replaceChildren(...shapes());
+        }
+        timer = setTimeout(() => {
+          prune();
+          ghost.animate({ opacity: [getComputedStyle(ghost).opacity, "0"] }, { duration: 900, easing: "ease-in" }).onfinish = clear;
+        }, TWEEN + 700);
+      }
+    };
   }
   function legendOf(legend, current, redraw) {
     let html = "";
@@ -6817,6 +7180,37 @@ window.PlotTween = () => {
     const i = Math.floor((along - at.start) / (at.end - at.start) * at.count);
     return i >= 0 && i < at.count ? i : undefined;
   }
+  function pointerOf(area, layer, look, signal) {
+    let at;
+    let frame = 0;
+    const show = () => {
+      if (at === undefined && !layer.firstChild) {
+        return;
+      }
+      const [W, H] = [area.clientWidth, area.clientHeight];
+      const { option, shown, textWidth } = look();
+      const box = at === undefined ? undefined : points(option, W, H, textWidth, shown);
+      layer.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      layer.innerHTML = box && at !== undefined ? hover.markup(option, box, shown, at, textWidth, size) : "";
+    };
+    const to = (x) => {
+      at = x;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(show);
+    };
+    area.addEventListener("pointermove", (event) => event.pointerType !== "touch" && to(event.clientX - area.getBoundingClientRect().left), { signal });
+    area.addEventListener("pointerleave", () => to(undefined), { signal });
+    const forget = () => {
+      at = undefined;
+      cancelAnimationFrame(frame);
+      layer.replaceChildren();
+    };
+    return { show, forget };
+  }
+  function textOf(legend, el) {
+    const font = () => `500 ${parseFloat(getComputedStyle(legend).fontSize)}px ${getComputedStyle(el).fontFamily}`;
+    return { font, textWidth: (s) => measure(font(), s) };
+  }
   const patched = (option, patch) => ({
     ...option,
     ...patch,
@@ -6829,13 +7223,16 @@ window.PlotTween = () => {
     let [shown, from] = [initial, undefined];
     let drawn = false;
     const timer = { id: 0 };
-    const { legend, area, svg } = partsIn(el);
+    const { legend, area, svg, pointer, ghost } = partsIn(el);
+    const trace = ghostOf(ghost, svg);
     const preview = previewOf(() => draw());
     const listening = new AbortController;
     const switches = legendOf(legend, () => option, () => draw());
-    const font = () => `500 ${parseFloat(getComputedStyle(legend).fontSize)}px ${getComputedStyle(el).fontFamily}`;
-    const textWidth = (s) => measure(font(), s);
+    const { font, textWidth } = textOf(legend, el);
     const room = keyRoomOf(legend);
+    const on = () => switchedOn(shown.series ?? [], switches.off);
+    const look = () => ({ option: shown, shown: on(), textWidth });
+    const pointed = pointerOf(area, pointer, look, listening.signal);
     function draw() {
       size = parseFloat(getComputedStyle(legend).fontSize);
       switches.write(legendMarkup(preview.look(option)));
@@ -6847,8 +7244,10 @@ window.PlotTween = () => {
       el.style.setProperty("--plot-mark-lines", String(markLines(shown, W, area.clientHeight, textWidth, option, from)));
       const H = area.clientHeight;
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      svg.innerHTML = render(preview.look(shown), W, H, textWidth, switchedOn(shown.series ?? [], switches.off), option, from);
+      trace.fit();
+      svg.innerHTML = render(preview.look(shown), W, H, textWidth, on(), option, from);
       drawn = true;
+      pointed.show();
       if (picker?.strip) {
         lineUp(picker.strip, option, W, H, textWidth);
       }
@@ -6864,6 +7263,8 @@ window.PlotTween = () => {
     };
     function finish() {
       cancelAnimationFrame(timer.id);
+      trace.clear();
+      pointed.forget();
       preview.end();
       show(option);
     }
@@ -6873,6 +7274,7 @@ window.PlotTween = () => {
         show(option);
       } else {
         from = shown;
+        trace.hold();
         tween(shown, option, show, timer);
       }
     }
@@ -6884,6 +7286,7 @@ window.PlotTween = () => {
       resizer.disconnect();
       listening.abort();
       cancelAnimationFrame(timer.id);
+      trace.clear();
       if (made.get(el) === dispose) {
         made.delete(el);
       }
@@ -7565,6 +7968,11 @@ window.PlotTween = () => {
     if (!status) {
       return;
     }
+    const before = verdicts.get(check) ?? "";
+    verdicts.set(check, verdict);
+    if (!applying && verdict && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      moveVerdict(check, /right|wrong/.test(before) ? "change" : "in");
+    }
     status.textContent = "";
     const word = !applying && verdict && check.querySelector(`:scope > p > [data-verdict=${verdict}]`)?.textContent;
     if (word) {
@@ -7575,6 +7983,15 @@ window.PlotTween = () => {
         }
       });
     }
+  }
+  const verdicts = new WeakMap;
+  const motionTimers = new WeakMap;
+  function moveVerdict(check, how) {
+    clearTimeout(motionTimers.get(check));
+    check.removeAttribute("data-verdict-motion");
+    check.offsetWidth;
+    check.setAttribute("data-verdict-motion", how);
+    motionTimers.set(check, setTimeout(() => check.removeAttribute("data-verdict-motion"), 400));
   }
   function radioVerdict(e) {
     const input = e.target;
