@@ -39,16 +39,23 @@ Most negative hours are shallow: of the {depthTotal.toLocaleString("en")} negati
 
 Subtract wind and solar from demand and what remains is the load other plants must serve (Energy-Charts calls it residual load). Below about 7 GW, more than half of all hours are negative; above 20 GW almost none.
 
+<figure class="fig wide">
+
 <Plot label="Share of hours with a negative price by residual load, Germany 2023 to 2025" height="20rem" option={{ categories: rlBins.map((b) => `${b.lo} to ${b.hi}`), series: [{ name: "Share negative", type: "bar", data: rlBins.map((b) => b.share), fill: rlBins.map((b) => (b.share !== null && b.share >= 50 ? "accent" : "")), label: { digits: 0, unit: "%" } }], y: { name: "% of hours negative", min: 0, max: 100 }, x: { name: "residual load, GW" } }} />
 
-Residual load falls when demand is low or when wind and solar are high. Negative hours differ from the rest in both, solar most of all:
+<div class="fig-side">
 
-| Average, 2023 to 2025 | Negative hours | Other hours |
+Residual load falls when demand is low or when wind and solar are high. Negative hours in 2023 to 2025 differ from the rest in both, solar most of all:
+
+| Average, GW | Negative hours | Other hours |
 |---|---:|---:|
-| Solar, GW | {avg.s[0]} | {avg.s[1]} |
-| Wind, GW | {avg.w[0]} | {avg.w[1]} |
-| Demand, GW | {avg.l[0]} | {avg.l[1]} |
-| Residual load, GW | {avg.rl[0]} | {avg.rl[1]} |
+| Solar | {avg.s[0]} | {avg.s[1]} |
+| Wind | {avg.w[0]} | {avg.w[1]} |
+| Demand | {avg.l[0]} | {avg.l[1]} |
+| Residual load | {avg.rl[0]} | {avg.rl[1]} |
+
+</div>
+</figure>
 
 Of the 1,334 negative hours in 2023 to 2025, {cls.solar} had more solar than wind with wind under 8 GW, {cls.wind} the reverse, and {cls["solar+wind"]} both above 8 GW. Most negative hours have both; wind alone produces them too, as in winter.
 
@@ -66,13 +73,28 @@ The weekday matters as much as the hour. On April to September days between 11:0
 
 ## Four days
 
-Pick a day to see price against demand, solar and wind. On Sunday 11 May 2025 solar alone (42 GW) exceeds demand (40 GW) at 13:00 and the price falls to −250; an ordinary January weekday stays above 0 all day.
+A sunny Sunday and an ordinary weekday, side by side on one scale. On Sunday 11 May 2025 solar alone (42 GW) exceeds demand (40 GW) at 13:00 and the price falls to −250; the January weekday stays above 0 all day. Switch either side to another day:
+
+<div class="cols wide">
+<figure class="fig">
 
 <Controls id="day" controls={[{ id: "day", label: "Day", choice: dayLabels }]} />
 
-<Explore use="day" label="Hourly day-ahead price on the chosen day" frame={priceFrame} height="14rem" />
+<Explore use="day" label="Hourly day-ahead price on the first chosen day" frame={priceFrame} height="14rem" />
 
-<Explore use="day" label="Hourly demand, solar and wind on the chosen day" frame={supplyFrame} height="16rem" />
+<Explore use="day" label="Hourly demand, solar and wind on the first chosen day" frame={supplyFrame} height="16rem" />
+
+</figure>
+<figure class="fig">
+
+<Controls id="other" controls={[{ id: "other", label: "Day", choice: dayLabels, value: dayLabels[3] }]} />
+
+<Explore use="other" label="Hourly day-ahead price on the second chosen day" frame={priceFrame} height="14rem" />
+
+<Explore use="other" label="Hourly demand, solar and wind on the second chosen day" frame={supplyFrame} height="16rem" />
+
+</figure>
+</div>
 
 The holiday behaves like a Sunday. Christmas Eve 2023 shows the wind mechanism: little demand and strong wind keep the price just below zero for most of the day, never deeper than −9.
 

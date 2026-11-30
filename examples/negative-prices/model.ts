@@ -21,7 +21,7 @@ export function priceFrame(label: string) {
 		plot: {
 			series: [{ name: "Price", color: "var(--accent)", width: 2.5, data: hours(d.price) }],
 			x: { min: 0, max: 23, step: 3, format: { digits: 0 } },
-			y: { name: "EUR/MWh", format: { digits: 0 } },
+			y: { min: -300, max: 400, step: 100, name: "EUR/MWh", format: { digits: 0 } },
 			marks:
 				neg > 0
 					? [{ at: [at, low], label: `${sign(low)} EUR/MWh` }]
