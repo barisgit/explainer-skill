@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { inPage, runCli, scratch } from "./support.ts";
+import { inPage, kitScriptsIn, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -41,22 +41,22 @@ async function pack(name: string, source: string): Promise<string> {
 	return output;
 }
 
-/** The kit files a packed page carries, by the header comments pack keeps in front of them. */
-const carries = (html: string) => ({
-	layouts: html.includes("layouts: where a figure stands"),
-	scrolly: html.includes("scrolly: a Stepper in"),
+/** The layout files a packed page carries: layouts.css by its header comment, scrolly.js as a kit script. */
+const carries = (file: string) => ({
+	layouts: readFileSync(file, "utf8").includes("layouts: where a figure stands"),
+	scrolly: kitScriptsIn(file).includes("scrolly"),
 });
 
 test("layouts.css and scrolly.js come only with a page that uses them", async () => {
 	const plain = await pack("plain", scrollyPage.replace('<div class="scrolly">', "<div>"));
-	expect(carries(readFileSync(plain, "utf8"))).toEqual({ layouts: false, scrolly: false });
+	expect(carries(plain)).toEqual({ layouts: false, scrolly: false });
 	const scrolly = await pack("scrolly", scrollyPage);
-	expect(carries(readFileSync(scrolly, "utf8"))).toEqual({ layouts: true, scrolly: true });
+	expect(carries(scrolly)).toEqual({ layouts: true, scrolly: true });
 	const side = await pack(
 		"side",
 		'---\ntitle: Side\n---\n# Side\n\n<figure class="fig"><svg viewBox="0 0 10 10" /><p class="fig-side">Key</p></figure>\n',
 	);
-	expect(carries(readFileSync(side, "utf8"))).toEqual({ layouts: true, scrolly: false });
+	expect(carries(side)).toEqual({ layouts: true, scrolly: false });
 });
 
 /** The step shown, the captions shown, and whether the player shows, after scrolling caption `at` (1-based) to the window's 60%. */
