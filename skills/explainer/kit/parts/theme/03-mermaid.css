@@ -1,0 +1,287 @@
+/* theme part: Mermaid, number tags, schematics, svg files per scheme. */
+/* Mermaid blocks: pack renders each to an SVG (plus a phone copy, below) drawn by pele with its --pele-* colour variables, set
+   here from the kit's tokens, so a diagram follows light, dark and a page's own tokens. A diagram has no frame or surface of
+   its own: it sits on the tone around it like a chart, its nodes and groups unfilled. */
+.mermaid {
+	display: block;
+	margin: 1.5rem 0;
+	padding: 1.25rem 0;
+	text-align: center;
+	overflow-x: auto;
+}
+.fig > .mermaid {
+	margin: 0;
+}
+/* Text is currentColor, so a part a step marks takes the accent. pele masks lines under edge labels and lifelines under
+   activation bars with --pele-bg: here the tone under the diagram, so a diagram in a band or panel has no page-coloured boxes. */
+.mermaid > svg {
+	--_diagram-max: var(--mermaid-max, var(--_diagram-default-max));
+	--pele-bg: var(--under);
+	--pele-fg: currentColor;
+	--pele-muted: var(--muted);
+	--pele-line: var(--muted);
+	--pele-surface: transparent;
+	--pele-surface-alt: transparent;
+	--pele-border: var(--rule-strong);
+	--pele-accent: var(--accent);
+	--pele-radius: var(--radius);
+	--pele-font: var(--font);
+	--pele-font-mono: var(--mono);
+	--pele-heading-weight: 600;
+	--pele-title-weight: 600;
+	--pele-series-1: var(--c1);
+	--pele-series-2: var(--c2);
+	--pele-series-3: var(--c3);
+	--pele-series-4: var(--c4);
+	--pele-series-5: var(--c5);
+	--pele-series-6: var(--c6);
+	--pele-series-7: var(--c1);
+	--pele-series-8: var(--c2);
+	overflow: visible;
+	/* Below this width the block scrolls to keep text at 10 px. */
+	min-width: var(--mermaid-min);
+}
+/* Activation bars and notes hide the lifelines behind them. */
+.mermaid > svg :is(.pele-activations, .pele-notes) {
+	fill: var(--under);
+}
+.mermaid > svg .pele-edge-label {
+	color: var(--muted);
+}
+/* Lifelines are dashed, so the messages across them read first; a state diagram's start and end dots are in ink. */
+.mermaid > svg .pele-lifeline {
+	stroke-dasharray: 4 4;
+}
+.mermaid > svg :is(.pele-state-start, .pele-state-end) > circle:last-child {
+	fill: currentColor;
+}
+.mermaid > svg .pele-state-end > circle:first-child {
+	stroke: currentColor;
+}
+/* Roles: :::info (and ok, warn, bad) tint a node and colour its outline and label from the kit's tokens. An author's classDef
+   or style for the node is written on its shapes and wins. */
+.mermaid > svg .pele-node:is(.info, .ok, .warn, .bad) {
+	--_role: var(--info);
+	color: color-mix(in srgb, var(--_role) 40%, var(--ink));
+}
+.mermaid > svg .pele-node.ok {
+	--_role: var(--ok);
+}
+.mermaid > svg .pele-node.warn {
+	--_role: var(--warn);
+}
+.mermaid > svg .pele-node.bad {
+	--_role: var(--bad);
+}
+.mermaid
+	> svg
+	.pele-node:is(.info, .ok, .warn, .bad)
+	> :is(rect, polygon, circle, ellipse, path):not(
+		:is(.is-lit, .is-now, [data-kit-state][data-state~="now"]) > *
+	) {
+	fill: color-mix(in srgb, var(--_role) 14%, var(--under));
+	stroke: var(--_role);
+}
+/* An edge label's box masks the line under it, so a dimmed label dims by colour, its text mixed toward the tone as far as the
+   other parts fade: a faded mask would let the line strike through the text. A lit edge's arrowhead takes the accent with it. */
+.mermaid
+	> svg.has-lit
+	.pele-edge-label[data-ref]:not(
+		.is-lit,
+		[data-kit-state][data-state~="not-yet"],
+		[data-live] [data-step]:not(.is-on)
+	) {
+	color: color-mix(in srgb, var(--muted) calc(var(--_dim) * 100%), var(--under));
+	opacity: 1;
+}
+.mermaid
+	> svg
+	:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> .pele-marker[stroke="none"] {
+	fill: var(--accent);
+}
+/* Lit or current: heavier lines, a node tinted, a current one's label in the accent, roles too. */
+.mermaid
+	> svg
+	:is(.is-lit, .is-now, [data-kit-state][data-state~="now"])
+	> :not(text, [stroke="none"]) {
+	stroke-width: 1.5;
+}
+.mermaid > svg .pele-node:is(.is-lit, .is-now, [data-kit-state][data-state~="now"]) > :not(text) {
+	fill: var(--accent-soft);
+}
+.mermaid > svg .pele-node:is(.is-now, [data-kit-state][data-state~="now"]) {
+	color: var(--accent);
+}
+/* A flowchart or state diagram too wide for a phone comes with a copy laid out across it (svg[data-phone]), shown on phones in
+   its place. */
+@media screen and (width >= 40rem) {
+	.mermaid > svg[data-phone] {
+		display: none;
+	}
+}
+@media screen and (width < 40rem) {
+	.mermaid:has(> svg[data-phone]) > svg:not([data-phone]) {
+		display: none;
+	}
+}
+/* Paper cannot scroll: a diagram prints whole, fitted to the column, as one copy. pack marks the phone copy data-print when the
+   wide layout would print with text too small to read. */
+@media print {
+	.mermaid > svg {
+		min-width: 0;
+	}
+	.mermaid > svg[data-phone]:not([data-print]),
+	.mermaid:has(> svg[data-print]) > svg:not([data-print]) {
+		display: none;
+	}
+}
+/* Number tags: a fence's tag:inv=2 rings 2 before node inv's label; text that mentions it (<span data-ref="inv">2</span>, which
+   pack marks data-tag) is the same ring at the label size, and lighting either lights both in the accent. */
+[data-tag][data-ref]:not(svg *) {
+	display: inline-block;
+	box-sizing: border-box;
+	min-width: 1.25rem;
+	height: 1.25rem;
+	padding: 0 0.3125rem;
+	border: 1px solid var(--ink);
+	border-radius: var(--radius-lg);
+	font-size: var(--size-label);
+	font-weight: 500;
+	line-height: calc(1.25rem - 2px);
+	text-align: center;
+	text-decoration: none;
+	font-variant-numeric: tabular-nums;
+	text-indent: 0;
+}
+[data-tag][data-ref].is-lit:not(svg *) {
+	border-color: var(--accent);
+}
+
+/* Schematic blocks: pack draws each to one SVG in currentColor, so ink on the tone around it follows light, dark and a page's
+   tokens; a part's value and its sub-labels are secondary. As with Mermaid, the block scrolls below its 10 px text floor. */
+.schematic {
+	display: block;
+	margin: 1.5rem 0;
+	padding: 1.25rem 0;
+	text-align: center;
+	overflow-x: auto;
+}
+.fig > .schematic {
+	margin: 0;
+}
+.schematic > svg {
+	--_diagram-max: var(--schematic-max, var(--_diagram-default-max));
+	color: var(--ink);
+	font-family: var(--font);
+	overflow: visible;
+	min-width: var(--schematic-min);
+}
+/* Fit the SVG to the column and the same cap in a pinned .beside. Wide screens can use more room, so a diagram's main text
+   reaches about 18 px, still on the scale of prose: Mermaid's 15 px node text 18 px (edge labels 15.6 px), a schematic's 13 px
+   part names 18.2 px. Keep the packed cap on phones and paper. */
+:is(.mermaid, .schematic) > svg {
+	--_diagram-default-max: calc(var(--_diagram-base) * var(--_diagram-scale, 1));
+	max-width: var(--_diagram-max);
+}
+@property --_stage-measure {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+@media screen and (width >= 40rem) {
+	.mermaid > svg {
+		--_diagram-scale: 1.2;
+	}
+	.schematic > svg {
+		--_diagram-scale: 1.4;
+	}
+	/* A Stepper's diagram is its stage: at least the text's width (66ch in the block's font, resolved there since the drawing's own
+	   text is smaller than the prose's), short of doubling its labels or passing 60% of the window's
+	   height. */
+	[data-stepper] :is(.mermaid, .schematic) {
+		--_stage-measure: 66ch;
+	}
+	[data-stepper] :is(.mermaid, .schematic) > svg {
+		min-width: max(
+			var(--mermaid-min, 0px),
+			var(--schematic-min, 0px),
+			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
+		);
+	}
+}
+.schematic > svg .value {
+	fill: var(--muted);
+}
+/* The wires of a lit part keep their ink, so the part stands out rather than its whole net; a net lit on its own (no part lit;
+   ground symbols belong to the gnd net) draws its wires and junction dots in the accent. */
+.schematic > svg:has(g[data-ref]:not([data-kind="ground"]).is-lit) path.wire.is-lit {
+	stroke: currentColor;
+}
+.schematic > svg:not(:has(g[data-ref]:not([data-kind="ground"]).is-lit)) circle[data-ref].is-lit {
+	color: var(--accent);
+}
+@media print {
+	.schematic > svg {
+		min-width: 0;
+	}
+}
+/* pack inlines an svg file in <img> once per scheme; the copy shown follows the system scheme unless <html data-scheme> forces one
+   (light-dark() cannot switch display). Only the other copy is hidden, so the page's own display rule for the <img> stays. */
+:root[data-scheme="dark"] img.light,
+:root[data-scheme="light"] img.dark {
+	/* biome-ignore lint/complexity/noImportantStyles: the other copy of an svg file must hide even when the <img> carries an inline display */
+	display: none !important;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-scheme="light"]) img.light {
+		/* biome-ignore lint/complexity/noImportantStyles: the other copy of an svg file must hide even when the <img> carries an inline display */
+		display: none !important;
+	}
+}
+@media (prefers-color-scheme: light) {
+	:root:not([data-scheme="dark"]) img.dark {
+		/* biome-ignore lint/complexity/noImportantStyles: the other copy of an svg file must hide even when the <img> carries an inline display */
+		display: none !important;
+	}
+}
+
+/* Level the scan's paper to white. Ink blends into the backdrop; Paper filters its white padding and the scan together.
+   These screen treatments leave the source pixels alone in print. */
+@media screen {
+	img.ink,
+	img.paper {
+		--_scan-levels: contrast(1.3) brightness(1.1);
+	}
+	img.ink {
+		filter: var(--_scan-levels) var(--_ink-invert,);
+		mix-blend-mode: var(--_ink-blend, multiply);
+	}
+	img.paper {
+		block-size: auto;
+		padding: clamp(0.5rem, 2vw, 1rem);
+		border-radius: var(--radius);
+		background: #fff;
+		outline: 1px solid light-dark(var(--rule), transparent);
+		filter: var(--_scan-levels) var(--_paper-dim,);
+	}
+	:root[data-scheme="dark"] {
+		--_ink-invert: invert(1) hue-rotate(180deg);
+		--_ink-blend: screen;
+		/* Brightness before sepia avoids clipping the warm highlights (~#cfc9bd). */
+		--_paper-dim: brightness(0.753) sepia(0.225);
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-scheme="light"]) {
+			--_ink-invert: invert(1) hue-rotate(180deg);
+			--_ink-blend: screen;
+			--_paper-dim: brightness(0.753) sepia(0.225);
+		}
+	}
+	/* A pinned .beside figure is a stacking context: give its ink the tone it would otherwise blend into. */
+	@media (width >= 56rem) {
+		.beside > :nth-child(2):has(img.ink) {
+			background-color: var(--under);
+		}
+	}
+}
