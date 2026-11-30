@@ -226,6 +226,12 @@ details > :last-child:not(summary) {
 .view[data-fill]:not(.active) {
 	display: none;
 }
+@keyframes kit-in {
+	from {
+		opacity: 0;
+		translate: var(--in, 0 -0.375rem);
+	}
+}
 
 @media (prefers-reduced-motion: reduce) {
 	*,

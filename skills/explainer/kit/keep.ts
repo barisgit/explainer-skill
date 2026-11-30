@@ -471,6 +471,11 @@
 		if (!status) {
 			return;
 		}
+		const before = verdicts.get(check) ?? "";
+		verdicts.set(check, verdict);
+		if (!applying && verdict) {
+			moveVerdict(check, /right|wrong/.test(before) ? "change" : "in");
+		}
 		status.textContent = "";
 		const word =
 			!applying &&
@@ -484,6 +489,25 @@
 				}
 			});
 		}
+	}
+
+	/** The verdict each self-check last showed, and the timers that end its motion. */
+	const verdicts = new WeakMap<Element, string>();
+	const motionTimers = new WeakMap<Element, number>();
+
+	/**
+	 * Marks a verdict the reader just caused for the theme to ease in (data-verdict-motion): "in" when it opens the explanation,
+	 * "change" when only the word changes. Restarted for each answer; a restore stays still.
+	 */
+	function moveVerdict(check: Element, how: string) {
+		clearTimeout(motionTimers.get(check));
+		check.removeAttribute("data-verdict-motion");
+		void (check as HTMLElement).offsetWidth;
+		check.setAttribute("data-verdict-motion", how);
+		motionTimers.set(
+			check,
+			setTimeout(() => check.removeAttribute("data-verdict-motion"), 400),
+		);
 	}
 
 	function radioVerdict(e: Event) {
