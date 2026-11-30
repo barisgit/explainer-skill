@@ -1,5 +1,5 @@
 "use client";
-/* The opening figure: a two-wire line seen from above and to the side, its voltage standing on it between the wires: the
+/* The opening figure: a two-wire line seen from above and to the side (the reader turns it), its voltage standing on it between the wires: the
    arriving wave a sheet in --info, the returning one in --ok, their sum the ink edge. A pulse runs to the load and back. The load is a knob on a rail
    above the line's end, a tick per load. */
 import { type Camera, type SimHandle, type SimValues, type SimView, scene, type Vec3 } from "kit";
@@ -45,12 +45,14 @@ const HOLD: Vec3[] = [
 	[RAIL_X, 0, 0],
 ];
 
-/** The camera: from the side and a little above, the load nearer the reader; the fit fills the canvas with HOLD, leaving room
-    right of the rail for the chosen load's name and Γ. */
+/** The authored camera, the still frame: from the side and a little above, the load nearer the reader. The reader turns it. */
+export const CABLE_CAMERA: Camera = { yaw: 22, pitch: 16, distance: 9 };
+
+/** The scene through the orbit's camera; the fit fills the canvas with HOLD as the authored camera sees it, leaving room right
+    of the rail for the chosen load's name and Γ, and keeps that size as the reader turns it. */
 function view3d(v: SimView) {
 	const narrow = v.w < 500;
-	const cam: Camera = { yaw: 22, pitch: 16, distance: 9 };
-	return scene(v, cam, { fit: HOLD, margin: [10, narrow ? 58 : 76, 10, narrow ? 18 : 28] });
+	return scene(v, undefined, { fit: HOLD, margin: [10, narrow ? 58 : 76, 10, narrow ? 18 : 28] });
 }
 
 /** A wave f along the line from u0 to u1 as a sheet, a quad per sample, in its concept's soft tone. */

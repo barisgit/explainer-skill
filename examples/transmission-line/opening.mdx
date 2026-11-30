@@ -1,5 +1,5 @@
 import { Sim } from "kit";
-import { CABLE_LOOP, cableAt, cableDraw, cableKnobs } from "./cable.tsx";
+import { CABLE_CAMERA, CABLE_LOOP, cableAt, cableDraw, cableKnobs } from "./cable.tsx";
 import { LOADS, LOAD_TEXTS } from "./model.ts";
 
-<Sim id="line" label="A pulse running along a two-wire line to its load and back: the arriving pulse a pale blue sheet standing on the line, the returning one pale green, each with an arrow the way it runs; the load is chosen on a rail past the line's end" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]} at={cableAt} duration={CABLE_LOOP} still={1.6} rate={0.5} draw={cableDraw} handles={cableKnobs} aspect={1.75} />
+<Sim id="line" label="A pulse running along a two-wire line to its load and back: the arriving pulse a pale blue sheet standing on the line, the returning one pale green, each with an arrow the way it runs; the load is chosen on a rail past the line's end" params={[{ id: "load", label: "Load", values: LOADS, texts: LOAD_TEXTS, value: 0 }]} at={cableAt} duration={CABLE_LOOP} still={1.6} rate={0.5} draw={cableDraw} handles={cableKnobs} orbit={CABLE_CAMERA} aspect={1.75} />
