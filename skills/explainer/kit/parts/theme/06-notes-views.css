@@ -95,6 +95,12 @@
 .term[aria-expanded="true"] {
 	text-decoration-style: solid;
 }
+/* Open, the term takes the reminder's tone. */
+.term[aria-expanded="true"] {
+	border-radius: var(--radius);
+	background: var(--sunken);
+	box-shadow: 0 0 0 0.15em var(--sunken);
+}
 /* A Term that leads to a View (kit Recall) keeps the sentence's ink, as a reminder's term does, with a link's grey solid
    underline: it goes somewhere, where the dotted accent one opens here. */
 a.term {
@@ -113,8 +119,7 @@ a.term:hover {
 	margin-block: 0.375rem 0.625rem;
 	padding: 0.5rem 0.75rem;
 	background: var(--sunken);
-	border-inline-start: 2px solid var(--accent);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--shadow-floating);
 	/* Plain text whatever the term's phrase is set in (a Term in bold or italics). */
 	font-style: normal;
