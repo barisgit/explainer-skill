@@ -89,7 +89,7 @@ const charged = (s: Field): SimHandle[] =>
 		y: c.y,
 		label: `${c.q > 0 ? "Positive" : "Negative"} charge ${i + 1}`,
 		tone: c.q > 0 ? "accent" : "info",
-		// r: radius(c.q), once Sim's handles take the drawn part's radius (feat/sim-lab).
+		r: radius(c.q),
 	}));
 
 const clamp = (u: number) => Math.min(0.96, Math.max(0.04, u));
