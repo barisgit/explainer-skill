@@ -58,16 +58,22 @@ test("checks a comma decimal in the shown unit, then keeps the solution and verd
 				false,
 			]);
 		}
-		expect(await act(cdp, `${type("−7,84")} ${click}`, seen)).toEqual([
-			"−7,84",
-			"Pravilno",
-			true,
-			"Pravilno",
-			"V",
-			false,
-		]);
+		// The reader's own check marks the verdict's motion at once (the theme eases it in); the mark is gone soon after.
+		const motion = `document.querySelector("fieldset").dataset.verdictMotion ?? null`;
+		expect(await cdp.evaluate(`(() => { ${type("−7,84")} ${click}; return ${motion}; })()`)).toBe(
+			"in",
+		);
+		expect(await act(cdp, "", seen)).toEqual(["−7,84", "Pravilno", true, "Pravilno", "V", false]);
+		expect(
+			await cdp.evaluate(`new Promise((done) => setTimeout(() => done(${motion}), 500))`, true),
+		).toBe(null);
+		// A restore is never marked: every mark the reloaded page makes is recorded from its start.
+		await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+			source: `window.marked = []; new MutationObserver((changes) => { for (const c of changes) window.marked.push(c.target.getAttribute("data-verdict-motion")); }).observe(document, { subtree: true, attributeFilter: ["data-verdict-motion"] });`,
+		});
 		await load(cdp);
 		expect(await cdp.evaluate(seen)).toEqual(["−7,84", "Pravilno", true, "", "V", false]);
+		expect(await cdp.evaluate("window.marked")).toEqual([]);
 		const clear = `document.querySelector(".keep-clear .btn").click()`;
 		await act(cdp, clear, "0");
 		expect(await act(cdp, clear, seen)).toEqual(["", "", false, "", "V", false]);

@@ -65,6 +65,33 @@ test("a link from a view to an overview section's #id scrolls to that section", 
 	expect(await packAndRun(dir, "anchor", ANCHOR_PAGE)).toEqual([]);
 }, 30_000);
 
+const MOTION_PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="kit:theme.css"></head><body><main>
+<div data-overview><h1>Views</h1><p id="note">A note.</p><a id="open" href="#v/a">Open</a></div>
+<section class="view" data-view="v"><h2>View</h2></section></main>
+<script src="kit:views.js"></script>
+<script>
+${SETTLED}
+const navigated = (go) => new Promise((shown) => { addEventListener("hashchange", shown, { once: true }); go(); });
+// Read as the router's own hashchange listener left it, before its timer clears the mark.
+const motion = () => document.documentElement.getAttribute("data-view-motion");
+var contract = settled.then(async () => {
+	const seen = [motion()];
+	await navigated(() => { location.hash = "#note"; });
+	seen.push(motion());
+	await navigated(() => document.getElementById("open").click());
+	seen.push(motion());
+	await navigated(() => history.back());
+	seen.push(motion());
+	const want = [null, null, "in", "back"];
+	return String(seen) === String(want) ? [] : ["the first draw and an anchor set no data-view-motion, a view opened sets in and Back sets back: " + JSON.stringify(seen)];
+});
+</script></body></html>`;
+
+test("a route change the reader makes marks its direction for the theme, and the first draw and an anchor stay still", async () => {
+	expect(await packAndRun(dir, "motion", MOTION_PAGE)).toEqual([]);
+}, 30_000);
+
 /** A view whose handler draws a link to a paragraph further down the same view, and an overview link back. */
 const IN_VIEW_ANCHOR_PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="kit:theme.css"></head><body><main>

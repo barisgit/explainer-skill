@@ -196,6 +196,9 @@ test("series are matched by name, unnamed ones by position: a line taken away or
 });
 
 /** The RC page's state after the reader asks for the slower rise, a frame into the move. */
+/** The shapes in the plot's trace of where a move started. */
+const GHOSTS = `document.querySelectorAll("#rc .plot-ghost > *").length`;
+
 const MID_MOVE = `${READER}, document.getElementById("slow").click(), new Promise(requestAnimationFrame).then(() => new Promise(requestAnimationFrame)).then(() => new Promise(requestAnimationFrame))`;
 
 test("printing, or turning motion off, during a move draws where it goes at once", async () => {
@@ -224,9 +227,40 @@ test("printing, or turning motion off, during a move draws where it goes at once
 		await cdp.load();
 		await cdp.evaluate(`document.fonts.ready`, true);
 		await cdp.evaluate(MID_MOVE, true);
+		// Mid-move the plot keeps a faint trace of where it started; turning motion off ends the move and drops it.
+		expect(await cdp.evaluate(GHOSTS)).toBeGreaterThan(0);
 		await motion(cdp, "reduce");
 		const after = await cdp.evaluate(`${FRAMES}.then(() => ${RC_STATE})`, true);
 		expect(after).toEqual(still);
+		expect(await cdp.evaluate(`${GHOSTS} + document.getAnimations().length`)).toBe(0);
+	});
+}, 30_000);
+
+test("under reduced motion a change leaves no trace and hovering animates nothing", async () => {
+	const output = await packedMdx(
+		dir,
+		"rc-still",
+		`import { Rise } from "./rise.tsx";\n\n# Rise\n\n<Rise />\n`,
+		{
+			"rise.tsx": RC,
+		},
+	);
+	await inPage(output, async (cdp) => {
+		await cdp.evaluate(`document.fonts.ready`, true);
+		await cdp.evaluate(MID_MOVE, true);
+		const point = (type: string) =>
+			cdp.evaluate<{ ghosts: number; animations: number; dots: number }>(
+				`(() => { const a = document.querySelector("#rc .plot-area"), r = a.getBoundingClientRect(); a.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "${type}", clientX: r.left + r.width / 2, clientY: r.top + 20 })); })(), ${FRAMES}.then(() => ({ ghosts: ${GHOSTS}, animations: document.getAnimations().length, dots: document.querySelectorAll("#rc .hover-dot").length }))`,
+				true,
+			);
+		// A touch scrolls: no readout. A mouse gets one at once, with nothing animating; print drops it.
+		expect(await point("touch")).toEqual({ ghosts: 0, animations: 0, dots: 0 });
+		expect(await point("mouse")).toEqual({ ghosts: 0, animations: 0, dots: 2 });
+		expect(
+			await cdp.evaluate(
+				`dispatchEvent(new Event("beforeprint")), document.querySelectorAll("#rc .hover-dot").length`,
+			),
+		).toBe(0);
 	});
 }, 30_000);
 

@@ -253,6 +253,53 @@ describe("recalls in the browser", () => {
 		}
 	}, 60_000);
 
+	test("a reminder eases open and shut only where motion is allowed, and a toggle during the move turns it around", async () => {
+		const output = await packedMdx(dir, "motion", PAGE);
+		/** The first Term's state, its box's running animations and the inline style a move leaves. */
+		const STATE = `(() => {
+			const term = document.querySelector("button.term");
+			const box = term.nextElementSibling;
+			return { open: term.getAttribute("aria-expanded"), shown: getComputedStyle(box).display !== "none", moving: box.getAnimations().length, inline: box.getAttribute("style") ?? "" };
+		})()`;
+		/** Clicks the first Term, then again after each gap; notes whether it moves after each click and shows 30 ms after the last. */
+		const clicks = (...gaps: number[]) => `(async () => {
+			const term = document.querySelector("button.term");
+			const states = [];
+			for (const gap of [0, ...${JSON.stringify(gaps)}]) {
+				await new Promise((done) => setTimeout(done, gap));
+				term.click();
+				states.push(${STATE}.moving);
+			}
+			// 30 ms on, a move turned around is still under way and its box still shown.
+			await new Promise((done) => setTimeout(done, 30));
+			states.push(${STATE}.shown);
+			await new Promise((done) => setTimeout(done, 600));
+			return states;
+		})()`;
+		const seen = await inPage(output, async (cdp) => {
+			// inPage asks for reduced motion, as check does: a toggle is instant.
+			const still = await cdp.evaluate(clicks(), true);
+			const stillState = await cdp.evaluate(STATE);
+			await cdp.evaluate(`document.querySelector("button.term").click()`);
+			await cdp.send("Emulation.setEmulatedMedia", {
+				features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+			});
+			const closing = await cdp.evaluate(clicks(100), true);
+			const closed = await cdp.evaluate(STATE);
+			const reopening = await cdp.evaluate(clicks(40, 40), true);
+			const reopened = await cdp.evaluate(STATE);
+			return { still, stillState, closing, closed, reopening, reopened };
+		});
+		expect(seen).toEqual({
+			still: [0, true],
+			stillState: { open: "true", shown: true, moving: 0, inline: "" },
+			closing: [1, 1, true],
+			closed: { open: "false", shown: false, moving: 0, inline: "" },
+			reopening: [1, 1, 1, true],
+			reopened: { open: "true", shown: true, moving: 0, inline: "" },
+		});
+	}, 30_000);
+
 	test("a printout shows each reminder at its first mention and wherever it is open", async () => {
 		const output = await packedMdx(dir, "print", PAGE);
 		const shown = await inPage(output, async (cdp) => {

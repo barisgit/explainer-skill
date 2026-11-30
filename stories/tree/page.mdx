@@ -1,0 +1,19 @@
+---
+title: Tree
+---
+import { Story } from "../story.tsx";
+import { PlanTree } from "./tree.tsx";
+import "../story.css";
+
+# Tree
+
+<Story states={[
+	{ name: "Closed", show: () => <PlanTree /> },
+	{ name: "A phase open", show: () => <PlanTree open={["1"]} /> },
+	{ name: "Open to a task's text", show: () => <PlanTree open={["1", "1.1", "1.1.2"]} /> },
+	{ name: "A lit task inside a closed branch", show: () => <PlanTree open={["1"]} lit="1.2.1" /> },
+	{ name: "A lit task, open", show: () => <PlanTree open={["1", "1.2"]} lit="1.2.1" /> },
+	{ name: "No head", show: () => <PlanTree head={false} open={["2"]} /> },
+]} />
+
+<p id="first-spin">The first spin is ordered once the layout review is signed off.</p>

@@ -45,8 +45,9 @@ pre > code:has(> .code-inserted, > .code-deleted) {
 	background: color-mix(in oklab, var(--bad) 9%, transparent);
 }
 
-/* Lit code keeps the light tint every lit part has, which leaves the tokens readable, and an accent ring that shows on --sunken. */
-pre [data-ref].is-lit {
+/* Lit code, and code a step names now, keeps the light tint every lit part has, which leaves the tokens readable, and an accent
+   ring that shows on --sunken. */
+pre :is([data-ref].is-lit, [data-kit-state][data-state~="now"]) {
 	outline: 1px solid var(--accent);
 }
 

@@ -52,7 +52,8 @@
    with no redraw. pack draws it into the page first, so it shows with scripts off and in print, unless a page rule sizes its element or its
    legend wraps into rows pack cannot count. A new option moves the plot there from what it shows (bars grow, lines morph, the numbers
    written already the new ones; at once under reduced motion and before the reader acts): series is replaced whole, other keys merge into the plot (x and y one level deeper).
-   Exact values without hovering: label on stems and bars, a readout in the page for lines; each bar (zero ones too) also has a title.
+   A mouse over a line or stem plot shows each line's value at the nearest x; touch and print do not, so exact values still need
+   label on stems and bars, a readout in the page for lines; each bar (zero ones too) also has a title.
    A label on a stacked segment is left out when it does not fit: when every exact value must stay visible, add a readout or table.
    A bar past min or max is cut where it meets the edge, its true value always printed there; other values sit on the edge.
    Axes carry their labels and one quiet baseline at 0, without gridlines or tick marks.

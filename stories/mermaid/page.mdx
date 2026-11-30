@@ -1,0 +1,84 @@
+---
+title: Mermaid
+---
+import { Stepper } from "kit";
+
+# Mermaid
+
+## Linked to text
+
+<div class="beside">
+<div>
+
+A <span data-ref="q">queue</span> takes each job from the <span data-ref="api">API</span>; a <span data-ref="w">worker</span> runs it and writes the result to the <span data-ref="db">store</span>.
+
+</div>
+
+```mermaid
+flowchart LR
+	api[API] --> q[Queue] --> w[Worker] --> db[(Store)]
+	w -. retry .-> q
+```
+
+</div>
+
+## A step: the current part, parts not reached yet
+
+<Stepper start={2} label="A job through the queue" captions={["The API accepts the job.", "The job waits in the queue.", "A worker takes it.", "The result is stored."]} refs={["s_api", "s_q L_s_api_s_q_0", "s_w L_s_q_s_w_0", "s_db L_s_w_s_db_0"]}>
+
+```mermaid
+flowchart LR
+	s_api[API] --> s_q[Queue] --> s_w[Worker] --> s_db[(Store)]
+```
+
+</Stepper>
+
+## A later step: parts passed
+
+<Stepper start={3} label="The job, two steps on" captions={["The API accepts the job.", "The job waits in the queue.", "A worker takes it.", "The result is stored."]} refs={["t_api", "t_q L_t_api_t_q_0", "t_w L_t_q_t_w_0", "t_db L_t_w_t_db_0"]}>
+
+```mermaid
+flowchart LR
+	t_api[API] --> t_q[Queue] --> t_w[Worker] --> t_db[(Store)]
+```
+
+</Stepper>
+
+## A sequence, stepped
+
+<Stepper start={2} label="A login" captions={["The browser posts the password.", "The server checks it against the store.", "The store answers.", "The server sets the session cookie."]} refs={["m1", "m2", "m3", "m4"]}>
+
+```mermaid
+sequenceDiagram
+	participant B as Browser
+	participant S as Server
+	participant D as Store
+	B->>S: POST /login
+	S->>D: look up the user
+	D-->>S: hash
+	S-->>B: Set-Cookie
+```
+
+</Stepper>
+
+## Roles
+
+```mermaid
+flowchart LR
+	r_n[Neutral] --> r_i[Info]:::info --> r_o[Ok]:::ok
+	r_i --> r_w[Warn]:::warn --> r_b[Bad]:::bad
+```
+
+## Code a step names
+
+<Stepper start={2} label="Reading through the cache" captions={["Look in the cache first.", "On a miss, read the database.", "Keep the row for next time."]} refs={["c_get", "c_db", "c_set"]}>
+
+```ts ref:c_get="cache.get" ref:c_db="db.read" ref:c_set="cache.set"
+const hit = cache.get(key);
+if (hit) return hit;
+const row = await db.read(key);
+cache.set(key, row);
+return row;
+```
+
+</Stepper>

@@ -14,8 +14,20 @@
 - Sliders have a thin track filled up to a large round knob, the caption and value above the track, so sliders in a row line up and a long caption no longer squeezes its track. Set `--knob-tint` on a figure or page (`--knob-tint: var(--accent)`) to colour its sliders and knobs; it is ink by default. A Sim's draggable handles (`.knob`) look like the slider's knob.
 - Play and Pause are an icon button (its name is still the kit label); speeds are a quiet row of texts and Reset a text button. `<Transport compact>` gives only Play or Pause and Reset as small icon buttons for a figure's corner. `Choice` is a sunken track with the chosen text filled in ink.
 - A `Question`'s options are tiles in the controls' weights: sunken, darker under the pointer, the chosen one filled in ink with its dot, so a Choice and a Question read as one family. A self-check still marks its verdict as a tint and ring in green or red, and its Right or Wrong line keeps the controls' face under a look that sets the text in a serif.
+- A self-check's verdict reads as one answer with its explanation: the verdict word, in its colour (green, red, or amber for "Enter a number."), sits right over the explanation, the numeric field's edge takes that colour, and when the reader answers, the verdict and the explanation it opens ease in. A restored answer and reduced motion stay still.
+- Opening a View eases it in from the end of the line, and going back (Back, the trail, the previous link or the browser's Back) brings the part returned to in from the start; the first load, anchors and reduced motion stay still.
+- A Records table's sortable heads show, under the pointer, the order a click gives (numbers largest first), the arrow hanging past the label so heads keep their column's edge, and rows glide to their new places when the sort changes. On a phone, a scrolled Records table no longer lets the page scroll sideways.
+- A tree's rows take a light tint under the pointer.
+- A table's rows take the same tint under the pointer, and a lit row (a linked part pointed at) adds an accent edge at its start.
+- What a fold opens eases in under its summary; closing is at once, and folds open on load, in print or under reduced motion stay still.
 - `check --do wait:<ms>` lets time pass between steps (up to 10 s), so shots of a running animation show it moving.
+- A mouse or pen over a line or stem Plot draws a hairline at the nearest x with a dot and the value of each line there, and the x on a tag over its axis; touch still scrolls and taps pick. Values use the series' `label` format, else the y axis's.
+- When the reader changes a Plot (a slider, a choice, a toggle), a faint copy of its lines and stems as they were stays under it while they keep changing, then fades, so the change reads against where it started. Reduced motion and print show none.
+- Chart tooltips are the page's popover: padded, rounded, names muted, values in 600 with tabular digits, under a solid hairline axis pointer; line symbols are solid dots ringed in the page's tone, so dark pages no longer show white rings.
 - `pack`'s error for Infinity or NaN in a client component's props says what to pass instead: a large finite stand-in, or an index into a list the client module holds.
+- A Stepper's captions keep the height of its longest, so stepping no longer moves what is below them, and a new caption comes in from the side the reader stepped towards. Its scrubber has a tick per step.
+- A lit or current Mermaid node is tinted in the accent with a heavier outline, its edges heavier too, so the part a step or a hovered word names stands out; a current node with a role (`:::info`) takes the accent label. Code a step names gets the accent ring lit code has.
+- An open Term takes its reminder's tone, and the reminder is a rounded box without the accent bar; opening and closing it eases its height, so the sentence after it moves rather than jumps (still under reduced motion).
 
 ## v0.21.0
 

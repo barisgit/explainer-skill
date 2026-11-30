@@ -43,9 +43,12 @@
      set(patch)  shallow-merges the patch into the option (x and y one level deeper); series is replaced whole. The plot moves from
              what it shows to the new option over half a second (bars grow, lines morph, a line of another length read off the
              old one; series matched by name), its texts the new option's throughout; at once under reduced motion, for print,
-             and until the reader has acted on the page, so the first drawing and a restored control never move.
+             and until the reader has acted on the page, so the first drawing and a restored control never move. Under it a faint
+             copy of the lines and stems as they were stays while the reader keeps changing it, then fades (kit/parts/plot/hover.ts
+             is its neighbour: a mouse or pen over a line or stem plot puts a hairline at the nearest x with each line's value).
      dispose()   stops redrawing on resize, for code that takes the element away
-   Exact values without hovering: label on stems and bars, a readout in the page for lines; each bar (zero ones too) also has a title.
+   Exact values without hovering (a mouse shows a line's, but touch and print do not): label on stems and bars, a readout in the
+   page for lines; each bar (zero ones too) also has a title.
    A bar label sits past the bar's end, or inside the end when the panel has no room past it or a marker's line
    would cross it there (past the line when it fits neither), and moves across off a neighbour. A label on a stacked segment is left out
    when it does not fit the segment: when every exact value must stay visible, add a readout or table next to the plot.
@@ -56,11 +59,12 @@
 	const measureCtx = document.createElement("canvas").getContext("2d");
 	// The label size (--size-label) in px, as the plot being drawn sets it on its legend, which theme.css sizes with its text.
 	let size = 13;
-	const { render, legendMarkup, switchedOn, markLines, bands, keyText } = window.PlotDraw({
+	const { render, legendMarkup, switchedOn, markLines, bands, keyText, points } = window.PlotDraw({
 		lang: () => document.documentElement.lang || "en",
 		size: () => size,
 	});
 	const { between, same } = window.PlotTween();
+	const hover = window.PlotHover({ lang: () => document.documentElement.lang || "en" });
 	type Measure = (s: unknown) => number;
 	/** A label's width in a CSS font. */
 	function measure(font: string, s: unknown) {
@@ -88,15 +92,78 @@
 		still.addEventListener("change", () => still.matches && finish(), { signal });
 	}
 
-	/** Replaces what pack drew in `el` (a legend and copies of the plot at three widths) with the parts plot.js draws into. */
+	/**
+	 * Replaces what pack drew in `el` (a legend and copies of the plot at three widths) with the parts plot.js draws into: the
+	 * plot, then over it what a pointer shows and under it (theme.css) where a change started.
+	 */
 	function partsIn(el: HTMLElement) {
 		el.classList.add("plot");
 		const legend = Object.assign(document.createElement("ul"), { className: "plot-legend" });
 		const area = Object.assign(document.createElement("div"), { className: "plot-area" });
-		const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-		area.append(svg);
+		const layer = (className: string) => {
+			const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+			className && svg.setAttribute("class", className);
+			className && svg.setAttribute("aria-hidden", "true");
+			className && svg.setAttribute("pointer-events", "none");
+			return svg;
+		};
+		const [svg, pointer, ghost] = [layer(""), layer("plot-hover"), layer("plot-ghost")];
+		area.append(svg, pointer, ghost);
 		el.replaceChildren(legend, area);
-		return { legend, area, svg };
+		return { legend, area, svg, pointer, ghost };
+	}
+
+	/**
+	 * Where a change started, under the plot: a move's lines and stems as they were, kept faintly while changes go on (a slider
+	 * dragged) and faded once they stop, so the reader sees what moved and how far. hold() keeps the drawing as it is now unless
+	 * one is kept already, clear() drops it.
+	 */
+	function ghostOf(ghost: SVGSVGElement, svg: SVGSVGElement) {
+		let timer = 0;
+		const stop = () => {
+			clearTimeout(timer);
+			for (const fade of ghost.getAnimations()) {
+				fade.cancel();
+			}
+		};
+		const clear = () => {
+			stop();
+			ghost.replaceChildren();
+		};
+		// The plot's lines, stems and dots as shapes without their class, so the trace's are counted apart, styled inline.
+		const shapes = () =>
+			[...svg.querySelectorAll<SVGElement>(".line, .stem, .dot")].map((e) => {
+				const copy = e.cloneNode() as SVGElement;
+				copy.removeAttribute("class");
+				copy.style.cssText += `;fill:${e.localName === "circle" ? "var(--c)" : "none"};stroke:var(--c);stroke-width:var(--w)`;
+				return copy;
+			});
+		/** Leaves out what ends where it started, so only what moved keeps a trace. */
+		const prune = () => {
+			const now = new Set(shapes().map((e) => e.outerHTML));
+			for (const part of [...ghost.children]) {
+				now.has(part.outerHTML) && part.remove();
+			}
+		};
+		return {
+			clear,
+			/** Drops a trace drawn at another size. */
+			fit: () => ghost.getAttribute("viewBox") !== svg.getAttribute("viewBox") && clear(),
+			hold() {
+				stop();
+				if (!ghost.firstChild || ghost.getAttribute("viewBox") !== svg.getAttribute("viewBox")) {
+					ghost.setAttribute("viewBox", svg.getAttribute("viewBox") ?? "");
+					ghost.replaceChildren(...shapes());
+				}
+				timer = setTimeout(() => {
+					prune();
+					ghost.animate(
+						{ opacity: [getComputedStyle(ghost).opacity, "0"] },
+						{ duration: 900, easing: "ease-in" },
+					).onfinish = clear;
+				}, TWEEN + 700);
+			},
+		};
 	}
 
 	/**
@@ -373,6 +440,57 @@
 		return i >= 0 && i < at.count ? i : undefined;
 	}
 
+	/**
+	 * What a mouse or pen over a line or stem plot shows (PlotHover), drawn in `layer` over the area until `signal` aborts: again
+	 * as it moves, and when the plot is drawn (show), so it follows a move; forget drops it until the pointer moves again (print).
+	 * A touch scrolls the page instead.
+	 */
+	function pointerOf(
+		area: HTMLElement,
+		layer: SVGSVGElement,
+		look: () => { option: PlotOption; shown: boolean[]; textWidth: Measure },
+		signal: AbortSignal,
+	) {
+		let at: number | undefined;
+		let frame = 0;
+		const show = () => {
+			if (at === undefined && !layer.firstChild) {
+				return;
+			}
+			const [W, H] = [area.clientWidth, area.clientHeight];
+			const { option, shown, textWidth } = look();
+			const box = at === undefined ? undefined : points(option, W, H, textWidth, shown);
+			layer.setAttribute("viewBox", `0 0 ${W} ${H}`);
+			layer.innerHTML =
+				box && at !== undefined ? hover.markup(option, box, shown, at, textWidth, size) : "";
+		};
+		const to = (x: number | undefined) => {
+			at = x;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(show);
+		};
+		area.addEventListener(
+			"pointermove",
+			(event) =>
+				event.pointerType !== "touch" && to(event.clientX - area.getBoundingClientRect().left),
+			{ signal },
+		);
+		area.addEventListener("pointerleave", () => to(undefined), { signal });
+		const forget = () => {
+			at = undefined;
+			cancelAnimationFrame(frame);
+			layer.replaceChildren();
+		};
+		return { show, forget };
+	}
+
+	/** The plot's text, 500 at the label size in the element's font (`legend` carries the size), and a text's width in it. */
+	function textOf(legend: HTMLElement, el: HTMLElement) {
+		const font = () =>
+			`500 ${parseFloat(getComputedStyle(legend).fontSize)}px ${getComputedStyle(el).fontFamily}`;
+		return { font, textWidth: ((s) => measure(font(), s)) as Measure };
+	}
+
 	/** The option once `patch` is set on it: shallow-merged, x and y one level deeper. */
 	const patched = (option: PlotOption, patch: PlotOption): PlotOption => ({
 		...option,
@@ -389,7 +507,8 @@
 		let drawn = false;
 		const timer = { id: 0 };
 		// The plot is drawn at the element's size.
-		const { legend, area, svg } = partsIn(el);
+		const { legend, area, svg, pointer, ghost } = partsIn(el);
+		const trace = ghostOf(ghost, svg);
 		const preview = previewOf(() => draw());
 		const listening = new AbortController();
 		const switches = legendOf(
@@ -398,11 +517,11 @@
 			() => draw(),
 		);
 
-		/** The plot's text: 500 at the label size, in the element's font. */
-		const font = () =>
-			`500 ${parseFloat(getComputedStyle(legend).fontSize)}px ${getComputedStyle(el).fontFamily}`;
-		const textWidth: Measure = (s) => measure(font(), s);
+		const { font, textWidth } = textOf(legend, el);
 		const room = keyRoomOf(legend);
+		const on = () => switchedOn(shown.series ?? [], switches.off);
+		const look = () => ({ option: shown, shown: on(), textWidth });
+		const pointed = pointerOf(area, pointer, look, listening.signal);
 
 		function draw() {
 			size = parseFloat(getComputedStyle(legend).fontSize);
@@ -421,16 +540,10 @@
 			);
 			const H = area.clientHeight;
 			svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-			svg.innerHTML = render(
-				preview.look(shown),
-				W,
-				H,
-				textWidth,
-				switchedOn(shown.series ?? [], switches.off),
-				option,
-				from,
-			);
+			trace.fit();
+			svg.innerHTML = render(preview.look(shown), W, H, textWidth, on(), option, from);
 			drawn = true;
+			pointed.show();
 			if (picker?.strip) {
 				lineUp(picker.strip, option, W, H, textWidth);
 			}
@@ -450,6 +563,8 @@
 		/** Ends a move and a preview where the pick is: for print, and when the reader turns motion off. */
 		function finish() {
 			cancelAnimationFrame(timer.id);
+			trace.clear();
+			pointed.forget(); // nor what was under the pointer, for print
 			preview.end();
 			show(option);
 		}
@@ -464,6 +579,7 @@
 				show(option);
 			} else {
 				from = shown;
+				trace.hold();
 				tween(shown, option, show, timer);
 			}
 		}
@@ -476,6 +592,7 @@
 			resizer.disconnect();
 			listening.abort();
 			cancelAnimationFrame(timer.id);
+			trace.clear();
 			if (made.get(el) === dispose) {
 				made.delete(el);
 			}

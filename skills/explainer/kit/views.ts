@@ -111,6 +111,11 @@
 	 * scroll of the entry they go to; without the API, the place is taken at hashchange.
 	 */
 	let leaving: Place | null = null;
+	/** Whether the navigation under way goes back through history (Navigation API), null when it is not a traversal. */
+	let traversedBack: boolean | null = null;
+	let motionTimer = 0;
+	/** Whether a route was drawn yet: the first draw, on load, stays still. */
+	let drawnOnce = false;
 
 	/** A canonical hash split at its first ?: the route, and the local state after it ("" when there is no ?). */
 	function split(hash: string) {
@@ -209,6 +214,8 @@
 		// route() hands back `shown` itself for an anchor inside the open view; the overview is a shared constant, so it needs a view.
 		const again = started && at === shown && Boolean(view);
 		const wasInView = root.classList.contains("in-view");
+		const from = shown;
+		const rel = followed?.getAttribute("rel");
 		if (started && at !== shown) {
 			places.set(shown.hash, leaving ?? placeIn(shown, location.hash));
 		}
@@ -223,6 +230,33 @@
 		}
 		draw(at, again);
 		land(at, { wasInView, again, revisited });
+		moveAfter(from, at, rel);
+	}
+
+	/** How deep a route is: 0 for the overview, else its crumbs (the trail the navigation just drew). */
+	const depth = (at: Route) => (at.view ? at.view.querySelectorAll(".crumbs > li").length || 1 : 0);
+
+	/** Eases in a route the reader changed to, after the first; the direction from history, else depth, else the link's rel. */
+	function moveAfter(from: Route, at: Route, rel: string | null | undefined) {
+		if (at !== from && drawnOnce) {
+			const back =
+				traversedBack ?? (depth(at) === depth(from) ? rel === "prev" : depth(at) < depth(from));
+			moveView(back ? "back" : "in");
+		}
+		traversedBack = null;
+		drawnOnce = true;
+	}
+
+	/**
+	 * Marks a route change the reader made for the theme to ease the new part in (data-view-motion on the root): "in" going
+	 * deeper or on, "back" going up, to the previous view or back through history. The first draw and an anchor stay still.
+	 */
+	function moveView(how: string) {
+		clearTimeout(motionTimer);
+		root.removeAttribute("data-view-motion");
+		void root.offsetWidth;
+		root.setAttribute("data-view-motion", how);
+		motionTimer = window.setTimeout(() => root.removeAttribute("data-view-motion"), 300);
 	}
 
 	/** Whether an element is in the part of the page `at` shows: its view, or outside every view on the overview. */
@@ -343,6 +377,10 @@
 	if ("navigation" in window) {
 		navigation.addEventListener("navigate", (e) => {
 			leaving = started ? placeIn(shown, new URL(e.destination.url).hash) : null;
+			traversedBack =
+				e.navigationType === "traverse"
+					? e.destination.index < (navigation.currentEntry?.index ?? 0)
+					: null;
 		});
 	}
 	addEventListener("hashchange", show);

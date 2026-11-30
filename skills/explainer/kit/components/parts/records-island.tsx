@@ -172,6 +172,27 @@ function useRowKeys(root: { current: HTMLElement | null }) {
 	});
 }
 
+/** A table's rows glide from where they stood when its sort changes (rows are keyed by id); reduced motion keeps them still. */
+function useGlide(root: { current: HTMLElement | null }, sort: string) {
+	const tops = useRef(new WeakMap<Element, number>());
+	const sorted = useRef(sort);
+	useLayoutEffect(() => {
+		const glide =
+			sorted.current !== sort && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+		sorted.current = sort;
+		for (const row of root.current?.querySelectorAll<HTMLElement>(".compare tbody tr") ?? []) {
+			const was = tops.current.get(row);
+			tops.current.set(row, row.offsetTop);
+			if (glide && was !== undefined && was !== row.offsetTop) {
+				row.animate(
+					{ translate: [`0 ${was - row.offsetTop}px`, "0 0"] },
+					{ duration: 220, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
+				);
+			}
+		}
+	});
+}
+
 /** Records with controls; `config` is the props the page gave Records, as JSON. */
 export function RecordsIsland({ config }: { config: RecordsConfig }) {
 	const records = useMemo(
@@ -189,6 +210,7 @@ export function RecordsIsland({ config }: { config: RecordsConfig }) {
 	const ready = useHash(records, root, state, setState);
 	usePrint(setPrinting);
 	useRowKeys(root);
+	useGlide(root, JSON.stringify(state.sort));
 	const answers = useMemo((): AnswerMemory => new Map(), []);
 	useEffect(() => (root.current ? rememberAnswers(root.current, answers) : undefined), [answers]);
 	useEffect(() => setLive(true), []);

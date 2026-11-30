@@ -1,0 +1,4 @@
+/* A state holding a table that scrolls sideways keeps to its column, so the table scrolls in its box rather than widen the page. */
+.story-state {
+	min-inline-size: 0;
+}

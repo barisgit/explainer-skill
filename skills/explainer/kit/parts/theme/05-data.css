@@ -216,7 +216,7 @@
 .compare tbody tr:last-child > * {
 	border-block-end: 0;
 }
-/* A row's name is set in the text's weight, a little firmer: a column of bold names would be the loudest thing on the screen. */
+/* Row names a little firmer than the text: a column of bold names would be the loudest thing on screen. */
 .compare tbody th {
 	font-weight: 500;
 	min-inline-size: 7rem;
@@ -226,6 +226,13 @@
 }
 :where(.compare) tr[data-state="maybe"] > :first-child {
 	box-shadow: inset 3px 0 0 var(--info);
+}
+/* The pointer's row is tinted; a lit row adds the accent's edge. */
+:where(.compare) tbody tr:hover {
+	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+}
+.compare tr:is(.is-lit, [data-kit-state][data-state~="now"]) > :first-child {
+	box-shadow: inset 2px 0 var(--accent);
 }
 /* biome-ignore lint/style/noDescendingSpecificity: the rules above with higher specificity set border-block-end on these cells, never color */
 .compare tr[data-state="out"] > * {
