@@ -1,0 +1,32 @@
+---
+title: View
+---
+import { View } from "kit";
+import { Station } from "./station.tsx";
+import { stations } from "./stations.ts";
+
+# View
+
+Each station opens a view of its own; Back returns here, to the link you left from.
+
+## Stations
+
+{<ul>{stations.map((s) => <li><a href={`#station/${s.id}`}>{s.name}</a>, {s.height} m</li>)}</ul>}
+
+## Method
+
+The network and how its readings are checked: <a href="#method">read the method</a>.
+
+<View name="station" records={stations.map((s) => ({ id: s.id }))} render={Station} back="Stations" />
+
+<View name="method" back="Stations">
+
+# How readings are checked
+
+Each reading is compared with its two nearest neighbours; one that differs by more than three standard deviations is held back for a person to look at.
+
+## Gaps
+
+A station that sends nothing for an hour is marked as a gap, never as zero.
+
+</View>

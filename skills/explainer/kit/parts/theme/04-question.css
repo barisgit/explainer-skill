@@ -189,20 +189,38 @@ textarea[data-grow] {
 /* Self-check (a Question with an answer): once the reader chooses, the right option is ringed in --ok, a wrong choice is ringed
    and washed in --bad and struck through, the verdict says which in words, and the explanation opens. CSS alone, so a choice kit:keep.js
    restores is marked as well; keep.js speaks the verdict through the hidden status for the reader's own choice. */
-.self-check > .explain {
-	margin-block-start: 0.75rem;
+/* Verdict and explanation: one answer. */
+.self-check:has(> .seg [data-right]:checked),
+[data-numeric-result="right"] {
+	--verdict: var(--ok);
 }
-[data-verdict="right"] {
-	color: var(--ok);
+.self-check:has(> .seg :checked:not([data-right])),
+[data-numeric-result="wrong"] {
+	--verdict: var(--bad);
 }
-[data-verdict="wrong"] {
-	color: var(--bad);
+[data-numeric-result="invalid"] {
+	--verdict: var(--warn);
 }
-/* The verdict belongs to the choices above it, so it keeps their face when a look sets the prose in another. */
+.self-check > :is(p:has(> [data-verdict]), .explain) {
+	padding-inline-start: 0.875rem;
+	border-inline-start: 2px solid var(--verdict);
+}
+/* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
-	margin-block: 0.625rem 0;
+	margin-block: 0.875rem 0;
+	color: var(--verdict);
 	font-family: var(--font);
 	font-weight: 600;
+}
+.self-check > .explain {
+	display: flow-root;
+}
+.numeric [inputmode] {
+	border-color: var(--verdict, var(--rule-strong));
+}
+[data-verdict-motion] > p,
+[data-verdict-motion="in"] > .explain {
+	animation: kit-in var(--dur) var(--ease) backwards;
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
 .numeric[data-numeric-result=""] > p:has(> [data-verdict]),

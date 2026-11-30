@@ -1,0 +1,7 @@
+/* A records block keeps to its story column, without the reach past it that .wide has on a page. */
+.story-state {
+	min-inline-size: 0;
+}
+.story-records > * {
+	margin-inline: 0;
+}
