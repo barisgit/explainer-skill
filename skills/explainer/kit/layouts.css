@@ -1,0 +1,133 @@
+/* layouts: where a figure stands. Pick by what the reader does with it; most sections need none of these.
+   Prose about a figure (data-ref links):  <div class="beside"><div>the text</div><figure class="fig">...</figure></div>
+     the figure pinned beside the scrolling text from 56rem; a list and its drawing: data-width="full" (kit theme).
+   A big subject (a mechanism, a map, a live Sim): <div class="wide">...</div> gives it up to 88rem, and with data-width="full"
+     the window from gutter to gutter. The wrapper takes any figure or component (a .fig takes the class itself); text keeps its measure.
+   Two states compared:  <div class="cols wide"><figure class="fig">...</figure><figure class="fig">...</figure></div>
+     side by side at one scale, stacked on a phone; give both the same height and axes so the eye compares the marks.
+   A process told in steps the reader scrolls through:
+     <div class="scrolly">
+     <Stepper captions={["The queue is empty.", <>A burst <b data-tone="accent">arrives</b>.</>, "The backlog clears."]} refs={[...]}>
+     ...one figure: an svg, a Mermaid fence or a Chart...
+     </Stepper>
+     </div>
+     From 56rem the captions become the text, one paragraph a step, beside the pinned figure, and the caption crossing the
+     middle of the window is the step; Back, Next and the arrow keys scroll to theirs. A phone and print get the plain Stepper.
+     Write each caption as a short paragraph; the figure is its first child, in about 3/5 of the width, so stack a wide
+     drawing (Mermaid subgraphs joined by a ~~~ link).
+   A figure with what it needs beside it (a key, readouts, a question about it):
+     <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
+     .fig-side stands at the figure's end from 56rem, under it on a phone. .fig-over lays a few words or numbers over the
+     visual's top-start corner instead (style="inset: auto 1rem 1rem auto" moves it), on the page's tone; under it on a phone.
+   pack brings this file with a page that uses .scrolly, .fig-side or .fig-over. */
+
+/* Scrollytelling: a Stepper whose captions are the text. The figure is pinned in the row the captions make, so it stays in
+   view until the last caption has passed the middle of the window; extra children sit under it after the text. */
+@media screen and (min-width: 56rem) {
+	.scrolly > [data-stepper] {
+		display: grid;
+		grid-template-columns: minmax(min(100%, 20rem), 2fr) minmax(0, 3fr);
+		column-gap: 2.5rem;
+		align-items: start;
+		margin-block: 2.5rem;
+		margin-inline-end: calc(-1 * var(--wide-reach, (min(44rem, 50vw - var(--gutter)) - 50%)));
+	}
+	.scrolly > [data-stepper] > * {
+		grid-column: 2;
+		min-inline-size: 0;
+	}
+	.scrolly > [data-stepper] > :is(:first-child, [data-captions] + *):not(.player, [data-captions]) {
+		--pin-top: 1.5rem;
+		grid-row: 1;
+		position: sticky;
+		inset-block-start: var(--scrolly-top, var(--pin-top));
+		max-block-size: calc(100vh - 2 * var(--pin-top));
+		overflow: auto;
+	}
+	/* Scrolling is the control here; the stepper keeps its keys while it has focus. */
+	.scrolly > [data-stepper][data-live] > .player {
+		display: none;
+	}
+	.scrolly > [data-stepper] > [data-captions] {
+		grid-column: 1;
+		grid-row: 1;
+		padding: 0;
+		list-style: none;
+	}
+	/* About one step a half window: each caption has the reading line to itself before the next arrives. */
+	.scrolly > [data-stepper] > [data-captions] > li {
+		display: block;
+		margin-block-end: 40vh;
+		padding-inline-start: 1rem;
+		border-inline-start: 2px solid var(--rule);
+		font-family: var(--font-prose);
+		font-size: calc(var(--prose-scale) * var(--size-text));
+		line-height: 1.65;
+	}
+	.scrolly > [data-stepper] > [data-captions] > li:last-child {
+		margin-block-end: 35vh;
+	}
+	.scrolly > [data-stepper][data-live] > [data-captions] > li {
+		color: var(--muted);
+		transition:
+			color var(--dur) var(--ease),
+			border-color var(--dur) var(--ease);
+	}
+	.scrolly > [data-stepper][data-live] > [data-captions] > li.is-now {
+		color: var(--ink);
+		border-color: var(--accent);
+	}
+	.scrolly > [data-stepper][data-live] > [data-captions] > li:not(.is-now) {
+		display: block;
+	}
+}
+
+/* A figure's side panel: the figure's own children in the first column, the panel beside them, from its top. */
+@media screen and (min-width: 56rem) {
+	.fig:has(> .fig-side) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
+		grid-template-rows: auto auto auto 1fr;
+		column-gap: 2rem;
+		align-items: start;
+	}
+	.fig:has(> .fig-side) > * {
+		grid-column: 1;
+	}
+	.fig > .fig-side {
+		grid-column: 2;
+		grid-row: 1 / -1;
+	}
+}
+.fig > .fig-side {
+	padding-block: 1rem;
+	font-size: var(--size-label);
+	line-height: 1.5;
+}
+.fig > .fig-side > :first-child {
+	margin-block-start: 0;
+}
+
+/* Words over the visual: on the page's tone, so the drawing under them gives way without a box of its own. */
+.fig:has(> .fig-over) {
+	position: relative;
+}
+.fig > .fig-over {
+	font-size: var(--size-label);
+	line-height: 1.5;
+}
+@media screen and (min-width: 40rem) {
+	.fig > .fig-over {
+		position: absolute;
+		z-index: 1;
+		inset-block-start: 0.75rem;
+		inset-inline-start: 0.75rem;
+		max-inline-size: min(20rem, 45%);
+		padding: 0.5rem 0.75rem;
+		background: color-mix(in oklab, var(--under) 88%, transparent);
+		border-radius: var(--radius);
+	}
+	.fig > .fig-over > * {
+		margin: 0;
+	}
+}

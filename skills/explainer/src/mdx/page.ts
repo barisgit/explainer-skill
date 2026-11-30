@@ -19,6 +19,7 @@ import {
 	scriptsInCode,
 	scriptsInHtml,
 } from "./kit-scripts.ts";
+import { holdsLayout } from "./layouts.ts";
 import { MATH_ELEMENT } from "./math.ts";
 import { nameFromHeadings, recordHeadingProblems } from "./question-heading.ts";
 
@@ -247,10 +248,20 @@ async function kitScripts(html: string, scan: string, front: Frontmatter): Promi
 	]);
 }
 
+/** The kit stylesheets a page links: the theme, then its look's and display's when the frontmatter asks, and those its markup needs. */
+const kitStyles = (front: Frontmatter, html: string, scan: string): string[] => [
+	"theme.css",
+	...(front.look ? [`looks/${front.look}.css`] : []),
+	...(front.display ? ["display.css"] : []),
+	...(MATH_ELEMENT.test(html) ? ["math.css"] : []),
+	...(holdsFence(html, scan) ? ["code.css"] : []),
+	...(holdsLayout(html, scan) ? ["layouts.css"] : []),
+];
+
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, the stylesheets its modules import, the islands' props and client
+ * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
@@ -317,11 +328,9 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(page.title ?? basename(path, extname(path)))}</title>`,
 		'<script src="kit:scheme.js"></script>',
-		'<link rel="stylesheet" href="kit:theme.css">',
-		...(page.front.look ? [`<link rel="stylesheet" href="kit:looks/${page.front.look}.css">`] : []),
-		...(page.front.display ? ['<link rel="stylesheet" href="kit:display.css">'] : []),
-		...(MATH_ELEMENT.test(html) ? ['<link rel="stylesheet" href="kit:math.css">'] : []),
-		...(holdsFence(html, scan) ? ['<link rel="stylesheet" href="kit:code.css">'] : []),
+		...kitStyles(page.front, html, scan).map(
+			(name) => `<link rel="stylesheet" href="kit:${name}">`,
+		),
 		...links,
 		"</head>",
 		"<body>",

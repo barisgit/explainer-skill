@@ -1,0 +1,30 @@
+---
+title: Scrollytelling
+---
+import { Stepper } from "kit";
+
+# Scrollytelling
+
+A write returns long before it is on disk. Scroll through one write from the call to the platter; on a phone, step through it.
+
+<div class="scrolly">
+
+<Stepper label="One write, from the call to the disk" captions={[
+	<>The program calls <code>write()</code> with 4 KB. The call copies the bytes into the kernel and returns at once: nothing has touched the disk yet.</>,
+	<>The bytes sit in the <b data-tone="accent">page cache</b>, marked dirty. A read of the same range now comes from memory, so the program cannot tell the difference.</>,
+	"About 30 seconds later, or sooner under memory pressure, the kernel writes the dirty page to the journal first, so a crash halfway leaves a record it can replay.",
+	"Only then does the page reach its home on the disk. A power cut before this step loses the write, unless the program asked for fsync().",
+]} refs={["app", "app cache", "cache journal", "journal disk"]}>
+
+```mermaid
+flowchart TB
+	app["Program"] -->|write 4 KB| cache["Page cache"]:::info
+	cache -->|flush, ~30 s| journal["Journal"]
+	journal -->|checkpoint| disk[("Disk")]
+```
+
+</Stepper>
+
+</div>
+
+The gap between the second and the fourth step is the window a crash can lose. `fsync()` closes it by waiting for the fourth step before it returns.

@@ -19,6 +19,7 @@ export type KitScript =
 	| "plot.js"
 	| "views.js"
 	| "steps.js"
+	| "scrolly.js"
 	| "link.js"
 	| "recall.js"
 	| "keep.js"
@@ -149,6 +150,11 @@ const MARKERS: { html: string; code: (code: string) => boolean; scripts: KitScri
 		scripts: ["steps.js"],
 	},
 	{
+		html: ".scrolly > [data-stepper]",
+		code: matches(/["'`][^"'`]*\bscrolly\b/),
+		scripts: ["steps.js", "scrolly.js"],
+	},
+	{
 		html: "[data-ref]",
 		code: matches(new RegExp(`${literal("data-ref")}|\\bdataset\\.ref\\b`)),
 		scripts: ["link.js"],
@@ -175,6 +181,7 @@ export const BEFORE_ISLANDS: KitScript[] = ["echarts.js", "charts.js", "plot.js"
 export const AFTER_ISLANDS: KitScript[] = [
 	"views.js",
 	"steps.js",
+	"scrolly.js",
 	"link.js",
 	"recall.js",
 	"keep.js",

@@ -1,0 +1,32 @@
+---
+title: Two-up comparison
+---
+import { Plot } from "kit";
+
+# Two-up comparison
+
+Two states side by side, at one scale, read faster than one switched between: `<div class="cols wide">` with two figures. A phone stacks them.
+
+<div class="cols wide">
+
+<figure class="fig">
+
+### Without a buffer
+
+<Plot label="Queue length without a buffer" height="14rem" option={{ y: { max: 40 }, series: [{ name: "Queue", type: "line", data: [[0, 2], [1, 9], [2, 24], [3, 37], [4, 30], [5, 12], [6, 3]] }] }} />
+
+<figcaption>The burst piles up: 37 requests wait at the peak.</figcaption>
+
+</figure>
+
+<figure class="fig">
+
+### With a buffer
+
+<Plot label="Queue length with a buffer" height="14rem" option={{ y: { max: 40 }, series: [{ name: "Queue", type: "line", color: "var(--accent)", data: [[0, 2], [1, 5], [2, 9], [3, 11], [4, 9], [5, 5], [6, 2]] }] }} />
+
+<figcaption>The same burst peaks at 11.</figcaption>
+
+</figure>
+
+</div>

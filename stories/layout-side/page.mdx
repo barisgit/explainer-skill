@@ -1,0 +1,37 @@
+---
+title: Side and overlay panels
+---
+# Side and overlay panels
+
+A figure can carry what it needs beside it: a key, readouts or a question about it, in `.fig-side`. On a phone the panel follows the figure.
+
+<figure class="fig">
+
+<svg viewBox="0 0 520 260" role="img" aria-label="A tank filling from one pipe and draining through another">
+	<rect x="160" y="40" width="200" height="190" fill="none" stroke="currentColor" stroke-width="2" />
+	<rect x="162" y="110" width="196" height="118" fill="var(--info-soft)" />
+	<line x1="162" y1="110" x2="358" y2="110" stroke="var(--info)" stroke-width="2" />
+	<path d="M40 70 H160" stroke="currentColor" stroke-width="10" />
+	<path d="M360 210 H480" stroke="currentColor" stroke-width="10" />
+	<text x="40" y="58" font-size="14" fill="currentColor">In, 12 L/min</text>
+	<text x="390" y="198" font-size="14" fill="currentColor">Out, 9 L/min</text>
+</svg>
+<dl class="stats fig-side">
+	<div class="stat"><dt>Level</dt><dd>62 %<small>rising 3 L each minute</small></dd></div>
+	<div class="stat"><dt>Full in</dt><dd>25 min<small>at these rates</small></dd></div>
+</dl>
+<figcaption>The tank fills while the inflow beats the outflow.</figcaption>
+
+</figure>
+
+`.fig-over` lays a few words over the visual's corner instead, on the page's tone.
+
+<figure class="fig">
+
+<svg viewBox="0 0 520 220" role="img" aria-label="A damped wave settling to zero">
+	<path d={`M0 110 ${Array.from({ length: 104 }, (_, i) => `L${i * 5} ${110 - Math.exp(-i / 30) * 80 * Math.sin(i / 4)}`).join(" ")}`} fill="none" stroke="var(--accent)" stroke-width="2.5" />
+	<line x1="0" y1="110" x2="520" y2="110" stroke="var(--rule-strong)" />
+</svg>
+<p class="fig-over">Damping ratio <b>0.12</b><br />Settles in <b>3.4 s</b></p>
+
+</figure>
