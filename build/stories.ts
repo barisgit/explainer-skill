@@ -94,8 +94,8 @@ function writeLooksCss(): void {
 }
 
 /** The corner and primary sides stories/controls draws beside the default, as token sets. */
-const CONTROL_SIDES = `.radius-12 {
-	--control-radius: 12px;
+const CONTROL_SIDES = `.radius-pill {
+	--control-radius: 999px;
 }
 .radius-8 {
 	--control-radius: 8px;

@@ -70,14 +70,14 @@ Every control the kit draws, in every state at once, in light and dark. Every on
 | Role | Token | Quiet+ |
 |---|---|---|
 | Height | `--control-sm`, `--control-md`, `--control-lg` | 32, 40, 48 px; 44 on a touch screen |
-| Corner | `--control-radius` | a full pill |
+| Corner | `--control-radius` | 12 px |
 | Fill and tray | `--control-fill`, `--control-tray` | ink at 7% |
 | Primary | `--control-strong` | ink |
 | Chosen | `--control-selected`, `--control-selected-edge` | the accent's tint and edge |
 | Hover, pressed | `--control-hover`, `--control-press` | a veil of the text's colour |
 | Focus | `--ring`, `--ring-offset` | one accent ring, 2 px out |
 | Field | `--control-field`, `--control-edge` | the surface, a firm hairline |
-| Slider | `--track-size`, `--track-fill` | a 22 px bar in the accent |
+| Slider | `--track-size`, `--track-fill`, `--track-dark` | a 22 px bar in the accent, 72% of it in dark |
 
 ## Buttons
 
@@ -117,9 +117,9 @@ Every control the kit draws, in every state at once, in light and dark. Every on
 
 ## Corners
 
-One token, `--control-radius`, sets every corner: a pill, 12 px and 8 px. A cell inside a tray takes the tray's corner less its 4 px inset, so the corners nest; a box that can wrap (a tile, a text area) stops at 12 px.
+One token, `--control-radius`, sets every corner: 12 px, a pill and 8 px. A cell inside a tray takes the tray's corner less its 4 px inset, so the corners nest; a box that can wrap (a tile, a text area) stops at 12 px.
 
-<Sides id="radius" draw={every} sides={[["Pill, 999 px (default)", ""], ["12 px", "radius-12"], ["8 px", "radius-8"]]} />
+<Sides id="radius" draw={every} sides={[["12 px (default)", ""], ["Pill, 999 px", "radius-pill"], ["8 px", "radius-8"]]} />
 
 ## Primary: ink or accent
 
