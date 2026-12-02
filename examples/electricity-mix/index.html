@@ -146,7 +146,8 @@
 	--radius: 0.125rem;
 	--radius-lg: 0.625rem;
 	--radius-pill: 999px;
-	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
+	/* Shadows a page may give raised surfaces (callouts; controls take --control-shadow) and floating ones (a recall); the kit's
+	   look has none. */
 	--shadow-raised: none;
 	--shadow-floating: none;
 	/* The keyboard focus ring, drawn as an outline --ring-offset outside what takes the key. */
@@ -1024,7 +1025,7 @@ figure:not([class]) > img {
 }
 .plot-strip input {
 	position: absolute;
-	inset: 0;
+	inset: -0.25rem 0;
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -1748,7 +1749,8 @@ legend {
 }
 .seg input {
 	position: absolute;
-	inset: 0;
+	/* The target takes the tray's padding too, so a cell is the control's full height under a finger (44 px). */
+	inset: -0.25rem 0;
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -1804,10 +1806,11 @@ legend {
 [role="tabpanel"] {
 	padding-block: 1rem;
 }
-/* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours. A Question's options
+/* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours (a strip's too; a facet's in 09-records.css). A Question's options
    mark their choice with a dot of their own (04-question.css). */
 @media (forced-colors: active) {
-	:not(fieldset) > .seg input:checked + span {
+	:not(fieldset) > .seg input:checked + span,
+	.plot-strip label:has(input:checked) {
 		forced-color-adjust: none;
 		background: Highlight;
 		border-color: Highlight;
@@ -1858,6 +1861,9 @@ legend {
 		linear-gradient(#000 0 0);
 	mask-composite: exclude;
 }
+.seg input:disabled {
+	cursor: not-allowed;
+}
 .toggle input:disabled {
 	opacity: var(--control-disabled);
 	cursor: not-allowed;
@@ -1871,15 +1877,14 @@ legend {
 		mask: none;
 	}
 }
-/* Fields: one look for every input, select and textarea, an edge on the field's fill that firms up under the pointer. */
-:is(
-	select,
-	input[type="number"],
-	input[type="text"],
-	input[type="search"],
-	input[type="date"],
-	textarea
-) {
+/* Fields: one look for every input, select and textarea, an edge on the field's fill that firms up under the pointer. A list,
+   not :is(), so the textarea keeps its own lower specificity and the textarea rule below sets its corner and padding. */
+select,
+input[type="number"],
+input[type="text"],
+input[type="search"],
+input[type="date"],
+textarea {
 	--_h: var(--control-h, var(--control-md));
 	min-block-size: var(--_h);
 	padding: 0 calc(var(--_h) * 0.35);
@@ -1995,7 +2000,7 @@ output {
 /* theme part: what a reader drags: a range's bar and puck, and a figure's .knob, one look. After 04-controls.css, whose
    .field-scoped slider rules set other properties. */
 /* Range: a bar --track-size thick, in the tray's tone, filled in the tint up to a puck in the field's colour ringed in the tint.
-   The box is the control's height (44 px on a touch screen) and width, its bar the padding box inside a transparent border, so
+   The box is a small control's height (48 px on a touch screen) and width, its bar the padding box inside a transparent border, so
    the whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
    script. Firefox draws its own track and progress. The focus ring goes round the bar. */
@@ -2281,6 +2286,10 @@ fieldset:is([data-reply], .self-check) > .seg {
 	padding: 0;
 	background: none;
 	border-radius: 0;
+}
+/* Tiles have no tray padding to reach into: the target is the tile. */
+fieldset:is([data-reply], .self-check) > .seg input {
+	inset: 0;
 }
 fieldset:is([data-reply], .self-check) > .seg span {
 	justify-content: flex-start;
@@ -3748,12 +3757,19 @@ details > :last-child:not(summary) {
 	font-weight: 600;
 	print-color-adjust: exact;
 }
+@media (forced-colors: active) {
+	.records > .facets button[aria-pressed="true"] {
+		forced-color-adjust: none;
+		border-color: Highlight;
+		background: Highlight;
+		color: HighlightText;
+	}
+}
 .records > .facets .swatch {
 	margin: 0;
 }
 .records > .facets .count {
 	color: inherit;
-	opacity: 0.7;
 	font-weight: 400;
 	font-variant-numeric: tabular-nums;
 }
@@ -4036,8 +4052,10 @@ details > :last-child:not(summary) {
    Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
    tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
    --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
-   --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (buttons,
-   callouts) and --shadow-floating (a recall), none in the kit's look.
+   --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (callouts)
+   and --shadow-floating (a recall), none in the kit's look. Every control: --control-sm --control-md --control-lg (heights),
+   --control-radius, --control-fill --control-tray --control-edge --control-field, --control-strong (the primary),
+   --control-selected (the chosen one), --control-shadow, --track-size --track-fill (sliders; --knob-tint on a figure).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
    --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
