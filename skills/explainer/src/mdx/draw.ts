@@ -112,12 +112,12 @@ const TEXT = themeSize("--size-text");
 /** px: a line of a Plot marker's label (plot.js's lineHeight, Plot's --plot-mark-lines step). */
 const MARK_LINE = LABEL + 4;
 /**
- * theme.css's `.plot-legend`, in pixels: its padding above the buttons, a button's height (line 1.4 and 0.375rem above and
+ * theme.css's `.plot-legend`, in pixels: its padding above the buttons, a button's height (line 1.4 and --space-2 above and
  * below), the gap between buttons, their padding at each side of the list, and a button's swatch and the gap after it.
  */
 const LEGEND = {
 	top: 8,
-	row: LABEL * 1.4 + 12,
+	row: LABEL * 1.4 + 16,
 	gap: 16,
 	side: 16,
 	swatch: { line: 16, box: 12 },

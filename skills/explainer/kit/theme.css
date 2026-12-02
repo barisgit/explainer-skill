@@ -26,7 +26,7 @@
    Figures: a .fig sits plain on the page with no fill or frame, its controls right above what they act on; .split is a row of
    columns divided by hairlines. .wide lets a .fig use up to 88rem on big screens, centred on the column, beside the contents rail too.
    Children of a .fig take padding-inline: var(--pad), 0 by default: set --pad on a .fig to inset them, and write
-   padding: 1rem var(--pad) (or padding-block alone) on a child to keep it.
+   padding: var(--space-4) var(--pad) (or padding-block alone) on a child to keep it.
    Ink-on-white scans in <img> take class="ink" to blend into the background or class="paper" to stay a page; neither for photos.
    Rhythm: a hairline under the masthead, then space between sections, in Views too. Markdown --- on its own line between
    blank lines draws a quiet hairline with the section spacing. .band (once, where the reader acts) spans the window in the
@@ -91,8 +91,8 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 }
 [data-captions] {
 	margin: 0;
-	padding-block: 0.75rem;
-	padding-inline: calc(var(--pad, var(--inset)) + 1.5rem) var(--pad, var(--inset));
+	padding-block: var(--space-3);
+	padding-inline: calc(var(--pad, var(--inset)) + var(--space-6)) var(--pad, var(--inset));
 }
 [data-live] [data-captions] {
 	list-style: none;
@@ -230,8 +230,8 @@ svg.has-lit
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 1rem;
-	margin-block-start: 2rem;
+	gap: var(--space-2) var(--space-4);
+	margin-block-start: var(--space-8);
 }
 /* How many questions the reader answered, on one line after the buttons; where they leave too little room (a phone, longer
    labels) it takes a row of its own, so neither the count nor a button is cut or split. */
@@ -245,7 +245,7 @@ svg.has-lit
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 .reply-hint {
 	background: var(--surface);
@@ -266,9 +266,9 @@ svg.has-lit
 }
 .reply-pop {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	inline-size: min(22rem, 100vw - 1rem);
-	padding: 0.75rem;
+	padding: var(--space-3);
 	background: var(--surface);
 	border: 1px solid var(--rule-strong);
 	border-radius: var(--radius);
@@ -280,7 +280,7 @@ svg.has-lit
 }
 .reply-row {
 	display: flex;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	justify-content: flex-end;
 }
 .reply-pop textarea,
@@ -310,9 +310,9 @@ dialog.reply-dialog[open] {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	margin: 0;
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 }
 .reply-dialog > header {
 	border-block-end: 1px solid var(--rule);
@@ -322,7 +322,7 @@ dialog.reply-dialog[open] {
 }
 .reply-body > * {
 	margin: 0;
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 }
 /* The buttons stay whole and in view; a message (a server's long reason included) takes a row of its own when they leave too
    little room beside them, and breaks anywhere rather than widen the footer. */
@@ -344,7 +344,7 @@ dialog.reply-dialog[open] {
 	flex: 0 1 auto;
 	flex-wrap: wrap;
 	justify-content: flex-end;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	min-inline-size: 0;
 	margin-inline-start: auto;
 }
@@ -369,7 +369,7 @@ dialog.reply-dialog[open] {
 .reply-note {
 	display: grid;
 	justify-items: start;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	border-block-end: 1px solid var(--rule);
 }
 .reply-note-text {
@@ -384,8 +384,8 @@ dialog.reply-dialog[open] {
 }
 /* keep's own Clear, on a page without a reply bar: last in the main column, after a rule like a section's. */
 .keep-clear {
-	margin-block-start: 3rem;
-	padding-block-start: 1.5rem;
+	margin-block-start: var(--space-12);
+	padding-block-start: var(--space-6);
 	border-block-start: 1px solid var(--rule);
 }
 .reply-invisible {

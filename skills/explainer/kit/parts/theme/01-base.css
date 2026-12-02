@@ -67,6 +67,17 @@
 	--size-text: 1.0625rem;
 	--size-label: 0.8125rem;
 	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	/* Space: one scale on a 4 px base. Every margin, padding and gap of a control or the layout is one of these (or 0); the page's
+	   fluid spaces below (--gutter, --inset, --section-gap, --page-top) run between two of its steps. */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-10: 2.5rem;
+	--space-12: 3rem;
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--inset: clamp(1rem, 2.5vw, 1.25rem);
 	/* Above the masthead, and above the contents rail beside it. */
@@ -89,6 +100,20 @@
 	--control-md: 2.5rem;
 	--control-lg: 3rem;
 	--control-radius: 999px;
+	/* The corner family, all from --control-radius and worked out where it is used (so a look or a box that sets the corner
+	   changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
+	   takes that less the inset, so the two stay concentric even when the cells wrap; a
+	   box that can hold several lines (a text area, an answer tile) min(radius, --space-3), since a pill's ends would cut into
+	   its lines. */
+	--control-inset: var(--space-1);
+	/* A control's text: one 16 px line (the label's 13 px), centred in the control's height by its capitals, not its line box:
+	   a browser rounds the font's ascent and descent to whole pixels, which leaves Geist's capitals about 0.6 px above the
+	   middle; a 1 px lead above the text, which the centring halves, puts them within 0.1 px of it. A look whose face sits
+	   differently sets its own lead (0 for none). Then a button's and a field's inline padding. */
+	--control-line: var(--space-4);
+	--control-optical: 1px;
+	--control-pad: var(--space-4);
+	--field-pad: var(--space-3);
 	--control-weight: 550;
 	/* A secondary button's and a tile's fill and edge; the tray a choice's cells sit in; a field's or a box's edge and fill. */
 	--control-fill: color-mix(in oklab, var(--ink) 7%, transparent);
@@ -199,7 +224,7 @@ code {
 }
 pre {
 	background: var(--sunken);
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 	border-radius: var(--radius);
 	overflow-x: auto;
 	tab-size: 4;

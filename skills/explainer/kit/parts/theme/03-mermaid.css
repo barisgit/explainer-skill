@@ -4,8 +4,8 @@
    its own: it sits on the tone around it like a chart, its nodes and groups unfilled. */
 .mermaid {
 	display: block;
-	margin: 1.5rem 0;
-	padding: 1.25rem 0;
+	margin: var(--space-6) 0;
+	padding: var(--space-5) 0;
 	text-align: center;
 	overflow-x: auto;
 }
@@ -146,7 +146,7 @@
 	box-sizing: border-box;
 	min-width: 1.25rem;
 	height: 1.25rem;
-	padding: 0 0.3125rem;
+	padding: 0 var(--space-1);
 	border: 1px solid var(--ink);
 	border-radius: var(--radius-lg);
 	font-size: var(--size-label);
@@ -165,8 +165,8 @@
    tokens; a part's value and its sub-labels are secondary. As with Mermaid, the block scrolls below its 10 px text floor. */
 .schematic {
 	display: block;
-	margin: 1.5rem 0;
-	padding: 1.25rem 0;
+	margin: var(--space-6) 0;
+	padding: var(--space-5) 0;
 	text-align: center;
 	overflow-x: auto;
 }
@@ -262,7 +262,7 @@
 	}
 	img.paper {
 		block-size: auto;
-		padding: clamp(0.5rem, 2vw, 1rem);
+		padding: clamp(var(--space-2), 2vw, var(--space-4));
 		border-radius: var(--radius);
 		background: #fff;
 		outline: 1px solid light-dark(var(--rule), transparent);

@@ -2,11 +2,17 @@
    field), then the view: a .tree, a .compare.table in .scroll, or a .board of lanes. Pages write none of these classes;
    everything here is scoped to .records. */
 .records {
-	margin-block: 1.25rem;
+	margin-block: var(--space-5);
 }
+/* The count stands as tall as the controls beside it, its text on their axis. */
 .records > .toolbar > output {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: var(--control-md);
+	padding-block-start: var(--control-optical);
 	color: var(--muted);
 	font: inherit;
+	line-height: var(--control-line);
 	font-variant-numeric: tabular-nums;
 }
 /* A category's colour before a group's, lane's or facet value's title, as the chip marker draws it. */
@@ -14,7 +20,7 @@
 	display: inline-block;
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
-	margin-inline-end: 0.4375rem;
+	margin-inline-end: var(--space-2);
 	border-radius: var(--radius);
 	background: var(--swatch);
 }
@@ -36,38 +42,38 @@
 	white-space: nowrap;
 }
 
-/* Facets: one row per field, its name then its values; a pressed value takes an ink edge and tint, like a chosen answer. */
+/* Facets: one block per field, its name over its values; a pressed value takes an ink edge and tint, like a chosen answer. */
 .records > .facets {
 	display: grid;
-	gap: 0.375rem;
-	margin-block: 0 0.75rem;
+	gap: var(--space-2);
+	margin-block: 0 var(--space-3);
 	font-size: var(--size-label);
 }
 .records > .facets > fieldset {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.375rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
-/* Floated, the legend is laid out as the first item of the row rather than over the fieldset's border. */
+/* The field's name is its caption, above its values as every control's caption is (04-controls.css .field). */
 .records > .facets legend {
-	float: inline-start;
-	margin-inline-end: 0.25rem;
+	margin-block-end: var(--space-1);
 	padding: 0;
 	color: var(--muted);
-	line-height: var(--control-sm);
+	font-weight: 500;
+	line-height: var(--control-line);
 }
 /* Each value a compact toggle button (the secondary's material), pressed as a chosen cell is. */
 .records > .facets button {
 	--_h: var(--control-sm);
 	display: inline-flex;
 	align-items: center;
-	gap: 0.375rem;
+	gap: var(--space-2);
 	min-block-size: var(--_h);
-	padding: 0 calc(var(--_h) * 0.35);
+	padding: var(--control-optical) var(--space-3) 0;
 	border: 1px solid var(--control-fill-edge);
 	border-radius: var(--control-radius);
 	background-color: var(--control-fill);
@@ -157,7 +163,7 @@
 /* On hover, the order a click gives. */
 .records .sort::after {
 	position: absolute;
-	padding-inline: 0.25rem;
+	padding-inline: var(--space-1);
 }
 .records .num .sort::after {
 	inset-inline-end: 100%;
@@ -177,31 +183,31 @@
 .records .board {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-	gap: 1rem;
-	margin-block: 1.25rem;
+	gap: var(--space-4);
+	margin-block: var(--space-5);
 	align-items: start;
 }
 .records .lane {
-	padding: 0.75rem;
+	padding: var(--space-3);
 	border-radius: var(--radius);
 	background: var(--sunken);
 }
 .records .lane-head {
-	margin: 0 0 0.625rem;
+	margin: 0 0 var(--space-2);
 }
 .records .lane-head > p {
-	margin: 0 0 0.125rem;
+	margin: 0 0 var(--space-1);
 	font-weight: 600;
 }
 .records .lane ul {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 .records .lane li {
-	padding: 0.5rem 0.625rem;
+	padding: var(--space-2) var(--space-2);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius);
 	background: var(--surface);
@@ -222,19 +228,19 @@
 .records .lane dl {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.125rem 0.75rem;
+	gap: var(--space-1) var(--space-3);
 	margin: 0;
 	color: var(--muted);
 	font-size: var(--size-label);
 	font-variant-numeric: tabular-nums;
 }
 .records .lane li > dl {
-	margin-block-start: 0.25rem;
+	margin-block-start: var(--space-1);
 }
 .records .lane dl > div {
 	display: flex;
 	align-items: baseline;
-	gap: 0.3125rem;
+	gap: var(--space-1);
 }
 .records .lane dd {
 	margin: 0;
@@ -257,7 +263,7 @@
 }
 .records :is(.compare th, .lane li) > details > p {
 	max-inline-size: 60ch;
-	margin: 0.25rem 0 0.375rem;
+	margin: var(--space-1) 0 var(--space-2);
 	font-weight: 400;
 }
 
@@ -267,14 +273,14 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 0.75rem;
+	gap: var(--space-2) var(--space-3);
 	min-inline-size: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 .records .answer .seg span {
-	padding-block: 0.1875rem;
+	padding-block: var(--space-1);
 	min-block-size: 0;
 	font-size: var(--size-label);
 }
@@ -293,11 +299,11 @@
 }
 .records .tree .answer {
 	margin-block: 0;
-	margin-inline-start: 2.625rem;
-	padding-block: 0.125rem 0.75rem;
+	margin-inline-start: var(--space-10);
+	padding-block: var(--space-1) var(--space-3);
 }
 .records .lane li > .answer {
-	margin-block-start: 0.5rem;
+	margin-block-start: var(--space-2);
 }
 /* A row reached by the arrow keys without a link or fold of its own is the row itself. */
 .records :is(.tree-row, tbody tr, .lane li):focus-visible {

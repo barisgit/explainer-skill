@@ -2,11 +2,11 @@
    segmented choice the answer tiles restyle. */
 /* Answer choices (a Question, a Records answer): each option a tile of its own in text, with a radio dot or a check box, so it
    reads as something to answer rather than a setting: a tile in the secondary's fill that a pointer veils, the chosen one in the
-   chosen state, its dot or box filled. A tile's corner is at most half its height on one line, so a tile that wraps stays a
-   rounded box. A recommended option carries its mark after its text as generated content, so the reply sends the bare label.
+   chosen state, its dot or box filled. A tile is a box that can wrap, so its corner is the box corner (at most 12 px) and a
+   wrapped tile stays a rounded box. A recommended option carries its mark after its text as generated content, so the reply sends the bare label.
    Phones stack a Question's choices. */
 fieldset:is([data-reply], .self-check) > .seg {
-	gap: 0.375rem;
+	gap: var(--space-2);
 	padding: 0;
 	background: none;
 	border-radius: 0;
@@ -17,12 +17,12 @@ fieldset:is([data-reply], .self-check) > .seg input {
 }
 fieldset:is([data-reply], .self-check) > .seg span {
 	justify-content: flex-start;
-	gap: 0.625rem;
+	gap: var(--space-2);
 	margin: 0;
 	min-block-size: var(--control-lg);
-	padding: 0.5rem 1.125rem 0.5rem 0.875rem;
+	padding: var(--space-2) var(--space-4) var(--space-2) var(--space-4);
 	border: 1px solid var(--control-fill-edge);
-	border-radius: min(var(--control-radius), var(--control-lg) / 2);
+	border-radius: min(var(--control-radius), var(--space-3));
 	background-color: var(--control-fill);
 	box-shadow: var(--control-shadow);
 	color: var(--ink);
@@ -73,7 +73,7 @@ fieldset:is([data-reply], .self-check) > .seg input[type="checkbox"]:checked + s
 fieldset:is([data-reply], .self-check) > .seg [data-recommended]::after,
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 	content: attr(data-recommended);
-	padding-inline: 0.375rem;
+	padding-inline: var(--space-2);
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: 1.25rem;
@@ -101,7 +101,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child {
 	display: inline-flex;
 	max-inline-size: 100%;
 	align-items: flex-start;
-	gap: 0.625rem;
+	gap: var(--space-2);
 	font-weight: 500;
 }
 /* A flex label must shrink its text inside the phone's sticky row-name cell, rather than paint over its neighbour. */
@@ -114,14 +114,14 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:ch
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 	display: inline-block;
-	margin-inline-start: 0.5rem;
+	margin-inline-start: var(--space-2);
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > input {
 	flex: none;
 	inline-size: 1rem;
 	block-size: 1rem;
 	margin: 0;
-	margin-block-start: calc((1lh - 1rem) / 2);
+	margin-block-start: calc((1lh - var(--space-4)) / 2);
 	font-size: inherit;
 	line-height: inherit;
 	appearance: none;
@@ -177,7 +177,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 fieldset[data-reply] > [data-note] {
 	display: block;
 	inline-size: 100%;
-	margin-block-start: 0.625rem;
+	margin-block-start: var(--space-2);
 }
 /* Kit writing fields grow from one line, wrap unbroken words, and scroll only once they take a substantial part of the screen. */
 textarea[data-grow] {
@@ -217,7 +217,7 @@ textarea[data-grow] {
 }
 /* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
-	margin-block: 0.875rem 0;
+	margin-block: var(--space-4) 0;
 	color: var(--verdict);
 	font-family: var(--font);
 	font-weight: 600;

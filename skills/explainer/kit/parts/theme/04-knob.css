@@ -1,14 +1,16 @@
 /* theme part: what a reader drags: a range's bar and puck, and a figure's .knob, one look. After 04-controls.css, whose
    .field-scoped slider rules set other properties. */
 /* Range: a bar --track-size thick, in the tray's tone, filled in the tint up to a puck in the field's colour ringed in the tint.
-   The box is a small control's height (48 px on a touch screen) and width, its bar the padding box inside a transparent border, so
-   the whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
+   The box is a control's height (--control-md, 44 px on a touch screen), so a range beside buttons shares their axis; its bar the
+   padding box between a transparent border above and below, as wide as the box, so the bar starts on its caption's edge and the
+   whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
-   script. Firefox draws its own track and progress. The focus ring goes round the bar. */
+   script. Firefox draws its own track and progress. The focus ring goes round the box, as a button's does. */
 input[type="range"] {
 	--_fill: var(--knob-tint, var(--track-fill));
 	--_bar: var(--track-size);
-	--_gap: calc((var(--control-sm) - var(--_bar)) / 2);
+	--_gap: calc((var(--control-md) - var(--_bar)) / 2);
+	--_r: min(var(--control-radius), var(--_bar) / 2);
 	appearance: none;
 	display: block;
 	box-sizing: border-box;
@@ -16,16 +18,13 @@ input[type="range"] {
 	padding: 0;
 	inline-size: min(14rem, 60vw);
 	block-size: calc(var(--_bar) + 2 * var(--_gap));
-	border: var(--_gap) solid transparent;
-	border-radius: calc(var(--control-radius) + var(--_gap));
+	border-block: var(--_gap) solid transparent;
+	border-inline: 0;
+	/* The bar's corner is the family's at the bar's height; the box's is that plus the gap above and below it. */
+	border-radius: var(--_r) / calc(var(--_r) + var(--_gap));
 	background: var(--control-tray) padding-box;
 	overflow: hidden;
 	cursor: pointer;
-}
-@media (pointer: coarse) {
-	input[type="range"] {
-		--_gap: calc((var(--control-lg) - var(--_bar)) / 2);
-	}
 }
 input[type="range"]:hover:not(:disabled) {
 	--_fill: color-mix(in oklab, var(--knob-tint, var(--track-fill)) 86%, var(--ink));
@@ -35,7 +34,7 @@ input[type="range"]:disabled {
 	cursor: not-allowed;
 }
 input[type="range"]:focus-visible {
-	outline-offset: calc(var(--ring-offset) - var(--_gap));
+	outline-offset: var(--ring-offset);
 }
 input[type="range"]::-webkit-slider-runnable-track {
 	block-size: var(--_bar);

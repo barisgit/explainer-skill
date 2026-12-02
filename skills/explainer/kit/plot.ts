@@ -267,7 +267,7 @@
 		}
 	}
 
-	/** A picker's strip under the categories at W x H: padded to their span, each radio described by its values. */
+	/** A picker's strip under the categories at W x H: its cells over their bands, each radio described by its values. */
 	function lineUp(
 		strip: HTMLElement,
 		option: PlotOption,
@@ -279,7 +279,9 @@
 		if (!at || at.vertical) {
 			return;
 		}
-		strip.style.paddingInline = `${at.start}px ${W - at.end}px`;
+		// The strip is a tray with its cells inset in it: its edges stand that inset outside the first and last bands.
+		const inset = Number.parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
+		strip.style.marginInline = `${at.start - inset}px ${W - at.end - inset}px`;
 		const band = (at.end - at.start) / at.count;
 		const labels = [...strip.querySelectorAll<HTMLElement>("[data-full]")];
 		const widest = (key: "full" | "short") =>

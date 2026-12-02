@@ -54,11 +54,11 @@
    over a stage. */
 .sim-corner {
 	position: absolute;
-	inset-block-start: 0.5rem;
-	inset-inline-start: 0.75rem;
+	inset-block-start: var(--space-2);
+	inset-inline-start: var(--space-3);
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	pointer-events: none;
 }
 .sim-corner > .player {
@@ -67,8 +67,8 @@
 /* Play and Reset sit in the bottom left corner, over the drawing's margin, a Sim's lone Reset excepted (above). */
 [data-stage] > .player {
 	position: absolute;
-	inset-block-end: 0.5rem;
-	inset-inline-start: 0.5rem;
+	inset-block-end: var(--space-2);
+	inset-inline-start: var(--space-2);
 	padding: 0;
 }
 /* The orbit's keyboard button covers the canvas, unseen until focused: then a ring round the figure. */
@@ -87,7 +87,7 @@
 /* A Sim's params sit right under its figure, centred on it. */
 .sim > .controls {
 	justify-content: center;
-	padding-block: 0.75rem 0;
+	padding-block: var(--space-3) 0;
 }
 @media print {
 	[data-stage] > :is(.knob, .player, .sim-orbit) {

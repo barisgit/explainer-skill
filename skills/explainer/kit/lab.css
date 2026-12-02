@@ -14,13 +14,13 @@
 .sim-panel {
 	display: flex;
 	flex-direction: column;
-	gap: 1.5rem;
+	gap: var(--space-6);
 	min-inline-size: 0;
 	font-size: var(--size-label);
 }
 @media (max-width: 56rem) {
 	.sim-panel {
-		padding-block-start: 1.25rem;
+		padding-block-start: var(--space-5);
 	}
 }
 /* The caption stays with the figure on a phone, before the panel. */
@@ -37,7 +37,7 @@
 			);
 		grid-template-rows: auto auto 1fr;
 		justify-content: center;
-		column-gap: clamp(1.75rem, 3vw, 3rem);
+		column-gap: clamp(var(--space-8), 3vw, var(--space-12));
 	}
 	.sim[data-lab] > * {
 		grid-column: 1;
@@ -55,25 +55,25 @@
 	max-block-size: var(--lab-h);
 }
 .sim[data-lab] > .player {
-	padding-block: 0.5rem 0;
+	padding-block: var(--space-2) 0;
 }
 /* Presets: a row of compact buttons; the one the params still match is pressed, chosen as a cell is (04-controls.css). */
 .sim-presets {
 	--control-h: var(--control-sm);
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.375rem;
+	gap: var(--space-2);
 }
 /* Readouts: each name small over its value, in columns that fill the panel, numbers in fixed widths so they do not jitter. */
 .sim-readouts {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-	gap: 0.875rem 1.25rem;
+	gap: var(--space-4) var(--space-5);
 	margin: 0;
 }
 .sim-readouts > div {
 	display: grid;
-	gap: 0.125rem;
+	gap: var(--space-1);
 	min-inline-size: 0;
 }
 .sim-readouts dt {
@@ -90,7 +90,7 @@
 /* The trace: its switch over a small canvas the width of the panel. */
 .sim-trace {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 .sim-trace > .seg {
 	justify-self: start;
@@ -100,18 +100,18 @@
 	border-block-start: 1px solid var(--rule);
 }
 .sim-group + .sim-group {
-	margin-block-start: -1.5rem;
+	margin-block-start: calc(-1 * var(--space-6));
 }
 .sim-group:not(:has(~ .sim-group)) {
 	border-block-end: 1px solid var(--rule);
 }
 .sim-panel > .controls + .sim-group {
-	margin-block-start: -0.25rem;
+	margin-block-start: calc(-1 * var(--space-1));
 }
 .sim-fold {
 	display: flex;
 	align-items: baseline;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	inline-size: 100%;
 	min-block-size: 2.75rem;
 	padding: calc((2.75rem - 1lh) / 2) 0;
@@ -128,7 +128,7 @@
 	flex: none;
 	inline-size: 0.4375rem;
 	block-size: 0.4375rem;
-	margin-inline: 0.125rem -0.25rem;
+	margin-inline: var(--space-1) calc(-1 * var(--space-1));
 	border: solid var(--muted);
 	border-width: 0 1.5px 1.5px 0;
 	transform: translateY(-0.1em) rotate(-45deg);
@@ -159,9 +159,10 @@
 }
 /* Params stack, one to a row the panel's width, so their tracks line up. */
 .sim-panel .controls {
+	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	gap: 0.875rem;
+	gap: var(--space-4);
 	padding-block: 0;
 }
 .sim-panel .controls > .field:has(> input[type="range"]) {
@@ -170,7 +171,7 @@
 	max-inline-size: none;
 }
 .sim-group > .controls {
-	padding-block-end: 1rem;
+	padding-block-end: var(--space-4);
 }
 .sim-group:not([data-open]) > .controls {
 	display: none;

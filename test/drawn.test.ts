@@ -442,11 +442,11 @@ import "./rootfont.css";
 		);
 		const figures = drawnFigures(legends);
 		// One row of 30.2 px and 8 px of padding above the area.
-		expect(viewBoxes(figures.get("one-row"))).toEqual(["1054x377.8", "527x377.8", "356x249.8"]);
+		expect(viewBoxes(figures.get("one-row"))).toEqual(["1054x373.8", "527x373.8", "356x245.8"]);
 		// Four names wrap on the narrowest phone but fit one row at 420 px, where the phone copy is shown as well.
 		expect(figures.get("straddles")).toBeUndefined();
 		// Rows are counted on the text a reader sees: "&&&&" is not "&#38;&#38;&#38;&#38;".
-		expect(viewBoxes(figures.get("entities"))).toEqual(["1054x261.8", "527x261.8", "356x261.8"]);
+		expect(viewBoxes(figures.get("entities"))).toEqual(["1054x257.8", "527x257.8", "356x257.8"]);
 		// Six long names take one row, two or three by the width the copy is shown at.
 		expect(figures.get("many")).toBeUndefined();
 		await expectFitted(legends, 2);
