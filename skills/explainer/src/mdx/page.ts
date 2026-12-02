@@ -2,7 +2,6 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, extname, relative } from "node:path";
 import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { safeScript } from "../escape.ts";
-import { headingFaces } from "../headings.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
 import { PackError } from "../pack-error.ts";
 import { shownPath } from "../paths.ts";
@@ -255,7 +254,6 @@ function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
 	const names = [
 		"theme",
 		...(front.look ? [`looks/${front.look}`] : []),
-		...headingFaces(front, `${html}${scan}`).map((face) => `headings/${face}`),
 		...(front.display ? ["display"] : []),
 		...(MATH_ELEMENT.test(html) ? ["math"] : []),
 		...(holdsFence(html, scan) ? ["code"] : []),
@@ -268,7 +266,7 @@ function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, else the kit's heading face (headingFaces), kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, the stylesheets its modules import, the islands' props and client
+ * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;

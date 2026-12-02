@@ -112,8 +112,8 @@ describe("frontmatter", () => {
 		};
 		expect(await headings("display-plain", "title: T")).toEqual({
 			seen: [
-				["Fraunces", "none", "-", "false"],
-				["Fraunces", "none", "-", "false"],
+				["Geist", "none", "-", "false"],
+				["Geist", "none", "-", "false"],
 				["Geist", "none", "-", "false"],
 			],
 			barlow: false,

@@ -417,7 +417,7 @@ test("a finding-length headline takes two lines on a desktop", async () => {
 	expect(lines).toBe(2);
 }, 30_000);
 
-test("the masthead is the title alone: paragraphs under the # are body text, and an em in a heading keeps the accent, in the heading face's italic (#329)", async () => {
+test("the masthead is the title alone: paragraphs under the # are body text, and an em in a heading keeps the accent (#329)", async () => {
 	const output = await packedMdx(
 		dir,
 		"plain-title",
@@ -442,7 +442,7 @@ test("the masthead is the title alone: paragraphs under the # are body text, and
 		masthead: ["h1"],
 		classes: ["", ""],
 		body: true,
-		em: [true, "italic"],
+		em: [true, "normal"],
 	});
 }, 30_000);
 

@@ -9,8 +9,8 @@ afterAll(dir.cleanup);
 
 const PICKER = ".scheme-picker";
 const PICK = (value: string) => `set:${PICKER}=${value}`;
-const PAPER = "rgb(250, 246, 238)";
-const NIGHT = "rgb(19, 17, 16)";
+const PAPER = "rgb(247, 244, 238)";
+const NIGHT = "rgb(11, 10, 9)";
 const READ = `[document.querySelector('${PICKER}')?.value, getComputedStyle(document.body).backgroundColor]`;
 
 async function step(cdp: Cdp, action: string) {
@@ -208,8 +208,8 @@ const answer = 42;
 		const light = await cdp.evaluate<Record<string, string | boolean>>(state);
 		await step(cdp, PICK("dark"));
 		const dark = await cdp.evaluate<typeof light>(state);
-		expect(dark).toMatchObject({ plot: "rgb(255, 135, 71)", image: true, ink: "screen" });
-		expect(light).toMatchObject({ plot: "rgb(194, 51, 11)", image: false, ink: "multiply" });
+		expect(dark).toMatchObject({ plot: "rgb(255, 138, 61)", image: true, ink: "screen" });
+		expect(light).toMatchObject({ plot: "rgb(185, 58, 5)", image: false, ink: "multiply" });
 		for (const key of ["mermaid", "schematic", "code", "paper"]) {
 			expect(dark[key]).not.toBe(light[key]);
 		}
@@ -245,13 +245,13 @@ import { Chart } from "kit";
 			chart.dispatchAction({ type: 'dataZoom', start: 25, end: 75 });
 			chart.dispatchAction({ type: 'legendUnSelect', name: 'Bars' });
 		})()`);
-		expect(await cdp.evaluate(state)).toEqual(["rgb(194, 51, 11)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(185, 58, 5)", false, 25, 75]);
 		await step(cdp, PICK("dark"));
-		expect(await cdp.evaluate(state)).toEqual(["rgb(255, 135, 71)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(255, 138, 61)", false, 25, 75]);
 		await cdp.evaluate(`document.getElementById('demo').hidden = true`);
 		await step(cdp, PICK("light"));
 		await cdp.evaluate(`document.getElementById('demo').hidden = false`);
 		expect(await until(cdp, chart)).toBe(true);
-		expect(await cdp.evaluate(state)).toEqual(["rgb(194, 51, 11)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(185, 58, 5)", false, 25, 75]);
 	});
 }, 30_000);

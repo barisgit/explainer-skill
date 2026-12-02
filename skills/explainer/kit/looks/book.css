@@ -59,12 +59,6 @@
 	--font-display: var(--font-prose);
 	--display-weight: 600;
 	--display-tracking: 0;
-	--display-em: normal;
-	/* A book's headings are its text face a little larger, not a display face: quieter sizes than the kit's own, and tighter corners. */
-	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
-	--size-display: clamp(1.48rem, 2.3vw, 2rem);
-	--radius: 0.125rem;
-	--radius-lg: 0.625rem;
 	--prose-scale: 1.09;
 	--math-size: 1em;
 }
