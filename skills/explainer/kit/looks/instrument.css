@@ -155,14 +155,18 @@ h2 {
 
 /* The control strip under a screen: the readout in a small recessed display on the left, Play and Reset as keys on the right,
    so nothing of the instrument covers the drawing. */
-.fig.sim > [data-stage]:has(> [data-readout]:not([hidden]), > .player) {
+.fig.sim > [data-stage]:has(> .sim-corner, > .player) {
 	margin-block-end: 3.5rem;
 }
-.fig.sim > [data-stage] > [data-readout] {
+.fig.sim > [data-stage] > .sim-corner {
+	--under: var(--plate);
 	inset: auto;
 	inset-block-start: calc(100% + 0.75rem);
 	inset-inline-start: 0.125rem;
 	max-inline-size: calc(100% - 6.5rem);
+}
+.fig.sim > [data-stage] > .sim-corner > [data-readout] {
+	min-inline-size: 0;
 	padding: 0.3125rem 0.625rem;
 	border-radius: 0.4375rem;
 	font-size: 0.875rem;
@@ -185,7 +189,7 @@ h2 {
 	gap: 0.5rem;
 }
 @media (max-width: 40rem) {
-	.fig.sim > [data-stage] > [data-readout] {
+	.fig.sim > [data-stage] > .sim-corner > [data-readout] {
 		font-size: 0.8125rem;
 	}
 }
