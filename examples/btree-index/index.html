@@ -8833,30 +8833,31 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     const end = clamp(Math.max(entered, top) + PAD * h, 0, max);
     return { start, end };
   }
+  function measure(root) {
+    const { start, end } = runway(root);
+    const tops = slots(root);
+    return end > start && tops ? { start, end, tops } : null;
+  }
   function slots(root) {
     const list = root.querySelector(":scope > [data-captions]");
     const box = list?.getBoundingClientRect();
     if (!box?.height) {
       return null;
     }
-    return {
-      tops: captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height),
-      box
-    };
+    return captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height);
   }
-  function scrolledStep(s) {
+  function scrolledStep(s, run) {
     const captions = captionsOf(s.root);
     if (s.pinned) {
       const at = window.innerHeight * PINNED_LINE;
       return Math.max(1, captions.filter((li) => li.getBoundingClientRect().top <= at).length);
     }
-    const { start, end } = runway(s.root);
-    const at = slots(s.root);
-    if (end <= start || !at) {
+    if (!run) {
       return 0;
     }
+    const { start, end, tops } = run;
     const progress = clamp((window.scrollY - start) / (end - start), 0, 1);
-    return progress >= 1 ? captions.length : Math.max(1, at.tops.filter((top) => top <= progress).length);
+    return progress >= 1 ? captions.length : Math.max(1, tops.filter((top) => top <= progress).length);
   }
   function scrollFor(s, step) {
     const caption = captionsOf(s.root)[step - 1];
@@ -8866,13 +8867,13 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     if (s.pinned) {
       return window.scrollY + caption.getBoundingClientRect().top - window.innerHeight * PINNED_LINE + 1;
     }
-    const { start, end } = runway(s.root);
-    const at = slots(s.root);
-    if (end <= start || !at) {
+    const run = measure(s.root);
+    if (!run) {
       return null;
     }
-    const from = at.tops[step - 1] ?? 0;
-    const to = at.tops[step] ?? 1;
+    const { start, end, tops } = run;
+    const from = tops[step - 1] ?? 0;
+    const to = tops[step] ?? 1;
     return start + (from + to) / 2 * (end - start);
   }
   function show(s, step, ease) {
@@ -8885,7 +8886,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     Steps.refresh(s.root, step);
   }
   function sync(s, ease) {
-    const step = WIDE.matches && s.root.hasAttribute("data-live") ? scrolledStep(s) : 0;
+    const step = WIDE.matches && s.root.hasAttribute("data-live") ? scrolledStep(s, s.pinned ? null : measure(s.root)) : 0;
     s.root.toggleAttribute("data-scrolling", step > 0);
     if (!step) {
       return;
@@ -8922,6 +8923,9 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
       if (entry.target.parentElement) {
         centre(entry.target.parentElement);
       }
+    }
+    for (const s of all) {
+      sync(s, false);
     }
   });
   const all = [];
