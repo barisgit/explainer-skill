@@ -59,9 +59,9 @@ A real source has a resistance $R_s$ of its own, so a returning wave reflects ag
 
 ## Where Z₀ comes from
 
-$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$. Here the field lines and the dashed lines of equal voltage are drawn in cuts across the pair, the same in every cut. Drag the background to turn it, end on for the flat cross-section, and drag either wire:
+$Z_0$ is set by the conductors' shape, not by the cable's length. For two parallel wires of diameter $d$ at a centre distance $D$ in air, $Z_0 = \frac{\eta_0}{\pi} \operatorname{acosh}\frac{D}{d} \approx 120\,\Omega \cdot \operatorname{acosh}\frac{D}{d}$. Here the field lines are drawn in cuts all along the pair, the same in every cut, with dashed lines of equal voltage at the near end. Drag the background to turn it, end on for the flat cross-section, and drag either wire:
 
-<Sim id="field" label="Two parallel wires running into the page, the field drawn in cuts across them: the field lines run from the positive wire to the negative one, crowding on the sides that face each other, and dashed lines of equal voltage ring each wire" params={[{ id: "spacing", label: "Spacing D/d", range: SPACING, value: 2, format: { digits: 1 } }]} draw={fieldDraw} handles={fieldKnobs} readout={fieldReadout} orbit={FIELD_CAMERA} />
+<Sim id="field" label="Two parallel wires running into the page, the field drawn in cuts all along them: the field lines loop from the positive wire to the negative one, crowding on the sides that face each other, and dashed lines of equal voltage ring each wire at the near end" params={[{ id: "spacing", label: "Spacing D/d", range: SPACING, value: 2, format: { digits: 1 } }]} draw={fieldDraw} handles={fieldKnobs} readout={fieldReadout} orbit={FIELD_CAMERA} />
 
 Wires closer together hold more charge for the same voltage, and the impedance falls.
 
