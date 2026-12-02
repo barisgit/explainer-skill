@@ -41,6 +41,6 @@
 	inline-size: 100%;
 	block-size: 100%;
 }
-.story-accent {
-	--knob-tint: var(--accent);
+.story-tint {
+	--knob-tint: var(--info);
 }

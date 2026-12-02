@@ -135,7 +135,7 @@ export function Range({
 	tint?: boolean;
 }) {
 	return (
-		<div class={`controls${tint ? " story-accent" : ""}`}>
+		<div class={`controls${tint ? " story-tint" : ""}`}>
 			<label class="field">
 				<span>{label}</span>
 				<input
