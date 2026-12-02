@@ -3,10 +3,10 @@
    values, the trace over time, then the params by group, later groups folded with their values written on the fold. The panel is
    quiet structure on the page's own tone: space and hairlines, no box or tint. Printed, it keeps the readouts, the trace and
    every param's value, without the controls. */
-/* The figure and its transport row share the two thirds of the screen a plain Sim's figure takes (its Play sits inside it), so
+/* The figure and its transport row share the 60% of the screen a plain Sim's figure takes (its Play sits inside it), so
    Play stays in sight with the drawing. */
 .sim[data-lab] {
-	--lab-h: calc(65svh - 3.5rem);
+	--lab-h: calc(60svh - 3.5rem);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-items: start;

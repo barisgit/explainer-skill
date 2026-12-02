@@ -8,13 +8,13 @@
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
-	max-block-size: 65svh;
+	max-block-size: 60svh;
 }
-/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+/* No ratio makes it taller than 60% of the screen, which leaves its controls in sight: a tall drawing narrows its box
    instead, centred, so the drawing keeps its shape. */
 [data-stage][style*="--aspect"] {
 	--_ratio: var(--aspect);
-	max-inline-size: calc(65svh * var(--_ratio));
+	max-inline-size: calc(60svh * var(--_ratio));
 	margin-inline: auto;
 }
 [data-stage][style*="--aspect"] > canvas {

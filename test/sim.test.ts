@@ -619,8 +619,8 @@ test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio na
 	expect(seen.pixel).toEqual(seen.accent);
 	expect(seen.labelWidth).toBeGreaterThan(10);
 	expect(seen.tint).toBe("var(--info)");
-	// aspect 0.5 would be twice the column's width tall: the box is about two thirds of the screen, half as wide, centred.
-	expect(Math.abs(seen.box.h - seen.box.screen * 0.65)).toBeLessThan(2);
+	// aspect 0.5 would be twice the column's width tall: the box is 60% of the screen, half as wide, centred.
+	expect(Math.abs(seen.box.h - seen.box.screen * 0.6)).toBeLessThan(2);
 	expect(Math.abs(seen.box.w - seen.box.h * 0.5)).toBeLessThan(2);
 	expect(Math.abs(seen.box.left - (seen.box.column - seen.box.w) / 2)).toBeLessThan(2);
 }, 30_000);

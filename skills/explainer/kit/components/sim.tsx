@@ -67,8 +67,8 @@
              (format: { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
    still     the time it opens at (default 0), also the frame print and reduced motion show until Play: pick the moment that tells
              the story. Once the reader drags something, the still frame is their arrangement
-   aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]); a box taller than about two
-             thirds of the screen is narrowed instead, so the figure and its controls stay in sight
+   aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]); a box taller than 60% of
+             the screen is narrowed instead, so the figure and its controls stay in sight
    rate      simulation time per second (default 1); speeds={[0.5, 1, 2]} adds a speed switch; restartOn ids of params that start
              it again. Children (Markdown between the tags) are its caption.
    lab       a panel beside the figure (under it on a phone) for a Sim with many params; Play, Step and speeds (default

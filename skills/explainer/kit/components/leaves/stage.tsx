@@ -9,7 +9,7 @@
      still      is true while printing, and under prefers-reduced-motion until motion is set
      motion     the reader set it moving (Play, a drag), so reduced motion no longer holds the still frame; print still does
      label      the accessible name; aspect its width / height, or [desktop, phone] (below 40rem), so the box fits the drawing
-                with no empty band (never taller than about two thirds of the screen: the box narrows); height a CSS height
+                with no empty band (never taller than 60% of the screen: the box narrows); height a CSS height
                 instead (default clamp(16rem, 30vw, 22rem))
      onPointer  ({ kind: "down" | "move" | "up" | "cancel", x, y, w, h }) => redraw?: the pointer in CSS pixels, captured from
                 down to up, or to cancel when the browser takes the press over (no click); given, a touch on the canvas drags

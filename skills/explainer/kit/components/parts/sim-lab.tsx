@@ -378,7 +378,7 @@ export function labFigure<S>({
 	const { frame, choose } = labActions(sim, clock);
 	const { timed } = clock;
 	const parts = { current: sim.lab };
-	// lab.css sizes the figure's column from its ratio, as the Stage narrows itself to two thirds of the screen's height.
+	// lab.css sizes the figure's column from its ratio, as the Stage narrows itself to 60% of the screen's height.
 	const ratio = Array.isArray(stage.aspect) ? stage.aspect[0] : stage.aspect;
 	return (
 		<figure
