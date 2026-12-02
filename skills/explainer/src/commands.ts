@@ -257,14 +257,17 @@ function labelsBlock(): string {
 const LEAVES = "components/leaves";
 
 /** A listing line: name, the size a page using it carries, and what it is. */
-const line = (name: string, size: string, text: string) =>
-	`${name.padEnd(9)} ${size.padStart(6)}  ${text}`;
+const line = (name: string, size: string, text: string, width = 9) =>
+	`${name.padEnd(width)} ${size.padStart(6)}  ${text}`;
 
 /** One listing line per component in `dir`. */
-const componentLines = (dir?: string) =>
-	Promise.all(
-		components(dir).map(async (c) => line(c.name, await componentSize(c.file), c.summary)),
+const componentLines = (dir?: string) => {
+	const found = components(dir);
+	const width = Math.max(9, ...found.map((c) => c.name.length));
+	return Promise.all(
+		found.map(async (c) => line(c.name, await componentSize(c.file), c.summary, width)),
 	);
+};
 
 /** What `kit` prints: one line per component and feature, and how to read one. */
 async function kitListing(): Promise<string> {
@@ -281,7 +284,7 @@ async function kitListing(): Promise<string> {
 /** What `kit leaves` prints: one line per leaf, in the listing's format. */
 async function leavesListing(): Promise<string> {
 	return [
-		'Leaves: the parts the components are built from, for your own "use client" components (import { Slider } from "kit"). They write the kit\'s markup, so keep, reply and check work.',
+		'Leaves: the parts the components are built from, for MDX or your own "use client" components (import { Slider } from "kit"). They write the kit\'s markup, so keep, reply and check work.',
 		...(await componentLines(LEAVES)),
 		`Read one: ${CLI} kit <name>.`,
 	].join("\n");

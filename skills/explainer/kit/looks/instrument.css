@@ -93,7 +93,7 @@ h2 {
 
 /* The screen: recessed into the plate, its own tone under every label the drawing halos. Corner marks register it. */
 .fig.sim > [data-stage],
-.fig[data-stepper] > :is(.mermaid, .schematic),
+.fig[data-stepper] > :is(.mermaid, .schematic, .tree-diagram),
 .fig:has(> .controls) > :is(.chart, .plot) {
 	--bg: var(--screen);
 	--under: var(--screen);
@@ -116,7 +116,7 @@ h2 {
 		inset 0 0 0 1px light-dark(rgb(20 22 28 / 0.06), rgb(0 0 0 / 0.5)),
 		0 1px 0 var(--plate-hi);
 }
-.fig[data-stepper] > :is(.mermaid, .schematic) {
+.fig[data-stepper] > :is(.mermaid, .schematic, .tree-diagram) {
 	padding: 1.75rem 1rem;
 }
 
@@ -363,7 +363,7 @@ h2 {
 		padding: 0.375rem 0.375rem 0.625rem;
 		border-radius: 1rem;
 	}
-	.fig[data-stepper] > :is(.mermaid, .schematic) {
+	.fig[data-stepper] > :is(.mermaid, .schematic, .tree-diagram) {
 		padding: 1.25rem 0.5rem;
 	}
 }
