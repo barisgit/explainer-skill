@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Sim without time (only `init`, no `at` or `step`) follows its params live: its state is `init(p)` again on every slider, knob or preset change, so its figure and readouts update without Play or Reset; what a drag moved in its state starts over then, so keep a place the reader sets in a param (`control: false`).
+- Scrollytelling is compact by default: `<div class="scrolly">` keeps its captions at their natural spacing beside the figure and steps as the block scrolls through the window, the first step at the page's top and the last at its end (a page too short to scroll keeps the player). The pinned stage with captions half a window apart is now `<div class="scrolly pinned">`, for long walkthroughs.
 - Looks: `look: blueprint` (machines and circuits: drafting paper, redline accent, condensed capital headings) or `look: book` (mathematics: STIX Two Text for text and headings, matching the formulas) in the frontmatter re-skins the page's colours and text faces; figures, controls and tables stay in Geist. Only a page with a look carries its font (blueprint about 51 KB, book about 82 KB). `kit looks` prints them. A page without one looks exactly as before.
 - `data-tone="info"` (or `accent`, `ok`, `warn`, `bad`) on a word of the text colours it as its part in the figure, a series in `var(--info)` or a Mermaid node `:::info`, so the text is the figure's legend.
 - New tokens a page may set: `--font-prose` and `--prose-scale` (running text), `--font-display`, `--display-weight`, `--display-case` and `--display-tracking` (the # and ## headings), `--math-size` (formulas beside the text).
