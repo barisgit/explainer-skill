@@ -1,13 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `look: instrument` makes every figure the reader operates (a Sim, a Stepper, an Explore) an instrument on a quiet bench: a raised plate around a recessed screen, engraved captions, keys that light when chosen, fader caps on sliders, and a Sim's readout, Play and Reset in a strip under the screen; it adds no font.
+- `TreeDiagram` draws a B-tree, a file tree or an org chart as SVG whose nodes, edges, key cells and leaf-chain links are refs, so a Stepper or Explore lights a path through it; it turns to a side layout in a narrow figure. `kit leaves` lists it.
+- A page's own look: `look: ./look.css` names a stylesheet beside the page that sets tokens, `@font-face` rules (pack embeds their files) and may restyle kit classes without pack's class warnings. pack puts every look in `@layer look`, after the kit and before the page's own CSS, so a look's rules win over the kit's whatever their specificity, and the page's still win over the look's. Tokens the kit derives (`--accent-soft`, the series colours) follow a look's colours.
+
 ## v0.22.0
 
 - A Sim without time (only `init`, no `at` or `step`) follows its params live: its state is `init(p)` again on every slider, knob or preset change, so its figure and readouts update without Play or Reset; what a drag moved in its state starts over then, so keep a place the reader sets in a param (`control: false`).
 - Scrollytelling is compact by default: `<div class="scrolly">` keeps its captions at their natural spacing beside the figure and steps as the block scrolls through the window, the first step at the page's top and the last at its end (a page too short to scroll keeps the player). The pinned stage with captions half a window apart is now `<div class="scrolly pinned">`, for long walkthroughs.
 - Looks: `look: blueprint` (machines and circuits: drafting paper, redline accent, condensed capital headings) or `look: book` (mathematics: STIX Two Text for text and headings, matching the formulas) in the frontmatter re-skins the page's colours and text faces; figures, controls and tables stay in Geist. Only a page with a look carries its font (blueprint about 51 KB, book about 82 KB). `kit looks` prints them. A page without one looks exactly as before.
-- `look: instrument` makes every figure the reader operates (a Sim, a Stepper, an Explore) an instrument on a quiet bench: a raised plate around a recessed screen, engraved captions, keys that light when chosen, fader caps on sliders, and a Sim's readout, Play and Reset in a strip under the screen; it adds no font.
-- `TreeDiagram` draws a B-tree, a file tree or an org chart as SVG whose nodes, edges, key cells and leaf-chain links are refs, so a Stepper or Explore lights a path through it; it turns to a side layout in a narrow figure. `kit leaves` lists it.
-- A page's own look: `look: ./look.css` names a stylesheet beside the page that sets tokens, `@font-face` rules (pack embeds their files) and may restyle kit classes without pack's class warnings. pack puts every look in `@layer look`, after the kit and before the page's own CSS, so a look's rules win over the kit's whatever their specificity, and the page's still win over the look's. Tokens the kit derives (`--accent-soft`, the series colours) follow a look's colours.
 - `data-tone="info"` (or `accent`, `ok`, `warn`, `bad`) on a word of the text colours it as its part in the figure, a series in `var(--info)` or a Mermaid node `:::info`, so the text is the figure's legend.
 - New tokens a page may set: `--font-prose` and `--prose-scale` (running text), `--font-display`, `--display-weight`, `--display-case` and `--display-tracking` (the # and ## headings), `--math-size` (formulas beside the text).
 
