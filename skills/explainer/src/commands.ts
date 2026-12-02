@@ -62,10 +62,12 @@ Node text is laid out at 15 px, edge labels and smaller text at 13 px; both can 
 /** `kit looks`: what a look is, then each look's own header. */
 const LOOKS_DOC = () =>
 	[
-		"looks: a token skin for a family of subjects, set in the frontmatter (look: book); without one the page has the kit's own look.",
-		"A look changes colours and the faces of text and headings, nothing else: figures, controls and tables stay in Geist, and only a",
-		"page with the look carries its font. A page's own CSS can still set any token (--font-prose, --prose-scale, --font-display,",
-		"--display-weight, --display-case, --display-tracking, --math-size, the colours). Pick one when the subject fits; the figures make the page.",
+		"looks: a page's tokens, faces and restyles in one stylesheet, set in the frontmatter: a kit look by name (look: book) or",
+		"the page's own file beside it (look: ./look.css); without one the page has the kit's own look. A look sets :root tokens",
+		"(the colours as light-dark() pairs, --font-prose, --prose-scale, --font-display, --display-weight, --display-case,",
+		"--display-tracking, --math-size), @font-face rules whose url() files pack embeds, and may restyle kit classes: it sits in",
+		"@layer look, after the kit's layer and before the page's own CSS, so its rules win over the kit's and the page's win over it.",
+		"Tokens the kit derives (--accent-soft, the series --c1..--c6) follow. Pick one when the subject fits; the figures make the page.",
 		'Colour a word of the text as its part in the figure, so the text is the legend: <b data-tone="info">incident</b> beside a',
 		"series in var(--info) or a node :::info; tones are accent, info, ok, warn and bad.",
 		...lookNames().map((name) => `\n${kitHeader(`looks/${name}.css`)}`),

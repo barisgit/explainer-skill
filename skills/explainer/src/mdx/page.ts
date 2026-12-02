@@ -253,20 +253,23 @@ async function kitScripts(html: string, scan: string, front: Frontmatter): Promi
 function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
 	const names = [
 		"theme",
-		...(front.look ? [`looks/${front.look}`] : []),
 		...(front.display ? ["display"] : []),
 		...(MATH_ELEMENT.test(html) ? ["math"] : []),
 		...(holdsFence(html, scan) ? ["code"] : []),
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
 		...(holdsLab(html, scan) ? ["lab"] : []),
 	];
-	return names.map((name) => `<link rel="stylesheet" href="kit:${name}.css">`);
+	// The look links after the kit's sheets and is read into @layer look (pack.ts), so its rules come after the kit's.
+	return [
+		...names.map((name) => `<link rel="stylesheet" href="kit:${name}.css">`),
+		...(front.look ? [`<link rel="stylesheet" href="${escapeHtml(front.look)}" data-look>`] : []),
+	];
 }
 
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with its look's kit:looks/<name>.css and kit:display.css when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, the stylesheets its modules import, the islands' props and client
+ * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
@@ -284,6 +287,7 @@ export async function mdxPage(
 		js: page.js,
 		lang: page.front.lang,
 		capitals: capitalHeadings(page.front),
+		...(page.front.look ? { look: page.front.look } : {}),
 	};
 	const css = new Set<string>();
 	const prerendered = await prerender(compiled, css, page.front.labels);

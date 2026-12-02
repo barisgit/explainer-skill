@@ -1,0 +1,28 @@
+/* A page's own look, as an author writes one beside a page (look: ./look.css): a harbour chart's teal and sand, the headings in
+   a face the look brings, and one restyle of a kit class. */
+:root {
+	--bg: light-dark(#f6f4ee, #0f1716);
+	--surface: light-dark(#fbfaf6, #15201f);
+	--sunken: light-dark(#e9e6dc, #1b2827);
+	--ink: light-dark(#14201f, #e6eeec);
+	--muted: light-dark(#4f5d5b, #9fb1ae);
+	--rule: light-dark(#d9d5c8, #253534);
+	--rule-strong: light-dark(#76817e, #64777a);
+	--accent: light-dark(#0b6e66, #5fd3c6);
+	--accent-ink: light-dark(#fff, #062421);
+	--font-display: "Harbour", Georgia, serif;
+	--display-weight: 600;
+	--display-tracking: -0.01em;
+}
+@font-face {
+	font-family: "Harbour";
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("../../skills/explainer/kit/fonts/stix-two-text-latin.woff2") format("woff2");
+}
+.compare thead th {
+	font-size: var(--size-label);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--accent);
+}

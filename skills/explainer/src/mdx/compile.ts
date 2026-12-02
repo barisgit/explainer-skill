@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Element, ElementContent, Nodes as HastNodes, Root as HastRoot } from "hast";
 import type { Nodes, Root } from "mdast";
 import type { MdxJsxFlowElementHast, MdxJsxTextElementHast } from "mdast-util-mdx-jsx";
 import { remarkMath } from "../../vendor/math.js";
 import { compile, remarkFrontmatter, remarkGfm } from "../../vendor/mdx.js";
 import { kitLabels } from "../kit.ts";
-import { lookCapitals, lookNames } from "../looks.ts";
+import { lookCapitals, lookPath } from "../looks.ts";
 import { PackError } from "../pack-error.ts";
 import { shownPath } from "../paths.ts";
 import { codeFences } from "./code.ts";
@@ -31,7 +32,7 @@ export interface Frontmatter {
 	contents: boolean;
 	/** The display face for the headline and section headings (kit:display.css); unset, they are in the kit's text face. */
 	display?: "condensed";
-	/** The look (kit/looks/<name>.css, kit looks): the page's tokens and faces for a family of subjects; unset, Quiet+. */
+	/** The look's file (kit/looks/<name>.css or the page's own stylesheet, kit looks): its tokens, faces and restyles; unset, Quiet+. */
 	look?: string;
 }
 
@@ -115,20 +116,21 @@ function replyEndpoint(value: unknown, fail: (what: string) => PackError): { rep
 	return { replyTo: url.href };
 }
 
-/** The frontmatter `look` as Frontmatter holds it: absent, or the name of a file in kit/looks; anything else throws `fail`. */
-function lookOf(value: unknown, fail: (what: string) => PackError): { look?: string } {
+/** The frontmatter `look` as Frontmatter holds it: absent, or the file it names (lookPath) for a page in `dir`; else throws `fail`. */
+function lookOf(value: unknown, dir: string, fail: (what: string) => PackError): { look?: string } {
 	if (value === undefined) {
 		return {};
 	}
-	const looks = lookNames();
-	if (typeof value !== "string" || !looks.includes(value)) {
-		throw fail(`look takes ${looks.join(", ")} (kit looks); leave it out for the kit's own look`);
+	const found = lookPath(value, dir);
+	if ("problem" in found) {
+		throw fail(found.problem);
 	}
-	return { look: value };
+	return { look: found.file };
 }
 
-/** Reads and checks the frontmatter; anything pack would ignore or misread fails with the key to fix. */
-function frontmatter(source: string, file: string): Frontmatter {
+/** Reads and checks the frontmatter of the file at `path`; anything pack would ignore or misread fails with the key to fix. */
+function frontmatter(source: string, path: string): Frontmatter {
+	const file = shownPath(path);
 	const data = frontmatterData(source, file);
 	const fail = (what: string) => new PackError(`${file} frontmatter: ${what}`);
 	if (!isRecord(data)) {
@@ -180,7 +182,7 @@ function frontmatter(source: string, file: string): Frontmatter {
 		...(kitTexts ? { labels: kitTexts } : {}),
 		...(scheme === undefined ? {} : { scheme }),
 		...(display === undefined ? {} : { display }),
-		...lookOf(look, fail),
+		...lookOf(look, dirname(path), fail),
 	};
 }
 
@@ -425,7 +427,7 @@ const READ = new Error("read");
 async function readPart(path: string): Promise<{ tree: Root; text: string }> {
 	const file = shownPath(path);
 	const text = readFileSync(path, "utf8");
-	frontmatter(text, file);
+	frontmatter(text, path);
 	let read: Root | undefined;
 	const remarkPlugins = [
 		remarkFrontmatter,
@@ -469,7 +471,7 @@ export async function compileMdx(
 ): Promise<CompiledMdx> {
 	const file = shownPath(path);
 	const value = readFileSync(path, "utf8");
-	const front = frontmatter(value, file);
+	const front = frontmatter(value, path);
 	const capitals = page === true ? capitalHeadings(front) : page.capitals === true;
 	const sources = origins(file, value);
 	const loadPart = async (part: string) => {

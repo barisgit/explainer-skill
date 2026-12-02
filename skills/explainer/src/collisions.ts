@@ -13,6 +13,7 @@
  *   that only uses kit classes.
  * A deliberate restyle of a kit class with a plain rule (`.panel { ... }`) is reported too: the kit's documented classes are no
  * exception, since `.tree` was one.
+ * A look (frontmatter look, looks.ts) restyles kit classes on purpose, so its stylesheet is neither the page's nor the kit's here.
  * Selectors are read lexically: comments and string contents blanked, attribute selectors and functional pseudo-classes dropped
  * (a selector list inside `:is()` or `:where()` too; a single selector there is unwrapped), CSS escapes kept as written. That
  * finds the classes of the selectors pages are written with; a nested rule counts by its own selector.
@@ -178,7 +179,7 @@ async function sheetsOf(
 		.on("link[rel~=stylesheet][href]", {
 			element(el) {
 				const href = el.getAttribute("href") ?? "";
-				const path = templates ? undefined : localFile(href);
+				const path = templates || el.hasAttribute("data-look") ? undefined : localFile(href);
 				if (!path) {
 					return;
 				}

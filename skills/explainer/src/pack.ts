@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { classCollisions } from "./collisions.ts";
 import { dataUri } from "./data-uri.ts";
@@ -7,6 +7,7 @@ import { repeatedIdProblems } from "./ids.ts";
 import { kitFiles, kitPath, pageFile, readKitText } from "./kit.ts";
 import { literalLinkWarnings } from "./link-probes.ts";
 import { findLoads, type Load } from "./loads.ts";
+import { lookLayer } from "./looks.ts";
 import { mdxPage } from "./mdx/page.ts";
 import { renderMermaid } from "./mermaid.ts";
 import { PackError } from "./pack-error.ts";
@@ -210,11 +211,12 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 				}
 				const path = attempt(() => locate(href, baseDir), "");
 				if (path) {
-					el.replace(
-						// readKitText puts kit:theme.css's parts in front of it, all in @layer kit; a page's own stylesheet is read as it is.
-						`<style>${inlineCss(readKitText(path), dirname(path), href)}</style>`,
-						{ html: true },
-					);
+					// readKitText puts kit:theme.css's parts in front of it, all in @layer kit; a look goes in @layer look, after it; a
+					// page's own stylesheet is read as it is.
+					const css = el.hasAttribute("data-look")
+						? lookLayer(readFileSync(path, "utf8"))
+						: readKitText(path);
+					el.replace(`<style>${inlineCss(css, dirname(path), href)}</style>`, { html: true });
 				}
 			},
 		})

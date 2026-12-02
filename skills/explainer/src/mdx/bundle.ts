@@ -89,6 +89,8 @@ export interface CompiledPage {
 	lang: string;
 	/** Whether the page's headings are in capitals (capitalHeadings), as the .mdx fragments it imports set theirs too. */
 	capitals?: boolean;
+	/** The look's file (frontmatter look), whose rules may change a figure's box as the page's own CSS may. */
+	look?: string;
 }
 
 /**
@@ -261,7 +263,7 @@ export function render(labels) {
 		writeFileSync(file, js);
 		const module: Prerender = await import(file);
 		module.setPageLang(page.lang);
-		const drawer = pageDrawer(page.lang, css);
+		const drawer = pageDrawer(page.lang, page.look ? [...css, page.look] : css);
 		module.setDrawer(drawer);
 		return { ...module.render(labels), warnings: drawer.warnings() };
 	} catch (e) {

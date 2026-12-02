@@ -1,16 +1,19 @@
+---
+look: ./looks.css
+---
+
 import "../story.css";
-import "./looks.css";
 import Sample from "./sample.mdx";
 
-{/* ./looks.css is generated and gitignored: `bun run stories looks` writes it. */}
+{/* ./looks.css is generated and gitignored: `bun run stories looks` writes it from the kit's looks and custom-look.css, a page's own look. */}
 
 # Looks
 
-{["quiet", "blueprint", "book"].map((look) => (
+{["quiet", "blueprint", "book", "instrument", "custom"].map((look) => (
 <div class="wide story">
 {["light", "dark"].map((scheme) => (
 <div class={`story-scheme story-${scheme} look-${look}`}>
-<p class="story-label">{`${look === "quiet" ? "Quiet+" : look}, ${scheme}`}</p>
+<p class="story-label">{`${{ quiet: "Quiet+", custom: "a page's own look" }[look] ?? look}, ${scheme}`}</p>
 <Sample card={`${look}-${scheme}`} />
 </div>
 ))}

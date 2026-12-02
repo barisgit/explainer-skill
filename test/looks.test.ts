@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { copyFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
 import { inPage, packedMdx, packMdx, SKILL_DIR, scratch } from "./support.ts";
@@ -66,11 +66,11 @@ function shortfalls(css: string): string[] {
 
 describe("looks", () => {
 	test("the kit has the looks the docs name", () => {
-		expect(lookNames()).toEqual(["blueprint", "book"]);
+		expect(lookNames()).toEqual(["blueprint", "book", "instrument"]);
 	});
 
-	test("a look file sets only :root custom properties and @font-face rules", () => {
-		for (const name of lookNames()) {
+	test("a look of tokens alone (blueprint, book) sets only :root custom properties and @font-face rules", () => {
+		for (const name of ["blueprint", "book"]) {
 			const found = rules(readFileSync(lookFile(name), "utf8")).flatMap(({ prelude, body }) => {
 				if (prelude === "@font-face") {
 					return [];
@@ -100,11 +100,21 @@ describe("looks", () => {
 		expect([result.code, result.stderr.trim()]).toEqual([
 			1,
 			expect.stringContaining(
-				"look-neon.mdx frontmatter: look takes blueprint, book (kit looks); leave it out for the kit's own look",
+				"look-neon.mdx frontmatter: look takes blueprint, book, instrument (kit looks) or a stylesheet beside the page (look: ./look.css); leave it out for the kit's own look",
 			),
 		]);
 	}, 30_000);
 
+	test("a missing look file fails naming it", async () => {
+		const { result } = await packMdx(dir, "look-missing", "---\nlook: ./nowhere.css\n---\n\n# T\n");
+		expect([result.code, result.stderr]).toEqual([
+			1,
+			expect.stringContaining("look ./nowhere.css: no such file beside the page"),
+		]);
+	}, 30_000);
+});
+
+describe("pages with a look", () => {
 	test("only a page with a look carries its faces; blueprint's capitals keep cased words, book's text is STIX, figures stay Geist", async () => {
 		const body = `import { Plot } from "kit";\n\n# Storage pays 120 kWh a day\n\nText with a <b data-tone="info">tone</b>.\n\n<Plot label="Load" option={{ categories: ["A", "B"], series: [{ name: "Load", type: "bar", data: [1, 2] }] }} />\n\n## Peak at 5 MHz\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n`;
 		const pages = {
@@ -158,5 +168,45 @@ describe("looks", () => {
 			"Geist",
 			"true",
 		]);
+	}, 60_000);
+
+	test("a page's own look: tokens the kit derives follow it, its font is embedded, its rules beat the kit's and lose to the page's", async () => {
+		copyFileSync(join(SKILL_DIR, "kit/fonts/stix-two-text-latin.woff2"), dir.path("face.woff2"));
+		const look = `:root {\n\t--accent: light-dark(#0b6e4f, #6fd6a8);\n\t--font-display: "Face", serif;\n\t--display-case: uppercase;\n}\n@font-face {\n\tfont-family: "Face";\n\tsrc: url("./face.woff2") format("woff2");\n}\n.compare th {\n\tletter-spacing: 0.25em;\n\tcolor: rgb(1, 2, 3);\n}\n`;
+		const body = `import "./own-look-page.css";\n\n# Storage in kWh\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n`;
+		const file = await packedMdx(dir, "own-look", `---\nlook: ./own-look.css\n---\n\n${body}`, {
+			"own-look.css": look,
+			"own-look-page.css": "th {\n\tcolor: rgb(4, 5, 6);\n}\n",
+		});
+		const html = readFileSync(file, "utf8");
+		expect([
+			(html.match(/data:font\/woff2;base64/g) ?? []).length,
+			html.includes("@layer look"),
+		]).toEqual([3, true]);
+		const seen = await inPage(file, (cdp) =>
+			cdp.evaluate<string[]>(
+				`document.fonts.ready.then(() => {
+					const colour = (value) => {
+						const probe = document.createElement("i");
+						probe.style.color = value;
+						document.body.append(probe);
+						return getComputedStyle(probe).color;
+					};
+					const accent = "light-dark(#0b6e4f, #6fd6a8)";
+					const th = getComputedStyle(document.querySelector(".compare th"));
+					const h1 = getComputedStyle(document.querySelector("h1"));
+					return [
+						String(colour("var(--accent-soft)") === colour("color-mix(in oklab, " + accent + " 13%, var(--surface))")),
+						String(colour("var(--accent)") === colour(accent)),
+						h1.fontFamily.split(",")[0].replaceAll('"', ""),
+						document.querySelector("h1 .cased")?.textContent ?? "-",
+						th.letterSpacing,
+						th.color,
+					];
+				})`,
+				true,
+			),
+		);
+		expect(seen).toEqual(["true", "true", "Face", "kWh", "3.25px", "rgb(4, 5, 6)"]);
 	}, 60_000);
 });

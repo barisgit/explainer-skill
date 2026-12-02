@@ -1,0 +1,389 @@
+/* instrument: for figures the reader operates (a simulation, a stepper, an explorer): the page is a quiet bench, porcelain by
+   day and graphite by night, and every figure with controls is an instrument on it, a raised faceplate around a recessed screen,
+   with engraved captions, keys that light an LED when chosen, a fader cap on each slider, and the readout, Play and Reset in a
+   strip under the screen, so nothing covers the drawing. Figures only to look at stay plain. Text in Geist, measured values in
+   Geist Mono; no font of its own. Beyond tokens it restyles kit classes, which a look may (kit looks). */
+:root {
+	--bg: light-dark(#f1f1ed, #0e0f11);
+	--surface: light-dark(#fafaf7, #17181b);
+	--sunken: light-dark(#e7e7e2, #1b1c20);
+	--ink: light-dark(#141518, #ecedef);
+	--muted: light-dark(#5a5d63, #9a9ea6);
+	--rule: light-dark(#dcdcd6, #2a2c31);
+	--rule-strong: light-dark(#7d8085, #6c7078);
+	--accent: light-dark(#b8390a, #ff8547);
+	--accent-ink: light-dark(#fff, #1d0d04);
+	--info: light-dark(#1f5fc4, #6aaeff);
+	--ok: light-dark(#067556, #3ddcaa);
+	--lift: light-dark(rgb(30 32 40 / 0.16), rgb(0 0 0 / 0.6));
+	--radius: 0.25rem;
+
+	/* The instrument's own materials. */
+	--plate: light-dark(#e6e6e0, #1a1b1f);
+	--plate-hi: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.07));
+	--screen: light-dark(#fcfcfa, #0a0b0d);
+	--key: light-dark(#f8f8f5, #2a2c31);
+	--key-down: light-dark(#e9e9e4, #202226);
+	--engrave: light-dark(#575a60, #91959d);
+	--led-off: light-dark(#c9c9c3, #3a3c42);
+
+	--size-headline: clamp(2.35rem, 4.6vw, 3.6rem);
+	--size-display: clamp(1.6rem, 2.7vw, 2.25rem);
+	--display-weight: 700;
+	--display-tracking: -0.035em;
+}
+
+/* Browser surfaces carry the palette too. */
+::selection {
+	background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+html {
+	scrollbar-color: color-mix(in oklab, var(--ink) 30%, transparent) transparent;
+	accent-color: var(--accent);
+	caret-color: var(--accent);
+}
+
+/* Type: an engineered sans, set tight and large at the top, calm and roomy in the text. */
+.masthead {
+	margin-block-end: 0.5rem;
+	padding-block-end: 0;
+	border-block-end: 0;
+}
+h1 {
+	line-height: 1.02;
+	text-wrap: balance;
+}
+/* The scheme picker is a key on the bench. */
+.scheme-picker {
+	border: 0;
+	border-radius: 0.5rem;
+	background-color: var(--key);
+	box-shadow:
+		inset 0 1px 0 var(--plate-hi),
+		0 0 0 1px light-dark(rgb(20 22 28 / 0.1), rgb(0 0 0 / 0.6)),
+		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
+}
+h2 {
+	letter-spacing: -0.028em;
+	line-height: 1.1;
+}
+:where(p, li) {
+	line-height: 1.62;
+}
+:where(p, li) code {
+	font-size: 0.88em;
+	padding: 0.08em 0.32em;
+	border-radius: 0.3em;
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+
+/* ---- The instrument: a raised plate around a figure the reader drives. ---- */
+.fig:is(.sim, [data-stepper], :has(> .controls)) {
+	--under: var(--plate);
+	--pad: 0.75rem;
+	padding: 0.625rem 0.625rem 0.75rem;
+	border-radius: 1.25rem;
+	background: var(--plate);
+	box-shadow:
+		inset 0 1px 0 var(--plate-hi),
+		0 1px 1px light-dark(rgb(20 22 28 / 0.06), rgb(0 0 0 / 0.5)),
+		0 22px 44px -26px var(--lift);
+	overflow: visible;
+}
+
+/* The screen: recessed into the plate, its own tone under every label the drawing halos. Corner marks register it. */
+.fig.sim > [data-stage],
+.fig[data-stepper] > :is(.mermaid, .schematic),
+.fig:has(> .controls) > :is(.chart, .plot) {
+	--bg: var(--screen);
+	--under: var(--screen);
+	--_m: color-mix(in oklab, var(--ink) 26%, var(--screen));
+	border-radius: 0.75rem;
+	background:
+		linear-gradient(var(--_m), var(--_m)) 0.625rem 0.625rem / 0.625rem 1px no-repeat,
+		linear-gradient(var(--_m), var(--_m)) 0.625rem 0.625rem / 1px 0.625rem no-repeat,
+		linear-gradient(var(--_m), var(--_m)) calc(100% - 0.625rem) 0.625rem / 0.625rem 1px no-repeat,
+		linear-gradient(var(--_m), var(--_m)) calc(100% - 0.625rem) 0.625rem / 1px 0.625rem no-repeat,
+		linear-gradient(var(--_m), var(--_m)) 0.625rem calc(100% - 0.625rem) / 0.625rem 1px no-repeat,
+		linear-gradient(var(--_m), var(--_m)) 0.625rem calc(100% - 0.625rem) / 1px 0.625rem no-repeat,
+		linear-gradient(var(--_m), var(--_m)) calc(100% - 0.625rem) calc(100% - 0.625rem) / 0.625rem 1px
+		no-repeat,
+		linear-gradient(var(--_m), var(--_m)) calc(100% - 0.625rem) calc(100% - 0.625rem) / 1px 0.625rem
+		no-repeat,
+		var(--screen);
+	box-shadow:
+		inset 0 1px 3px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.75)),
+		inset 0 0 0 1px light-dark(rgb(20 22 28 / 0.06), rgb(0 0 0 / 0.5)),
+		0 1px 0 var(--plate-hi);
+}
+.fig[data-stepper] > :is(.mermaid, .schematic) {
+	padding: 1.75rem 1rem;
+}
+
+/* Engraved captions and measured values on the plate. */
+.fig .field > span:first-child,
+.fig .stat dt {
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--engrave);
+}
+.fig output,
+.fig .stat dd,
+.fig [data-readout] {
+	font-family: var(--mono);
+	font-variant-numeric: tabular-nums slashed-zero;
+	letter-spacing: -0.01em;
+}
+.fig > .controls {
+	padding: 0.875rem var(--pad) 0.25rem;
+	gap: 1rem 2rem;
+}
+.fig > .controls:first-child {
+	padding-block: 0.25rem 0.875rem;
+}
+
+/* Stepper captions read as the instrument's display line. */
+.fig[data-stepper] > [data-captions] {
+	padding: 0.75rem var(--pad) 0.25rem;
+	font-size: 1rem;
+}
+.fig[data-stepper] > .player {
+	padding: 0.75rem var(--pad) 0;
+}
+
+/* The control strip under a screen: the readout in a small recessed display on the left, Play and Reset as keys on the right,
+   so nothing of the instrument covers the drawing. */
+.fig.sim > [data-stage]:has(> [data-readout]:not([hidden]), > .player) {
+	margin-block-end: 3.5rem;
+}
+.fig.sim > [data-stage] > [data-readout] {
+	inset: auto;
+	inset-block-start: calc(100% + 0.75rem);
+	inset-inline-start: 0.125rem;
+	max-inline-size: calc(100% - 6.5rem);
+	padding: 0.3125rem 0.625rem;
+	border-radius: 0.4375rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-shadow: none;
+	color: var(--ink);
+	background: var(--screen);
+	box-shadow:
+		inset 0 1px 2px light-dark(rgb(20 22 28 / 0.16), rgb(0 0 0 / 0.8)),
+		0 1px 0 var(--plate-hi);
+}
+.fig.sim > [data-stage] > .player {
+	--under: var(--plate);
+	inset: auto;
+	inset-block-start: calc(100% + 0.625rem);
+	inset-inline-end: 0.125rem;
+	gap: 0.5rem;
+}
+@media (max-width: 40rem) {
+	.fig.sim > [data-stage] > [data-readout] {
+		font-size: 0.8125rem;
+	}
+}
+
+/* Hardware keys: raised until chosen, then pressed in with their LED lit. */
+.fig .seg {
+	gap: 0.375rem;
+	padding: 0;
+	background: none;
+}
+.fig .seg span {
+	position: relative;
+	padding: 0.3125rem 0.875rem 0.3125rem 1.625rem;
+	border-radius: 0.5rem;
+	color: var(--ink);
+	background: var(--key);
+	box-shadow:
+		inset 0 1px 0 var(--plate-hi),
+		0 0 0 1px light-dark(rgb(20 22 28 / 0.07), rgb(0 0 0 / 0.55)),
+		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
+	transition:
+		background var(--dur-fast),
+		box-shadow var(--dur-fast),
+		translate var(--dur-fast) var(--ease);
+}
+.fig .seg span::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 0.6875rem;
+	inline-size: 0.4375rem;
+	block-size: 0.4375rem;
+	margin-block-start: -0.21875rem;
+	border-radius: 50%;
+	background: var(--led-off);
+	box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.2);
+	transition: background var(--dur-fast);
+}
+.fig .seg label:hover span {
+	color: var(--ink);
+	background: color-mix(in oklab, var(--ink) 3%, var(--key));
+}
+.fig .seg input:checked + span {
+	color: var(--ink);
+	background: var(--key-down);
+	translate: 0 1px;
+	box-shadow:
+		inset 0 1px 2px light-dark(rgb(20 22 28 / 0.2), rgb(0 0 0 / 0.7)),
+		0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(0 0 0 / 0.55));
+}
+.fig .seg input:checked + span::before {
+	background: var(--accent);
+	box-shadow: none;
+}
+
+/* Buttons on a plate are keys too; Play is the one dark key. */
+.fig .btn {
+	border: 0;
+	border-radius: 0.5rem;
+	background: var(--key);
+	color: var(--ink);
+	box-shadow:
+		inset 0 1px 0 var(--plate-hi),
+		0 0 0 1px light-dark(rgb(20 22 28 / 0.07), rgb(0 0 0 / 0.55)),
+		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
+}
+.fig .btn:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--ink) 4%, var(--key));
+}
+.fig .btn:active:not(:disabled) {
+	translate: 0 1px;
+	box-shadow: inset 0 1px 2px light-dark(rgb(20 22 28 / 0.2), rgb(0 0 0 / 0.7));
+}
+.fig .btn:disabled {
+	opacity: 0.45;
+	box-shadow: 0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(255 255 255 / 0.06));
+	background: transparent;
+}
+.fig .player [data-play] {
+	background: var(--ink);
+	color: var(--screen);
+}
+.fig .player [data-play]:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--ink) 86%, var(--screen));
+}
+.fig .player.compact > .btn {
+	border-radius: 50%;
+}
+.fig .player > output {
+	font-size: 0.8125rem;
+	color: var(--engrave);
+}
+
+/* Fader caps: every slider on a plate is a groove with a cap that carries an index line in the signal colour. */
+.fig input[type="range"] {
+	--_tint: var(--knob-tint, var(--ink));
+	--_rest: color-mix(in oklab, var(--ink) 16%, var(--plate));
+}
+.fig input[type="range"]::-webkit-slider-thumb {
+	inline-size: 0.875rem;
+	block-size: 1.5rem;
+	border-radius: 0.25rem;
+	background:
+		linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
+		linear-gradient(light-dark(#3a3c42, #f4f4f2), light-dark(#141518, #c9cbcf));
+	box-shadow:
+		0 0 0 2px var(--plate),
+		0 2px 3px 2px light-dark(rgb(20 22 28 / 0.22), rgb(0 0 0 / 0.6));
+}
+.fig input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb,
+.fig input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
+	box-shadow:
+		0 0 0 2px var(--plate),
+		0 3px 6px 2px light-dark(rgb(20 22 28 / 0.26), rgb(0 0 0 / 0.65));
+}
+.fig input[type="range"]::-moz-range-thumb {
+	inline-size: 0.875rem;
+	block-size: 1.5rem;
+	border-radius: 0.25rem;
+	background:
+		linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
+		linear-gradient(light-dark(#3a3c42, #f4f4f2), light-dark(#141518, #c9cbcf));
+	box-shadow:
+		0 0 0 2px var(--plate),
+		0 2px 3px 2px light-dark(rgb(20 22 28 / 0.22), rgb(0 0 0 / 0.6));
+}
+
+/* Knobs on a screen: a machined cap with a lit centre, the same object the faders are. */
+.fig.sim .knob::before {
+	inline-size: 1.375rem;
+	block-size: 1.375rem;
+	grid-area: 1 / 1;
+	background: radial-gradient(
+		circle at 50% 38%,
+		light-dark(#45474d, #ffffff),
+		light-dark(#141518, #c3c5ca) 70%
+	);
+	box-shadow:
+		0 0 0 2px var(--screen),
+		0 2px 5px 1px light-dark(rgb(20 22 28 / 0.3), rgb(0 0 0 / 0.7));
+}
+.fig.sim .knob::after {
+	content: "";
+	grid-area: 1 / 1;
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	border-radius: 50%;
+	background: var(--accent);
+	pointer-events: none;
+}
+.fig.sim .knob:hover::before,
+.fig.sim .knob[data-dragging]::before {
+	box-shadow:
+		0 0 0 2px var(--screen),
+		0 0 0 0.5rem color-mix(in oklab, var(--accent) 16%, transparent),
+		0 3px 8px 1px light-dark(rgb(20 22 28 / 0.3), rgb(0 0 0 / 0.7));
+}
+
+/* The stats an Explore writes are the instrument's meters. */
+.fig > .stats {
+	padding: 0.25rem var(--pad) 0.875rem;
+}
+.fig .stat dd {
+	font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+	.fig:is(.sim, [data-stepper], :has(> .controls)) {
+		--pad: 0.5rem;
+		margin-inline: calc(-0.5 * var(--gutter));
+		padding: 0.375rem 0.375rem 0.625rem;
+		border-radius: 1rem;
+	}
+	.fig[data-stepper] > :is(.mermaid, .schematic) {
+		padding: 1.25rem 0.5rem;
+	}
+}
+
+@media print {
+	.fig:is(.sim, [data-stepper], :has(> .controls)) {
+		box-shadow: none;
+		background: none;
+	}
+}
+
+/* A self-check's answers are keys on the bench too: raised until chosen. */
+.page fieldset.self-check > .seg span {
+	background: var(--key);
+	box-shadow:
+		inset 0 1px 0 var(--plate-hi),
+		0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(0 0 0 / 0.55)),
+		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
+	border-radius: 0.5rem;
+}
+.page fieldset.self-check > .seg label:hover span {
+	background: color-mix(in oklab, var(--ink) 4%, var(--key));
+}
+.page fieldset.self-check > .seg input:checked + span {
+	background: var(--choice-mark);
+	box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
