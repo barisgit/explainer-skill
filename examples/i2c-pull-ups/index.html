@@ -86,69 +86,64 @@
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	/* The faces a look changes (kit looks): running text with its scale (a face with a small x-height needs a larger size), and the headline and section headings with their case,
-	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in.
-	   The kit's own headings are a serif, Fraunces (kit/headings/, which pack adds to a page whose headings are the kit's), so a
-	   page reads as set type while everything measured stays Geist. */
+	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in. */
 	--font-prose: var(--font);
 	--prose-scale: 1;
-	--font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
-	--display-weight: 560;
+	--font-display: var(--font);
+	--display-weight: 650;
 	--display-case: none;
-	--display-tracking: -0.014em;
-	/* A heading's *em*, its accent phrase: the accent colour in the face's italic (upright in a face without one). */
-	--display-em: italic;
-	/* Warm paper and a brown-black ink; the dark scheme is the same paper at night, not black. */
-	--bg: light-dark(#faf6ee, #131110);
-	--surface: light-dark(#fffdf8, #1b1816);
-	--sunken: light-dark(#f1ebdf, #23201c);
-	--ink: light-dark(#1b1713, #f0e9de);
-	--muted: light-dark(#675e53, #a89e91);
+	--display-tracking: -0.02em;
+	--bg: light-dark(#f7f4ee, #0b0a09);
+	--surface: light-dark(#fffdfa, #141210);
+	--sunken: light-dark(#efebe3, #1c1916);
+	--ink: light-dark(#1c1915, #eee8de);
+	--muted: light-dark(#665e53, #a59c8f);
 	/* --rule divides; --rule-strong draws a control's edge and an axis, at 3:1 or more on --bg, --surface and --sunken. */
-	--rule: light-dark(#e5ddce, #322d27);
-	--rule-strong: light-dark(#8b806f, #7a7062);
-	--accent: light-dark(#c2330b, #ff8747);
+	--rule: light-dark(#e0d9cd, #302b26);
+	--rule-strong: light-dark(#8f8574, #706759);
+	--accent: light-dark(#b93a05, #ff8a3d);
 	/* Links are ink with a quiet underline, so the accent keeps its one meaning; a page rule --link: var(--accent) brings it back. */
 	--link: var(--ink);
 	--accent-ink: light-dark(#fff, #1b1208);
 	/* The soft tints derive from their colour (--accent, --warn, --ok, --bad, --info), so a page that changes one stays consistent. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
-	--ok: light-dark(#0f7347, #5fd39b);
-	--bad: light-dark(#b42628, #f77d6f);
-	--warn: light-dark(#8a5700, #edbc49);
+	--ok: light-dark(#18744b, #5fcf99);
+	--bad: light-dark(#b3322a, #f2776b);
+	--warn: light-dark(#8a5a00, #e8b94a);
 	--warn-soft: color-mix(in oklab, var(--warn) 11%, var(--surface));
 	--ok-soft: color-mix(in oklab, var(--ok) 11%, var(--surface));
 	--bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
 	--info-soft: color-mix(in oklab, var(--info) 11%, var(--surface));
-	--info: light-dark(#1f57a8, #8fb9f5);
+	--info: light-dark(#345e8f, #9fbeed);
 	/* Series colours: muted inks, so colour shows only where the author puts the accent (var(--accent) on the finding). Each is
-	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 86%, in the order that keeps neighbours furthest apart in
+	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 84%, in the order that keeps neighbours furthest apart in
 	   lightness, the last beside the first as in a pie; lines also take a dash per slot (Chart and Plot), and touching fills a
 	   line in the tone under them, so several stay apart without hue, in both schemes and in print. */
 	--c1: color-mix(in oklab, var(--ink) 60%, var(--bg));
-	--c2: color-mix(in oklab, var(--ink) 86%, var(--bg));
+	--c2: color-mix(in oklab, var(--ink) 84%, var(--bg));
 	--c3: color-mix(in oklab, var(--ink) 44%, var(--bg));
-	--c4: color-mix(in oklab, var(--ink) 70%, var(--bg));
+	--c4: color-mix(in oklab, var(--ink) 68%, var(--bg));
 	--c5: color-mix(in oklab, var(--ink) 52%, var(--bg));
-	--c6: color-mix(in oklab, var(--ink) 78%, var(--bg));
+	--c6: color-mix(in oklab, var(--ink) 76%, var(--bg));
 	/* The accent's three states, for marks: solid (--accent); hollow, its tint (--hollow) inside an accent outline; hatch, grey
 	   lines (--hatch) at 45 degrees every 6 px, which --hatch-fill draws as a background. */
 	--hollow: color-mix(in oklab, var(--accent) 18%, var(--bg));
 	--hatch: color-mix(in oklab, var(--ink) 60%, var(--bg));
 	--hatch-fill: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
 	/* Three text roles: display (headings have their own scale), text, and label: everything inside a figure or a control, captions, meta lines and navigation. Plot draws its text at the label's 13 px. */
-	--size-headline: clamp(2.4rem, 4.7vw, 4.25rem);
-	--size-display: clamp(1.6rem, 2.5vw, 2.2rem);
+	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
+	--size-display: clamp(1.48rem, 2.3vw, 2rem);
 	--size-text: 1.0625rem;
 	--size-label: 0.8125rem;
-	--lift: light-dark(rgb(48 32 10 / 0.14), rgb(0 0 0 / 0.5));
+	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--inset: clamp(1rem, 2.5vw, 1.25rem);
 	/* Above the masthead, and above the contents rail beside it. */
 	--page-top: clamp(2.35rem, 4vw, 3.5rem);
 	/* Between sections: the same space on every window height. */
 	--section-gap: clamp(2.25rem, 4.5vw, 3rem);
-	--radius: 0.25rem;
-	--radius-lg: 0.75rem;
+	--radius: 0.125rem;
+	--radius-lg: 0.625rem;
 	--radius-pill: 999px;
 	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
 	--shadow-raised: none;
@@ -161,10 +156,6 @@
 	/* Durations: a control's hover and press, and a change the reader caused (a step). */
 	--dur-fast: 0.15s;
 	--dur: 0.22s;
-	/* The browser's own parts take the page's colours: a native checkbox, radio or range, the text cursor, a scrollbar. */
-	accent-color: var(--accent);
-	caret-color: var(--accent);
-	scrollbar-color: var(--rule-strong) transparent;
 }
 :root[data-scheme="light"] {
 	color-scheme: light;
@@ -206,11 +197,6 @@ body {
 /* Headings that a router focuses after navigation (tabindex="-1") are not controls: no ring. */
 [tabindex="-1"]:focus {
 	outline: none;
-}
-/* A heading's numerals stand on the line at capital height (Fraunces' own hang below it, as in running text). */
-h1,
-h2 {
-	font-variant-numeric: lining-nums;
 }
 button,
 input,
@@ -379,7 +365,7 @@ h1 {
 /* The accent phrase stays on one line from tablet width up: a break at "18-minute" splits the one highlighted fact. Keep it a few words;
    on a phone it wraps like the rest of the headline, since a long phrase would run off the screen. */
 h1 em {
-	font-style: var(--display-em);
+	font-style: normal;
 	color: var(--accent);
 }
 @media (min-width: 40rem) {
@@ -399,7 +385,7 @@ h2 {
 	text-wrap: balance;
 }
 h2 em {
-	font-style: var(--display-em);
+	font-style: normal;
 	color: var(--accent);
 }
 /* Under a look's capitals (--display-case), words whose case means something keep it: pack wraps them in .cased, and code
@@ -3902,8 +3888,7 @@ details > :last-child:not(summary) {
 }
 
 /* theme: quiet warm-paper house style; page shell, figures, controls, charts, diagrams, views, trees.
-   One loud thing per screen, the headline, set large in a serif (Fraunces); everything else is Geist in plain sentence case and
-   recedes. Labels keep the case you write.
+   One loud thing per screen, the headline; everything else is set in plain sentence case and recedes. Labels keep the case you write.
    Three text roles: display, --size-text and --size-label (figures, controls, captions). Headings have their own scale:
    h1 at --size-headline, h2 at --size-display and h3 (a topic in a section) at 19px.
    Per topic, choose the accent (from the subject or a brand), dark enough for white text in light mode and light in dark mode
@@ -3969,11 +3954,9 @@ details > :last-child:not(summary) {
    callouts) and --shadow-floating (a recall), none in the kit's look.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
-   --display-case, --display-tracking, --display-em (a heading's *em*: italic, or normal). data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
-   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. The
-   headline and section headings are Fraunces (SIL OFL 1.1, licenses/fraunces.txt), 46 KB more on a page whose headings are the
-   kit's and 28 KB for the italic of an accent phrase; --font-display: var(--font) on :root sets them in Geist. For poster headings, display: condensed in the frontmatter
-   (kit display).
+   --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
+   Fonts: Geist and Geist Mono (SIL OFL 1.1, Vercel), latin subsets, about 70 KB inlined; licence in licenses/OFL.txt. For poster
+   headings, display: condensed in the frontmatter (kit display).
    Mono is for code, numbers and source lines, not for labels.
    Page CSS wins over the kit (pack puts the kit in @layer kit); pack warns when a page rule styles a class the kit styles itself.
    For an intended restyle, add a class the kit does not use to the element and the selector's last compound: class="chip verdict", .chip.verdict.
