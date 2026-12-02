@@ -1,0 +1,83 @@
+/* The controls story's layout: each block's two sides stacked, each side its light and dark boxes, each box rows of states. */
+.cx-compare {
+	display: grid;
+	gap: 1.5rem;
+	margin-block: 1rem 0;
+}
+.cx-side-name {
+	margin: 0 0 0.5rem;
+	font-size: var(--size-label);
+	font-weight: 600;
+}
+.cx-row {
+	display: grid;
+	gap: 0.375rem;
+}
+.cx-row-name {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--size-label);
+}
+.cx-cells {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.75rem 1.25rem;
+}
+.cx-cell {
+	display: grid;
+	justify-items: start;
+	gap: 0.25rem;
+	min-inline-size: 0;
+}
+.cx-show {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	min-block-size: 2.75rem;
+}
+.cx-cap {
+	color: var(--muted);
+	font-size: 0.6875rem;
+	font-variant-numeric: tabular-nums;
+}
+/* A full-width state (a player, a toolbar, a field) takes its row. */
+.cx-cell.cx-full {
+	justify-items: stretch;
+	inline-size: 100%;
+}
+.cx-cell.cx-full > .cx-show {
+	display: block;
+}
+/* What the kit places over the page (a popover, the scheme picker, a note's margin mark) drawn in the row instead. */
+.cx-here {
+	position: relative;
+	max-inline-size: none;
+	inset: auto;
+	z-index: auto;
+}
+.cx-here.cx-flat {
+	display: block;
+	inline-size: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+.cx-here.cx-flat::before {
+	content: none;
+}
+.cx-cells > .cx-cell > .cx-show > figure {
+	margin: 0;
+}
+.cx-strip {
+	inline-size: 16rem;
+}
+.cx-show > :is(.records, .controls, fieldset, figure, p) {
+	margin: 0;
+}
+.cx-trio {
+	display: flex;
+	gap: 0.5rem;
+}

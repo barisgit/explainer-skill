@@ -1,0 +1,519 @@
+/* The proposed control system, scoped to .proposed so the story draws it beside today's controls. In the kit the tokens would
+   sit on :root (01-base.css) and the rules replace those in 04-controls, 04-knob, 04-player, 04-question and the rest; a look
+   restyles every control by setting the tokens, as .look-instrument and .look-custom do at the end.
+
+   One rule per role:
+   - Heights: sm 28 (a popover's or toolbar's buttons, facets, speeds), md 36 (every button, switch and field), lg 44 (a tile, a
+     row); a context sets --control-h for what it holds, and a touch screen takes 44 throughout.
+   - One radius, --control-radius; a cell inside a track is that radius less the track's 3 px inset, so corners stay concentric.
+   - Surfaces press: hover lays a veil of the control's own text colour over its fill (--control-hover), pressing a deeper one
+     (--control-press), so one rule works on a quiet fill, an ink fill and a chosen cell. Edges (fields, boxes) firm up instead.
+   - Chosen is one look everywhere (a cell, a tile, a facet, a preset, a tab): --control-selected under --control-on-selected.
+   - Disabled fades to --control-disabled and loses its fill; focus is the one ring, --ring at --ring-offset, on the thing that
+     takes the key (a cell, a thumb, a box's label). */
+.proposed {
+	--control-sm: 1.75rem;
+	--control-md: 2.25rem;
+	--control-lg: 2.75rem;
+	--control-radius: 0.375rem;
+	--control-weight: 500;
+	/* The quiet fill (a secondary button, a track, a tile), the edge that outlines a field or a box, and a field's own fill. */
+	--control-fill: color-mix(in oklab, var(--ink) 7%, transparent);
+	--control-edge: var(--rule-strong);
+	--control-field: var(--surface);
+	/* The one strong action, and the chosen one of a set, with their text. */
+	--control-strong: var(--ink);
+	--control-on-strong: var(--bg);
+	--control-selected: var(--ink);
+	--control-on-selected: var(--bg);
+	/* What a look may add: a lit mark on the chosen, and depth for a raised control and a pressed one. None in Quiet+. */
+	--control-mark: transparent;
+	--control-shadow: none;
+	--control-shadow-on: none;
+	/* States, as amounts. */
+	--control-hover: 8%;
+	--control-press: 14%;
+	--control-disabled: 0.4;
+	/* A secondary button's material: filled (a fill, no edge) or outlined (no fill, an edge). */
+	--button-fill: var(--control-fill);
+	--button-edge: transparent;
+	/* What a reader drags: the track's thickness and the thumb, which a figure's knob shares. */
+	--track-size: 4px;
+	--thumb-size: 1.25rem;
+	--ring-offset: 2px;
+}
+@media (pointer: coarse) {
+	.proposed {
+		--control-sm: 2.75rem;
+		--control-md: 2.75rem;
+	}
+}
+
+/* ---- The state veil: every pressable surface carries it; a state sets only its strength, which eases. ---- */
+@property --_veil {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 0%;
+}
+.proposed
+	:is(
+		.btn,
+		.seg span,
+		.reset,
+		.expand,
+		.back,
+		summary,
+		.toc-toggle,
+		.sim-fold,
+		.plot-strip label,
+		[role="tab"],
+		.tree :is(summary, a)
+	) {
+	background-image: linear-gradient(
+		color-mix(in oklab, currentColor var(--_veil), transparent) 0 0
+	);
+	transition:
+		background-color var(--dur-fast),
+		border-color var(--dur-fast),
+		color var(--dur-fast),
+		box-shadow var(--dur-fast),
+		--_veil var(--dur-fast);
+}
+.proposed :focus-visible {
+	outline: var(--ring);
+	outline-offset: var(--ring-offset);
+}
+
+/* ---- Buttons: primary, secondary, ghost, icon. ---- */
+.proposed :is(.btn, .reset, .expand, .back) {
+	--_h: var(--control-h, var(--control-md));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-block-size: var(--_h);
+	padding: 0 calc(var(--_h) / 3);
+	border: 1px solid var(--button-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--button-fill);
+	box-shadow: var(--control-shadow);
+	color: var(--ink);
+	font-size: var(--size-label);
+	font-weight: var(--control-weight);
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+}
+.proposed :is(.btn, .reset, .expand, .back):hover:not(:disabled) {
+	--_veil: var(--control-hover);
+}
+.proposed :is(.btn, .reset, .expand, .back):active:not(:disabled) {
+	--_veil: var(--control-press);
+	box-shadow: var(--control-shadow-on);
+}
+.proposed .btn.primary {
+	border-color: transparent;
+	background-color: var(--control-strong);
+	color: var(--control-on-strong);
+}
+/* Only what can act now is filled: a disabled primary takes the secondary's material, then every disabled control fades. */
+.proposed .btn.primary:disabled {
+	border-color: var(--button-edge);
+	background-color: var(--button-fill);
+	color: var(--ink);
+}
+.proposed .btn:disabled {
+	opacity: var(--control-disabled);
+	box-shadow: none;
+	cursor: not-allowed;
+}
+/* Ghost: quiet actions beside a stronger one (Reset, Delete, Expand all, a view's way back, a table's Show more). */
+.proposed :is(.reset, .expand, .back, .player > [data-reset], .btn.reply-delete) {
+	border-color: transparent;
+	background-color: transparent;
+	box-shadow: none;
+}
+.proposed .reset {
+	margin-inline-start: auto;
+}
+/* The way back keeps its text on the column's edge, its padding hanging into the margin. */
+.proposed .back {
+	margin-inline-start: calc(var(--_h) / -3);
+	margin-block-end: 1.5rem;
+}
+.proposed .btn.reply-delete {
+	margin-inline-end: auto;
+	color: var(--muted);
+}
+.proposed .btn.reply-delete:hover:not(:disabled) {
+	color: var(--bad);
+}
+/* A destructive second press (Clear, armed). */
+.proposed .btn.is-armed {
+	border-color: transparent;
+	background-color: var(--bad);
+	color: var(--bg);
+}
+/* Icon buttons are squares of the height they are in; their name stays for assistive tech, the icon is the ::before. */
+.proposed :is(.player [data-play], .player [data-frame], .player.compact > .btn) {
+	inline-size: var(--_h);
+	padding: 0;
+	font-size: 0;
+}
+/* Over a drawing an icon button keeps its fill opaque, so lines do not show through it. */
+.proposed .player.compact > .btn {
+	border-radius: var(--control-radius);
+	background:
+		linear-gradient(color-mix(in oklab, currentColor var(--_veil), transparent) 0 0),
+		linear-gradient(var(--button-fill) 0 0), var(--under);
+}
+/* A toggle button that stays pressed (a preset the params match, a facet) is chosen, as a cell is. Play keeps its own fill. */
+.proposed .btn[aria-pressed="true"]:not([data-play]),
+.proposed .records > .facets button[aria-pressed="true"] {
+	border-color: transparent;
+	background-color: var(--control-selected);
+	color: var(--control-on-selected);
+	box-shadow:
+		var(--control-shadow-on),
+		inset 0 -2px 0 var(--control-mark);
+}
+
+/* ---- One segmented control: Choice, the speeds, a toolbar's view switch, a record's answer, tabs, the plot strip. ---- */
+.proposed :is(.seg, [role="tablist"]) {
+	--_h: var(--control-h, var(--control-md));
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 3px;
+	border: 0;
+	border-radius: var(--control-radius);
+	background: var(--control-fill);
+	overflow: visible;
+}
+.proposed :is(.seg span, [role="tab"]) {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: calc(var(--_h) - 6px);
+	margin: 0;
+	padding: 0 calc(var(--_h) / 3);
+	border: 0;
+	border-radius: max(1px, var(--control-radius) - 3px);
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--muted);
+	font-size: var(--size-label);
+	font-weight: var(--control-weight);
+	line-height: 1.2;
+	text-decoration: none;
+}
+.proposed :is(.seg label:hover span, [role="tab"]:hover) {
+	--_veil: var(--control-hover);
+	color: var(--ink);
+}
+.proposed :is(.seg label:active span, [role="tab"]:active) {
+	--_veil: var(--control-press);
+}
+.proposed :is(.seg input:checked + span, [role="tab"][aria-selected="true"]) {
+	background-color: var(--control-selected);
+	color: var(--control-on-selected);
+	box-shadow:
+		var(--control-shadow),
+		inset 0 -2px 0 var(--control-mark);
+}
+.proposed .seg input:focus-visible + span {
+	outline: var(--ring);
+	outline-offset: var(--ring-offset);
+}
+.proposed .seg input:disabled + span {
+	opacity: var(--control-disabled);
+	cursor: not-allowed;
+}
+/* Speeds and a record's answer are compact switches. */
+.proposed :is(.player .seg, .records .answer .seg) {
+	--control-h: var(--control-sm);
+}
+.proposed [role="tablist"] {
+	border-block-end: 0;
+}
+/* The plot strip is the same switch under a plot's columns: its track spans the columns (plot.js pads it to them). */
+.proposed .plot-strip {
+	padding-block: 3px;
+	border-radius: var(--control-radius);
+	background: var(--control-fill);
+	background-clip: content-box;
+	font-weight: var(--control-weight);
+}
+.proposed .plot-strip label {
+	min-block-size: calc(var(--control-lg) - 6px);
+	margin-inline: 1px;
+	border: 0;
+	border-radius: max(1px, var(--control-radius) - 3px);
+	color: var(--muted);
+}
+.proposed .plot-strip label:hover {
+	--_veil: var(--control-hover);
+	color: var(--ink);
+}
+.proposed .plot-strip label:has(input:checked) {
+	border: 0;
+	background-color: var(--control-selected);
+	color: var(--control-on-selected);
+	box-shadow: var(--control-shadow);
+}
+.proposed .plot-strip label:has(input:focus-visible) {
+	outline: var(--ring);
+	outline-offset: var(--ring-offset);
+}
+
+/* ---- Checks: a box and a dot, edged in --control-edge; chosen, filled in --control-selected, a box with its check cut out. ---- */
+/* The label takes the ring, so it pads into the gap beside it. */
+.proposed .toggle {
+	gap: 0.5rem;
+	min-block-size: var(--control-md);
+	margin-inline: -0.375rem;
+	padding-inline: 0.375rem;
+	border-radius: var(--control-radius);
+}
+.proposed .toggle input {
+	inline-size: 1rem;
+	block-size: 1rem;
+	border: 1.5px solid var(--control-edge);
+	border-radius: max(2px, var(--control-radius) / 2);
+	background: var(--control-field);
+	box-shadow: none;
+	outline: none;
+}
+.proposed .toggle:hover input:not(:disabled) {
+	border-color: var(--ink);
+}
+.proposed .toggle input:checked {
+	border-color: transparent;
+	background: var(--swatch, var(--control-strong));
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.7 2.7L12 5.6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% no-repeat,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
+}
+.proposed .toggle:has(> input:focus-visible) {
+	outline: var(--ring);
+	outline-offset: var(--ring-offset);
+}
+.proposed .toggle input:disabled {
+	opacity: var(--control-disabled);
+}
+.proposed .toggle input:not(:checked) + span {
+	color: var(--ink);
+}
+/* A Question's options are tiles of the secondary's material, at text size: each a 44 px row with its dot or box in the
+   tile's text colour, so a chosen tile (in --control-selected) carries a dot of its own text colour. */
+.proposed fieldset:is([data-reply], .self-check) > .seg {
+	gap: 0.375rem;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+}
+.proposed fieldset:is([data-reply], .self-check) > .seg span {
+	justify-content: flex-start;
+	gap: 0.625rem;
+	min-block-size: var(--control-lg);
+	padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+	border: 1px solid var(--button-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--button-fill);
+	box-shadow: var(--control-shadow);
+	color: var(--ink);
+	font-size: inherit;
+	text-align: start;
+}
+.proposed fieldset:is([data-reply], .self-check) > .seg span::before {
+	inline-size: 1rem;
+	block-size: 1rem;
+	border: 1.5px solid currentColor;
+	background: none;
+	box-shadow: none;
+}
+.proposed fieldset:is([data-reply], .self-check) > .seg input[type="checkbox"] + span::before {
+	border-radius: max(2px, var(--control-radius) / 2);
+}
+.proposed fieldset:is([data-reply], .self-check) > .seg input:checked + span {
+	border-color: transparent;
+	background-color: var(--control-selected);
+	color: var(--control-on-selected);
+	box-shadow:
+		var(--control-shadow-on),
+		inset 0 -2px 0 var(--control-mark);
+}
+.proposed fieldset:is([data-reply], .self-check) > .seg input[type="radio"]:checked + span::before {
+	background: radial-gradient(currentColor 0 0.2rem, transparent calc(0.2rem + 0.5px));
+	box-shadow: none;
+}
+.proposed
+	fieldset:is([data-reply], .self-check)
+	> .seg
+	input[type="checkbox"]:checked
+	+ span::before {
+	border-color: transparent;
+	background: currentColor;
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.7 2.7L12 5.6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% no-repeat,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
+}
+/* A self-check's verdict stays a tint and ring in --ok or --bad, never the chosen fill. */
+.proposed
+	fieldset.self-check:has(> .seg input:checked)
+	> .seg
+	:is(input:checked, input[data-right])
+	+ span {
+	border-color: transparent;
+	color: var(--choice-mark);
+	box-shadow: inset 0 0 0 2px var(--choice-mark);
+}
+.proposed fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
+	background-color: color-mix(in oklab, var(--choice-mark) 10%, transparent);
+}
+/* A wrong answer keeps its strike, so the verdict is not colour alone. */
+.proposed
+	fieldset.self-check:has(> .seg input:checked)
+	> .seg
+	input:checked:not([data-right])
+	+ span {
+	text-decoration: line-through;
+}
+/* A row of a table to choose from: its input is the dot. */
+.proposed fieldset[data-reply] .compare tbody > tr > th > label:first-child > input {
+	border: 1.5px solid var(--control-edge);
+	background: var(--control-field);
+}
+.proposed fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checked {
+	border-color: var(--control-selected);
+	background: radial-gradient(
+		var(--control-on-selected) 0 0.17rem,
+		var(--control-selected) calc(0.17rem + 0.5px)
+	);
+	box-shadow: none;
+}
+
+/* ---- Fields: input, select, textarea, one look; edged, on --control-field. ---- */
+.proposed
+	:is(
+		select,
+		input[type="number"],
+		input[type="text"],
+		input[type="search"],
+		input[type="date"],
+		textarea
+	) {
+	--_h: var(--control-h, var(--control-md));
+	min-block-size: var(--_h);
+	padding: 0 0.625rem;
+	border: 1px solid var(--control-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--control-field);
+	box-shadow: none;
+	color: var(--ink);
+	transition: border-color var(--dur-fast);
+}
+.proposed textarea {
+	padding-block: 0.4375rem;
+}
+.proposed
+	:is(select, input, textarea):hover:not(
+		:disabled,
+		:focus-visible,
+		[type="range"],
+		[type="checkbox"],
+		[type="radio"]
+	) {
+	border-color: var(--muted);
+}
+.proposed
+	:is(select, input, textarea):focus-visible:not(
+		[type="range"],
+		[type="checkbox"],
+		[type="radio"]
+	) {
+	border-color: var(--ink);
+}
+.proposed
+	:is(select, input:not([type="range"], [type="checkbox"], [type="radio"]), textarea):disabled {
+	opacity: var(--control-disabled);
+	cursor: not-allowed;
+}
+/* Every select draws one chevron, two hairlines in the text's colour, at its end (after the fields' padding, so not with it). */
+.proposed select:not([multiple]) {
+	--_line: transparent calc(50% - 0.75px), currentColor 0 calc(50% + 0.75px), transparent 0;
+	appearance: none;
+	padding-inline-end: 1.875rem;
+	background-image: linear-gradient(45deg, var(--_line)), linear-gradient(135deg, var(--_line));
+	background-position:
+		calc(100% - 1rem) 55%,
+		calc(100% - 0.625rem) 55%;
+	background-size: 0.375rem 0.375rem;
+	background-repeat: no-repeat;
+	cursor: pointer;
+}
+.proposed select.scheme-picker {
+	--control-h: var(--control-sm);
+	font-size: var(--size-label);
+}
+.proposed .scheme-control::after {
+	content: none;
+}
+
+/* ---- Rows that open (a fold, a tree branch, the contents, a lab's group): the row's veil, no colour change, one chevron. ---- */
+.proposed :is(summary, .sim-fold, .toc-toggle):hover,
+.proposed .tree :is(summary, a):hover {
+	--_veil: var(--control-hover);
+	background-color: transparent;
+	color: inherit;
+}
+.proposed :is(summary, .sim-fold, .toc-toggle) {
+	border-radius: var(--control-radius);
+}
+.proposed :is(summary, .toc-toggle, .sim-fold)::before {
+	transition: transform var(--dur) var(--ease);
+}
+.proposed :is(summary, .toc-toggle, .sim-fold):hover::before {
+	border-color: var(--ink);
+}
+
+/* ---- Records: its filters are compact toggle buttons, chosen as a cell is. ---- */
+.proposed .records > .facets button {
+	--_h: var(--control-sm);
+	min-block-size: var(--_h);
+	padding: 0 0.625rem;
+	border: 1px solid var(--button-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--button-fill);
+	background-image: linear-gradient(
+		color-mix(in oklab, currentColor var(--_veil), transparent) 0 0
+	);
+	font-weight: var(--control-weight);
+}
+.proposed .records > .facets button:hover {
+	--_veil: var(--control-hover);
+	border-color: var(--button-edge);
+}
+.proposed .records > .facets button[aria-pressed="true"] .count {
+	color: inherit;
+	opacity: 0.75;
+}
+.proposed .records > .toolbar {
+	--control-h: var(--control-md);
+}
+.proposed :is(.records .tree-row, .records tbody tr, .records .lane li):focus-visible {
+	outline-offset: calc(-1 * var(--ring-offset));
+}
+
+/* ---- The reply: a popover's buttons are compact; every field in it is a field. ---- */
+.proposed .reply-note-pop {
+	--control-h: var(--control-sm);
+}
+.proposed .reply-note-pop .reply-row .btn {
+	min-block-size: var(--control-sm);
+	padding-block: 0;
+}

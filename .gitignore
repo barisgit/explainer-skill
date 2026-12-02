@@ -3,3 +3,4 @@ node_modules
 .evidence/
 stories/*/index.html
 stories/looks/looks.css
+stories/controls/look.css
