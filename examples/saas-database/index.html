@@ -169,9 +169,9 @@
 	--control-sm: 2rem;
 	--control-md: 2.5rem;
 	--control-lg: 3rem;
-	--control-radius: 999px;
-	/* The corner family, all from --control-radius and worked out where it is used (so a look or a box that sets the corner
-	   changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
+	--control-radius: 0.75rem;
+	/* The corner family, all from --control-radius (12 px, owner 2026-12-02; a look or page may set a pill, 999px, or 8px) and
+	   worked out where it is used (so a look or a box that sets the corner changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
 	   takes that less the inset, so the two stay concentric even when the cells wrap; a
 	   box that can hold several lines (a text area, an answer tile) min(radius, --space-3), since a pill's ends would cut into
 	   its lines. */
@@ -207,9 +207,12 @@
 	--control-press: 11%;
 	--control-disabled: 0.4;
 	/* What a reader drags: a bar filled up to a puck in --control-field; a figure's knob is the same puck. --knob-tint, on a
-	   figure or a page, sets the fill. */
+	   figure or a page, sets the fill. In the dark scheme the fill is --track-dark of the tint mixed into the tone under it
+	   (owner 2026-12-02: a full accent bar was loud on black); 72% keeps the filled part 3:1 on the bar for the accent and every
+	   role colour. A look sets 100% for the full tint. */
 	--track-size: 1.375rem;
 	--track-fill: var(--accent);
+	--track-dark: 72%;
 	/* The tone under the current block: --bg on the page, --surface in a popover, --sunken in a band. Halos and split cells use it. */
 	--under: var(--bg);
 	--ease: cubic-bezier(0.25, 1, 0.5, 1);
@@ -2053,7 +2056,12 @@ output {
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
    script. Firefox draws its own track and progress. The focus ring goes round the box, as a button's does. */
 input[type="range"] {
-	--_fill: var(--knob-tint, var(--track-fill));
+	--_tint: var(--knob-tint, var(--track-fill));
+	--_rest: light-dark(
+		var(--_tint),
+		color-mix(in oklab, var(--_tint) var(--track-dark), var(--under))
+	);
+	--_fill: var(--_rest);
 	--_bar: var(--track-size);
 	--_gap: calc((var(--control-md) - var(--_bar)) / 2);
 	--_r: min(var(--control-radius), var(--_bar) / 2);
@@ -2073,7 +2081,7 @@ input[type="range"] {
 	cursor: pointer;
 }
 input[type="range"]:hover:not(:disabled) {
-	--_fill: color-mix(in oklab, var(--knob-tint, var(--track-fill)) 86%, var(--ink));
+	--_fill: color-mix(in oklab, var(--_rest) 86%, var(--ink));
 }
 input[type="range"]:disabled {
 	--_fill: color-mix(in oklab, var(--ink) 30%, var(--control-field));
@@ -4109,7 +4117,7 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
    --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (callouts)
    and --shadow-floating (a recall), none in the kit's look. Every control: --control-sm --control-md --control-lg (heights),
    --control-radius, --control-fill --control-tray --control-edge --control-field, --control-strong (the primary),
-   --control-selected (the chosen one), --control-shadow, --track-size --track-fill (sliders; --knob-tint on a figure).
+   --control-selected (the chosen one), --control-shadow, --track-size --track-fill --track-dark (sliders; --knob-tint on a figure).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
    --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
