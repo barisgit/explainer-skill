@@ -99,9 +99,9 @@
 	--control-sm: 2rem;
 	--control-md: 2.5rem;
 	--control-lg: 3rem;
-	--control-radius: 999px;
-	/* The corner family, all from --control-radius and worked out where it is used (so a look or a box that sets the corner
-	   changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
+	--control-radius: 0.75rem;
+	/* The corner family, all from --control-radius (12 px, owner 2026-12-02; a look or page may set a pill, 999px, or 8px) and
+	   worked out where it is used (so a look or a box that sets the corner changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
 	   takes that less the inset, so the two stay concentric even when the cells wrap; a
 	   box that can hold several lines (a text area, an answer tile) min(radius, --space-3), since a pill's ends would cut into
 	   its lines. */
@@ -137,9 +137,12 @@
 	--control-press: 11%;
 	--control-disabled: 0.4;
 	/* What a reader drags: a bar filled up to a puck in --control-field; a figure's knob is the same puck. --knob-tint, on a
-	   figure or a page, sets the fill. */
+	   figure or a page, sets the fill. In the dark scheme the fill is --track-dark of the tint mixed into the tone under it
+	   (owner 2026-12-02: a full accent bar was loud on black); 72% keeps the filled part 3:1 on the bar for the accent and every
+	   role colour. A look sets 100% for the full tint. */
 	--track-size: 1.375rem;
 	--track-fill: var(--accent);
+	--track-dark: 72%;
 	/* The tone under the current block: --bg on the page, --surface in a popover, --sunken in a band. Halos and split cells use it. */
 	--under: var(--bg);
 	--ease: cubic-bezier(0.25, 1, 0.5, 1);

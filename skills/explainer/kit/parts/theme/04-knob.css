@@ -7,7 +7,12 @@
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
    script. Firefox draws its own track and progress. The focus ring goes round the box, as a button's does. */
 input[type="range"] {
-	--_fill: var(--knob-tint, var(--track-fill));
+	--_tint: var(--knob-tint, var(--track-fill));
+	--_rest: light-dark(
+		var(--_tint),
+		color-mix(in oklab, var(--_tint) var(--track-dark), var(--under))
+	);
+	--_fill: var(--_rest);
 	--_bar: var(--track-size);
 	--_gap: calc((var(--control-md) - var(--_bar)) / 2);
 	--_r: min(var(--control-radius), var(--_bar) / 2);
@@ -27,7 +32,7 @@ input[type="range"] {
 	cursor: pointer;
 }
 input[type="range"]:hover:not(:disabled) {
-	--_fill: color-mix(in oklab, var(--knob-tint, var(--track-fill)) 86%, var(--ink));
+	--_fill: color-mix(in oklab, var(--_rest) 86%, var(--ink));
 }
 input[type="range"]:disabled {
 	--_fill: color-mix(in oklab, var(--ink) 30%, var(--control-field));
