@@ -62,6 +62,7 @@ test("layouts.css and scrolly.js come only with a page that uses them", async ()
 const pinnedPage = scrollyPage.replace('<div class="scrolly">', '<div class="scrolly pinned">');
 
 /** The step shown, the captions shown, and whether the player shows, after scrolling caption `at` (1-based) to the window's 60%. */
+type Read = { step: number; shown: number; player: boolean };
 const READ = (at: number) => `(async () => {
 	const root = document.querySelector('.scrolly [data-stepper]');
 	const items = [...root.querySelectorAll('[data-captions] > li')];
@@ -172,8 +173,8 @@ test("compact: captions at their natural spacing, and every step from the first 
 
 test("compact: a key scrolls to where its step shows; a page too short to scroll keeps the player; phone and print get the plain Stepper", async () => {
 	const output = await pack("compact-keys", scrollyPage.replace("Text after the steps.", filler));
-	const keyed = await inPage(output, (cdp) =>
-		cdp.evaluate(
+	const { keyed, narrow, wide } = await inPage(output, async (cdp) => {
+		const keyed = await cdp.evaluate<unknown[]>(
 			`(async () => {
 			const root = document.querySelector('.scrolly [data-stepper]');
 			const items = [...root.querySelectorAll('[data-captions] > li')];
@@ -191,8 +192,25 @@ test("compact: a key scrolls to where its step shows; a page too short to scroll
 			return seen;
 		})()`,
 			true,
-		),
-	);
+		);
+		// Crossing 56rem by resize: the plain Stepper keeps the step, and wide again the step follows the scroll.
+		const size = (width: number) =>
+			cdp.send("Emulation.setDeviceMetricsOverride", {
+				width,
+				height: 800,
+				deviceScaleFactor: 1,
+				mobile: false,
+			});
+		await size(800);
+		const narrow = await cdp.evaluate<Read>(READ(0), true);
+		await size(1200);
+		const wide = await cdp.evaluate<Read>(READ(0), true);
+		await cdp.evaluate("scrollBy(0, 1)");
+		const nudged = await cdp.evaluate<Read>(READ(0), true);
+		return { keyed, narrow, wide: { ...wide, steady: wide.step === nudged.step } };
+	});
+	expect(narrow).toEqual({ step: 3, shown: 1, player: true });
+	expect(wide).toEqual({ step: 3, shown: 4, player: false, steady: true });
 	expect(keyed).toEqual([
 		[2, true],
 		[3, true],

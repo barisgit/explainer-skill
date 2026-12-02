@@ -4,6 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const STORIES = join(ROOT, "stories");
@@ -39,23 +40,19 @@ if (unknown.length) {
  */
 function writeLooksCss(): void {
 	const kit = join(ROOT, "skills", "explainer", "kit");
-	const rootBlock = (css: string) => css.match(/^:root \{\n([\s\S]*?)^\}/m)?.[1] ?? "";
-	const base = rootBlock(readFileSync(join(kit, "parts", "theme", "01-base.css"), "utf8")).replace(
+	const rootBlocks = (css: string) =>
+		[...css.matchAll(/^:root \{\n([\s\S]*?)^\}/gm)].map((match) => match[1]).join("");
+	const base = rootBlocks(readFileSync(join(kit, "parts", "theme", "01-base.css"), "utf8")).replace(
 		/^\tcolor-scheme:.*\n/m,
 		"",
 	);
-	const looks = [
-		"quiet",
-		...readdirSync(join(kit, "looks"))
-			.map((file) => file.replace(/\.css$/, ""))
-			.sort(),
-	];
+	const looks = ["quiet", ...lookNames()];
 	const blocks = looks.map((name) => {
-		const css = name === "quiet" ? "" : readFileSync(join(kit, "looks", `${name}.css`), "utf8");
+		const css = name === "quiet" ? "" : readFileSync(lookFile(name), "utf8");
 		const faces = (css.match(/@font-face \{[\s\S]*?^\}/gm) ?? [])
 			.join("\n")
 			.replaceAll('url("../fonts/', 'url("../../skills/explainer/kit/fonts/');
-		return `${faces}\n.look-${name} {\n${base}${rootBlock(css)}\tbackground: var(--bg);\n\tcolor: var(--ink);\n}\n`;
+		return `${faces}\n.look-${name} {\n${base}${rootBlocks(css)}\tbackground: var(--bg);\n\tcolor: var(--ink);\n}\n`;
 	});
 	writeFileSync(
 		join(STORIES, "looks", "looks.css"),

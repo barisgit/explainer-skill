@@ -47,36 +47,45 @@
 		return { start, end };
 	}
 
-	/** The captions' tops, as fractions of the list's height from its top, and the list's box. */
-	function slots(root: HTMLElement): { tops: number[]; box: DOMRect } | null {
+	interface Run {
+		start: number;
+		end: number;
+		tops: number[];
+	}
+
+	/** The compact block measured once: its runway and captions' tops; null where the page cannot scroll through it. */
+	function measure(root: HTMLElement): Run | null {
+		const { start, end } = runway(root);
+		const tops = slots(root);
+		return end > start && tops ? { start, end, tops } : null;
+	}
+
+	/** The captions' tops, as fractions of the list's height from its top; null while the list has no box. */
+	function slots(root: HTMLElement): number[] | null {
 		const list = root.querySelector<HTMLElement>(":scope > [data-captions]");
 		const box = list?.getBoundingClientRect();
 		if (!box?.height) {
 			return null;
 		}
-		return {
-			tops: captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height),
-			box,
-		};
+		return captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height);
 	}
 
 	/** The step scrolling puts the reader on, or 0 where scrolling sets none. */
-	function scrolledStep(s: Scrolly): number {
+	function scrolledStep(s: Scrolly, run: Run | null): number {
 		const captions = captionsOf(s.root);
 		if (s.pinned) {
 			const at = window.innerHeight * PINNED_LINE;
 			return Math.max(1, captions.filter((li) => li.getBoundingClientRect().top <= at).length);
 		}
-		const { start, end } = runway(s.root);
-		const at = slots(s.root);
-		if (end <= start || !at) {
+		if (!run) {
 			return 0;
 		}
+		const { start, end, tops } = run;
 		const progress = clamp((window.scrollY - start) / (end - start), 0, 1);
 		// The last step at the runway's end, though its caption's top is short of the list's bottom.
 		return progress >= 1
 			? captions.length
-			: Math.max(1, at.tops.filter((top) => top <= progress).length);
+			: Math.max(1, tops.filter((top) => top <= progress).length);
 	}
 
 	/** Where the window scrolls to show `step`: its caption on the reading line, or the middle of its share of the runway. */
@@ -90,13 +99,13 @@
 				window.scrollY + caption.getBoundingClientRect().top - window.innerHeight * PINNED_LINE + 1
 			);
 		}
-		const { start, end } = runway(s.root);
-		const at = slots(s.root);
-		if (end <= start || !at) {
+		const run = measure(s.root);
+		if (!run) {
 			return null;
 		}
-		const from = at.tops[step - 1] ?? 0;
-		const to = at.tops[step] ?? 1;
+		const { start, end, tops } = run;
+		const from = tops[step - 1] ?? 0;
+		const to = tops[step] ?? 1;
 		return start + ((from + to) / 2) * (end - start);
 	}
 
@@ -113,7 +122,10 @@
 	}
 
 	function sync(s: Scrolly, ease: boolean) {
-		const step = WIDE.matches && s.root.hasAttribute("data-live") ? scrolledStep(s) : 0;
+		const step =
+			WIDE.matches && s.root.hasAttribute("data-live")
+				? scrolledStep(s, s.pinned ? null : measure(s.root))
+				: 0;
 		// layouts.css hides the player while this attribute is on: scrolling is the control then.
 		s.root.toggleAttribute("data-scrolling", step > 0);
 		if (!step) {
@@ -155,6 +167,10 @@
 			if (entry.target.parentElement) {
 				centre(entry.target.parentElement);
 			}
+		}
+		// A font or height change moves the captions under the scroll: the step follows without waiting for the reader.
+		for (const s of all) {
+			sync(s, false);
 		}
 	});
 
