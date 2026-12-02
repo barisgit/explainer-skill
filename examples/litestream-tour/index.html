@@ -1407,13 +1407,13 @@ figure:not([class]) > img {
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
-	max-block-size: 65svh;
+	max-block-size: 60svh;
 }
-/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+/* No ratio makes it taller than 60% of the screen, which leaves its controls in sight: a tall drawing narrows its box
    instead, centred, so the drawing keeps its shape. */
 [data-stage][style*="--aspect"] {
 	--_ratio: var(--aspect);
-	max-inline-size: calc(65svh * var(--_ratio));
+	max-inline-size: calc(60svh * var(--_ratio));
 	margin-inline: auto;
 }
 [data-stage][style*="--aspect"] > canvas {
@@ -3902,7 +3902,7 @@ details > :last-child:not(summary) {
    (energy sources, parties) take real hues: --c1..--c6 on :root, as light-dark() pairs like the accent. A mark takes one of the
    accent's three states: solid, hollow (--hollow inside an accent outline) or hatch (--hatch lines at 45 degrees, --hatch-fill as
    a background), for done, planned and estimated, say.
-   Classes: page masthead meta label cols wide band beside minor (and scrolly, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
+   Classes: page masthead meta label cols wide band beside minor (and scrolly, scrolly pinned, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
    controls seg toggle field player btn reset | stats chip legend callout caveat procedure detail details tabs | rank compare num mark expand |
    view view-head back | tree tree-head (hierarchical records as nested <details>, number columns sized by --tree-cols under an
    optional head) | records (kit Records' block: its tree, table.compare and board) | toolbar (the row over a records section: a .seg view switch, <input

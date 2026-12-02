@@ -1407,13 +1407,13 @@ figure:not([class]) > img {
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
-	max-block-size: 65svh;
+	max-block-size: 60svh;
 }
-/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+/* No ratio makes it taller than 60% of the screen, which leaves its controls in sight: a tall drawing narrows its box
    instead, centred, so the drawing keeps its shape. */
 [data-stage][style*="--aspect"] {
 	--_ratio: var(--aspect);
-	max-inline-size: calc(65svh * var(--_ratio));
+	max-inline-size: calc(60svh * var(--_ratio));
 	margin-inline: auto;
 }
 [data-stage][style*="--aspect"] > canvas {
@@ -3902,7 +3902,7 @@ details > :last-child:not(summary) {
    (energy sources, parties) take real hues: --c1..--c6 on :root, as light-dark() pairs like the accent. A mark takes one of the
    accent's three states: solid, hollow (--hollow inside an accent outline) or hatch (--hatch lines at 45 degrees, --hatch-fill as
    a background), for done, planned and estimated, say.
-   Classes: page masthead meta label cols wide band beside minor (and scrolly, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
+   Classes: page masthead meta label cols wide band beside minor (and scrolly, scrolly pinned, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
    controls seg toggle field player btn reset | stats chip legend callout caveat procedure detail details tabs | rank compare num mark expand |
    view view-head back | tree tree-head (hierarchical records as nested <details>, number columns sized by --tree-cols under an
    optional head) | records (kit Records' block: its tree, table.compare and board) | toolbar (the row over a records section: a .seg view switch, <input
@@ -4836,19 +4836,21 @@ math {
      ...one figure: an svg, a Mermaid fence or a Chart...
      </Stepper>
      </div>
-     From 56rem the captions become the text, one paragraph a step, beside the pinned figure, and the caption crossing the
-     middle of the window is the step; the player hides, and the arrow keys (stepper focused) scroll to theirs. A phone
-     and print get the plain Stepper with its controls.
-     Write each caption as a short paragraph; the figure is its first child, in about 3/5 of the width, so stack a wide
-     drawing (Mermaid subgraphs joined by a ~~~ link).
+     From 56rem the captions become the text, one short paragraph a step, beside the figure, and the step follows the block
+     through the window, the first step as it comes into view, the last as it leaves or the page ends; the player hides, and the
+     arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
+     half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
+     print get the plain Stepper with its controls.
+     The figure is its first child, in about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
      <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
      .fig-side stands at the figure's end from 56rem, under it on a phone. .fig-over lays a few words or numbers over the
      visual's top-start corner instead (style="inset: auto 1rem 1rem auto" moves it), on the page's tone; under it on a phone.
    pack brings this file with a page that uses .scrolly, .fig-side or .fig-over. */
 
-/* Scrollytelling: a Stepper whose captions are the text. The figure is pinned in the row the captions make, so it stays in
-   view until the last caption has passed the middle of the window; extra children sit under it after the text. */
+/* Scrollytelling: a Stepper whose captions are the text, beside its figure. The figure sticks in the row the captions make, so it
+   stays in view while they pass: in the compact default only where its paragraphs are taller than it; in .scrolly.pinned, a stage
+   whose captions stand about half a window apart, until the last has passed the middle. Extra children sit under it after the text. */
 @media screen and (min-width: 56rem) {
 	.scrolly > [data-stepper] {
 		display: grid;
@@ -4870,8 +4872,8 @@ math {
 		max-block-size: calc(100vh - 2 * var(--pin-top));
 		overflow: auto;
 	}
-	/* Scrolling is the control here; the stepper keeps its keys while it has focus. */
-	.scrolly > [data-stepper][data-live] > .player {
+	/* Scrolling is the control while kit:scrolly.js says so; the stepper keeps its keys while it has focus. */
+	.scrolly > [data-stepper][data-scrolling] > .player {
 		display: none;
 	}
 	.scrolly > [data-stepper] > [data-captions] {
@@ -4880,10 +4882,9 @@ math {
 		padding: 0;
 		list-style: none;
 	}
-	/* About one step a half window: each caption has the reading line to itself before the next arrives. */
 	.scrolly > [data-stepper] > [data-captions] > li {
 		display: block;
-		margin-block-end: 40vh;
+		margin-block-end: 1em;
 		padding-inline-start: 1rem;
 		border-inline-start: 2px solid var(--rule);
 		font-family: var(--font-prose);
@@ -4891,6 +4892,13 @@ math {
 		line-height: 1.65;
 	}
 	.scrolly > [data-stepper] > [data-captions] > li:last-child {
+		margin-block-end: 0;
+	}
+	/* Pinned: about one step a half window, so each caption has the reading line to itself before the next arrives. */
+	.scrolly.pinned > [data-stepper] > [data-captions] > li {
+		margin-block-end: 40vh;
+	}
+	.scrolly.pinned > [data-stepper] > [data-captions] > li:last-child {
 		margin-block-end: 35vh;
 	}
 	.scrolly > [data-stepper][data-live] > [data-captions] > li {
@@ -8796,22 +8804,76 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 })();
 </script>
 <script>/* scrolly: a Stepper in <div class="scrolly"> steps as its captions scroll past (kit layouts). pack includes it, with kit:layouts.css,
-   for that markup. From 56rem the captions stand as text beside the pinned figure and the caption crossing the middle of the window
-   is the step; the player hides there, and the arrow keys (stepper focused) scroll to their caption, so scroll and step never
-   disagree. Narrower, and in print, it is the plain Stepper with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
+   for that markup. From 56rem the captions stand as text beside the figure, and scrolling sets the step. Compact (the default): the
+   steps run first to last while the block passes the window, from a quarter window before it is all in view to a quarter window
+   after it starts to leave (a block taller than the window: from its top at the window's top to its bottom at the window's bottom,
+   padded alike), within the scroll the page has, so the first step shows at the page's top and the last at its end; each step holds
+   for its caption's share of the captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
+   step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
+   never disagree; a compact block on a page too short to scroll keeps its player. Narrower, and in print, it is the plain Stepper
+   with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
 (() => {
   const WIDE = matchMedia("screen and (min-width: 56rem)");
   const STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const MOTION_MS = 280;
   const HOLD_MS = 1200;
+  const PINNED_LINE = 0.6;
+  const PAD = 0.25;
   const captionsOf = (root) => [
     ...root.querySelectorAll(":scope > [data-captions] > li")
   ];
-  const line = () => window.innerHeight * 0.6;
-  function scrolledStep(root) {
-    const at = line();
-    const passed = captionsOf(root).filter((li) => li.getBoundingClientRect().top <= at).length;
-    return Math.max(1, passed);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  function runway(root) {
+    const box = root.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    const h = window.innerHeight;
+    const max = document.documentElement.scrollHeight - h;
+    const entered = top + box.height - h;
+    const start = clamp(Math.min(entered, top) - PAD * h, 0, max);
+    const end = clamp(Math.max(entered, top) + PAD * h, 0, max);
+    return { start, end };
+  }
+  function slots(root) {
+    const list = root.querySelector(":scope > [data-captions]");
+    const box = list?.getBoundingClientRect();
+    if (!box?.height) {
+      return null;
+    }
+    return {
+      tops: captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height),
+      box
+    };
+  }
+  function scrolledStep(s) {
+    const captions = captionsOf(s.root);
+    if (s.pinned) {
+      const at = window.innerHeight * PINNED_LINE;
+      return Math.max(1, captions.filter((li) => li.getBoundingClientRect().top <= at).length);
+    }
+    const { start, end } = runway(s.root);
+    const at = slots(s.root);
+    if (end <= start || !at) {
+      return 0;
+    }
+    const progress = clamp((window.scrollY - start) / (end - start), 0, 1);
+    return progress >= 1 ? captions.length : Math.max(1, at.tops.filter((top) => top <= progress).length);
+  }
+  function scrollFor(s, step) {
+    const caption = captionsOf(s.root)[step - 1];
+    if (!caption) {
+      return null;
+    }
+    if (s.pinned) {
+      return window.scrollY + caption.getBoundingClientRect().top - window.innerHeight * PINNED_LINE + 1;
+    }
+    const { start, end } = runway(s.root);
+    const at = slots(s.root);
+    if (end <= start || !at) {
+      return null;
+    }
+    const from = at.tops[step - 1] ?? 0;
+    const to = at.tops[step] ?? 1;
+    return start + (from + to) / 2 * (end - start);
   }
   function show(s, step, ease) {
     if (ease) {
@@ -8823,10 +8885,11 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     Steps.refresh(s.root, step);
   }
   function sync(s, ease) {
-    if (!WIDE.matches || !s.root.hasAttribute("data-live")) {
+    const step = WIDE.matches && s.root.hasAttribute("data-live") ? scrolledStep(s) : 0;
+    s.root.toggleAttribute("data-scrolling", step > 0);
+    if (!step) {
       return;
     }
-    const step = scrolledStep(s.root);
     if (s.hold && (step === s.hold.step || performance.now() > s.hold.until)) {
       s.hold = null;
     }
@@ -8839,15 +8902,12 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
       return;
     }
     s.step = step;
-    const caption = captionsOf(s.root)[step - 1];
-    if (!caption) {
+    const top = scrollFor(s, step);
+    if (top === null) {
       return;
     }
     s.hold = { step, until: performance.now() + HOLD_MS };
-    window.scrollBy({
-      top: caption.getBoundingClientRect().top - line() + 1,
-      behavior: STILL.matches ? "auto" : "smooth"
-    });
+    window.scrollTo({ top, behavior: STILL.matches ? "auto" : "smooth" });
   }
   function centre(root) {
     for (const el of root.children) {
@@ -8866,7 +8926,8 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
   });
   const all = [];
   for (const root of document.querySelectorAll(".scrolly > [data-stepper]")) {
-    const s = { root, step: 0, hold: null, motion: undefined };
+    const pinned = root.parentElement?.classList.contains("pinned") ?? false;
+    const s = { root, pinned, step: 0, hold: null, motion: undefined };
     all.push(s);
     for (const el of root.children) {
       sized.observe(el);

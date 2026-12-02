@@ -1407,13 +1407,13 @@ figure:not([class]) > img {
 [data-stage] > canvas {
 	display: block;
 	inline-size: 100%;
-	max-block-size: 65svh;
+	max-block-size: 60svh;
 }
-/* No ratio makes it taller than about two thirds of the screen, which leaves its controls in sight: a tall drawing narrows its box
+/* No ratio makes it taller than 60% of the screen, which leaves its controls in sight: a tall drawing narrows its box
    instead, centred, so the drawing keeps its shape. */
 [data-stage][style*="--aspect"] {
 	--_ratio: var(--aspect);
-	max-inline-size: calc(65svh * var(--_ratio));
+	max-inline-size: calc(60svh * var(--_ratio));
 	margin-inline: auto;
 }
 [data-stage][style*="--aspect"] > canvas {
@@ -3902,7 +3902,7 @@ details > :last-child:not(summary) {
    (energy sources, parties) take real hues: --c1..--c6 on :root, as light-dark() pairs like the accent. A mark takes one of the
    accent's three states: solid, hollow (--hollow inside an accent outline) or hatch (--hatch lines at 45 degrees, --hatch-fill as
    a background), for done, planned and estimated, say.
-   Classes: page masthead meta label cols wide band beside minor (and scrolly, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
+   Classes: page masthead meta label cols wide band beside minor (and scrolly, scrolly pinned, fig-side, fig-over: kit layouts) | fig panel fig-visual stage bleed split chart mermaid schematic scroll dg |
    controls seg toggle field player btn reset | stats chip legend callout caveat procedure detail details tabs | rank compare num mark expand |
    view view-head back | tree tree-head (hierarchical records as nested <details>, number columns sized by --tree-cols under an
    optional head) | records (kit Records' block: its tree, table.compare and board) | toolbar (the row over a records section: a .seg view switch, <input
@@ -4419,19 +4419,21 @@ dialog.reply-dialog[open] {
      ...one figure: an svg, a Mermaid fence or a Chart...
      </Stepper>
      </div>
-     From 56rem the captions become the text, one paragraph a step, beside the pinned figure, and the caption crossing the
-     middle of the window is the step; the player hides, and the arrow keys (stepper focused) scroll to theirs. A phone
-     and print get the plain Stepper with its controls.
-     Write each caption as a short paragraph; the figure is its first child, in about 3/5 of the width, so stack a wide
-     drawing (Mermaid subgraphs joined by a ~~~ link).
+     From 56rem the captions become the text, one short paragraph a step, beside the figure, and the step follows the block
+     through the window, the first step as it comes into view, the last as it leaves or the page ends; the player hides, and the
+     arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
+     half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
+     print get the plain Stepper with its controls.
+     The figure is its first child, in about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
      <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
      .fig-side stands at the figure's end from 56rem, under it on a phone. .fig-over lays a few words or numbers over the
      visual's top-start corner instead (style="inset: auto 1rem 1rem auto" moves it), on the page's tone; under it on a phone.
    pack brings this file with a page that uses .scrolly, .fig-side or .fig-over. */
 
-/* Scrollytelling: a Stepper whose captions are the text. The figure is pinned in the row the captions make, so it stays in
-   view until the last caption has passed the middle of the window; extra children sit under it after the text. */
+/* Scrollytelling: a Stepper whose captions are the text, beside its figure. The figure sticks in the row the captions make, so it
+   stays in view while they pass: in the compact default only where its paragraphs are taller than it; in .scrolly.pinned, a stage
+   whose captions stand about half a window apart, until the last has passed the middle. Extra children sit under it after the text. */
 @media screen and (min-width: 56rem) {
 	.scrolly > [data-stepper] {
 		display: grid;
@@ -4453,8 +4455,8 @@ dialog.reply-dialog[open] {
 		max-block-size: calc(100vh - 2 * var(--pin-top));
 		overflow: auto;
 	}
-	/* Scrolling is the control here; the stepper keeps its keys while it has focus. */
-	.scrolly > [data-stepper][data-live] > .player {
+	/* Scrolling is the control while kit:scrolly.js says so; the stepper keeps its keys while it has focus. */
+	.scrolly > [data-stepper][data-scrolling] > .player {
 		display: none;
 	}
 	.scrolly > [data-stepper] > [data-captions] {
@@ -4463,10 +4465,9 @@ dialog.reply-dialog[open] {
 		padding: 0;
 		list-style: none;
 	}
-	/* About one step a half window: each caption has the reading line to itself before the next arrives. */
 	.scrolly > [data-stepper] > [data-captions] > li {
 		display: block;
-		margin-block-end: 40vh;
+		margin-block-end: 1em;
 		padding-inline-start: 1rem;
 		border-inline-start: 2px solid var(--rule);
 		font-family: var(--font-prose);
@@ -4474,6 +4475,13 @@ dialog.reply-dialog[open] {
 		line-height: 1.65;
 	}
 	.scrolly > [data-stepper] > [data-captions] > li:last-child {
+		margin-block-end: 0;
+	}
+	/* Pinned: about one step a half window, so each caption has the reading line to itself before the next arrives. */
+	.scrolly.pinned > [data-stepper] > [data-captions] > li {
+		margin-block-end: 40vh;
+	}
+	.scrolly.pinned > [data-stepper] > [data-captions] > li:last-child {
 		margin-block-end: 35vh;
 	}
 	.scrolly > [data-stepper][data-live] > [data-captions] > li {
