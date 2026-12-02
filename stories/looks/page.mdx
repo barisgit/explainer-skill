@@ -1,3 +1,16 @@
-import Sample from "../looks/sample.mdx";
+import "../story.css";
+import "./looks.css";
+import Sample from "./sample.mdx";
 
-<Sample />
+# Looks
+
+{["quiet", "blueprint", "book"].map((look) => (
+<div class="wide story">
+{["light", "dark"].map((scheme) => (
+<div class={`story-scheme story-${scheme} look-${look}`}>
+<p class="story-label">{`${look === "quiet" ? "Quiet+" : look}, ${scheme}`}</p>
+<Sample card={`${look}-${scheme}`} />
+</div>
+))}
+</div>
+))}

@@ -2,7 +2,7 @@ import { Plot, Slider } from "kit";
 
 # Echoes on a *transmission line*
 
-A pulse sent down a cable comes back from its far end scaled by the reflection coefficient $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$. The <b data-tone="info">incident</b> pulse travels out, the <b data-tone="accent">reflected</b> one travels back, and a <b data-tone="info" data-ref="load">load</b> equal to $Z_0$ takes it all.
+A pulse sent down a cable comes back from its far end scaled by the reflection coefficient $\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$. The <b data-tone="info">incident</b> pulse travels out, the <b data-tone="accent">reflected</b> one travels back, and a <b data-tone="info" data-ref={`load-${props.card}`}>load</b> equal to $Z_0$ takes it all.
 
 <figure class="fig">
 <Plot label="Voltage along the line at one instant" option={{
@@ -13,7 +13,7 @@ A pulse sent down a cable comes back from its far end scaled by the reflection c
 	x: { name: "distance", format: { unit: "m" } },
 	y: { min: -1, max: 1.5 },
 }} />
-<div class="controls"><Slider id="load" label="Load" min={0} max={200} step={1} value={25} text="25 Ω" /><Slider id="width" label="Pulse width" min={0.1} max={2} step={0.1} value={1.2} text="1.2 ns" /></div>
+<div class="controls"><Slider id={`load-${props.card}`} label="Load" min={0} max={200} step={1} value={25} text="25 Ω" /><Slider id={`width-${props.card}`} label="Pulse width" min={0.1} max={2} step={0.1} value={1.2} text="1.2 ns" /></div>
 </figure>
 
 ## Where the energy goes
