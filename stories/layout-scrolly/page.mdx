@@ -28,3 +28,34 @@ flowchart TB
 </div>
 
 The gap between the second and the fourth step is the window a crash can lose. `fsync()` closes it by waiting for the fourth step before it returns.
+
+## A request through the shop
+
+A longer walkthrough gets the pinned stage: each step has half a window of its own while the figure stays put.
+
+<div class="scrolly pinned">
+
+<Stepper label="One order, from the browser to the warehouse" captions={[
+	"A shopper presses Buy. The browser sends one request to the shop's address, which belongs to the load balancer, not to any server.",
+	<>The <b data-tone="accent">load balancer</b> picks the server with the fewest open requests and forwards the order to it.</>,
+	"The server checks the basket against the stock table. Two of the three items are in stock; the third is reserved from tomorrow's delivery.",
+	"It writes the order and the reservations in one transaction, so a failure leaves either the whole order or none of it.",
+	"Only after the commit does it put a message on the queue for the warehouse, which packs the parcel at its own pace.",
+	"The shopper's page shows the confirmation as soon as the commit returns; the parcel is still a message on the queue.",
+]} refs={["browser", "browser lb", "lb server stock", "server orders", "orders queue", "queue store"]}>
+
+```mermaid
+flowchart TB
+	browser["Browser"] -->|POST /order| lb["Load balancer"]:::info
+	lb --> server["App server"]
+	server -->|check| stock[("Stock")]
+	server -->|commit| orders[("Orders")]
+	orders --> queue["Queue"]
+	queue --> store["Warehouse"]:::ok
+```
+
+</Stepper>
+
+</div>
+
+The confirmation and the parcel are decoupled by the queue: a slow warehouse delays shipping, never the shopper's page.

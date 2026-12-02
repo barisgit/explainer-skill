@@ -59,6 +59,8 @@ test("layouts.css and scrolly.js come only with a page that uses them", async ()
 	expect(carries(side)).toEqual({ layouts: true, scrolly: false });
 });
 
+const pinnedPage = scrollyPage.replace('<div class="scrolly">', '<div class="scrolly pinned">');
+
 /** The step shown, the captions shown, and whether the player shows, after scrolling caption `at` (1-based) to the window's 60%. */
 const READ = (at: number) => `(async () => {
 	const root = document.querySelector('.scrolly [data-stepper]');
@@ -73,8 +75,8 @@ const READ = (at: number) => `(async () => {
 	};
 })()`;
 
-test("from 56rem the captions are the text and scrolling sets the step; keys scroll to theirs; a phone and print get the plain Stepper", async () => {
-	const output = await pack("scrolly-run", scrollyPage);
+test("pinned: from 56rem the caption crossing 60% of the window is the step; keys scroll to theirs; a phone and print get the plain Stepper", async () => {
+	const output = await pack("scrolly-run", pinnedPage);
 	const wide = await inPage(output, async (cdp) => {
 		const seen: unknown[] = [];
 		for (const at of [0, 2, 4, 3]) {
@@ -113,6 +115,108 @@ test("from 56rem the captions are the text and scrolling sets the step; keys scr
 	]);
 	expect(wide.keyed).toBe(true);
 	expect(wide.printed).toEqual({ captions: 4, faded: 0, pinned: false });
+	const phone = await inPage(output, (cdp) => cdp.evaluate(READ(0), true), {
+		width: 390,
+		height: 844,
+		mobile: true,
+	});
+	expect(phone).toEqual({ step: 4, shown: 1, player: true });
+});
+
+/** Made-up paragraphs that make the page scroll before or after the compact block. */
+const filler = Array.from(
+	{ length: 8 },
+	(_, i) =>
+		`Paragraph ${i + 1} of the surrounding text, long enough to take a few lines at the reading width so the page scrolls past the steps.`,
+).join("\n\n");
+
+/**
+ * The steps a reader passes scrolling the page from its top to its end in 40 px moves (each change once), the gap between two
+ * captions, and whether the player shows.
+ */
+const PASS = `(async () => {
+	const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+	const root = document.querySelector('.scrolly [data-stepper]');
+	const items = [...root.querySelectorAll('[data-captions] > li')];
+	const now = () => items.findIndex((li) => li.classList.contains('is-now')) + 1;
+	const max = document.documentElement.scrollHeight - innerHeight;
+	scrollTo(0, 0);
+	await frame();
+	const seen = [now()];
+	for (let y = 40; y < max + 40; y += 40) {
+		scrollTo(0, Math.min(y, max));
+		await frame();
+		if (now() !== seen.at(-1)) seen.push(now());
+	}
+	return {
+		seen,
+		gap: Math.round(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom),
+		player: getComputedStyle(root.querySelector('.player')).display !== 'none',
+	};
+})()`;
+
+test("compact: captions at their natural spacing, and every step from the first to the last as the page scrolls, the block at its top or its end", async () => {
+	const near = {
+		top: await pack("compact-top", scrollyPage.replace("Text after the steps.", filler)),
+		end: await pack("compact-end", scrollyPage.replace("Text before the steps.", filler)),
+	};
+	for (const output of Object.values(near)) {
+		const pass = await inPage(output, (cdp) =>
+			cdp.evaluate<{ seen: number[]; gap: number; player: boolean }>(PASS, true),
+		);
+		expect(pass.seen).toEqual([1, 2, 3, 4]);
+		expect(pass.gap).toBeLessThan(40);
+		expect(pass.player).toBe(false);
+	}
+});
+
+test("compact: a key scrolls to where its step shows; a page too short to scroll keeps the player; phone and print get the plain Stepper", async () => {
+	const output = await pack("compact-keys", scrollyPage.replace("Text after the steps.", filler));
+	const keyed = await inPage(output, (cdp) =>
+		cdp.evaluate(
+			`(async () => {
+			const root = document.querySelector('.scrolly [data-stepper]');
+			const items = [...root.querySelectorAll('[data-captions] > li')];
+			const seen = [];
+			root.focus();
+			for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) {
+				root.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+				await new Promise((ok) => setTimeout(ok, 100));
+				const y = scrollY;
+				// A nudge of the scroll leaves the step where the key put it: the page scrolled to that step's own stretch.
+				scrollBy(0, 1);
+				await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+				seen.push([items.findIndex((li) => li.classList.contains('is-now')) + 1, y > 0]);
+			}
+			return seen;
+		})()`,
+			true,
+		),
+	);
+	expect(keyed).toEqual([
+		[2, true],
+		[3, true],
+		[4, true],
+		[3, true],
+	]);
+	const short = await pack("compact-short", scrollyPage);
+	// No scroll to step by: the Stepper keeps its opening step (the last) and its player.
+	const still = await inPage(short, async (cdp) => ({
+		read: await cdp.evaluate(READ(0), true),
+		scrolls: await cdp.evaluate("document.documentElement.scrollHeight > innerHeight"),
+	}));
+	expect(still).toEqual({ read: { step: 4, shown: 4, player: true }, scrolls: false });
+	const printed = await inPage(output, async (cdp) => {
+		await cdp.send("Emulation.setEmulatedMedia", { media: "print" });
+		return cdp.evaluate(`(() => {
+			const root = document.querySelector('.scrolly [data-stepper]');
+			return {
+				captions: [...root.querySelectorAll('[data-captions] > li')].filter((li) => getComputedStyle(li).display !== 'none').length,
+				faded: [...root.querySelectorAll('[data-step]')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+			};
+		})()`);
+	});
+	expect(printed).toEqual({ captions: 4, faded: 0 });
 	const phone = await inPage(output, (cdp) => cdp.evaluate(READ(0), true), {
 		width: 390,
 		height: 844,
