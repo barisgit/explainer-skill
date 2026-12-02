@@ -205,7 +205,7 @@ test("on a phone, a strip too narrow for its texts shows names by their shortest
 	expectEvery(feb);
 }, 30_000);
 
-test("a strip marks its picked and focused choice in the ink of the column's frame", async () => {
+test("a strip marks its picked and focused choice in the colour of the column's frame", async () => {
 	dir.write("model.ts", MODEL);
 	const output = await packedMdx(dir, "year-ink", PAGE);
 	const colours = await inPage(output, async (cdp) => {

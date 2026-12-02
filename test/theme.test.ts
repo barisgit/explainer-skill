@@ -378,7 +378,9 @@ test("a page's textarea is drawn like the kit's text inputs", async () => {
 <script>
 const same = (property) => getComputedStyle(document.getElementById("free"))[property] === getComputedStyle(document.getElementById("line"))[property];
 ${pageContract({
-	"its border": `same("borderTopColor") && same("borderTopWidth") && same("borderTopStyle") && same("borderTopLeftRadius")`,
+	"its border": `same("borderTopColor") && same("borderTopWidth") && same("borderTopStyle")`,
+	// A pill's corner would cut into lines of text: a textarea keeps the inputs' corner up to 12 px.
+	"its corner": `parseFloat(getComputedStyle(document.getElementById("free")).borderTopLeftRadius) === Math.min(12, parseFloat(getComputedStyle(document.getElementById("line")).borderTopLeftRadius))`,
 	"its background": `same("backgroundColor")`,
 	"its padding": `same("paddingLeft")`,
 })}</script></body></html>`;
