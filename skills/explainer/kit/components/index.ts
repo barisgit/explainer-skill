@@ -57,6 +57,12 @@ export {
 	type StageView,
 } from "./leaves/stage.tsx";
 export { Transport, type TransportProps } from "./leaves/transport.tsx";
+export {
+	TreeDiagram,
+	type TreeDiagramProps,
+	type TreeNode,
+	type TreeTone,
+} from "./leaves/tree-diagram.tsx";
 export type { Pen, PenStyle } from "./parts/pen.ts";
 export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";

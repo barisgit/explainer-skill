@@ -504,6 +504,10 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?:
 		use: `<Readout>Γ = 0.50</Readout>`,
 		scripts: [],
 	},
+	TreeDiagram: {
+		use: `<TreeDiagram label="Tree" root={{ id: "r", keys: [5], children: [{ id: "a", keys: [1] }, { id: "b", keys: [7] }] }} chain />`,
+		scripts: ["link"],
+	},
 	Records: {
 		use: `<Records id="plan" data={[{ id: "a", phase: "One", note: "Do it" }]} idField="id" fields={{ id: { label: "Task", kind: "text" }, phase: { label: "Phase", kind: "text" }, note: { label: "Note", kind: "text" } }} columns={["id"]} groupBy={["phase"]} detail="note" refField="phase" />`,
 		scripts: ["views", "link"],

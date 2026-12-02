@@ -24,7 +24,7 @@ test("kit leaves lists each leaf, and kit <Leaf> prints its documentation", asyn
 	const { stdout } = await runCli(["kit"]);
 	expect(stdout.trimEnd().split("\n").at(-1)).toContain("kit leaves");
 	const listed = await leaves();
-	expect(listed).toEqual(["Choice", "Readout", "Slider", "Stage", "Transport"]);
+	expect(listed).toEqual(["Choice", "Readout", "Slider", "Stage", "Transport", "TreeDiagram"]);
 	for (const name of listed) {
 		const doc = await runCli(["kit", name]);
 		expect(doc.code).toBe(0);

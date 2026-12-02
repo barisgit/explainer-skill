@@ -1,7 +1,7 @@
 ---
 title: Home battery size
 ---
-import { Chart, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, View } from "kit";
+import { Chart, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, TreeDiagram, View } from "kit";
 import { euro, MONTHS, month, PRODUCTION, payback, quote, SIZE_ROWS, SIZES, supplier, USE } from "./data.ts";
 import { Day } from "./day.tsx";
 import { CAP_TEXTS, CAPS, filterDraw, filterInit, filterReadout, filterStep, filterTrace } from "./filter.tsx";
@@ -147,6 +147,13 @@ sequenceDiagram
 </Stepper>
 
 Each reading ends up in the <span data-ref="logged">meter log</span>.
+
+<TreeDiagram label="The meter log: a folder per year, a file per day" root={{ id: "log", label: "log/", children: [
+	{ id: "y2026", label: "2026/", children: [{ id: "d0701", label: "07-01.csv" }, { id: "d0702", label: "07-02.csv" }] },
+	{ id: "meter", label: "meter.toml", tone: "info" },
+] }} />
+
+Today's readings go to <span data-ref="d0702">07-02.csv</span>.
 
 <h2 data-nav="Cost">The 5 kWh quote is 4,200 €, two thirds of it the battery</h2>
 
