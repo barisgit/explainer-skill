@@ -410,6 +410,10 @@ export async function scriptsInHtml(html: string): Promise<Set<KitScript>> {
 	return needed;
 }
 
+/** Whether a page draws a TreeDiagram, which brings kit:tree-diagram.css: prerendered, or in its client code (the component's class). */
+export const holdsTree = (html: string, scan: string): boolean =>
+	/<div class="tree-diagram"/.test(html) || /"tree-diagram"/.test(scan);
+
 /**
  * Whether a page holds a lab Sim, which brings kit:lab.css: its prerendered figure (data-lab), or a `lab: true` prop in its client
  * code, for a Sim a client component renders later (the kit's own code writes no such prop); none for any other page.

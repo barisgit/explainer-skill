@@ -59,23 +59,28 @@ test("a TreeDiagram's node, the edge into it, its key cells and its chain links 
 	expect(block).not.toMatch(/\sid=/);
 }, 30_000);
 
-test("each width a TreeDiagram switches copies at has its container rule", async () => {
+test("each width a TreeDiagram switches copies at has its container rule, a tree too wide for any shows its side copy, and only a page with a tree carries the CSS", async () => {
 	const html = readFileSync(
-		await packedMdx(dir, "switches", page([3, 4, 5, 6, 8, 10, 12].map(fan).join("\n\n"))),
+		await packedMdx(dir, "switches", page([3, 4, 5, 6, 8, 10, 12, 16].map(fan).join("\n\n"))),
 		"utf8",
 	);
 	const css = readFileSync(
-		new URL("../skills/explainer/kit/parts/theme/03-tree-diagram.css", import.meta.url),
+		new URL("../skills/explainer/kit/tree-diagram.css", import.meta.url),
 		"utf8",
 	);
-	const switches = [...html.matchAll(/class="tree-diagram" data-narrow="(\d+)"/g)].map((m) => m[1]);
+	const switches = [...html.matchAll(/class="tree-diagram" data-narrow="(\w+)"/g)].map((m) => m[1]);
 
 	expect(new Set(switches).size).toBeGreaterThan(3);
-	for (const rem of switches) {
+	expect(switches.at(-1)).toBe("all");
+	for (const rem of switches.filter((s) => s !== "all")) {
 		expect(css).toContain(
 			`@container (width < ${rem}rem) {\n\t.tree-diagram[data-narrow="${rem}"] > svg {`,
 		);
 	}
+	expect(css).toContain('.tree-diagram[data-narrow="all"] > svg {\n\t--_td-down: none;');
+	expect(html).toContain("tree-diagram.css: ");
+	const plain = readFileSync(await packedMdx(dir, "no-tree", "# Plain\n\nText.\n"), "utf8");
+	expect(plain).not.toContain("tree-diagram");
 }, 30_000);
 
 test("a phone shows a wide tree's side copy and a desktop its top-down one, each at 13 px text or more", async () => {

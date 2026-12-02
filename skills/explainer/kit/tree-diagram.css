@@ -1,5 +1,4 @@
-/* theme part: TreeDiagram, a hierarchy pack draws as SVG (kit/components/leaves/tree-diagram.tsx). */
-/* A tree sits on the tone around it, as a Mermaid diagram does: unfilled boxes in the strong rule, edges in muted ink, text in
+/* tree-diagram.css: TreeDiagram's look (kit/components/leaves/tree-diagram.tsx), linked only on a page that draws one. A tree sits on the tone around it, as a Mermaid diagram does: unfilled boxes in the strong rule, edges in muted ink, text in
    the kit's face. The block is the container its copies are chosen by: the top-down drawing while its text stays at 13 px or
    more, else the copy laid out with the root at the start (svg[data-phone]); data-narrow is the width, in rem, it switches at. */
 .tree-diagram {
@@ -31,7 +30,12 @@
 .beside .tree-diagram > svg {
 	margin-inline-start: 0;
 }
-/* One rule per switch the component writes (SWITCHES in tree-diagram.tsx): 20 to 64 rem in steps of 2. */
+/* One rule per switch the component writes (SWITCHES in tree-diagram.tsx): 20 to 64 rem in steps of 2, and "all" for a tree
+   whose top-down text would be too small even at 64 rem. */
+.tree-diagram[data-narrow="all"] > svg {
+	--_td-down: none;
+	--_td-side: block;
+}
 @container (width < 20rem) {
 	.tree-diagram[data-narrow="20"] > svg {
 		--_td-down: none;

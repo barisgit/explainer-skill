@@ -18,8 +18,10 @@
  * (a selector list inside `:is()` or `:where()` too; a single selector there is unwrapped), CSS escapes kept as written. That
  * finds the classes of the selectors pages are written with; a nested rule counts by its own selector.
  */
+
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
+import { unescapeHtml } from "./escape.ts";
 import { isKitFile, sourceFiles } from "./kit.ts";
 import { KIT_DIR } from "./paths.ts";
 
@@ -178,7 +180,7 @@ async function sheetsOf(
 		})
 		.on("link[rel~=stylesheet][href]", {
 			element(el) {
-				const href = el.getAttribute("href") ?? "";
+				const href = unescapeHtml(el.getAttribute("href") ?? "");
 				const path = templates || el.hasAttribute("data-look") ? undefined : localFile(href);
 				if (!path) {
 					return;

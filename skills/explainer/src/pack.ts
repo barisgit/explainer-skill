@@ -205,7 +205,8 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 	return new HTMLRewriter()
 		.on("link[rel~=stylesheet][href]", {
 			element(el) {
-				const href = el.getAttribute("href") ?? "";
+				// The shell writes hrefs entity-escaped (a path may hold &).
+				const href = unescapeHtml(el.getAttribute("href") ?? "");
 				if (isRemote(href)) {
 					return void problems.push(`remote stylesheet: ${href}`);
 				}

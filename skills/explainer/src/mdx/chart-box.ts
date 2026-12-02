@@ -39,9 +39,9 @@ interface Rule {
 	properties: string[];
 }
 
-/** The properties that size or reshape an element's box, or animate it (a @keyframes rule may change any of them). */
+/** The properties that size or reshape an element's box, or animate it (a @keyframes rule may change any of them); a radius only rounds it. */
 const BOX =
-	/^(?:(?:min-|max-)?(?:height|width|block-size|inline-size)|aspect-ratio|box-sizing|all|padding|border|animation)(?:-[\w-]+)?$/;
+	/^(?!border(?:-[\w-]+)?-radius$)(?:(?:min-|max-)?(?:height|width|block-size|inline-size)|aspect-ratio|box-sizing|all|padding|border|animation)(?:-[\w-]+)?$/;
 /** The properties that set the font size rem is read against, on the root. */
 const FONT = /^font(?:-size)?$/;
 /** The token figures' text takes its size from. */
@@ -56,7 +56,13 @@ const GROUPING = /^@(?:media|supports|container|layer|scope|document|starting-st
 /** The attributes the Chart and Plot components render on their element. */
 const FIGURE_ATTRIBUTES = ["class", "id", "role", "aria-label", "style"];
 const ROOT_FONT = 16;
-const ROOT: Element = { tag: "html", classes: [], id: undefined };
+/** The root as pack writes it, with the attributes it may carry (the scheme picker sets data-scheme). */
+const ROOT: Element = {
+	tag: "html",
+	classes: [],
+	id: undefined,
+	attributes: ["lang", "data-scheme"],
+};
 
 /** The index of the character closing the brace that opens at `open`, skipping quoted strings. */
 function closing(text: string, open: number): number {

@@ -16,6 +16,7 @@ import {
 	AFTER_ISLANDS,
 	BEFORE_ISLANDS,
 	holdsLab,
+	holdsTree,
 	type KitScript,
 	scriptsInCode,
 	scriptsInHtml,
@@ -258,6 +259,7 @@ function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
 		...(holdsFence(html, scan) ? ["code"] : []),
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
 		...(holdsLab(html, scan) ? ["lab"] : []),
+		...(holdsTree(html, scan) ? ["tree-diagram"] : []),
 	];
 	// The look links after the kit's sheets and is read into @layer look (pack.ts), so its rules come after the kit's.
 	return [
@@ -269,7 +271,7 @@ function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, the stylesheets its modules import, the islands' props and client
+ * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, kit:tree-diagram.css when either draws a TreeDiagram, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;

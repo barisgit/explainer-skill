@@ -303,10 +303,13 @@ function Drawing({ root, label, chain, side }: TreeDiagramProps & { side: boolea
 	);
 }
 
-/** The container width (rem) under which the side copy shows: the first switch at which the top-down copy keeps READABLE text. */
-function switchAt(width: number): number {
+/**
+ * The container width (rem) under which the side copy shows: the first switch at which the top-down copy keeps READABLE text, or
+ * "all" (the side copy at every width) for a tree too wide for any.
+ */
+function switchAt(width: number): number | "all" {
 	const readable = (width * READABLE) / TEXT;
-	return SWITCHES.find((rem) => rem * 16 >= readable) ?? (SWITCHES.at(-1) as number);
+	return SWITCHES.find((rem) => rem * 16 >= readable) ?? "all";
 }
 
 export function TreeDiagram({ label, root, chain = false }: TreeDiagramProps) {

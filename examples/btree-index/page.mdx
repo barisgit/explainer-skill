@@ -50,21 +50,21 @@ An insert goes to the leaf where its key belongs. Only when that leaf is full do
 ]} refs={["s_e", "s_e1 s_e2 s_e2.76", "s_i2 s_i2.74 s_i2->s_e2", "a_d a_f"]}>
 
 <figure>
-<figcaption>Before</figcaption>
 <TreeDiagram label="Before: a branch over three leaves, the middle one full" root={{ id: "b_i2", keys: [65, 80], children: [
 	{ id: "b_d", keys: [50, 58, 62], tone: "info" },
 	{ id: "s_e", keys: [65, 71, 74], tone: "warn" },
 	{ id: "b_f", keys: [80, 85, 93], tone: "info" },
 ] }} />
+<figcaption>Before</figcaption>
 </figure>
 <figure>
-<figcaption>After inserting 76</figcaption>
 <TreeDiagram label="After inserting 76: the branch gains key 74 and a fourth leaf" root={{ id: "s_i2", keys: [65, 74, 80], children: [
 	{ id: "a_d", keys: [50, 58, 62], tone: "info" },
 	{ id: "s_e1", keys: [65, 71], tone: "info" },
 	{ id: "s_e2", keys: [74, 76], tone: "ok" },
 	{ id: "a_f", keys: [80, 85, 93], tone: "info" },
 ] }} />
+<figcaption>After inserting 76</figcaption>
 </figure>
 
 

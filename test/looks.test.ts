@@ -112,6 +112,23 @@ describe("looks", () => {
 			expect.stringContaining("look ./nowhere.css: no such file beside the page"),
 		]);
 	}, 30_000);
+
+	test("a figure instrument restyles stays drawn at pack time, and a look beside a page whose path holds & packs", async () => {
+		const body = `import { Plot, Slider } from "kit";\n\n# T\n\n<figure class="fig">\n<Plot label="Load" option={{ series: [{ name: "Load", type: "line", data: [[0, 1], [1, 2]] }] }} />\n<div class="controls"><Slider id="s" label="Load" min={0} max={2} step={1} value={1} text="1" /></div>\n</figure>\n`;
+		const drawn = (file: string) =>
+			(readFileSync(file, "utf8").match(/class="chart-drawn"/g) ?? []).length;
+		const plain = await packedMdx(dir, "drawn-plain", body);
+		const instrument = await packedMdx(
+			dir,
+			"drawn-instrument",
+			`---\nlook: instrument\n---\n\n${body}`,
+		);
+		expect(drawn(plain)).toBeGreaterThan(0);
+		expect(drawn(instrument)).toBe(drawn(plain));
+		await packedMdx(dir, "a & b/page", "---\nlook: ./look.css\n---\n\n# T\n", {
+			"a & b/look.css": ":root {\n\t--accent: light-dark(#0b6e4f, #6fd6a8);\n}\n",
+		});
+	}, 30_000);
 });
 
 describe("pages with a look", () => {
