@@ -1,130 +1,103 @@
-/* theme part: what a reader drags: a range's track and knob, and a figure's .knob, one look. After 04-controls.css, whose
+/* theme part: what a reader drags: a range's bar and puck, and a figure's .knob, one look. After 04-controls.css, whose
    .field-scoped slider rules set other properties. */
-/* Range: a 4 px track filled in the tint up to the knob, the rest a faint mix of it, and the knob a disc in the tint with a 2 px cut
-   of the tone under it on either side. The whole box takes a click (the knob jumps there) and is 44 px tall on a touch screen.
-   WebKit has no filled part of its own, so the thumb draws both parts as its border image, out to either end of the input and
-   clipped there; the clip reaches past the box for the knob's halo and focus ring, except on the track's line. Firefox draws its
-   own track and progress. Focus rings the knob, not the box. */
+/* Range: a bar --track-size thick, in the tray's tone, filled in the tint up to a puck in the field's colour ringed in the tint.
+   The box is the control's height (44 px on a touch screen) and width, its bar the padding box inside a transparent border, so
+   the whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
+   draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
+   script. Firefox draws its own track and progress. The focus ring goes round the bar. */
 input[type="range"] {
-	--_tint: var(--knob-tint, var(--ink));
-	--_rest: color-mix(in oklab, var(--_tint) 22%, var(--under));
-	--_halo: color-mix(in oklab, var(--_tint) 16%, transparent);
-	--_knob: 1.5rem;
-	--_out: 0.75rem;
+	--_fill: var(--knob-tint, var(--track-fill));
+	--_bar: var(--track-size);
+	--_gap: calc((var(--control-sm) - var(--_bar)) / 2);
 	appearance: none;
 	display: block;
+	box-sizing: border-box;
 	margin: 0;
 	padding: 0;
 	inline-size: min(14rem, 60vw);
-	block-size: 1.75rem;
-	background: none;
+	block-size: calc(var(--_bar) + 2 * var(--_gap));
+	border: var(--_gap) solid transparent;
+	border-radius: calc(var(--control-radius) + var(--_gap));
+	background: var(--control-tray) padding-box;
+	overflow: hidden;
 	cursor: pointer;
-	clip-path: polygon(
-		calc(0px - var(--_out)) calc(0px - var(--_out)),
-		calc(100% + var(--_out)) calc(0px - var(--_out)),
-		calc(100% + var(--_out)) calc(50% - 4px),
-		100% calc(50% - 4px),
-		100% calc(50% + 4px),
-		calc(100% + var(--_out)) calc(50% + 4px),
-		calc(100% + var(--_out)) calc(100% + var(--_out)),
-		calc(0px - var(--_out)) calc(100% + var(--_out)),
-		calc(0px - var(--_out)) calc(50% + 4px),
-		0 calc(50% + 4px),
-		0 calc(50% - 4px),
-		calc(0px - var(--_out)) calc(50% - 4px)
-	);
 }
 @media (pointer: coarse) {
 	input[type="range"] {
-		block-size: 2.75rem;
+		--_gap: calc((var(--control-lg) - var(--_bar)) / 2);
 	}
 }
+input[type="range"]:hover:not(:disabled) {
+	--_fill: color-mix(in oklab, var(--knob-tint, var(--track-fill)) 86%, var(--ink));
+}
 input[type="range"]:disabled {
-	--_tint: color-mix(in oklab, var(--ink) 35%, var(--under));
+	--_fill: color-mix(in oklab, var(--ink) 30%, var(--control-field));
 	cursor: not-allowed;
 }
 input[type="range"]:focus-visible {
-	outline: none;
+	outline-offset: calc(var(--ring-offset) - var(--_gap));
 }
 input[type="range"]::-webkit-slider-runnable-track {
-	block-size: var(--_knob);
+	block-size: var(--_bar);
 	background: none;
 }
 input[type="range"]::-webkit-slider-thumb {
 	appearance: none;
-	inline-size: var(--_knob);
-	block-size: var(--_knob);
-	border: 0;
-	border-radius: 50%;
-	background: var(--_tint);
-	border-image:
-		linear-gradient(90deg, var(--_tint) 50%, var(--_rest) 0) 0 1 / calc(50% - 2px) 100vw / 0
-		calc(100vw + 2px);
+	box-sizing: border-box;
+	inline-size: var(--_bar);
+	block-size: var(--_bar);
+	border: 0.125rem solid var(--_fill);
+	border-radius: var(--control-radius);
+	background: var(--control-field);
+	box-shadow: calc(-100vw - var(--_bar) / 2) 0 0 100vw var(--_fill);
 	cursor: grab;
-	transition: box-shadow var(--dur-fast);
-}
-input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb {
-	box-shadow: 0 0 0 0.375rem var(--_halo);
+	transition:
+		border-color var(--dur-fast),
+		box-shadow var(--dur-fast);
 }
 input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
-	box-shadow: 0 0 0 0.5rem var(--_halo);
+	border-width: 0.1875rem;
 	cursor: grabbing;
 }
 input[type="range"]:disabled::-webkit-slider-thumb {
 	cursor: not-allowed;
 }
-input[type="range"]:focus-visible::-webkit-slider-thumb {
-	outline: var(--ring);
-	outline-offset: 2px;
-}
 input[type="range"]::-moz-range-track {
-	block-size: 4px;
-	border-radius: 2px;
-	background: var(--_rest);
+	block-size: var(--_bar);
+	border-radius: var(--control-radius);
+	background: none;
 }
 input[type="range"]::-moz-range-progress {
-	block-size: 4px;
-	border-radius: 2px;
-	background: var(--_tint);
+	block-size: var(--_bar);
+	border-radius: var(--control-radius);
+	background: var(--_fill);
 }
 input[type="range"]::-moz-range-thumb {
-	inline-size: var(--_knob);
-	block-size: var(--_knob);
-	border: 0;
-	border-radius: 50%;
-	background: var(--_tint);
-	box-shadow: 0 0 0 2px var(--under);
+	box-sizing: border-box;
+	inline-size: var(--_bar);
+	block-size: var(--_bar);
+	border: 0.125rem solid var(--_fill);
+	border-radius: var(--control-radius);
+	background: var(--control-field);
 	cursor: grab;
-	transition: box-shadow var(--dur-fast);
-}
-input[type="range"]:hover:not(:disabled)::-moz-range-thumb {
-	box-shadow:
-		0 0 0 2px var(--under),
-		0 0 0 0.375rem var(--_halo);
 }
 input[type="range"]:active:not(:disabled)::-moz-range-thumb {
-	box-shadow:
-		0 0 0 2px var(--under),
-		0 0 0 0.5rem var(--_halo);
+	border-width: 0.1875rem;
 	cursor: grabbing;
 }
-input[type="range"]:focus-visible::-moz-range-thumb {
-	outline: var(--ring);
-	outline-offset: 2px;
-}
-/* Forced colours drop the tint: the knob and the filled part take the system's highlight, the rest its text colour. */
+/* Forced colours drop the tint: the fill and the puck's ring take the system's highlight, the bar its text colour's edge. */
 @media (forced-colors: active) {
 	input[type="range"] {
 		forced-color-adjust: none;
-		--_tint: Highlight;
-		--_rest: CanvasText;
-		--_halo: transparent;
+		--_fill: Highlight;
+		border-color: Canvas;
+		background: CanvasText padding-box;
 	}
 }
-/* A figure's draggable handle (a Sim's knob, placed by the stage): the range's knob, the same disc and states, on a 44 px target.
-   Over a drawing the disc keeps a 2 px ring of the tone under it, as the track's cut does. */
+/* A figure's draggable handle (a Sim's knob, placed by the stage): the range's puck, ringed in the tint, on a 44 px target; over a
+   drawing it keeps a 2 px ring of the tone under it, and a halo while pointed at or held. */
 .knob {
-	--_tint: var(--knob-tint, var(--ink));
+	--_tint: var(--knob-tint, var(--track-fill));
 	--_halo: color-mix(in oklab, var(--_tint) 16%, transparent);
 	display: grid;
 	place-items: center;
@@ -139,10 +112,12 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 }
 .knob::before {
 	content: "";
-	inline-size: 1.5rem;
-	block-size: 1.5rem;
-	border-radius: 50%;
-	background: var(--_tint);
+	box-sizing: border-box;
+	inline-size: var(--track-size);
+	block-size: var(--track-size);
+	border: 0.1875rem solid var(--_tint);
+	border-radius: var(--control-radius);
+	background: var(--control-field);
 	box-shadow: 0 0 0 2px var(--under);
 	transition: box-shadow var(--dur-fast);
 }
@@ -161,7 +136,7 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 }
 .knob:focus-visible::before {
 	outline: var(--ring);
-	outline-offset: 2px;
+	outline-offset: var(--ring-offset);
 }
 /* A knob that stands for a drawn part (a wire, a charge: data-part, --knob-r its radius) has no disc: the part is what the reader
    takes. A faint ring of its tint says it can be taken; pointed at, focused or held, the ring firms up and the halo grows. */
@@ -172,6 +147,8 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 .knob[data-part]::before {
 	inline-size: calc(2 * var(--knob-r));
 	block-size: calc(2 * var(--knob-r));
+	border: 0;
+	border-radius: 50%;
 	background: none;
 	box-shadow:
 		0 0 0 2px var(--under),
@@ -195,7 +172,7 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 @media (forced-colors: active) {
 	.knob::before {
 		forced-color-adjust: none;
-		background: Highlight;
+		border-color: Highlight;
 	}
 	.knob[data-part]::before {
 		background: none;

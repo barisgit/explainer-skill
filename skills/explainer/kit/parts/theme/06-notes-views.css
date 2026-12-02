@@ -209,15 +209,10 @@ details > :last-child:not(summary) {
 .view-head {
 	margin-block-end: 2rem;
 }
+/* The way back (a ghost button, 04-controls.css) keeps its text on the column's edge, its padding hanging into the margin. */
 .back {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
 	margin-block-end: 1.5rem;
-	min-block-size: 2.25rem;
-	font-size: var(--size-label);
-	font-weight: 500;
-	text-decoration: none;
+	margin-inline-start: calc(var(--control-md) * -0.4);
 }
 .back::before {
 	content: "";
@@ -226,9 +221,6 @@ details > :last-child:not(summary) {
 	border: solid currentColor;
 	border-width: 1.5px 0 0 1.5px;
 	transform: rotate(-45deg);
-}
-.back:hover {
-	text-decoration: underline;
 }
 .view-head h1 {
 	margin-block: 0 0.75rem;

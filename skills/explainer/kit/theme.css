@@ -111,17 +111,18 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 		visibility: hidden;
 	}
 }
-/* A tick per step under the scrubber. */
+/* A tick per step on the scrubber's bar, where the puck's centre stops; the fill covers the steps passed. */
 [data-stepper] .player input[type="range"] {
-	--_k: calc(var(--_knob) / 2);
+	--_k: calc(var(--_bar) / 2);
 	background:
 		repeating-linear-gradient(
 			90deg,
 			transparent calc(var(--_k) + 1px - (100% - 2 * var(--_k)) / (var(--_steps, 2) - 1))
 				calc(var(--_k) - 1px),
-			var(--muted) 0 calc(var(--_k) + 1px)
+			color-mix(in oklab, var(--ink) 35%, transparent) 0 calc(var(--_k) + 1px)
 		)
-		0 calc(50% + 0.5rem) / 100% 0.375rem no-repeat;
+		0 50% / 100% 0.375rem no-repeat padding-box,
+		var(--control-tray) padding-box;
 }
 
 /* Keep transitions on the parts between steps, including when a ref loses its state. The old caption leaves the flow at once. */
@@ -250,9 +251,9 @@ svg.has-lit
 }
 /* A Clear button asking for its second press, in the reply bar or keep's own. */
 .btn.is-armed {
+	border-color: transparent;
+	background-color: var(--bad);
 	color: var(--bg);
-	background: var(--bad);
-	border-color: var(--bad);
 }
 .reply-hint,
 .reply-pop {
@@ -283,13 +284,7 @@ svg.has-lit
 .reply-pop textarea,
 .reply-note textarea {
 	inline-size: 100%;
-	padding: 0.5rem 0.625rem;
 	resize: vertical;
-	font: inherit;
-	color: var(--ink);
-	background: var(--bg);
-	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
 }
 dialog.reply-dialog {
 	inline-size: min(44rem, 100vw - 2rem);
@@ -360,12 +355,6 @@ dialog.reply-dialog[open] {
 }
 .reply-reader > input {
 	flex: 1 1 12rem;
-	padding: 0.375rem 0.625rem;
-	font: inherit;
-	color: var(--ink);
-	background: var(--bg);
-	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
 }
 .reply-dialog h2 {
 	margin: 0;
@@ -405,6 +394,7 @@ dialog.reply-dialog[open] {
 /* A note's popover: narrower than the hint's editor was, its quote cut to two lines, and a tip pointing at the noted text from the
    side it opened on (data-side, written by reply.js). */
 .reply-note-pop {
+	--control-h: var(--control-sm);
 	overflow: visible;
 	inline-size: min(20rem, 100vw - 1rem);
 }
@@ -432,19 +422,16 @@ dialog.reply-dialog[open] {
 	color: var(--muted);
 	font-size: var(--size-label);
 }
-.reply-note-pop .reply-row .btn {
-	min-block-size: 1.75rem;
-	padding-block: 0.125rem;
-}
 /* Delete is quiet until pointed at, so Done stays the popover's one strong action. */
-.reply-delete {
+.btn.reply-delete {
 	margin-inline-end: auto;
 	border-color: transparent;
+	background-color: transparent;
+	box-shadow: none;
 	color: var(--muted);
 }
-.reply-delete:hover:not(:disabled) {
+.btn.reply-delete:hover:not(:disabled) {
 	color: var(--bad);
-	border-color: var(--bad);
 }
 /* A note's margin button has a 24 px target without putting visible ink over the text. */
 .reply-mark {

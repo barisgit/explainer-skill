@@ -61,10 +61,15 @@
 .crumbs :is(a, span) {
 	max-inline-size: 16rem;
 }
-/* The view's own .back link as the first crumb: its chevron and spacing give way to the trail's. */
+/* The view's own .back link as the first crumb: its chevron, spacing and button material give way to the trail's. */
 .crumbs .back {
 	display: block;
+	min-block-size: 0;
 	margin: 0;
+	padding-inline: 0;
+	border: 0;
+	background: none;
+	color: inherit;
 }
 .crumbs .back::before {
 	content: none;
@@ -243,9 +248,9 @@
 
 /* Expand all: right-aligned just above the section's first fold, without .expand's +/- suffix. */
 .fold-all {
-	display: block;
+	display: flex;
 	margin-block: 1.25rem -1rem;
-	margin-inline: auto 0;
+	margin-inline: auto calc(var(--control-sm) * -0.4);
 }
 .expand.fold-all::after {
 	content: none;

@@ -1,8 +1,8 @@
 /* theme part: playback, after 04-controls.css, whose .btn and .seg it adjusts. */
 /* Playback (kit Transport, steps.js): Back / Play / Next, speeds, Reset, a range over the steps and a count. Play or Pause is the
-   one primary, an ink square with its icon (the button's text stays its name, unseen); Back and Next keep the plain button;
-   speeds are a quiet row of texts, the chosen one in ink and underlined; Reset is a text button; the count is tabular. The
-   scrubber wraps whole to a row of its own on a phone, taking the count with it. */
+   one primary, an icon button of the control's height (the button's text stays its name, unseen); Back and Next are
+   secondaries; speeds a compact choice; Reset a ghost; the count is tabular. The scrubber wraps whole to a row of its own on a
+   phone, taking the count with it. */
 .player {
 	display: flex;
 	flex-wrap: wrap;
@@ -23,20 +23,14 @@
 }
 .player [data-play] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3.6v8.8l7-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	inline-size: 2.25rem;
+	inline-size: var(--_h);
 	padding: 0;
 	font-size: 0;
 }
-/* Step (kit Sim's lab): one frame on, a plain square beside Play with its icon. */
+/* Step (kit Sim's lab): one frame on, a secondary icon button beside Play. */
 .player [data-frame] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.6v8.8l6.6-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='11.2' y='3.2' width='1.8' height='9.6' rx='0.6'/%3E%3C/svg%3E");
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	inline-size: 2.25rem;
+	inline-size: var(--_h);
 	padding: 0;
 	font-size: 0;
 }
@@ -50,68 +44,37 @@
 	background: currentColor;
 	mask: var(--_icon) center / contain no-repeat;
 }
-.player .seg {
-	gap: 0;
-	padding: 0;
-	background: none;
-}
-.player .seg span {
-	padding-inline: 0.4375rem;
-	min-block-size: 2.25rem;
-	line-height: 1.75rem;
-}
-.player .seg label:hover span {
-	background: none;
-}
-.player .seg input:checked + span {
-	background: none;
-	color: var(--ink);
-	font-weight: 600;
-	text-decoration: underline 2px;
-	text-underline-offset: 0.35em;
-}
+/* Reset is a ghost beside the transport. */
 .player > [data-reset] {
-	padding-inline: 0.25rem;
-	background: none;
 	border-color: transparent;
-	color: var(--muted);
+	background-color: transparent;
 	box-shadow: none;
+	color: var(--muted);
 }
 .player > [data-reset]:hover:not(:disabled) {
-	border-color: transparent;
 	color: var(--ink);
-	text-decoration: underline 1px;
-	text-underline-offset: 0.25em;
 }
-/* The figure-corner player: small rounded squares in a quiet tint of the ink over the tone under them, icons only. */
+/* Speeds are a compact choice. */
+.player .seg {
+	--control-h: var(--control-sm);
+}
+/* The figure-corner player: icon buttons in the quiet fill, kept opaque over the drawing (the fill laid on the tone under it). */
 .player.compact {
 	gap: 0.25rem;
 	padding: 0;
 }
 .player.compact > .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	inline-size: 2.25rem;
-	min-block-size: 2.25rem;
+	inline-size: var(--_h);
 	padding: 0;
-	border: 0;
-	border-radius: calc(var(--radius) * 3);
-	background: color-mix(in oklab, var(--ink) 8%, var(--under));
+	border-color: var(--control-fill-edge);
+	background:
+		linear-gradient(color-mix(in oklab, currentColor var(--_veil), transparent) 0 0),
+		linear-gradient(var(--control-fill) 0 0), var(--under);
 	color: var(--ink);
 	font-size: 0;
 }
-.player.compact > .btn:hover:not(:disabled) {
-	background: color-mix(in oklab, var(--ink) 14%, var(--under));
-}
 .player.compact > [data-reset] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.6a4.9 4.9 0 1 0 1.4-4'/%3E%3Cpath d='M4.2 1.9v3h3'/%3E%3C/svg%3E");
-}
-@media (pointer: coarse) {
-	.player.compact > .btn {
-		inline-size: 2.75rem;
-		min-block-size: 2.75rem;
-	}
 }
 @media (forced-colors: active) {
 	.player :is([data-play], [data-frame], .compact > [data-reset])::before {

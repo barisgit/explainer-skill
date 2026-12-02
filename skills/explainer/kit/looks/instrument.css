@@ -1,7 +1,7 @@
 /* instrument: for figures the reader operates (a simulation, a stepper, an explorer): the page is a quiet bench, porcelain by
    day and graphite by night, and every figure with controls is an instrument on it, a raised faceplate around a recessed screen,
-   with engraved captions, keys that light an LED when chosen, a fader cap on each slider, and the readout, Play and Reset in a
-   strip under the screen, so nothing covers the drawing. Figures only to look at stay plain. Text in Geist, measured values in
+   with engraved captions, keys on a lip that press flush and light an LED when chosen, a groove and fader cap for each slider,
+   and the readout, Play and Reset in a strip under the screen, so nothing covers the drawing. Figures only to look at stay plain. Text in Geist, measured values in
    Geist Mono; no font of its own. Beyond tokens it restyles kit classes, which a look may (kit looks). */
 :root {
 	--bg: light-dark(#f1f1ed, #0e0f11);
@@ -23,9 +23,24 @@
 	--plate-hi: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.07));
 	--screen: light-dark(#fcfcfa, #0a0b0d);
 	--key: light-dark(#f8f8f5, #2a2c31);
-	--key-down: light-dark(#e9e9e4, #202226);
 	--engrave: light-dark(#575a60, #91959d);
-	--led-off: light-dark(#c9c9c3, #3a3c42);
+	--lip: light-dark(#a9aba9, #08090b);
+
+	/* Controls are keys (kit Keycap): an 8 px corner, keys in --key on a lip, the dark key the one primary, the chosen key lit. */
+	--control-radius: 0.5rem;
+	--control-fill: var(--key);
+	--control-fill-edge: light-dark(rgb(20 22 28 / 0.16), rgb(0 0 0 / 0.55));
+	--control-field: var(--screen);
+	--control-strong: light-dark(color-mix(in oklab, var(--ink) 92%, var(--bg)), var(--ink));
+	--control-on-strong: var(--bg);
+	--control-selected: var(--key);
+	--control-on-selected: var(--ink);
+	--control-selected-edge: light-dark(rgb(20 22 28 / 0.16), rgb(0 0 0 / 0.55));
+	--control-shadow: 0 2px 0 var(--lip), inset 0 1px 0 var(--plate-hi);
+	--control-shadow-selected: 0 2px 0 var(--lip), inset 0 -0.15625rem 0 var(--accent);
+	--control-press-shift: 2px;
+	--track-size: 0.5rem;
+	--track-fill: var(--ink);
 
 	--size-headline: clamp(2.35rem, 4.6vw, 3.6rem);
 	--size-display: clamp(1.6rem, 2.7vw, 2.25rem);
@@ -52,16 +67,6 @@ html {
 h1 {
 	line-height: 1.02;
 	text-wrap: balance;
-}
-/* The scheme picker is a key on the bench. */
-.scheme-picker {
-	border: 0;
-	border-radius: 0.5rem;
-	background-color: var(--key);
-	box-shadow:
-		inset 0 1px 0 var(--plate-hi),
-		0 0 0 1px light-dark(rgb(20 22 28 / 0.1), rgb(0 0 0 / 0.6)),
-		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
 }
 h2 {
 	letter-spacing: -0.028em;
@@ -196,127 +201,70 @@ h2 {
 	}
 }
 
-/* Hardware keys: raised until chosen, then pressed in with their LED lit. */
-.fig .seg {
-	gap: 0.375rem;
-	padding: 0;
-	background: none;
-}
-.fig .seg span {
-	position: relative;
-	padding: 0.3125rem 0.875rem 0.3125rem 1.625rem;
-	border-radius: 0.5rem;
-	color: var(--ink);
-	background: var(--key);
+/* Keys (the kit's control tokens, set above, and these few rules): every button, cell and tile a raised key on a 2 px lip
+   that presses flush; the chosen one a key with its LED lit along its lower edge; trays and fields recessed into the plate;
+   every slider a groove with a fader cap that carries an index line in the signal colour. */
+:is(.seg, [role="tablist"]) {
 	box-shadow:
-		inset 0 1px 0 var(--plate-hi),
-		0 0 0 1px light-dark(rgb(20 22 28 / 0.07), rgb(0 0 0 / 0.55)),
-		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
-	transition:
-		background var(--dur-fast),
-		box-shadow var(--dur-fast),
-		translate var(--dur-fast) var(--ease);
+		inset 0 1px 2px light-dark(rgb(20 22 28 / 0.12), rgb(0 0 0 / 0.6)),
+		inset 0 0 0 1px light-dark(rgb(20 22 28 / 0.06), rgb(0 0 0 / 0.4));
 }
-.fig .seg span::before {
-	content: "";
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-start: 0.6875rem;
-	inline-size: 0.4375rem;
-	block-size: 0.4375rem;
-	margin-block-start: -0.21875rem;
-	border-radius: 50%;
-	background: var(--led-off);
-	box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.2);
-	transition: background var(--dur-fast);
-}
-.fig .seg label:hover span {
-	color: var(--ink);
-	background: color-mix(in oklab, var(--ink) 3%, var(--key));
-}
-.fig .seg input:checked + span {
-	color: var(--ink);
-	background: var(--key-down);
-	translate: 0 1px;
-	box-shadow:
-		inset 0 1px 2px light-dark(rgb(20 22 28 / 0.2), rgb(0 0 0 / 0.7)),
-		0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(0 0 0 / 0.55));
-}
-.fig .seg input:checked + span::before {
-	background: var(--accent);
+fieldset:is([data-reply], .self-check) > .seg {
 	box-shadow: none;
 }
-
-/* Buttons on a plate are keys too; Play is the one dark key. */
-.fig .btn {
-	border: 0;
-	border-radius: 0.5rem;
-	background: var(--key);
-	color: var(--ink);
-	box-shadow:
-		inset 0 1px 0 var(--plate-hi),
-		0 0 0 1px light-dark(rgb(20 22 28 / 0.07), rgb(0 0 0 / 0.55)),
-		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
-}
-.fig .btn:hover:not(:disabled) {
-	background: color-mix(in oklab, var(--ink) 4%, var(--key));
-}
-.fig .btn:active:not(:disabled) {
-	translate: 0 1px;
-	box-shadow: inset 0 1px 2px light-dark(rgb(20 22 28 / 0.2), rgb(0 0 0 / 0.7));
-}
-.fig .btn:disabled {
-	opacity: 0.45;
-	box-shadow: 0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(255 255 255 / 0.06));
-	background: transparent;
-}
-.fig .player [data-play] {
-	background: var(--ink);
-	color: var(--screen);
-}
-.fig .player [data-play]:hover:not(:disabled) {
-	background: color-mix(in oklab, var(--ink) 86%, var(--screen));
-}
-.fig .player.compact > .btn {
-	border-radius: 50%;
+:is(
+	select,
+	input[type="number"],
+	input[type="text"],
+	input[type="search"],
+	input[type="date"],
+	textarea
+) {
+	box-shadow: inset 0 1px 2px light-dark(rgb(20 22 28 / 0.1), rgb(0 0 0 / 0.6));
 }
 .fig .player > output {
 	font-size: 0.8125rem;
 	color: var(--engrave);
 }
-
-/* Fader caps: every slider on a plate is a groove with a cap that carries an index line in the signal colour. */
-.fig input[type="range"] {
-	--_tint: var(--knob-tint, var(--ink));
-	--_rest: color-mix(in oklab, var(--ink) 16%, var(--plate));
-}
-.fig input[type="range"]::-webkit-slider-thumb {
-	inline-size: 0.875rem;
-	block-size: 1.5rem;
-	border-radius: 0.25rem;
+/* The groove runs the field's width: no side margin, since the cap is the target. */
+input[type="range"] {
+	border-inline-width: 0;
+	overflow: visible;
 	background:
-		linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
-		linear-gradient(light-dark(#3a3c42, #f4f4f2), light-dark(#141518, #c9cbcf));
-	box-shadow:
-		0 0 0 2px var(--plate),
-		0 2px 3px 2px light-dark(rgb(20 22 28 / 0.22), rgb(0 0 0 / 0.6));
+		linear-gradient(light-dark(rgb(20 22 28 / 0.16), rgb(0 0 0 / 0.7)), transparent 3px) padding-box,
+		var(--control-tray) padding-box;
 }
-.fig input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb,
-.fig input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
-	box-shadow:
-		0 0 0 2px var(--plate),
-		0 3px 6px 2px light-dark(rgb(20 22 28 / 0.26), rgb(0 0 0 / 0.65));
-}
-.fig input[type="range"]::-moz-range-thumb {
-	inline-size: 0.875rem;
-	block-size: 1.5rem;
-	border-radius: 0.25rem;
+input[type="range"]::-webkit-slider-thumb {
+	inline-size: 1rem;
+	block-size: 1.625rem;
+	margin-block-start: calc((var(--_bar) - 1.625rem) / 2);
+	border: 1px solid var(--rule-strong);
+	border-radius: 0.3125rem;
 	background:
-		linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
-		linear-gradient(light-dark(#3a3c42, #f4f4f2), light-dark(#141518, #c9cbcf));
-	box-shadow:
-		0 0 0 2px var(--plate),
-		0 2px 3px 2px light-dark(rgb(20 22 28 / 0.22), rgb(0 0 0 / 0.6));
+		linear-gradient(var(--accent), var(--accent)) center / 2px 0.625rem no-repeat,
+		var(--key);
+	box-shadow: 0 2px 0 var(--lip);
+	transition:
+		translate var(--dur-fast) var(--ease),
+		box-shadow var(--dur-fast);
+}
+input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
+	border-width: 1px;
+	box-shadow: none;
+	translate: 0 2px;
+}
+input[type="range"]::-moz-range-progress {
+	background: none;
+}
+input[type="range"]::-moz-range-thumb {
+	inline-size: 1rem;
+	block-size: 1.625rem;
+	border: 1px solid var(--rule-strong);
+	border-radius: 0.3125rem;
+	background:
+		linear-gradient(var(--accent), var(--accent)) center / 2px 0.625rem no-repeat,
+		var(--key);
+	box-shadow: 0 2px 0 var(--lip);
 }
 
 /* Knobs on a screen: a machined cap with a lit centre, the same object the faders are. */
@@ -324,6 +272,8 @@ h2 {
 	inline-size: 1.375rem;
 	block-size: 1.375rem;
 	grid-area: 1 / 1;
+	border: 0;
+	border-radius: 50%;
 	background: radial-gradient(
 		circle at 50% 38%,
 		light-dark(#45474d, #ffffff),
@@ -377,21 +327,4 @@ h2 {
 		box-shadow: none;
 		background: none;
 	}
-}
-
-/* A self-check's answers are keys on the bench too: raised until chosen. */
-.page fieldset.self-check > .seg span {
-	background: var(--key);
-	box-shadow:
-		inset 0 1px 0 var(--plate-hi),
-		0 0 0 1px light-dark(rgb(20 22 28 / 0.08), rgb(0 0 0 / 0.55)),
-		0 1px 2px light-dark(rgb(20 22 28 / 0.14), rgb(0 0 0 / 0.5));
-	border-radius: 0.5rem;
-}
-.page fieldset.self-check > .seg label:hover span {
-	background: color-mix(in oklab, var(--ink) 4%, var(--key));
-}
-.page fieldset.self-check > .seg input:checked + span {
-	background: var(--choice-mark);
-	box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
 }

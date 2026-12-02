@@ -258,15 +258,10 @@
 	text-align: end;
 	font-variant-numeric: tabular-nums;
 }
+/* Show more (a ghost button, 04-controls.css): its text keeps the column's edge, its padding hanging into the margin. */
 .expand {
-	background: none;
-	border: 0;
-	padding: 0.25rem 0;
-	color: var(--link);
-	font-size: var(--size-label);
-	font-weight: 500;
-	cursor: pointer;
-	min-block-size: 2rem;
+	--control-h: var(--control-sm);
+	margin-inline-start: calc(var(--control-sm) * -0.4);
 	white-space: nowrap;
 }
 .expand::after {

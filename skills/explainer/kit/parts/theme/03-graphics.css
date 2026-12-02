@@ -284,13 +284,17 @@
 .plot-area.pick {
 	cursor: pointer;
 }
-/* The strip under a plot's columns whose places are a choice's values: plot.js pads it to the columns' span. The chosen place
-   has its text in ink under an ink edge; where a text is wider than its column, each shows its short form
-   (data-short: a number whole, a name by its shortest distinct start), every nth where those touch. */
+/* The strip under a plot's columns whose places are a choice's values: plot.js pads it to the columns' span. It is a choice's
+   tray under the columns, the chosen place in the chosen state; where a text is wider than its column, each shows its short
+   form (data-short: a number whole, a name by its shortest distinct start), every nth where those touch. */
 .plot-strip {
 	display: grid;
 	grid-auto-columns: minmax(0, 1fr);
 	grid-auto-flow: column;
+	padding-block: 0.25rem;
+	border-radius: var(--control-radius);
+	background: var(--control-tray);
+	background-clip: content-box;
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: 1.3;
@@ -299,8 +303,10 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	min-block-size: 2.75rem;
-	border-block-start: 1px solid var(--rule);
+	min-block-size: calc(var(--control-lg) - 0.5rem);
+	margin-inline: 1px;
+	border: 1px solid transparent;
+	border-radius: max(1px, var(--control-radius) - 0.25rem);
 	color: var(--muted);
 	cursor: pointer;
 }
@@ -311,17 +317,21 @@
 	opacity: 0;
 	cursor: pointer;
 }
-.plot-strip label:hover,
-.plot-strip label:has(input:checked) {
+.plot-strip label:hover {
+	--_veil: var(--control-hover);
 	color: var(--ink);
 }
 .plot-strip label:has(input:checked) {
-	border-block-start: 2px solid var(--ink);
+	border-color: var(--control-selected-edge);
+	background-color: var(--control-selected);
+	box-shadow: var(--control-shadow-selected);
+	color: var(--control-on-selected);
+	font-weight: 600;
+	print-color-adjust: exact;
 }
-/* In ink, as the picked column's frame, so the strip and the plot mark one choice in one colour. */
 .plot-strip label:has(input:focus-visible) {
-	outline: 2px solid var(--ink);
-	outline-offset: -2px;
+	outline: var(--ring);
+	outline-offset: var(--ring-offset);
 }
 /* A narrow strip writes each choice's short form as generated text, which a reply and keep do not read; a thin one none. */
 .plot-strip.short .full {

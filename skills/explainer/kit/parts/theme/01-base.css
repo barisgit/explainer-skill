@@ -79,14 +79,53 @@
 	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
 	--shadow-raised: none;
 	--shadow-floating: none;
-	/* The keyboard focus ring, drawn as an outline. */
+	/* The keyboard focus ring, drawn as an outline --ring-offset outside what takes the key. */
 	--ring: 2px solid var(--accent);
+	--ring-offset: 2px;
+	/* Controls: one height scale (sm for a popover's or a toolbar's buttons, md for every button, choice and field, lg for an
+	   answer tile; 44 px throughout on a touch screen), one corner, one chosen state. A look restyles every control by these. */
+	--control-sm: 2rem;
+	--control-md: 2.5rem;
+	--control-lg: 3rem;
+	--control-radius: 999px;
+	--control-weight: 550;
+	/* A secondary button's and a tile's fill and edge; the tray a choice's cells sit in; a field's or a box's edge and fill. */
+	--control-fill: color-mix(in oklab, var(--ink) 7%, transparent);
+	--control-fill-edge: transparent;
+	--control-tray: var(--control-fill);
+	--control-edge: var(--rule-strong);
+	--control-field: var(--surface);
+	/* The one strong action (a primary button), in ink so it stays quieter than the figure's accent; and the chosen one of a
+	   set (a cell, a tile, a pressed button), in the accent. */
+	--control-strong: var(--ink);
+	--control-on-strong: var(--bg);
+	--control-selected: var(--accent-soft);
+	--control-on-selected: color-mix(in oklab, var(--accent) 88%, var(--ink));
+	--control-selected-edge: var(--accent);
+	/* Depth a look may give: a raised control, the chosen one, and how far a press moves it. None in Quiet+. */
+	--control-shadow: none;
+	--control-shadow-selected: none;
+	--control-press-shift: 0px;
+	/* States: a veil of the control's own text colour on hover and press; the fade of one that cannot act now. */
+	--control-hover: 5%;
+	--control-press: 11%;
+	--control-disabled: 0.4;
+	/* What a reader drags: a bar filled up to a puck in --control-field; a figure's knob is the same puck. --knob-tint, on a
+	   figure or a page, sets the fill. */
+	--track-size: 1.375rem;
+	--track-fill: var(--accent);
 	/* The tone under the current block: --bg on the page, --surface in a popover, --sunken in a band. Halos and split cells use it. */
 	--under: var(--bg);
 	--ease: cubic-bezier(0.25, 1, 0.5, 1);
 	/* Durations: a control's hover and press, and a change the reader caused (a step). */
 	--dur-fast: 0.15s;
 	--dur: 0.22s;
+}
+@media (pointer: coarse) {
+	:root {
+		--control-sm: 2.75rem;
+		--control-md: 2.75rem;
+	}
 }
 :root[data-scheme="light"] {
 	color-scheme: light;
@@ -123,7 +162,7 @@ body {
 }
 :focus-visible {
 	outline: var(--ring);
-	outline-offset: 2px;
+	outline-offset: var(--ring-offset);
 }
 /* Headings that a router focuses after navigation (tabindex="-1") are not controls: no ring. */
 [tabindex="-1"]:focus {

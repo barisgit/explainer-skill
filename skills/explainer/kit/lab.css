@@ -57,19 +57,12 @@
 .sim[data-lab] > .player {
 	padding-block: 0.5rem 0;
 }
-/* Presets: a row of plain buttons; the one the params still match is filled in ink, as a chosen control is. */
+/* Presets: a row of compact buttons; the one the params still match is pressed, chosen as a cell is (04-controls.css). */
 .sim-presets {
+	--control-h: var(--control-sm);
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.375rem;
-}
-.sim-presets > .btn {
-	padding-inline: 0.75rem;
-}
-.sim-presets > .btn[aria-pressed="true"] {
-	background: var(--ink);
-	border-color: var(--ink);
-	color: var(--bg);
 }
 /* Readouts: each name small over its value, in columns that fill the panel, numbers in fixed widths so they do not jitter. */
 .sim-readouts {
@@ -149,7 +142,7 @@
 }
 .sim-fold:focus-visible {
 	outline: var(--ring);
-	outline-offset: 2px;
+	outline-offset: var(--ring-offset);
 }
 .sim-fold-values {
 	min-inline-size: 0;

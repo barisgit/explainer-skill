@@ -39,5 +39,6 @@
 	--size-headline: clamp(2.5rem, 5vw, 4.25rem);
 	--size-display: clamp(1.625rem, 2.6vw, 2.25rem);
 	--radius: 0;
+	--control-radius: 0;
 	--radius-lg: 0.125rem;
 }

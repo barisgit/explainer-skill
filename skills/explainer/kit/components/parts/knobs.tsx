@@ -19,7 +19,7 @@ export type SimHandle = (
 	| { time: true; rail: Rail; label?: string }
 ) & { tone?: Tone | undefined; r?: number };
 
-/** A role colour for a knob, the concept it moves (its --knob-tint); ink without one. */
+/** A role colour for a knob, the concept it moves (its --knob-tint); the slider's fill without one. */
 export type Tone = "accent" | "info" | "ok" | "warn" | "bad";
 
 /** A handle as its knob shows it: where it is, its name and, on a rail, its value as a slider has one. */

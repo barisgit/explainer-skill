@@ -1,8 +1,8 @@
 /* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs. The range and the knob are in 04-knob.css,
    playback in 04-player.css, a Question's answers in 04-question.css. */
-/* One control style: square-ish, a 1px edge in --rule-strong (3:1 on every tone), the chosen or pressed state filled in ink, text
-   at the label's size. Focus rings keep the accent, links the --link colour. What a reader drags (a range's thumb, a figure's
-   .knob) is one round knob in --knob-tint: ink unless a figure or page sets it (--knob-tint: var(--accent), or a role colour). */
+/* One control system on the --control-* tokens (01-base.css): three heights, one corner, a quiet fill for secondaries, the
+   strong fill for the one primary, one chosen state (a tint and edge of the accent), one focus ring, a veil for hover and press,
+   text at the label's size. Fields and boxes take an edge at 3:1 on every tone. */
 /* Controls: a row right above the figure it acts on. Field captions keep the case you write. */
 .controls {
 	display: flex;
@@ -120,15 +120,102 @@ legend {
 	padding: 0;
 	font-weight: 600;
 }
-/* Segmented choice: the cells on one sunken track (a step of ink over the tone under it, so it shows in a band too), the chosen one filled in ink as a range's knob is, the others in muted text
-   that a pointer darkens. A wrapped row stays on its one track. */
-.seg {
+/* The state veil: every pressable surface carries a veil of its own text colour that a state only strengthens, so one rule
+   presses a quiet fill, a strong one and a chosen cell alike, and the strength eases. */
+@property --_veil {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 0%;
+}
+:is(.btn, .reset, .expand, .back, .seg span, [role="tab"], .plot-strip label) {
+	background-image: linear-gradient(
+		color-mix(in oklab, currentColor var(--_veil), transparent) 0 0
+	);
+	transition:
+		background-color var(--dur-fast),
+		border-color var(--dur-fast),
+		color var(--dur-fast),
+		box-shadow var(--dur-fast),
+		translate var(--dur-fast) var(--ease),
+		--_veil var(--dur-fast);
+}
+/* Buttons: one primary (the strong fill), secondaries in the quiet fill, ghosts (Reset, Show more, a view's way back) with no
+   fill until pointed at. A context sets --control-h for the buttons it holds. */
+:is(.btn, .reset, .expand, .back) {
+	--_h: var(--control-h, var(--control-md));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-block-size: var(--_h);
+	padding: 0 calc(var(--_h) * 0.4);
+	border: 1px solid var(--control-fill-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--control-fill);
+	box-shadow: var(--control-shadow);
+	color: var(--ink);
+	font-size: var(--size-label);
+	font-weight: var(--control-weight);
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+}
+:is(.btn, .reset, .expand, .back):hover:not(:disabled) {
+	--_veil: var(--control-hover);
+}
+:is(.btn, .reset, .expand, .back):active:not(:disabled) {
+	--_veil: var(--control-press);
+	box-shadow: none;
+	translate: 0 var(--control-press-shift);
+}
+.btn.primary {
+	border-color: transparent;
+	background-color: var(--control-strong);
+	color: var(--control-on-strong);
+}
+/* Only what can act now is filled: a primary that cannot (Next on the last step) takes the secondary's material, and every
+   disabled button fades. */
+.btn.primary:disabled {
+	border-color: var(--control-fill-edge);
+	background-color: var(--control-fill);
+	color: var(--ink);
+}
+.btn:disabled {
+	opacity: var(--control-disabled);
+	box-shadow: none;
+	cursor: not-allowed;
+}
+/* A button that stays pressed (a preset the params still match, a facet) is chosen, as a cell is. */
+.btn[aria-pressed="true"]:not([data-play]) {
+	border-color: var(--control-selected-edge);
+	background-color: var(--control-selected);
+	color: var(--control-on-selected);
+	box-shadow: var(--control-shadow-selected);
+	print-color-adjust: exact;
+}
+:is(.reset, .expand, .back) {
+	border-color: transparent;
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--muted);
+}
+:is(.reset, .expand, .back):hover {
+	color: var(--ink);
+}
+.reset {
+	margin-inline-start: auto;
+}
+/* Tabs for parallel panels inside one figure, drawn as a choice's cells; not for page navigation (use sections or views). */
+/* Segmented choice: the cells on one tray, the chosen one in the chosen state, the others in muted text that a pointer darkens.
+   A wrapped row stays on its one tray. A cell's corner is the tray's less its inset, so corners stay concentric. */
+:is(.seg, [role="tablist"]) {
+	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
 	flex-wrap: wrap;
 	gap: 0.125rem;
-	padding: 0.1875rem;
-	background: color-mix(in oklab, var(--ink) 6%, var(--under));
-	border-radius: calc(var(--radius) * 2);
+	padding: 0.25rem;
+	border-radius: var(--control-radius);
+	background: var(--control-tray);
 }
 .seg label {
 	position: relative;
@@ -141,34 +228,59 @@ legend {
 	opacity: 0;
 	cursor: pointer;
 }
-.seg span {
-	display: block;
-	padding: 0.25rem 0.75rem;
-	min-block-size: 1.875rem;
-	line-height: 1.375rem;
-	border-radius: var(--radius);
+:is(.seg span, [role="tab"]) {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: calc(var(--_h) - 0.5rem);
+	padding: 0 calc(var(--_h) * 0.3);
+	border: 1px solid transparent;
+	border-radius: max(1px, var(--control-radius) - 0.25rem);
+	background-color: transparent;
 	color: var(--muted);
+	font-size: var(--size-label);
 	font-weight: 500;
-	transition:
-		background var(--dur-fast),
-		color var(--dur-fast);
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: pointer;
 }
-.seg label:hover span {
+:is(.seg label:hover span, [role="tab"]:hover) {
+	--_veil: var(--control-hover);
 	color: var(--ink);
-	background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
-.seg input:checked + span {
-	background: var(--ink);
-	color: var(--under);
+:is(.seg label:active span, [role="tab"]:active) {
+	--_veil: var(--control-press);
+}
+:is(.seg input:checked + span, [role="tab"][aria-selected="true"]) {
+	border-color: var(--control-selected-edge);
+	background-color: var(--control-selected);
+	box-shadow: var(--control-shadow-selected);
+	color: var(--control-on-selected);
+	font-weight: 600;
 	/* Printers drop backgrounds by default; the fill is what marks the choice, so it prints. */
 	print-color-adjust: exact;
 }
 .seg input:focus-visible + span {
 	outline: var(--ring);
-	outline-offset: 2px;
+	outline-offset: var(--ring-offset);
 }
-/* Forced colours drop the ink fill that marks the chosen cell, so it takes the system's selection colours. A Question's options
-   mark their choice with a dot of their own (below). */
+.seg input:disabled + span {
+	opacity: var(--control-disabled);
+	cursor: not-allowed;
+}
+[role="tablist"] {
+	flex-wrap: nowrap;
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+[role="tab"] {
+	font-family: inherit;
+}
+[role="tabpanel"] {
+	padding-block: 1rem;
+}
+/* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours. A Question's options
+   mark their choice with a dot of their own (04-question.css). */
 @media (forced-colors: active) {
 	:not(fieldset) > .seg input:checked + span {
 		forced-color-adjust: none;
@@ -177,56 +289,114 @@ legend {
 		color: HighlightText;
 	}
 }
+/* A toggle is a box and its text; its label takes the focus ring, padded into the gap beside it. Off, the box is an edge on the
+   field's fill; on, it is filled (in the series' --swatch, else the accent) with its check cut out. */
 .toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;
+	min-block-size: var(--control-md);
+	margin-inline: -0.375rem;
+	padding-inline: 0.375rem;
+	border-radius: var(--control-radius);
 	cursor: pointer;
-	min-block-size: 2.25rem;
 }
-/* A toggle is a square box: empty when off; when on, filled (in the series' --swatch, else ink) inside a ring of the tone under it,
-   its edge in ink, so the box keeps 3:1 whatever the series colour. */
+.toggle:has(> input:focus-visible) {
+	outline: var(--ring);
+	outline-offset: calc(var(--ring-offset) - 0.25rem);
+}
 .toggle input {
 	appearance: none;
+	flex: none;
 	margin: 0;
 	inline-size: 1.125rem;
 	block-size: 1.125rem;
-	border: 1.5px solid var(--rule-strong);
-	border-radius: var(--radius);
-	background: transparent;
+	border: 1.5px solid var(--control-edge);
+	border-radius: min(var(--control-radius), 0.3125rem);
+	background: var(--control-field);
+	outline: none;
 	cursor: pointer;
 	transition:
 		background var(--dur-fast),
 		border-color var(--dur-fast);
-	flex: none;
 	print-color-adjust: exact;
 }
 .toggle:hover input:not(:disabled) {
 	border-color: var(--ink);
 }
 .toggle input:checked {
-	border-color: var(--ink);
-	background: var(--swatch, var(--ink));
-	box-shadow: inset 0 0 0 2px var(--under);
+	border-color: transparent;
+	background: var(--swatch, var(--accent));
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.3l2.7 2.8 5.8-6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% no-repeat,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
 }
 .toggle input:disabled {
-	opacity: 0.4;
+	opacity: var(--control-disabled);
 	cursor: not-allowed;
 }
 .toggle input:not(:checked) + span {
 	color: var(--muted);
 }
-select,
-input[type="number"],
-input[type="text"],
-input[type="search"],
-input[type="date"],
-textarea {
-	padding: 0.3125rem 0.5rem;
-	min-block-size: 2.25rem;
-	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
-	background: var(--surface);
+@media (forced-colors: active) {
+	.toggle input {
+		appearance: auto;
+		mask: none;
+	}
+}
+/* Fields: one look for every input, select and textarea, an edge on the field's fill that firms up under the pointer. */
+:is(
+	select,
+	input[type="number"],
+	input[type="text"],
+	input[type="search"],
+	input[type="date"],
+	textarea
+) {
+	--_h: var(--control-h, var(--control-md));
+	min-block-size: var(--_h);
+	padding: 0 calc(var(--_h) * 0.35);
+	border: 1px solid var(--control-edge);
+	border-radius: var(--control-radius);
+	background-color: var(--control-field);
+	color: var(--ink);
+	transition: border-color var(--dur-fast);
+}
+:is(
+	select,
+	input[type="number"],
+	input[type="text"],
+	input[type="search"],
+	input[type="date"],
+	textarea
+):hover:not(:disabled, :focus-visible) {
+	border-color: color-mix(in oklab, var(--control-edge) 40%, var(--ink));
+}
+:is(
+	select,
+	input[type="number"],
+	input[type="text"],
+	input[type="search"],
+	input[type="date"],
+	textarea
+):disabled {
+	opacity: var(--control-disabled);
+	cursor: not-allowed;
+}
+/* Every select draws one chevron, two hairlines in the text's colour, at its end. */
+select:not([multiple]) {
+	--_line: transparent calc(50% - 0.6px), currentColor 0 calc(50% + 0.6px), transparent 0;
+	appearance: none;
+	padding-inline-end: calc(var(--_h) * 0.35 + 1.125rem);
+	background-image: linear-gradient(45deg, var(--_line)), linear-gradient(135deg, var(--_line));
+	background-position:
+		calc(100% - var(--_h) * 0.35 - 0.375rem) 55%,
+		calc(100% - var(--_h) * 0.35) 55%;
+	background-size: 0.375rem 0.375rem;
+	background-repeat: no-repeat;
+	cursor: pointer;
 }
 .numeric-entry {
 	display: flex;
@@ -238,91 +408,19 @@ textarea {
 	min-inline-size: 0;
 	inline-size: 12ch;
 }
-/* A free-response field: the width of its column, taller only by the reader's hand. */
+/* A free-response field: the width of its column, taller only by the reader's hand; its corner at most 12 px, since a box of
+   lines reads as a pill's badly. */
 textarea {
 	display: block;
 	inline-size: 100%;
+	padding-block: 0.5rem;
+	border-radius: min(var(--control-radius), 0.75rem);
 	resize: vertical;
 }
 /* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped readout rule above sets only min-inline-size, a property this default leaves alone */
 output {
 	font: 500 var(--size-label) var(--font);
 	font-variant-numeric: tabular-nums;
-}
-.btn {
-	min-block-size: 2.25rem;
-	padding: 0.375rem 0.875rem;
-	background: transparent;
-	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
-	font-size: var(--size-label);
-	font-weight: 500;
-	cursor: pointer;
-	box-shadow: var(--shadow-raised);
-	transition:
-		border-color var(--dur-fast),
-		background var(--dur-fast);
-}
-.btn:hover:not(:disabled) {
-	border-color: var(--ink);
-}
-.btn:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-.btn.primary {
-	background: var(--ink);
-	border-color: var(--ink);
-	color: var(--bg);
-}
-/* A primary that cannot act now (Next on the last step) keeps only its edge, so it reads as unavailable, not as a grey action. */
-.btn.primary:disabled {
-	background: none;
-	border-color: var(--rule-strong);
-	color: inherit;
-}
-.btn.primary:hover:not(:disabled) {
-	background: color-mix(in oklab, var(--ink) 85%, var(--bg));
-}
-.reset {
-	margin-inline-start: auto;
-	background: none;
-	border: 0;
-	padding: 0;
-	color: var(--link);
-	cursor: pointer;
-	text-decoration: underline;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.2em;
-	min-block-size: 2.25rem;
-}
-/* Tabs for parallel panels inside one figure; not for page navigation (use sections or views) */
-[role="tablist"] {
-	display: flex;
-	gap: 0.25rem;
-	border-block-end: 1px solid var(--rule);
-	overflow-x: auto;
-}
-[role="tab"] {
-	background: none;
-	border: 0;
-	border-block-end: 2px solid transparent;
-	padding: 0.625rem 0.75rem 0.5rem;
-	color: var(--muted);
-	font-size: var(--size-label);
-	cursor: pointer;
-	white-space: nowrap;
-}
-[role="tab"]:hover {
-	color: var(--ink);
-}
-[role="tab"][aria-selected="true"] {
-	color: var(--ink);
-	font-weight: 600;
-	border-block-end-color: var(--ink);
-}
-[role="tabpanel"] {
-	padding-block: 1rem;
 }
 
 /* Toolbar: the row over a records section on the page (a tree or table), holding its view switch (.seg), search and filters

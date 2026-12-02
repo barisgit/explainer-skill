@@ -3,7 +3,7 @@
      id       the input's id (kit keep restores it; check --do set:#m=0.8 moves it)
      text     what the output shows for the current value
      onInput  (value) => void with the input's number; a function, so only inside a "use client" component
-   The knob and the filled track take --knob-tint, ink unless a figure or page sets it (--knob-tint: var(--accent)). */
+   The filled bar and the puck's ring take --knob-tint, the accent unless a figure or page sets it (--knob-tint: var(--info)). */
 
 export interface SliderProps {
 	id: string;
