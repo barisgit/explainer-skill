@@ -34,7 +34,8 @@
                (p) => the state at time 0 (put sources and starting conditions there: the still frame steps on from it)
                and step (state, dt, p) => next state (change it in place or return a new one); dt is at most maxDt
                (default 1/60), the clock splitting longer frames. Neither: no time, no Play, and Reset (how it opened,
-               params too) once the reader changes something
+               params too) once the reader changes something; its state is init(p) again on each param change, so it follows
+               the controls live (what a drag moved in the state starts over: keep such a place in a param, control: false)
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
      draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
@@ -70,7 +71,7 @@
    aspect    width / height of the canvas (default 2), or [desktop, phone] (default [2, 1.25]); a box taller than 60% of
              the screen is narrowed instead, so the figure and its controls stay in sight
    rate      simulation time per second (default 1); speeds={[0.5, 1, 2]} adds a speed switch; restartOn ids of params that start
-             it again. Children (Markdown between the tags) are its caption.
+             it again with time (the others apply from the next frame). Children (Markdown between the tags) are its caption.
    lab       a panel beside the figure (under it on a phone) for a Sim with many params; Play, Step and speeds (default
              [0.25, 1, 2]) under the figure. With it:
      readout  may return named texts ({ Energy: "12 J", ... }), listed in the panel
@@ -361,7 +362,17 @@ function useClock<S>(
 		Object.assign(sim, stillFrame(sim.props, sim.values));
 		kick();
 	};
-	return { kick, restart };
+	/** New values: without time the state is init's of them again (the figure follows each change); with time, those in
+	    restartOn start it again and the others apply from the next frame. */
+	const follow = (values: SimValues) => {
+		const old = sim.values;
+		sim.values = values;
+		if (!hasTime(sim.props) || sim.props.restartOn?.some((key) => old[key] !== values[key])) {
+			restart();
+		}
+		kick();
+	};
+	return { kick, restart, follow };
 }
 
 /**
@@ -640,7 +651,7 @@ export function Sim<S>(props: SimProps<S>) {
 	const timed = hasTime(props);
 	// The readout as pack writes it (the still frame's); the paint writes it from then on, so Preact never re-renders it.
 	const [firstReadout] = useState(() => props.readout?.(stillFrame(props, values).state, values));
-	const { kick, restart } = useClock(sim, stage, figure);
+	const { kick, restart, follow } = useClock(sim, stage, figure);
 	const touch = () => {
 		sim.touched = true;
 		setMoved(true);
@@ -667,15 +678,7 @@ export function Sim<S>(props: SimProps<S>) {
 		kick();
 	}, [playing]);
 	useEffect(kick, [speed]);
-	// New values: those in restartOn start again, the others apply from the next frame.
-	useEffect(() => {
-		const old = sim.values;
-		sim.values = values;
-		if (props.restartOn?.some((key) => old[key] !== values[key])) {
-			restart();
-		}
-		kick();
-	}, [values]);
+	useEffect(() => follow(values), [values]);
 
 	const start = useMemo(() => startValues(shown), [shown]);
 	const reset = () => {
@@ -696,12 +699,11 @@ export function Sim<S>(props: SimProps<S>) {
 		setMoved(true);
 		setPlaying((on) => !on);
 	};
-	const canvasDrags = props.pointer || props.orbit;
 	// A Sim without time shows Reset only once the reader has changed something, as there is no clock to start again.
 	const changed = moved || Object.keys(start).some((key) => values[key] !== start[key]);
 
 	if (props.lab) {
-		const onPointer = canvasDrags ? { onPointer: hands.pointer } : {};
+		const onPointer = props.pointer || props.orbit ? { onPointer: hands.pointer } : {};
 		const clock = { kick, restart, setValues, setPlaying, setMoved, timed, changed, playing };
 		return labFigure({
 			...{ sim, figure, panel: { shown, knobbed, values, setValues, firstReadout } },

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { act, inPage, packedMdx, scratch } from "./support.ts";
+import { act, inPage, load, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -14,6 +14,9 @@ export const labReadout = (s, p) => ({ Time: s.t.toFixed(3), K: String(p.k), A: 
 export const labTrace = (s) => ({ Time: s.t, Double: 2 * s.t });
 export const plainReadout = (s) => s.t.toFixed(3);
 export function midTrace(s) { (globalThis.midTimes ??= []).push(s.t); return s.t; }
+export const sumInit = (p) => ({ sum: p.a + p.b });
+export function sumDraw(_v, s) { globalThis.drawnSum = s.sum; }
+export const sumReadout = (s) => ({ Sum: String(s.sum) });
 `;
 
 let lab = "";
@@ -23,7 +26,7 @@ beforeAll(async () => {
 		dir,
 		"lab",
 		`import { Sim } from "kit";
-import { labInit, labStep, labDraw, labReadout, labTrace, midTrace } from "./lab.tsx";
+import { labInit, labStep, labDraw, labReadout, labTrace, midTrace, sumInit, sumDraw, sumReadout } from "./lab.tsx";
 
 # Lab
 
@@ -37,6 +40,10 @@ import { labInit, labStep, labDraw, labReadout, labTrace, midTrace } from "./lab
 	]} />
 
 <Sim lab id="mid" label="A lab clock that opens at 2" init={labInit} step={labStep} draw={labDraw} trace={midTrace} still={2} />
+
+<Sim lab id="sum" label="A sum without time" init={sumInit} draw={sumDraw} readout={sumReadout}
+	presets={[{ label: "Ten", values: { a: 6 } }]}
+	params={[{ id: "a", label: "A", range: [0, 10, 1], value: 3 }, { id: "b", label: "B", range: [0, 10, 1], value: 4 }]} />
 `,
 		{ "lab.tsx": LAB },
 	);
@@ -128,4 +135,22 @@ test("a lab that opens mid-run traces the run that led to its still frame, once"
 	// About one sample per window / 512 up to the still frame, and the still frame read once more for itself.
 	expect((seen as { times: number }).times).toBeGreaterThan(90);
 	expect((seen as { times: number }).times).toBeLessThan(120);
+});
+
+test("a lab without time redraws and re-reads as a param or preset changes, with no Reset or restart", async () => {
+	const sum = `[document.querySelector("#sum .sim-readouts dd").textContent, globalThis.drawnSum]`;
+	const seen = await inPage(lab, async (cdp) => {
+		// Reduced motion draws the still frame, made from the params anyway: the moving view is the one that kept init's first state.
+		await cdp.send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+		});
+		await load(cdp);
+		const set = (id: string, value: number) =>
+			`const input = document.getElementById("${id}"); input.value = "${value}"; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true }));`;
+		const opened = await act(cdp, "", sum);
+		const slid = await act(cdp, set("sum-b", 9), sum);
+		const preset = await act(cdp, `document.querySelector("#sum .sim-presets .btn").click()`, sum);
+		return { opened, slid, preset };
+	});
+	expect(seen).toEqual({ opened: ["7", 7], slid: ["12", 12], preset: ["15", 15] });
 });
