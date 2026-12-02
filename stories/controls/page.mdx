@@ -5,115 +5,122 @@ look: ./look.css
 
 import "../story.css";
 import "./controls.css";
-import { Compare, UnderLooks, Variants, Row, Cell, Range, Seg } from "./parts.tsx";
+import { Transport } from "kit";
+import { Block, Sides, Row, Cell, Range, Seg } from "./parts.tsx";
 import { buttons, transport, choice, slider } from "./blocks.tsx";
 import { checks, fields, reply, opens, records } from "./blocks-more.tsx";
 
-{/* ./look.css is generated and gitignored: `bun run stories controls` writes it from proposed.css, the kit's control rules
-    (their hover, press and focus copied onto data-force) and the looks' tokens. */}
+{/* ./look.css is generated and gitignored: `bun run stories controls` writes it from the kit's control rules (their hover,
+    press and focus copied onto data-force), the looks' tokens and Instrument's rules, and the corner and primary sides below. */}
 
-export const sample = (s) => (
+export const every = (s) => (
 	<>
 		<Row name="Buttons">
 			<Cell name="Primary"><button type="button" class="btn primary">Reply</button></Cell>
 			<Cell name="Secondary"><button type="button" class="btn">Copy</button></Cell>
 			<Cell name="Hover"><button type="button" class="btn" data-force="hover">Copy</button></Cell>
+			<Cell name="Pressed"><button type="button" class="btn" aria-pressed="true">Wide</button></Cell>
 			<Cell name="Ghost"><button type="button" class="reset">Reset</button></Cell>
 		</Row>
-		<Row name="Choice, slider, toggle, field">
-			<Cell name="Choice"><Seg name={`s-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} force={{ 1: "focus" }} /></Cell>
-			<Cell name="Slider"><Range label="Load" value={60} text="60 Ω" force="hover" /></Cell>
+		<Row name="Choosing">
+			<Cell name="Choice, focus"><Seg name={`s-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} force={{ 1: "focus" }} /></Cell>
+			<Cell name="Answer tiles">
+				<fieldset data-reply aria-label="Unit"><div class="seg">
+					<label><input type="radio" name={`t-${s}`} /><span>kW</span></label>
+					<label><input type="radio" name={`t-${s}`} checked /><span>kWh</span></label>
+				</div></fieldset>
+			</Cell>
 			<Cell name="Toggle"><label class="toggle"><input type="checkbox" checked /><span>Battery</span></label></Cell>
-			<Cell name="Field"><input type="text" aria-label="Your name" placeholder="Your name" /></Cell>
+		</Row>
+		<Row name="Dragging and playing">
+			<Cell name="Slider"><Range label="Load" value={60} text="60 Ω" force="hover" /></Cell>
+			<Cell name="Stepper"><Transport back={{}} next={{}} count="2 / 4" /></Cell>
+		</Row>
+		<Row name="Fields">
+			<Cell name="Text"><input type="text" aria-label="Your name" placeholder="Your name" /></Cell>
+			<Cell name="Select"><select aria-label="Region"><option>North</option><option>South</option></select></Cell>
+			<Cell name="Text area"><textarea aria-label="A note" rows={2} placeholder="A note" /></Cell>
 		</Row>
 	</>
 );
-export const secondary = () => (
-	<Row name="Secondary beside primary and ghost">
-		<Cell name="Rest"><span class="cx-trio"><button type="button" class="btn primary">Send</button><button type="button" class="btn">Copy</button><button type="button" class="reset">Reset</button></span></Cell>
-		<Cell name="Hover"><button type="button" class="btn" data-force="hover">Copy</button></Cell>
-		<Cell name="Disabled"><button type="button" class="btn" disabled>Copy</button></Cell>
-	</Row>
-);
-export const track = () => (
-	<Row name="Slider">
-		<Cell name="Rest"><Range label="Load" value={35} text="35 Ω" /></Cell>
-		<Cell name="Dragging"><Range label="Load" value={60} text="60 Ω" force="hover active" /></Cell>
-		<Cell name="Focus"><Range label="Load" value={35} text="35 Ω" force="focus" /></Cell>
-	</Row>
-);
-export const corners = (s) => (
-	<Row name="Corners">
-		<Cell name="Button"><button type="button" class="btn">Copy</button></Cell>
-		<Cell name="Choice"><Seg name={`r-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} /></Cell>
-		<Cell name="Field"><input type="text" aria-label="Your name" placeholder="Your name" /></Cell>
-	</Row>
+export const primary = () => (
+	<>
+		<svg class="cx-figure" viewBox="0 0 320 72" aria-hidden="true">
+			<path d="M0 64H320" stroke="var(--rule-strong)" fill="none" />
+			<rect x="24" y="36" width="40" height="28" fill="var(--rule-strong)" />
+			<rect x="88" y="20" width="40" height="44" fill="var(--rule-strong)" />
+			<rect x="152" y="8" width="40" height="56" fill="var(--accent)" />
+			<rect x="216" y="28" width="40" height="36" fill="var(--rule-strong)" />
+		</svg>
+		<Row name="Under a figure">
+			<Cell name="Stepper"><Transport back={{}} next={{}} count="3 / 4" /></Cell>
+			<Cell name="Reply bar"><span class="cx-trio"><button type="button" class="btn primary">Reply</button><button type="button" class="btn">Clear</button></span></Cell>
+		</Row>
+	</>
 );
 
 # Controls
 
-Every control the kit draws, in every state at once: today's above, the proposed system below, each in light and dark.
+Every control the kit draws, in every state at once, in light and dark. Every one is drawn from these tokens, which a look sets.
 
-| Role | States drawn | Today | Proposed |
-|---|---|---|---|
-| Height | every control | 7 heights: 24, 28, 30, 32, 36, 40, 44 px | 3: 28, 36, 44 px; 44 on a touch screen |
-| Corner | every box | 2, 4, 6 and 8 px | one, `--control-radius` |
-| Hover | buttons, cells, rows, links | 7 ways: edge darkens, tint, text darkens, text turns accent, underline, halo, none | one veil of the text's colour; a field firms its edge |
-| Pressed | buttons, cells | none on most | a stronger veil |
-| Chosen | segments, tabs, tiles, facets, presets, plot strip | 7 ways: ink fill, underline, top rule, bottom rule, tint with double edge, tinted row, swatch box | one: `--control-selected` |
-| Focus | every control | 5 rings: accent outside, accent inside by 1 or 2 px, ink inside, on the thumb | one: `--ring` at `--ring-offset` |
-| Field | inputs, selects, textareas | 3 fills: surface, page, a look's screen | one: `--control-field` |
+| Role | Token | Quiet+ |
+|---|---|---|
+| Height | `--control-sm`, `--control-md`, `--control-lg` | 32, 40, 48 px; 44 on a touch screen |
+| Corner | `--control-radius` | a full pill |
+| Fill and tray | `--control-fill`, `--control-tray` | ink at 7% |
+| Primary | `--control-strong` | ink |
+| Chosen | `--control-selected`, `--control-selected-edge` | the accent's tint and edge |
+| Hover, pressed | `--control-hover`, `--control-press` | a veil of the text's colour |
+| Focus | `--ring`, `--ring-offset` | one accent ring, 2 px out |
+| Field | `--control-field`, `--control-edge` | the surface, a firm hairline |
+| Slider | `--track-size`, `--track-fill` | a 22 px bar in the accent |
 
 ## Buttons
 
-<Compare id="buttons" draw={buttons} />
+<Block id="buttons" draw={buttons} />
 
 ## Playback
 
-<Compare id="transport" draw={transport} />
+<Block id="transport" draw={transport} />
 
 ## Choosing one
 
-<Compare id="choice" draw={choice} />
+<Block id="choice" draw={choice} />
 
 ## Dragging
 
-<Compare id="slider" draw={slider} />
+<Block id="slider" draw={slider} />
 
 ## Checks and answers
 
-<Compare id="checks" draw={checks} />
+<Block id="checks" draw={checks} />
 
 ## Fields
 
-<Compare id="fields" draw={fields} />
+<Block id="fields" draw={fields} />
 
 ## Replying
 
-<Compare id="reply" draw={reply} />
+<Block id="reply" draw={reply} />
 
 ## Opening and going back
 
-<Compare id="opens" draw={opens} />
+<Block id="opens" draw={opens} />
 
 ## Records
 
-<Compare id="records" draw={records} />
+<Block id="records" draw={records} />
 
-## Open choices
+## Corners
 
-### Secondary buttons: filled or outlined
+One token, `--control-radius`, sets every corner: a pill, 12 px and 8 px.
 
-<Variants id="secondary" draw={secondary} pick={["Filled (pick)", ""]} other={["Outlined", "variant-outline"]} />
+<Sides id="radius" draw={every} sides={[["Pill, 999 px (default)", ""], ["12 px", "radius-12"], ["8 px", "radius-8"]]} />
 
-### Slider: thumb and fill, or a thin track
+## Primary: ink or accent
 
-<Variants id="track" draw={track} pick={["Thumb and fill (pick)", ""]} other={["Thin track, hollow thumb", "variant-thin"]} />
-
-### Corners: 6 px or 2 px
-
-<Variants id="corners" draw={corners} pick={["6 px (pick)", ""]} other={["2 px, the kit's --radius", "variant-square"]} />
+<Sides id="primary" draw={primary} sides={[["Ink (default)", ""], ["Accent", "primary-accent"]]} />
 
 ## Under the looks
 
-<UnderLooks draw={sample} />
+<Sides id="looks" draw={every} sides={[["Quiet+", "look-quiet"], ["Instrument", "look-instrument"], ["Blueprint", "look-blueprint"], ["Book", "look-book"], ["A page's own look", "look-custom"]]} />

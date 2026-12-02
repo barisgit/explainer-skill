@@ -1,4 +1,4 @@
-/* The controls story's frame: a block drawn today (.current) and as proposed (.proposed), each in light and dark side by side,
+/* The controls story's frame: a block as the kit draws it, in light and dark side by side, or drawn several ways (corners, looks),
    and the small parts its blocks are made of. A state a pointer or key would cause is forced with data-force (forced-states.ts
    copies each state rule onto it), so every state shows at once. */
 import type { ComponentChildren } from "preact";
@@ -36,26 +36,24 @@ export function Row({ name, children }: { name: string; children: ComponentChild
 
 const SCHEMES = ["light", "dark"] as const;
 
-/** Two boxes, light then dark, of one side (and its classes). */
+/** Two boxes, light then dark, of one block under the classes in `extra` (a look, a corner, a primary). */
 function Pair({
-	side,
 	extra,
 	label,
 	draw,
 	id,
 }: {
-	side: string;
-	extra?: string;
-	label: string;
+	extra: string;
+	label?: string;
 	draw: Draw;
 	id: string;
 }) {
 	return (
 		<div class="cx-side">
-			<p class="cx-side-name">{label}</p>
+			{label ? <p class="cx-side-name">{label}</p> : null}
 			<div class="story">
 				{SCHEMES.map((scheme) => (
-					<div class={`story-scheme story-${scheme} ${side}${extra ? ` ${extra}` : ""}`}>
+					<div class={`story-scheme story-${scheme}${extra ? ` ${extra}` : ""}`}>
 						<p class="story-label">{scheme === "light" ? "Light" : "Dark"}</p>
 						{draw(`${id}-${scheme}`)}
 					</div>
@@ -65,47 +63,21 @@ function Pair({
 	);
 }
 
-/** A block today and as proposed, in light and dark. */
-export function Compare({ id, draw }: { id: string; draw: Draw }) {
+/** A block as the kit draws it, in light and dark. */
+export function Block({ id, draw }: { id: string; draw: Draw }) {
 	return (
 		<div class="wide cx-compare">
-			<Pair side="current" label="Current" draw={draw} id={`${id}-now`} />
-			<Pair side="proposed" label="Proposed" draw={draw} id={`${id}-new`} />
+			<Pair extra="" draw={draw} id={id} />
 		</div>
 	);
 }
 
-/** An open choice: the pick and the other, both as proposed, in light and dark. */
-export function Variants({
-	id,
-	draw,
-	pick,
-	other,
-}: {
-	id: string;
-	draw: Draw;
-	pick: [string, string];
-	other: [string, string];
-}) {
+/** One block drawn several ways, each a label and the classes that set its tokens, in light and dark. */
+export function Sides({ id, draw, sides }: { id: string; draw: Draw; sides: [string, string][] }) {
 	return (
 		<div class="wide cx-compare">
-			<Pair side="proposed" extra={pick[1]} label={pick[0]} draw={draw} id={`${id}-a`} />
-			<Pair side="proposed" extra={other[1]} label={other[0]} draw={draw} id={`${id}-b`} />
-		</div>
-	);
-}
-
-/** The proposal under each look's tokens, light and dark side by side. */
-export function UnderLooks({ draw }: { draw: Draw }) {
-	const looks: [string, string][] = [
-		["quiet", "Quiet+"],
-		["instrument", "Instrument"],
-		["custom", "A page's own look"],
-	];
-	return (
-		<div class="wide cx-compare">
-			{looks.map(([look, name]) => (
-				<Pair side="proposed" extra={`look-${look}`} label={name} draw={draw} id={`look-${look}`} />
+			{sides.map(([label, extra], i) => (
+				<Pair extra={extra} label={label} draw={draw} id={`${id}-${i}`} />
 			))}
 		</div>
 	);

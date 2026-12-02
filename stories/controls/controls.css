@@ -1,4 +1,4 @@
-/* The controls story's layout: each block's two sides stacked, each side its light and dark boxes, each box rows of states. */
+/* The controls story's layout: a block's sides stacked, each side its light and dark boxes, each box rows of states. */
 .cx-compare {
 	display: grid;
 	gap: 1.5rem;
@@ -80,4 +80,11 @@
 .cx-trio {
 	display: flex;
 	gap: 0.5rem;
+}
+/* The stand-in figure a primary sits under. */
+.cx-figure {
+	display: block;
+	inline-size: 100%;
+	max-inline-size: 20rem;
+	block-size: auto;
 }
