@@ -978,11 +978,11 @@ figure:not([class]) > img {
 	z-index: -1;
 	opacity: 0.35;
 }
-/* A picked category (option.pick): its bars framed in ink, its name in ink, and the legend as its key, the name first and each
+/* A picked category (option.pick): its bars framed in the accent, as its choice in the strip, its name in ink, and the legend as its key, the name first and each
    value after its series' name. */
 .plot svg .picked {
 	fill: none;
-	stroke: var(--ink);
+	stroke: var(--accent);
 	stroke-width: 1.5;
 	pointer-events: none;
 }
@@ -1038,9 +1038,9 @@ figure:not([class]) > img {
 	background-color: var(--control-selected);
 	box-shadow: var(--control-shadow-selected);
 	color: var(--control-on-selected);
-	font-weight: 600;
 	print-color-adjust: exact;
 }
+/* No bolder weight when chosen: plot.js keeps the picked text inside the plot by its width at the strip's weight. */
 .plot-strip label:has(input:focus-visible) {
 	outline: var(--ring);
 	outline-offset: var(--ring-offset);
@@ -1852,7 +1852,8 @@ legend {
 	border-color: var(--ink);
 }
 .toggle input:checked {
-	border-color: transparent;
+	/* Edged in ink, so the box keeps a 3:1 edge on every tone whatever its series colour. */
+	border-color: var(--ink);
 	background: var(--swatch, var(--accent));
 	mask:
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.3l2.7 2.8 5.8-6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
