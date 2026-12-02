@@ -47,7 +47,7 @@ An insert goes to the leaf where its key belongs. Only when that leaf is full do
 	<>The database allocates a new page and moves the upper half of the keys to it, then adds 76: <span data-ref="s_e1">65 71</span> and <span data-ref="s_e2">74 76</span>.</>,
 	<>The new leaf needs a signpost. Its lowest key, 74, is copied into <span data-ref="s_i2">the parent</span>, which gains one key.</>,
 	"Nothing else moves: the other leaves, the root and every other lookup path are unchanged.",
-]} refs={["s_e", "s_e1 s_e2 s_e2.76", "s_i2 s_i2.74", "a_d a_f"]}>
+]} refs={["s_e", "s_e1 s_e2 s_e2.76", "s_i2 s_i2.74 s_i2->s_e2", "a_d a_f"]}>
 
 <figure>
 <figcaption>Before</figcaption>
@@ -80,7 +80,7 @@ The price is paid in writes: a split touches three pages (two leaves and the par
 
 `WHERE k BETWEEN 33 AND 58` descends once, to the first match, then walks sideways along the leaf chain. Rows come out already sorted, and the scan ends at the first key past the range.
 
-<Stepper start={1} label="Scanning keys 33 to 58" captions={["Descend to the leaf holding 33: root, branch, leaf, three reads.", "Follow the sibling link to the next leaf: 35, 41, 47 all match.", "One more link: 50 and 58 match, and 62 is past the range, so the scan stops. Five pages for six rows."]} refs={["r_r r_i1 r_b r_b.33", "r_b->r_c r_c r_c.35 r_c.41 r_c.47", "r_c->r_d r_d r_d.50 r_d.58"]}>
+<Stepper start={1} label="Scanning keys 33 to 58" captions={["Descend to the leaf holding 33: root, branch, leaf, three reads.", "Follow the sibling link to the next leaf: 35, 41, 47 all match.", "One more link: 50 and 58 match, and 62 is past the range, so the scan stops. Five pages for six rows."]} refs={["r_r r_r->r_i1 r_i1 r_i1->r_b r_b r_b.33", "r_b->r_c r_c r_c.35 r_c.41 r_c.47", "r_c->r_d r_d r_d.50 r_d.58"]}>
 
 <TreeDiagram label="A B+ tree whose leaves are chained left to right" chain root={{ id: "r_r", keys: [50], children: [
 	{ id: "r_i1", keys: [20, 35], children: [

@@ -1,6 +1,6 @@
 import { Stepper, TreeDiagram } from "kit";
 
-<Stepper start={1} label="Looking up key 71, one page at a time" captions={["Read the root: 71 is at least 50, so take the right branch.", "Read the right branch: 71 is at least 65 and under 80, so take the middle leaf.", "Read the leaf and find 71. Three pages read; the other five leaves were never touched.", "A leaf holds the key and a pointer to the table row: one more read fetches the row itself."]} refs={["l_r", "l_r l_i2", "l_r l_i2 l_e l_e.71", "l_e.71"]}>
+<Stepper start={1} label="Looking up key 71, one page at a time" captions={["Read the root: 71 is at least 50, so take the right branch.", "Read the right branch: 71 is at least 65 and under 80, so take the middle leaf.", "Read the leaf and find 71. Three pages read; the other five leaves were never touched.", "A leaf holds the key and a pointer to the table row: one more read fetches the row itself."]} refs={["l_r", "l_r l_r->l_i2 l_i2", "l_r l_r->l_i2 l_i2 l_i2->l_e l_e l_e.71", "l_e.71"]}>
 
 <TreeDiagram label="A B-tree of eight pages: a root, two branches and six leaves" root={{ id: "l_r", keys: [50], children: [
 	{ id: "l_i1", keys: [20, 35], children: [

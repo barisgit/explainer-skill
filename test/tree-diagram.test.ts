@@ -33,7 +33,16 @@ test("a TreeDiagram's node, the edge into it, its key cells and its chain links 
 	for (const copy of [down, side]) {
 		const nodes = tagsOf(copy ?? "", "td-node").map(refOf);
 		expect(nodes).toEqual(["r", "i1", "a", "b", "c", "i2", "d", "e", "f"]);
-		expect(tagsOf(copy ?? "", "td-edge").map(refOf)).toEqual(nodes.slice(1));
+		expect(tagsOf(copy ?? "", "td-edge").map(refOf)).toEqual([
+			"r->i1",
+			"i1->a",
+			"i1->b",
+			"i1->c",
+			"r->i2",
+			"i2->d",
+			"i2->e",
+			"i2->f",
+		]);
 		expect(tagsOf(copy ?? "", "td-key").map(refOf)).toContain("e.71_b");
 		expect(tagsOf(copy ?? "", "td-key").map(refOf)).toContain("r.50");
 		expect(tagsOf(copy ?? "", "td-link").map(refOf)).toEqual([

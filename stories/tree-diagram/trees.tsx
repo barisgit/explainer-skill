@@ -113,14 +113,14 @@ function lookup(scheme: Scheme) {
 	const p = (refs: string) =>
 		refs
 			.split(" ")
-			.map((ref) => `${prefix}${ref}`)
+			.map((ref) => ref.replace(/(^|->)/g, `$1${prefix}`))
 			.join(" ");
 	return (
 		<Stepper
 			start={2}
 			label="Looking up 71"
 			captions={LOOKUP}
-			refs={[p("r"), p("r i2"), p("r i2 e e.71"), p("e e.71")]}
+			refs={[p("r"), p("r r->i2 i2"), p("r r->i2 i2 i2->e e e.71"), p("e e.71")]}
 		>
 			{tree(INDEX, prefix)}
 		</Stepper>
@@ -139,7 +139,7 @@ export const STATES: StoryState[] = [
 	{ name: "Tones", show: (s) => tree(TONES, `${s}-tones-`) },
 	{
 		name: "Lit: a page, and a key with the link to it",
-		show: (s) => lit(INDEX, `${s}-lit-`, ["i2", "e.71", "d->e"], true),
+		show: (s) => lit(INDEX, `${s}-lit-`, ["i2", "i2->e", "e.71", "d->e"], true),
 	},
 	{ name: "A Stepper's second step: now, and not yet on the path", show: lookup },
 	{ name: "Narrow: the side copy", show: (s) => narrow(tree(INDEX, `${s}-side-`, true)) },

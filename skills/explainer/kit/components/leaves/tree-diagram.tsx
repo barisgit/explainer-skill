@@ -5,8 +5,9 @@
             i; tone "info" | "ok" | "warn" | "bad" colours the node as Mermaid's :::info does
      label  the figure's accessible name
      chain  links each leaf to the next, left to right (a B+ tree's leaf chain)
-   Refs, for Stepper refs, Explore states and linked text: a node and the edge into it are its id, so naming the nodes of a path
-   lights the path; a key's cell is <id>.<key> (b.71: a lookup's key found); a chain link is <from>-><to> (a->b).
+   Refs, for Stepper refs, Explore states and linked text: a node is its id, a key's cell <id>.<key> (b.71: a lookup's key
+   found), and every line <from>-><to>: the edge from a parent to its child (r->b), a chain link from a leaf to the next (a->b).
+   A path is its nodes and the edges between them ("r r->b b b.71"); a range scan names chain links, not the edges down.
    Drawn top down; where that would shrink its text below 13 px, a copy with the root at the start and the children stacked
    after it shows instead. A plain function: it renders in MDX and inside your own "use client" component. */
 
@@ -278,7 +279,12 @@ function Drawing({ root, label, chain, side }: TreeDiagramProps & { side: boolea
 			style={`--_td-w:${w}px`}
 		>
 			{boxes.slice(1).map((b) => (
-				<path class="td-edge" data-ref={b.node.id} d={edge(b, cell, side)} fill="none" />
+				<path
+					class="td-edge"
+					data-ref={`${b.up?.node.id}->${b.node.id}`}
+					d={edge(b, cell, side)}
+					fill="none"
+				/>
 			))}
 			{leaves.slice(1).map((b, i) => {
 				const a = leaves[i] as Box;
