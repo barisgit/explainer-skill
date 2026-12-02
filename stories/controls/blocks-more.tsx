@@ -286,6 +286,12 @@ export const opens = (s: string) => (
 					<p>More orders than one barista serves.</p>
 				</details>
 			</Cell>
+			<Cell name="Fold, open">
+				<details class="cx-fold" open>
+					<summary>Why the noon peak?</summary>
+					<p>More orders than one barista serves.</p>
+				</details>
+			</Cell>
 			<Cell name="Tree row, hover">
 				<div class="tree cx-tree">
 					<details open>

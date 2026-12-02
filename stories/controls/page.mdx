@@ -24,13 +24,15 @@ export const every = (s) => (
 		</Row>
 		<Row name="Choosing">
 			<Cell name="Choice, focus"><Seg name={`s-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} force={{ 1: "focus" }} /></Cell>
+			<Cell name="Toggle"><label class="toggle"><input type="checkbox" checked /><span>Battery</span></label></Cell>
+		</Row>
+		<Row name="Answering">
 			<Cell name="Answer tiles">
 				<fieldset data-reply aria-label="Unit"><div class="seg">
 					<label><input type="radio" name={`t-${s}`} /><span>kW</span></label>
 					<label><input type="radio" name={`t-${s}`} checked /><span>kWh</span></label>
 				</div></fieldset>
 			</Cell>
-			<Cell name="Toggle"><label class="toggle"><input type="checkbox" checked /><span>Battery</span></label></Cell>
 		</Row>
 		<Row name="Dragging and playing">
 			<Cell name="Slider"><Range label="Load" value={60} text="60 Ω" force="hover" /></Cell>
@@ -39,6 +41,8 @@ export const every = (s) => (
 		<Row name="Fields">
 			<Cell name="Text"><input type="text" aria-label="Your name" placeholder="Your name" /></Cell>
 			<Cell name="Select"><select aria-label="Region"><option>North</option><option>South</option></select></Cell>
+		</Row>
+		<Row name="Writing">
 			<Cell name="Text area"><textarea aria-label="A note" rows={2} placeholder="A note" /></Cell>
 		</Row>
 	</>
@@ -113,7 +117,7 @@ Every control the kit draws, in every state at once, in light and dark. Every on
 
 ## Corners
 
-One token, `--control-radius`, sets every corner: a pill, 12 px and 8 px.
+One token, `--control-radius`, sets every corner: a pill, 12 px and 8 px. A cell inside a tray takes the tray's corner less its 4 px inset, so the corners nest; a box that can wrap (a tile, a text area) stops at 12 px.
 
 <Sides id="radius" draw={every} sides={[["Pill, 999 px (default)", ""], ["12 px", "radius-12"], ["8 px", "radius-8"]]} />
 
