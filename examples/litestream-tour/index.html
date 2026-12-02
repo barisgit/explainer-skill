@@ -136,6 +136,17 @@
 	--size-text: 1.0625rem;
 	--size-label: 0.8125rem;
 	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	/* Space: one scale on a 4 px base. Every margin, padding and gap of a control or the layout is one of these (or 0); the page's
+	   fluid spaces below (--gutter, --inset, --section-gap, --page-top) run between two of its steps. */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-10: 2.5rem;
+	--space-12: 3rem;
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--inset: clamp(1rem, 2.5vw, 1.25rem);
 	/* Above the masthead, and above the contents rail beside it. */
@@ -158,6 +169,20 @@
 	--control-md: 2.5rem;
 	--control-lg: 3rem;
 	--control-radius: 999px;
+	/* The corner family, all from --control-radius and worked out where it is used (so a look or a box that sets the corner
+	   changes all of it): a tray's corner is min(radius, half a one-line control's height), and a cell --control-inset inside it
+	   takes that less the inset, so the two stay concentric even when the cells wrap; a
+	   box that can hold several lines (a text area, an answer tile) min(radius, --space-3), since a pill's ends would cut into
+	   its lines. */
+	--control-inset: var(--space-1);
+	/* A control's text: one 16 px line (the label's 13 px), centred in the control's height by its capitals, not its line box:
+	   a browser rounds the font's ascent and descent to whole pixels, which leaves Geist's capitals about 0.6 px above the
+	   middle; a 1 px lead above the text, which the centring halves, puts them within 0.1 px of it. A look whose face sits
+	   differently sets its own lead (0 for none). Then a button's and a field's inline padding. */
+	--control-line: var(--space-4);
+	--control-optical: 1px;
+	--control-pad: var(--space-4);
+	--field-pad: var(--space-3);
 	--control-weight: 550;
 	/* A secondary button's and a tile's fill and edge; the tray a choice's cells sit in; a field's or a box's edge and fill. */
 	--control-fill: color-mix(in oklab, var(--ink) 7%, transparent);
@@ -268,7 +293,7 @@ code {
 }
 pre {
 	background: var(--sunken);
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 	border-radius: var(--radius);
 	overflow-x: auto;
 	tab-size: 4;
@@ -329,7 +354,7 @@ strong {
 /* Use the space above the masthead without changing the page's reading measure or title layout. */
 .scheme-control {
 	position: absolute;
-	inset-block-start: max(0.25rem, (var(--page-top) - var(--control-sm)) / 2);
+	inset-block-start: max(var(--space-1), (var(--page-top) - var(--control-sm)) / 2);
 	inset-inline-end: max(var(--gutter), (100% - 66rem) / 2);
 	max-inline-size: calc(100% - 2 * var(--gutter));
 }
@@ -366,12 +391,12 @@ strong {
 	font-size: calc(var(--prose-scale) * 1em);
 }
 .masthead {
-	margin-block-end: clamp(1.5rem, 4vw, 2rem);
-	padding-block-end: clamp(0.75rem, 2vw, 1.25rem);
+	margin-block-end: clamp(var(--space-6), 4vw, var(--space-8));
+	padding-block-end: clamp(var(--space-3), 2vw, var(--space-5));
 	border-block-end: 1px solid var(--rule);
 }
 h1 {
-	margin: 0 0 1rem;
+	margin: 0 0 var(--space-4);
 	max-inline-size: 19em;
 	font-family: var(--font-display);
 	font-size: var(--size-headline);
@@ -393,7 +418,7 @@ h1 em {
 	}
 }
 h2 {
-	margin: 0 0 1rem;
+	margin: 0 0 var(--space-4);
 	max-inline-size: 32ch;
 	font-family: var(--font-display);
 	font-size: var(--size-display);
@@ -427,7 +452,7 @@ h3,
 	text-wrap: balance;
 }
 h3 {
-	margin-block: 2rem 0.5rem;
+	margin-block: var(--space-8) var(--space-2);
 	font-size: calc(var(--prose-scale) * 1.1875rem);
 	letter-spacing: -0.01em;
 }
@@ -439,7 +464,7 @@ h3 {
 	font-variant-numeric: tabular-nums;
 }
 .label {
-	margin: 0 0 0.375rem;
+	margin: 0 0 var(--space-2);
 	font-size: var(--size-label);
 	font-weight: 500;
 	color: var(--muted);
@@ -456,7 +481,7 @@ h3 {
 .cols {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-	gap: 1rem 1.5rem;
+	gap: var(--space-4) var(--space-6);
 }
 /* Wider than the reading column on big screens, for tables and side-by-side panels; full column width on phones. Expand all just
    above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start. */
@@ -486,21 +511,21 @@ h3 {
 	clip-path: inset(0 -100vmax);
 }
 .page section.band {
-	padding-block: clamp(2.5rem, 6vw, 4rem);
+	padding-block: clamp(var(--space-10), 6vw, 4rem);
 }
 /* Minor section (method, sources, assumptions): closer to what it backs and, on wide screens, its heading in a column of its own,
    so it reads as reference rather than as another finding. */
 .page section.minor {
-	margin-block-start: clamp(1.5rem, 3vw, 2rem);
+	margin-block-start: clamp(var(--space-6), 3vw, var(--space-8));
 }
 .minor > h2 {
-	margin-block-end: 0.75rem;
+	margin-block-end: var(--space-3);
 }
 @media (min-width: 56rem) {
 	.minor {
 		display: grid;
 		grid-template-columns: 13rem minmax(0, 1fr);
-		column-gap: 2.5rem;
+		column-gap: var(--space-10);
 		align-items: start;
 	}
 	.minor > * {
@@ -522,7 +547,7 @@ h3 {
 .fig {
 	--pad: 0px;
 	container-type: inline-size;
-	margin: clamp(2rem, 4vw, 2.75rem) 0;
+	margin: clamp(var(--space-8), 4vw, 2.75rem) 0;
 }
 .fig:is(.panel, [data-stepper], :has(input, select, textarea, [role="tablist"], .player)) {
 	display: flow-root;
@@ -540,31 +565,31 @@ h3 {
 	padding-inline: 0;
 }
 .fig > :is(h2, h3) {
-	padding-block: 1rem 0.5rem;
+	padding-block: var(--space-4) var(--space-2);
 	font-size: var(--size-text);
 	letter-spacing: 0;
 }
 .fig > p:not([class]) {
-	padding-block: 0.75rem;
+	padding-block: var(--space-3);
 }
 .fig-visual {
-	padding-block: 1rem;
+	padding-block: var(--space-4);
 	min-inline-size: 0;
 }
 /* A stage holds a drawing on the page's own tone, with no surface of its own. */
 .fig-visual.stage {
-	padding: 1rem 0;
+	padding: var(--space-4) 0;
 }
 .fig > figcaption,
 figure:not([class]) > figcaption {
-	padding-block: 0.75rem 0;
+	padding-block: var(--space-3) 0;
 	color: var(--muted);
 	font-size: var(--size-label);
 	line-height: 1.5;
 }
 /* A plain <figure> (an image and its caption) sits as a .fig does: on the column's start, its caption a label. */
 :where(figure:not([class])) {
-	margin: 2rem 0;
+	margin: var(--space-8) 0;
 }
 .fig > img,
 figure:not([class]) > img {
@@ -582,9 +607,9 @@ figure:not([class]) > img {
 .beside {
 	--beside-gap: 2.5rem;
 	display: grid;
-	gap: 1rem var(--beside-gap);
+	gap: var(--space-4) var(--beside-gap);
 	align-items: start;
-	margin-block: 1.5rem;
+	margin-block: var(--space-6);
 }
 .beside > * {
 	min-inline-size: 0;
@@ -690,7 +715,7 @@ figure:not([class]) > img {
 }
 .src {
 	display: block;
-	margin-top: 0.25rem;
+	margin-top: var(--space-1);
 	font: var(--size-label) / 1.5 var(--mono);
 }
 /* Columns divided by hairlines, edge to edge in a figure; each column carries its own inset. One column on phones. */
@@ -706,7 +731,7 @@ figure:not([class]) > img {
 	--under: inherit;
 	min-inline-size: 0;
 	margin: 0;
-	padding: 0.875rem var(--inset) 1rem;
+	padding: var(--space-4) var(--inset) var(--space-4);
 	background: var(--under);
 }
 
@@ -778,9 +803,9 @@ figure:not([class]) > img {
 .plot-legend {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 1rem;
+	gap: 0 var(--space-4);
 	margin: 0;
-	padding: 0.5rem 1rem 0;
+	padding: var(--space-2) var(--space-4) 0;
 	list-style: none;
 	font-size: var(--size-label);
 	line-height: 1.4;
@@ -788,8 +813,8 @@ figure:not([class]) > img {
 .plot-legend button {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.375rem 0;
+	gap: var(--space-2);
+	padding: var(--space-2) 0;
 	border: 0;
 	background: none;
 	font: inherit;
@@ -990,41 +1015,40 @@ figure:not([class]) > img {
 	fill: var(--ink);
 }
 .plot-legend .key-head {
-	padding: 0.375rem 0;
+	padding: var(--space-2) 0;
 	font-weight: 600;
 }
 .plot-area.pick {
 	cursor: pointer;
 }
-/* The strip under a plot's columns whose places are a choice's values: plot.js pads it to the columns' span. It is a choice's
-   tray under the columns, the chosen place in the chosen state; where a text is wider than its column, each shows its short
+/* The strip under a plot's columns whose places are a choice's values: plot.js sets its margins so each cell stands over its
+   column. It is a choice's tray (a large control, its cells inset as a segmented choice's) under the columns, the chosen place in the chosen state; where a text is wider than its column, each shows its short
    form (data-short: a number whole, a name by its shortest distinct start), every nth where those touch. */
 .plot-strip {
 	display: grid;
 	grid-auto-columns: minmax(0, 1fr);
 	grid-auto-flow: column;
-	padding-block: 0.25rem;
-	border-radius: var(--control-radius);
+	padding: var(--control-inset);
+	border-radius: min(var(--control-radius), var(--control-lg) / 2);
 	background: var(--control-tray);
-	background-clip: content-box;
 	font-size: var(--size-label);
 	font-weight: 500;
-	line-height: 1.3;
+	line-height: var(--control-line);
 }
 .plot-strip label {
 	position: relative;
 	display: grid;
 	place-items: center;
-	min-block-size: calc(var(--control-lg) - 0.5rem);
-	margin-inline: 1px;
+	min-block-size: calc(var(--control-lg) - 2 * var(--control-inset));
+	padding-block-start: var(--control-optical);
 	border: 1px solid transparent;
-	border-radius: max(1px, var(--control-radius) - 0.25rem);
+	border-radius: max(0px, min(var(--control-radius), var(--control-lg) / 2) - var(--control-inset));
 	color: var(--muted);
 	cursor: pointer;
 }
 .plot-strip input {
 	position: absolute;
-	inset: -0.25rem 0;
+	inset: calc(-1 * var(--space-1)) 0;
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -1071,8 +1095,8 @@ figure:not([class]) > img {
    its own: it sits on the tone around it like a chart, its nodes and groups unfilled. */
 .mermaid {
 	display: block;
-	margin: 1.5rem 0;
-	padding: 1.25rem 0;
+	margin: var(--space-6) 0;
+	padding: var(--space-5) 0;
 	text-align: center;
 	overflow-x: auto;
 }
@@ -1213,7 +1237,7 @@ figure:not([class]) > img {
 	box-sizing: border-box;
 	min-width: 1.25rem;
 	height: 1.25rem;
-	padding: 0 0.3125rem;
+	padding: 0 var(--space-1);
 	border: 1px solid var(--ink);
 	border-radius: var(--radius-lg);
 	font-size: var(--size-label);
@@ -1232,8 +1256,8 @@ figure:not([class]) > img {
    tokens; a part's value and its sub-labels are secondary. As with Mermaid, the block scrolls below its 10 px text floor. */
 .schematic {
 	display: block;
-	margin: 1.5rem 0;
-	padding: 1.25rem 0;
+	margin: var(--space-6) 0;
+	padding: var(--space-5) 0;
 	text-align: center;
 	overflow-x: auto;
 }
@@ -1329,7 +1353,7 @@ figure:not([class]) > img {
 	}
 	img.paper {
 		block-size: auto;
-		padding: clamp(0.5rem, 2vw, 1rem);
+		padding: clamp(var(--space-2), 2vw, var(--space-4));
 		border-radius: var(--radius);
 		background: #fff;
 		outline: 1px solid light-dark(var(--rule), transparent);
@@ -1482,11 +1506,11 @@ figure:not([class]) > img {
    over a stage. */
 .sim-corner {
 	position: absolute;
-	inset-block-start: 0.5rem;
-	inset-inline-start: 0.75rem;
+	inset-block-start: var(--space-2);
+	inset-inline-start: var(--space-3);
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	pointer-events: none;
 }
 .sim-corner > .player {
@@ -1495,8 +1519,8 @@ figure:not([class]) > img {
 /* Play and Reset sit in the bottom left corner, over the drawing's margin, a Sim's lone Reset excepted (above). */
 [data-stage] > .player {
 	position: absolute;
-	inset-block-end: 0.5rem;
-	inset-inline-start: 0.5rem;
+	inset-block-end: var(--space-2);
+	inset-inline-start: var(--space-2);
 	padding: 0;
 }
 /* The orbit's keyboard button covers the canvas, unseen until focused: then a ring round the figure. */
@@ -1515,7 +1539,7 @@ figure:not([class]) > img {
 /* A Sim's params sit right under its figure, centred on it. */
 .sim > .controls {
 	justify-content: center;
-	padding-block: 0.75rem 0;
+	padding-block: var(--space-3) 0;
 }
 @media print {
 	[data-stage] > :is(.knob, .player, .sim-orbit) {
@@ -1528,26 +1552,27 @@ figure:not([class]) > img {
 /* One control system on the --control-* tokens (01-base.css): three heights, one corner, a quiet fill for secondaries, the
    strong fill for the one primary, one chosen state (a tint and edge of the accent), one focus ring, a veil for hover and press,
    text at the label's size. Fields and boxes take an edge at 3:1 on every tone. */
-/* Controls: a row right above the figure it acts on. Field captions keep the case you write. */
+/* Controls: a row right above the figure it acts on. Field captions keep the case you write. Every control in a row is one
+   height, set on the row's end edge, so a caption above one never moves it: the controls share one centre axis. */
 .controls {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.75rem 1.5rem;
-	align-items: center;
-	padding-block: 0.5rem 0.75rem;
+	gap: var(--space-3) var(--space-6);
+	align-items: end;
+	padding-block: var(--space-2) var(--space-3);
 	font-size: var(--size-label);
 }
 /* A phone is about 20rem wide inside the panel: tighter gaps keep a row of short toggles (four bits) in one row, in order. */
 @media (max-width: 40rem) {
 	.controls {
-		column-gap: 1rem;
+		column-gap: var(--space-4);
 	}
 	.controls > .toggle {
-		gap: 0.375rem;
+		gap: var(--space-2);
 	}
 }
 .controls:has(+ .controls) {
-	padding-block-end: 0.25rem;
+	padding-block-end: var(--space-1);
 }
 /* Explore's readout is a block, so it can hold a paragraph or a div; it keeps the spacing of a figure's own paragraph. It is the
    figure's key number, set a step above the text so it reads first. */
@@ -1555,7 +1580,7 @@ figure:not([class]) > img {
 	font-variant-numeric: tabular-nums lining-nums;
 }
 .fig > [data-readout] {
-	padding-block: 0.75rem;
+	padding-block: var(--space-3);
 	font-size: clamp(1.07rem, 2vw, 1.36rem);
 	font-weight: 600;
 	line-height: 1.3;
@@ -1576,7 +1601,7 @@ figure:not([class]) > img {
 /* What a figure that follows a Controls shows, and the way back to them. On screen it is left out of a figure right under its
    Controls (pack marks it, data-under), where the controls are in sight; printed, the controls are not, so every figure says it. */
 .controls-state {
-	padding-block: 0.5rem 0;
+	padding-block: var(--space-2) 0;
 	font-size: var(--size-label);
 	color: var(--muted);
 }
@@ -1597,51 +1622,67 @@ figure:not([class]) > img {
 		display: none;
 	}
 }
+/* A field: one placement for every control's caption, a slider's, a choice's, a select's or an input's. The caption is a line
+   above the control at its start edge, the value (an output) at the end of that line, the control under both at full width, so
+   a long caption wraps over its control instead of squeezing it, and fields stacked in a column share their edges. */
 .field {
-	display: inline-flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.25rem 0.625rem;
-}
-.field > span:first-child {
-	font-size: var(--size-label);
-	font-weight: 500;
-	color: var(--muted);
-}
-/* A slider field: its caption and value on one line above a track as wide as the field, so the tracks of a block line up and a
-   long caption wraps over its track instead of squeezing it. In a row, slider fields share one basis and one cap (about 380 px),
-   so two side by side stay equal. */
-.field:has(> input[type="range"]) {
-	display: grid;
+	display: inline-grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: baseline;
-	gap: 0.125rem 1rem;
-	inline-size: min(100%, 24rem);
+	gap: var(--space-1) var(--space-4);
 }
-.controls > .field:has(> input[type="range"]) {
-	flex: 1 1 14rem;
-	inline-size: auto;
-	max-inline-size: 24rem;
+.field > span:first-child {
+	grid-row: 1;
+	grid-column: 1;
+	font-size: var(--size-label);
+	font-weight: 500;
+	line-height: var(--control-line);
+	color: var(--muted);
 }
-.field > input[type="range"] {
-	grid-column: 1 / -1;
-	inline-size: 100%;
-}
-.field:has(> input[type="range"]) > output {
+.field > output {
 	grid-row: 1;
 	grid-column: 2;
+	line-height: var(--control-line);
 	color: var(--ink);
 	text-align: end;
 	white-space: nowrap;
 }
+.field > :not(span:first-child, output) {
+	grid-column: 1 / -1;
+	justify-self: start;
+}
+/* A slider is as wide as its field; in a row, slider fields share one basis and one cap (about 380 px), so two side by side stay
+   equal. */
+.field:where(:has(> input[type="range"])) {
+	inline-size: min(100%, 24rem);
+}
+.controls > .field:where(:has(> input[type="range"])) {
+	flex: 1 1 14rem;
+	inline-size: auto;
+	max-inline-size: 24rem;
+}
+/* A row of fields only, sliders among them, is a grid of equal columns (at a plain .controls' weight, so a context that stacks
+   or hides its rows still does), so a slider that wraps keeps the width and edges of the one above it. */
+.controls:where(:has(> .field > input[type="range"]):not(:has(> :not(.field)))) {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+.controls:where(:has(> .field > input[type="range"]):not(:has(> :not(.field)))) > .field {
+	inline-size: auto;
+	max-inline-size: none;
+}
+.field > input[type="range"] {
+	justify-self: stretch;
+	inline-size: 100%;
+}
 fieldset {
 	min-inline-size: 0;
-	margin: 1.25rem 0;
+	margin: var(--space-5) 0;
 	padding: 0;
 	border: 0;
 }
 legend {
-	margin-block-end: 0.625rem;
+	margin-block-end: var(--space-2);
 	padding: 0;
 	font-weight: 600;
 }
@@ -1671,9 +1712,9 @@ legend {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.375rem;
+	gap: var(--space-2);
 	min-block-size: var(--_h);
-	padding: 0 calc(var(--_h) * 0.4);
+	padding: var(--control-optical) var(--control-pad) 0;
 	border: 1px solid var(--control-fill-edge);
 	border-radius: var(--control-radius);
 	background-color: var(--control-fill);
@@ -1681,7 +1722,7 @@ legend {
 	color: var(--ink);
 	font-size: var(--size-label);
 	font-weight: var(--control-weight);
-	line-height: 1.2;
+	line-height: var(--control-line);
 	text-decoration: none;
 	cursor: pointer;
 }
@@ -1730,16 +1771,20 @@ legend {
 .reset {
 	margin-inline-start: auto;
 }
+/* A ghost that starts a line has no box to show, so its text, not its padding, sits on the line's edge. */
+.expand:first-child {
+	margin-inline-start: calc(-1 * var(--control-pad));
+}
 /* Tabs for parallel panels inside one figure, drawn as a choice's cells; not for page navigation (use sections or views). */
 /* Segmented choice: the cells on one tray, the chosen one in the chosen state, the others in muted text that a pointer darkens.
-   A wrapped row stays on its one tray. A cell's corner is the tray's less its inset, so corners stay concentric. */
+   A wrapped row stays on its one tray. The tray's corner is at most half a one-line control's height, and a cell's is the tray's
+   less its inset, so the corners stay concentric even when the cells wrap. */
 :is(.seg, [role="tablist"]) {
 	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
 	flex-wrap: wrap;
-	gap: 0.125rem;
-	padding: 0.25rem;
-	border-radius: var(--control-radius);
+	padding: var(--control-inset);
+	border-radius: min(var(--control-radius), var(--_h) / 2);
 	background: var(--control-tray);
 }
 .seg label {
@@ -1749,7 +1794,7 @@ legend {
 .seg input {
 	position: absolute;
 	/* The target takes the tray's padding too, so a cell is the control's full height under a finger (44 px). */
-	inset: -0.25rem 0;
+	inset: calc(-1 * var(--control-inset)) 0;
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -1758,15 +1803,15 @@ legend {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-block-size: calc(var(--_h) - 0.5rem);
-	padding: 0 calc(var(--_h) * 0.3);
+	min-block-size: calc(var(--_h) - 2 * var(--control-inset));
+	padding: var(--control-optical) var(--space-3) 0;
 	border: 1px solid transparent;
-	border-radius: max(1px, var(--control-radius) - 0.25rem);
+	border-radius: max(0px, min(var(--control-radius), var(--_h) / 2) - var(--control-inset));
 	background-color: transparent;
 	color: var(--muted);
 	font-size: var(--size-label);
 	font-weight: 500;
-	line-height: 1.2;
+	line-height: var(--control-line);
 	white-space: nowrap;
 	cursor: pointer;
 }
@@ -1803,7 +1848,7 @@ legend {
 	font-family: inherit;
 }
 [role="tabpanel"] {
-	padding-block: 1rem;
+	padding-block: var(--space-4);
 }
 /* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours (a strip's too; a facet's in 09-records.css). A Question's options
    mark their choice with a dot of their own (04-question.css). */
@@ -1821,25 +1866,26 @@ legend {
 .toggle {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	min-block-size: var(--control-md);
-	margin-inline: -0.375rem;
-	padding-inline: 0.375rem;
+	margin-inline: calc(-1 * var(--space-2));
+	padding-inline: var(--space-2);
+	line-height: var(--control-line);
 	border-radius: var(--control-radius);
 	cursor: pointer;
 }
 .toggle:has(> input:focus-visible) {
 	outline: var(--ring);
-	outline-offset: calc(var(--ring-offset) - 0.25rem);
+	outline-offset: calc(var(--ring-offset) - var(--space-1));
 }
 .toggle input {
 	appearance: none;
 	flex: none;
 	margin: 0;
-	inline-size: 1.125rem;
-	block-size: 1.125rem;
+	inline-size: var(--space-4);
+	block-size: var(--space-4);
 	border: 1.5px solid var(--control-edge);
-	border-radius: min(var(--control-radius), 0.3125rem);
+	border-radius: min(var(--control-radius), var(--space-1));
 	background: var(--control-field);
 	outline: none;
 	cursor: pointer;
@@ -1887,7 +1933,7 @@ input[type="date"],
 textarea {
 	--_h: var(--control-h, var(--control-md));
 	min-block-size: var(--_h);
-	padding: 0 calc(var(--_h) * 0.35);
+	padding: 0 var(--field-pad);
 	border: 1px solid var(--control-edge);
 	border-radius: var(--control-radius);
 	background-color: var(--control-field);
@@ -1919,11 +1965,11 @@ textarea {
 select:not([multiple]) {
 	--_line: transparent calc(50% - 0.6px), currentColor 0 calc(50% + 0.6px), transparent 0;
 	appearance: none;
-	padding-inline-end: calc(var(--_h) * 0.35 + 1.125rem);
+	padding-inline-end: calc(var(--field-pad) + var(--space-5));
 	background-image: linear-gradient(45deg, var(--_line)), linear-gradient(135deg, var(--_line));
 	background-position:
-		calc(100% - var(--_h) * 0.35 - 0.375rem) 55%,
-		calc(100% - var(--_h) * 0.35) 55%;
+		calc(100% - var(--field-pad) - 0.375rem) 55%,
+		calc(100% - var(--field-pad)) 55%;
 	background-size: 0.375rem 0.375rem;
 	background-repeat: no-repeat;
 	cursor: pointer;
@@ -1932,7 +1978,7 @@ select:not([multiple]) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 .numeric-entry > input {
 	min-inline-size: 0;
@@ -1943,8 +1989,8 @@ select:not([multiple]) {
 textarea {
 	display: block;
 	inline-size: 100%;
-	padding-block: 0.5rem;
-	border-radius: min(var(--control-radius), 0.75rem);
+	padding-block: var(--space-2);
+	border-radius: min(var(--control-radius), var(--space-3));
 	resize: vertical;
 }
 /* biome-ignore lint/style/noDescendingSpecificity: the .field-scoped readout rule above sets only min-inline-size, a property this default leaves alone */
@@ -1954,15 +2000,15 @@ output {
 }
 
 /* Toolbar: the row over a records section on the page (a tree or table), holding its view switch (.seg), search and filters
-   (selects, .field), compact on one line with no box. On phones it is a grid of two equal columns: the switch and the search take
+   (selects, .field), compact on one line with no box, the controls on its end edge as in .controls. On phones it is a grid of two equal columns: the switch and the search take
    a row each, the filters pair up, so the rows wrap as whole cells, never as a ragged line. Layout only: the page owns what the
    controls do. Unlike .controls, which heads a panel's figure, it acts on records below it that sit on the page. */
 .toolbar {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	margin-block: 1.25rem 0.75rem;
+	align-items: end;
+	gap: var(--space-2) var(--space-3);
+	margin-block: var(--space-5) var(--space-3);
 	font-size: var(--size-label);
 }
 .toolbar > input[type="search"] {
@@ -1992,7 +2038,7 @@ output {
 		inline-size: 100%;
 	}
 	.toolbar .field > select {
-		flex: 1;
+		justify-self: stretch;
 		min-inline-size: 0;
 	}
 }
@@ -2000,14 +2046,16 @@ output {
 /* theme part: what a reader drags: a range's bar and puck, and a figure's .knob, one look. After 04-controls.css, whose
    .field-scoped slider rules set other properties. */
 /* Range: a bar --track-size thick, in the tray's tone, filled in the tint up to a puck in the field's colour ringed in the tint.
-   The box is a small control's height (48 px on a touch screen) and width, its bar the padding box inside a transparent border, so
-   the whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
+   The box is a control's height (--control-md, 44 px on a touch screen), so a range beside buttons shares their axis; its bar the
+   padding box between a transparent border above and below, as wide as the box, so the bar starts on its caption's edge and the
+   whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
-   script. Firefox draws its own track and progress. The focus ring goes round the bar. */
+   script. Firefox draws its own track and progress. The focus ring goes round the box, as a button's does. */
 input[type="range"] {
 	--_fill: var(--knob-tint, var(--track-fill));
 	--_bar: var(--track-size);
-	--_gap: calc((var(--control-sm) - var(--_bar)) / 2);
+	--_gap: calc((var(--control-md) - var(--_bar)) / 2);
+	--_r: min(var(--control-radius), var(--_bar) / 2);
 	appearance: none;
 	display: block;
 	box-sizing: border-box;
@@ -2015,16 +2063,13 @@ input[type="range"] {
 	padding: 0;
 	inline-size: min(14rem, 60vw);
 	block-size: calc(var(--_bar) + 2 * var(--_gap));
-	border: var(--_gap) solid transparent;
-	border-radius: calc(var(--control-radius) + var(--_gap));
+	border-block: var(--_gap) solid transparent;
+	border-inline: 0;
+	/* The bar's corner is the family's at the bar's height; the box's is that plus the gap above and below it. */
+	border-radius: var(--_r) / calc(var(--_r) + var(--_gap));
 	background: var(--control-tray) padding-box;
 	overflow: hidden;
 	cursor: pointer;
-}
-@media (pointer: coarse) {
-	input[type="range"] {
-		--_gap: calc((var(--control-lg) - var(--_bar)) / 2);
-	}
 }
 input[type="range"]:hover:not(:disabled) {
 	--_fill: color-mix(in oklab, var(--knob-tint, var(--track-fill)) 86%, var(--ink));
@@ -2034,7 +2079,7 @@ input[type="range"]:disabled {
 	cursor: not-allowed;
 }
 input[type="range"]:focus-visible {
-	outline-offset: calc(var(--ring-offset) - var(--_gap));
+	outline-offset: var(--ring-offset);
 }
 input[type="range"]::-webkit-slider-runnable-track {
 	block-size: var(--_bar);
@@ -2187,14 +2232,14 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 /* theme part: playback, after 04-controls.css, whose .btn and .seg it adjusts. */
 /* Playback (kit Transport, steps.js): Back / Play / Next, speeds, Reset, a range over the steps and a count. Play or Pause is the
    one primary, an icon button of the control's height (the button's text stays its name, unseen); Back and Next are
-   secondaries; speeds a compact choice; Reset a ghost; the count is tabular. The scrubber wraps whole to a row of its own on a
+   secondaries; speeds a choice of the same height, so the row shares one axis; Reset a ghost; the count is tabular. The scrubber wraps whole to a row of its own on a
    phone, taking the count with it. */
 .player {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 0.75rem;
-	padding-block: 0.5rem 0.75rem;
+	gap: var(--space-2) var(--space-3);
+	padding-block: var(--space-2) var(--space-3);
 	font-size: var(--size-label);
 }
 .player input[type="range"] {
@@ -2240,13 +2285,9 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 .player > [data-reset]:hover:not(:disabled) {
 	color: var(--ink);
 }
-/* Speeds are a compact choice. */
-.player .seg {
-	--control-h: var(--control-sm);
-}
 /* The figure-corner player: icon buttons in the quiet fill, kept opaque over the drawing (the fill laid on the tone under it). */
 .player.compact {
-	gap: 0.25rem;
+	gap: var(--space-1);
 	padding: 0;
 }
 .player.compact > .btn {
@@ -2278,11 +2319,11 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
    segmented choice the answer tiles restyle. */
 /* Answer choices (a Question, a Records answer): each option a tile of its own in text, with a radio dot or a check box, so it
    reads as something to answer rather than a setting: a tile in the secondary's fill that a pointer veils, the chosen one in the
-   chosen state, its dot or box filled. A tile's corner is at most half its height on one line, so a tile that wraps stays a
-   rounded box. A recommended option carries its mark after its text as generated content, so the reply sends the bare label.
+   chosen state, its dot or box filled. A tile is a box that can wrap, so its corner is the box corner (at most 12 px) and a
+   wrapped tile stays a rounded box. A recommended option carries its mark after its text as generated content, so the reply sends the bare label.
    Phones stack a Question's choices. */
 fieldset:is([data-reply], .self-check) > .seg {
-	gap: 0.375rem;
+	gap: var(--space-2);
 	padding: 0;
 	background: none;
 	border-radius: 0;
@@ -2293,12 +2334,12 @@ fieldset:is([data-reply], .self-check) > .seg input {
 }
 fieldset:is([data-reply], .self-check) > .seg span {
 	justify-content: flex-start;
-	gap: 0.625rem;
+	gap: var(--space-2);
 	margin: 0;
 	min-block-size: var(--control-lg);
-	padding: 0.5rem 1.125rem 0.5rem 0.875rem;
+	padding: var(--space-2) var(--space-4) var(--space-2) var(--space-4);
 	border: 1px solid var(--control-fill-edge);
-	border-radius: min(var(--control-radius), var(--control-lg) / 2);
+	border-radius: min(var(--control-radius), var(--space-3));
 	background-color: var(--control-fill);
 	box-shadow: var(--control-shadow);
 	color: var(--ink);
@@ -2349,7 +2390,7 @@ fieldset:is([data-reply], .self-check) > .seg input[type="checkbox"]:checked + s
 fieldset:is([data-reply], .self-check) > .seg [data-recommended]::after,
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 	content: attr(data-recommended);
-	padding-inline: 0.375rem;
+	padding-inline: var(--space-2);
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: 1.25rem;
@@ -2377,7 +2418,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child {
 	display: inline-flex;
 	max-inline-size: 100%;
 	align-items: flex-start;
-	gap: 0.625rem;
+	gap: var(--space-2);
 	font-weight: 500;
 }
 /* A flex label must shrink its text inside the phone's sticky row-name cell, rather than paint over its neighbour. */
@@ -2390,14 +2431,14 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:ch
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 	display: inline-block;
-	margin-inline-start: 0.5rem;
+	margin-inline-start: var(--space-2);
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > input {
 	flex: none;
 	inline-size: 1rem;
 	block-size: 1rem;
 	margin: 0;
-	margin-block-start: calc((1lh - 1rem) / 2);
+	margin-block-start: calc((1lh - var(--space-4)) / 2);
 	font-size: inherit;
 	line-height: inherit;
 	appearance: none;
@@ -2453,7 +2494,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 fieldset[data-reply] > [data-note] {
 	display: block;
 	inline-size: 100%;
-	margin-block-start: 0.625rem;
+	margin-block-start: var(--space-2);
 }
 /* Kit writing fields grow from one line, wrap unbroken words, and scroll only once they take a substantial part of the screen. */
 textarea[data-grow] {
@@ -2493,7 +2534,7 @@ textarea[data-grow] {
 }
 /* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
-	margin-block: 0.875rem 0;
+	margin-block: var(--space-4) 0;
 	color: var(--verdict);
 	font-family: var(--font);
 	font-weight: 600;
@@ -2562,14 +2603,14 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .stats {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
-	gap: 1rem clamp(1rem, 4cqi, 2.5rem);
-	margin: 1.25rem 0;
+	gap: var(--space-4) clamp(var(--space-4), 4cqi, var(--space-10));
+	margin: var(--space-5) 0;
 	padding: 0;
 }
 /* Element-qualified so older page overrides that zeroed the panel inset (.fig > .stats { padding: 0 }) no longer apply. */
 .fig > :is(dl, div, ul).stats {
 	margin: 0;
-	padding: 1rem var(--pad) 0.5rem;
+	padding: var(--space-4) var(--pad) var(--space-2);
 }
 /* Caption and number share rows across the line (subgrid): when one caption wraps, the numbers still line up. */
 .stat {
@@ -2587,7 +2628,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	color: var(--muted);
 }
 .stat dd {
-	margin: 0.25rem 0 0;
+	margin: var(--space-1) 0 0;
 	font-size: var(--size-text);
 	font-weight: 600;
 	line-height: 1.15;
@@ -2595,7 +2636,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 .stat dd small {
 	display: block;
-	margin-block-start: 0.25rem;
+	margin-block-start: var(--space-1);
 	font: 400 var(--size-label) / 1.4 var(--font);
 	letter-spacing: 0;
 	color: var(--muted);
@@ -2604,8 +2645,8 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.375rem;
-	padding: 0 0.4375rem;
+	gap: var(--space-2);
+	padding: 0 var(--space-2);
 	border-radius: var(--radius);
 	background: color-mix(in oklab, currentColor 11%, transparent);
 	color: var(--muted);
@@ -2651,8 +2692,8 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .legend {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.25rem 1rem;
-	margin-block: 0.75rem;
+	gap: var(--space-1) var(--space-4);
+	margin-block: var(--space-3);
 }
 
 /* Ranking rows: ol.rank > li > details > summary + .more; native disclosure, no page script. */
@@ -2680,9 +2721,9 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	display: grid;
 	grid-template-columns: minmax(0, 2fr) minmax(2rem, 1fr) minmax(3.5rem, 6rem);
 	align-items: center;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	inline-size: 100%;
-	padding: 0.625rem 0;
+	padding: var(--space-2) 0;
 	background: none;
 	border: 0;
 	text-align: start;
@@ -2695,7 +2736,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	text-indent: 0;
 }
 .rank > li > details > summary::before {
-	margin-inline-end: 0.25rem;
+	margin-inline-end: var(--space-1);
 }
 .rank .name {
 	font-weight: 600;
@@ -2728,7 +2769,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 .rank .more {
 	margin: 0;
-	padding: 0.25rem 0 1rem;
+	padding: var(--space-1) 0 var(--space-4);
 }
 
 /* Comparison matrix; theme.css documents the markup. A table on every screen; on phones one too wide scrolls sideways. */
@@ -2737,7 +2778,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 /* A table in the text keeps the space of the other blocks there (a fold, Records), so two in a row do not run together. */
 :where(.page :is(section, [data-overview]) > .scroll) {
-	margin-block: 1.25rem;
+	margin-block: var(--space-5);
 }
 /* Separate borders with no spacing draw as collapsed ones, but each cell keeps its own: a row name that stays in view on a phone
    (below) keeps its row's hairline. */
@@ -2754,7 +2795,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 .compare th,
 .compare td {
-	padding: 0.625rem 0.875rem;
+	padding: var(--space-2) var(--space-4);
 	text-align: start;
 	vertical-align: top;
 	border-block-end: 1px solid var(--rule);
@@ -2805,12 +2846,12 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 .compare .why {
 	display: block;
-	margin-top: 0.125rem;
+	margin-top: var(--space-1);
 	font-size: var(--size-label);
 	color: var(--muted);
 }
 .compare tr.evidence > td {
-	padding-block: 0.25rem 1rem;
+	padding-block: var(--space-1) var(--space-4);
 }
 /* A numeric column: class="num" on its header and cells, so amounts line up by their last digit. */
 .compare .num {
@@ -2820,7 +2861,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 /* Show more (a ghost button, 04-controls.css): its text keeps the column's edge, its padding hanging into the margin. */
 .expand {
 	--control-h: var(--control-sm);
-	margin-inline-start: calc(var(--control-sm) * -0.4);
+	margin-inline-start: calc(-1 * var(--control-pad));
 	white-space: nowrap;
 }
 .expand::after {
@@ -2838,7 +2879,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	display: inline-block;
 	inline-size: 0.625rem;
 	block-size: 0.625rem;
-	margin-inline-end: 0.4rem;
+	margin-inline-end: var(--space-2);
 	border-radius: 50%;
 	border: 2px solid currentColor;
 	vertical-align: -0.05em;
@@ -2915,7 +2956,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 		min-inline-size: 0;
 	}
 	.compare[data-stack] > :is(thead, tbody) > tr {
-		padding-block: 0.625rem;
+		padding-block: var(--space-2);
 		border-block-end: 1px solid var(--rule);
 	}
 	.compare[data-stack] > tbody > tr:last-child {
@@ -2935,14 +2976,14 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 		text-align: start;
 	}
 	.compare[data-stack] > :is(thead, tbody) > tr > :first-child {
-		margin-block-end: 0.25rem;
+		margin-block-end: var(--space-1);
 	}
 }
 /* Paper cannot scroll, so a printed table fits the page's width: label-size text in tighter cells, words breaking where the
    columns cannot all fit whole, rather than the last columns falling off the paper. */
 @media print {
 	.compare :is(th, td) {
-		padding-inline: 0.375rem;
+		padding-inline: var(--space-2);
 		font-size: var(--size-label);
 		overflow-wrap: anywhere;
 	}
@@ -2955,8 +2996,8 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .callout,
 .caveat {
 	max-inline-size: 66ch;
-	margin: 1.25rem 0;
-	padding: 0.625rem 0.875rem;
+	margin: var(--space-5) 0;
+	padding: var(--space-2) var(--space-4);
 	border-radius: var(--radius);
 }
 .callout {
@@ -2969,7 +3010,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 }
 :is(.callout, .caveat) b:first-child {
 	font-weight: 600;
-	margin-inline-end: 0.5rem;
+	margin-inline-end: var(--space-2);
 }
 .caveat b:first-child {
 	color: var(--warn);
@@ -2983,12 +3024,12 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 /* Procedure: a numbered list of steps done in order, each number in a ring on a hairline that runs to the next step.
    <div class="procedure"> around a Markdown list. The ring shows the item's own number, so a list that starts at 3 says 3. */
 .procedure > ol {
-	padding-inline-start: 2.5rem;
+	padding-inline-start: var(--space-10);
 	list-style: none;
 }
 .procedure > ol > li {
 	position: relative;
-	padding-block-end: 1.25rem;
+	padding-block-end: var(--space-5);
 }
 .procedure > ol > li:last-child {
 	padding-block-end: 0;
@@ -2997,7 +3038,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	content: counter(list-item);
 	position: absolute;
 	inset-block-start: 0;
-	inset-inline-start: -2.5rem;
+	inset-inline-start: calc(-1 * var(--space-10));
 	display: grid;
 	place-items: center;
 	inline-size: 1.75rem;
@@ -3011,8 +3052,8 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 .procedure > ol > li:not(:last-child)::after {
 	content: "";
 	position: absolute;
-	inset-block: 2rem 0.25rem;
-	inset-inline-start: calc(-2.5rem + 0.875rem - 0.5px);
+	inset-block: var(--space-8) var(--space-1);
+	inset-inline-start: calc(calc(-1 * var(--space-10)) + var(--space-4) - 0.5px);
 	border-inline-start: 1px solid var(--rule);
 }
 .procedure > ol > li > :first-child {
@@ -3022,8 +3063,8 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	margin-block-end: 0;
 }
 .detail {
-	margin: 0.75rem 0;
-	padding: 0.875rem 1rem;
+	margin: var(--space-3) 0;
+	padding: var(--space-4) var(--space-4);
 	background: var(--surface);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius);
@@ -3066,8 +3107,8 @@ a.term:hover {
 .recall {
 	display: block;
 	max-inline-size: 66ch;
-	margin-block: 0.375rem 0.625rem;
-	padding: 0.5rem 0.75rem;
+	margin-block: var(--space-2) var(--space-2);
+	padding: var(--space-2) var(--space-3);
 	background: var(--sunken);
 	border-radius: var(--radius-lg);
 	box-shadow: var(--shadow-floating);
@@ -3084,7 +3125,7 @@ a.term:hover {
    ranking, a record) and a figure's fold take their own width. */
 details {
 	max-inline-size: 66ch;
-	margin: 1.25rem 0;
+	margin: var(--space-5) 0;
 	border-block: 1px solid var(--rule);
 }
 /* The question is one line of text that wraps under itself, the chevron hanging before it, so a formula or a link in it stays
@@ -3093,8 +3134,8 @@ summary {
 	display: block;
 	min-block-size: 2.75rem;
 	padding-block: calc((2.75rem - 1lh) / 2);
-	padding-inline-start: 1.25rem;
-	text-indent: -1.25rem;
+	padding-inline-start: var(--space-5);
+	text-indent: calc(-1 * var(--space-5));
 	list-style: none;
 	cursor: pointer;
 	font-weight: 500;
@@ -3105,9 +3146,9 @@ summary::-webkit-details-marker {
 summary::before {
 	content: "";
 	display: inline-block;
-	inline-size: 0.4375rem;
-	block-size: 0.4375rem;
-	margin-inline: 0.125rem 0.6875rem;
+	inline-size: var(--space-2);
+	block-size: var(--space-2);
+	margin-inline: var(--space-1) var(--space-2);
 	vertical-align: 0.15em;
 	border: solid var(--muted);
 	border-width: 0 1.5px 1.5px 0;
@@ -3121,10 +3162,15 @@ summary:hover {
 	color: var(--accent);
 }
 details[open] > summary {
-	margin-block-end: 0.25rem;
+	margin-block-end: var(--space-1);
 }
 details > :last-child:not(summary) {
-	margin-block-end: 1rem;
+	margin-block-end: var(--space-4);
+}
+/* What a text fold opens to starts on its question's text, not under the chevron (a tree's, a ranking's and a record's rows
+   keep their own columns). */
+details:not(.tree details, .rank details, .records details) > :not(summary) {
+	margin-inline-start: var(--space-5);
 }
 .fig > details {
 	max-inline-size: none;
@@ -3148,7 +3194,7 @@ details > :last-child:not(summary) {
    only the record open, and so shows and prints only while it is open. */
 .view {
 	margin-block-start: var(--section-gap);
-	padding-block-start: 1.5rem;
+	padding-block-start: var(--space-6);
 	border-block-start: 1px solid var(--rule);
 }
 .js-views .view.active {
@@ -3157,12 +3203,12 @@ details > :last-child:not(summary) {
 	border: 0;
 }
 .view-head {
-	margin-block-end: 2rem;
+	margin-block-end: var(--space-8);
 }
 /* The way back (a ghost button, 04-controls.css) keeps its text on the column's edge, its padding hanging into the margin. */
 .back {
-	margin-block-end: 1.5rem;
-	margin-inline-start: calc(var(--control-md) * -0.4);
+	margin-block-end: var(--space-6);
+	margin-inline-start: calc(-1 * var(--control-pad));
 }
 .back::before {
 	content: "";
@@ -3173,7 +3219,7 @@ details > :last-child:not(summary) {
 	transform: rotate(-45deg);
 }
 .view-head h1 {
-	margin-block: 0 0.75rem;
+	margin-block: 0 var(--space-3);
 }
 .js-views .view:not(.active) {
 	display: none;
@@ -3245,8 +3291,8 @@ details > :last-child:not(summary) {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0 1.5rem;
-	margin-block-end: 1.25rem;
+	gap: 0 var(--space-6);
+	margin-block-end: var(--space-5);
 	font-size: var(--size-label);
 }
 .crumbs,
@@ -3278,21 +3324,21 @@ details > :last-child:not(summary) {
 	transform: rotate(45deg);
 }
 .crumbs li + li::before {
-	margin-inline: 0.375rem 0.625rem;
+	margin-inline: var(--space-2) var(--space-2);
 	color: var(--muted);
 }
 /* Turned, a chevron's corners stand out of its box: room inside the link, which may end at the viewport's edge. */
 .sibs [rel="prev"]::before {
-	margin-inline-start: 0.125rem;
+	margin-inline-start: var(--space-1);
 	transform: rotate(-135deg);
 }
 .sibs [rel="next"]::after {
-	margin-inline-end: 0.125rem;
+	margin-inline-end: var(--space-1);
 }
 /* Names wrap; nothing in the navigation is cut off. */
 .crumbs :is(a, span),
 .sibs a {
-	padding-block: 0.5rem;
+	padding-block: var(--space-2);
 	font-weight: 500;
 	line-height: 1.35;
 	text-decoration: none;
@@ -3318,12 +3364,12 @@ details > :last-child:not(summary) {
 	font-weight: 400;
 }
 .sibs {
-	gap: 0.75rem;
+	gap: var(--space-3);
 }
 .sibs a {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	max-inline-size: 11rem;
 }
 :is(.crumbs, .sibs) a:hover {
@@ -3359,7 +3405,7 @@ details > :last-child:not(summary) {
 }
 .toc a {
 	display: block;
-	padding: 0.3125rem 0.75rem;
+	padding: var(--space-1) var(--space-3);
 	border-inline-start: 2px solid transparent;
 	color: var(--muted);
 	font-size: var(--size-label);
@@ -3383,17 +3429,17 @@ details > :last-child:not(summary) {
 /* A section's topics (its ###s) and a trail step's siblings, on a hairline under their section; the current one carries its
    bar onto the line. */
 .toc ol ol {
-	margin: 0.125rem 0 0.5rem 0.75rem;
+	margin: var(--space-1) 0 var(--space-2) var(--space-3);
 	border-inline-start: 1px solid var(--rule);
 }
 .toc ol ol a {
 	margin-inline-start: -1px;
-	padding-block: 0.25rem;
+	padding-block: var(--space-1);
 }
 .toc-toggle {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	inline-size: 100%;
 	min-block-size: 2.75rem;
 	padding: 0;
@@ -3408,7 +3454,7 @@ details > :last-child:not(summary) {
 	content: "";
 	inline-size: 0.4375rem;
 	block-size: 0.4375rem;
-	margin-inline: 0.125rem 0.25rem;
+	margin-inline: var(--space-1) var(--space-1);
 	border: solid var(--muted);
 	border-width: 0 1.5px 1.5px 0;
 	transform: rotate(-45deg);
@@ -3419,16 +3465,16 @@ details > :last-child:not(summary) {
 }
 @media (max-width: 63.99rem) {
 	.toc {
-		margin-block: -0.75rem 1.75rem;
+		margin-block: calc(-1 * var(--space-3)) var(--space-8);
 		border-block-end: 1px solid var(--rule);
 	}
 	.scheme-control + .page > .toc {
-		margin-block-start: 0.25rem;
+		margin-block-start: var(--space-1);
 	}
 	.toc > ol {
 		max-block-size: 60vh;
 		overflow-y: auto;
-		padding-block-end: 0.75rem;
+		padding-block-end: var(--space-3);
 	}
 	.toc:not(.is-open) > ol {
 		display: none;
@@ -3463,7 +3509,7 @@ details > :last-child:not(summary) {
 		inset-block: 0;
 		inset-inline-start: calc((100% - min(100% - 2 * var(--gutter), 81rem)) / 2 - var(--rail-reach));
 		inline-size: 12.5rem;
-		padding-block: var(--page-top) 2rem;
+		padding-block: var(--page-top) var(--space-8);
 		overflow-y: auto;
 		scrollbar-width: thin;
 	}
@@ -3488,14 +3534,15 @@ details > :last-child:not(summary) {
 /* Expand all: right-aligned just above the section's first fold, without .expand's +/- suffix. */
 .fold-all {
 	display: flex;
-	margin-block: 1.25rem -1rem;
-	margin-inline: auto calc(var(--control-sm) * -0.4);
+	margin-block: var(--space-5) calc(-1 * var(--space-4));
+	margin-inline: auto calc(-1 * var(--control-pad));
 }
 .expand.fold-all::after {
 	content: none;
 }
-/* In a .toolbar it ends the row; on phones it takes the last column. */
+/* In a .toolbar it ends the row at the row's height; on phones it takes the last column. */
 .toolbar > .fold-all {
+	--control-h: var(--control-md);
 	grid-column: -2;
 	margin: 0;
 	margin-inline-start: auto;
@@ -3523,7 +3570,7 @@ details > :last-child:not(summary) {
    so a child's chevron sits under its parent's label, and the number columns, right-aligned at the row's end, line up across
    rows and levels. Rows are matched through :where(), so the rules below rise in specificity in source order. */
 .tree {
-	margin-block: 1.25rem;
+	margin-block: var(--space-5);
 	border-block-end: 1px solid var(--rule);
 }
 /* Unset, --tree-cols is one column per number cell, up to six (--tree-n, counted below), each 5rem where the row has room and
@@ -3536,9 +3583,9 @@ details > :last-child:not(summary) {
 			repeat(var(--tree-n), minmax(0, 5rem))
 		);
 	align-items: baseline;
-	gap: 0 0.5rem;
+	gap: 0 var(--space-2);
 	min-block-size: 2.5rem;
-	padding-block: 0.5625rem;
+	padding-block: var(--space-2);
 	padding-inline: 0;
 	border-block-start: 1px solid var(--rule);
 	line-height: 1.35;
@@ -3592,7 +3639,7 @@ details > :last-child:not(summary) {
 /* The head: the columns' names over the first row, in the numbers' size. */
 .tree > .tree-head {
 	min-block-size: 0;
-	padding-block: 0 0.375rem;
+	padding-block: 0 var(--space-2);
 	border-block-start: 0;
 	color: var(--muted);
 	font-size: var(--size-label);
@@ -3606,8 +3653,8 @@ details > :last-child:not(summary) {
 /* The chevron is an empty box with no baseline of its own: it is centred on the first line instead, in its own column. */
 .tree summary::before {
 	align-self: start;
-	margin-block-start: 0.375rem;
-	margin-inline-end: 0.25rem;
+	margin-block-start: var(--space-2);
+	margin-inline-end: var(--space-1);
 }
 /* Levels by weight: the top level and its totals strongest, a leaf (a fold with no fold inside) plain. */
 .tree > details > summary {
@@ -3618,12 +3665,12 @@ details > :last-child:not(summary) {
 }
 /* Everything under a row is one level in: nested rows, and the text a leaf opens to. */
 .tree details > :not(summary) {
-	margin-inline-start: 1.3125rem;
+	margin-inline-start: var(--space-4);
 }
 /* A leaf's full text, under its row. */
 .tree details > :not(summary, details, a, .tree-row) {
 	max-inline-size: 66ch;
-	margin-block: 0 0.875rem;
+	margin-block: 0 var(--space-4);
 }
 .tree details:not(:has(details)) > summary {
 	font-weight: 400;
@@ -3645,7 +3692,7 @@ details > :last-child:not(summary) {
    column, which the label holds on the first line, so the numbers go to the second. */
 @media (max-width: 40rem) {
 	.tree :where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row) {
-		row-gap: 0.125rem;
+		row-gap: var(--space-1);
 	}
 	.tree
 		:where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row):has(> :nth-child(3))
@@ -3663,11 +3710,17 @@ details > :last-child:not(summary) {
    field), then the view: a .tree, a .compare.table in .scroll, or a .board of lanes. Pages write none of these classes;
    everything here is scoped to .records. */
 .records {
-	margin-block: 1.25rem;
+	margin-block: var(--space-5);
 }
+/* The count stands as tall as the controls beside it, its text on their axis. */
 .records > .toolbar > output {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: var(--control-md);
+	padding-block-start: var(--control-optical);
 	color: var(--muted);
 	font: inherit;
+	line-height: var(--control-line);
 	font-variant-numeric: tabular-nums;
 }
 /* A category's colour before a group's, lane's or facet value's title, as the chip marker draws it. */
@@ -3675,7 +3728,7 @@ details > :last-child:not(summary) {
 	display: inline-block;
 	inline-size: 0.5625rem;
 	block-size: 0.5625rem;
-	margin-inline-end: 0.4375rem;
+	margin-inline-end: var(--space-2);
 	border-radius: var(--radius);
 	background: var(--swatch);
 }
@@ -3697,38 +3750,38 @@ details > :last-child:not(summary) {
 	white-space: nowrap;
 }
 
-/* Facets: one row per field, its name then its values; a pressed value takes an ink edge and tint, like a chosen answer. */
+/* Facets: one block per field, its name over its values; a pressed value takes an ink edge and tint, like a chosen answer. */
 .records > .facets {
 	display: grid;
-	gap: 0.375rem;
-	margin-block: 0 0.75rem;
+	gap: var(--space-2);
+	margin-block: 0 var(--space-3);
 	font-size: var(--size-label);
 }
 .records > .facets > fieldset {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.375rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
-/* Floated, the legend is laid out as the first item of the row rather than over the fieldset's border. */
+/* The field's name is its caption, above its values as every control's caption is (04-controls.css .field). */
 .records > .facets legend {
-	float: inline-start;
-	margin-inline-end: 0.25rem;
+	margin-block-end: var(--space-1);
 	padding: 0;
 	color: var(--muted);
-	line-height: var(--control-sm);
+	font-weight: 500;
+	line-height: var(--control-line);
 }
 /* Each value a compact toggle button (the secondary's material), pressed as a chosen cell is. */
 .records > .facets button {
 	--_h: var(--control-sm);
 	display: inline-flex;
 	align-items: center;
-	gap: 0.375rem;
+	gap: var(--space-2);
 	min-block-size: var(--_h);
-	padding: 0 calc(var(--_h) * 0.35);
+	padding: var(--control-optical) var(--space-3) 0;
 	border: 1px solid var(--control-fill-edge);
 	border-radius: var(--control-radius);
 	background-color: var(--control-fill);
@@ -3818,7 +3871,7 @@ details > :last-child:not(summary) {
 /* On hover, the order a click gives. */
 .records .sort::after {
 	position: absolute;
-	padding-inline: 0.25rem;
+	padding-inline: var(--space-1);
 }
 .records .num .sort::after {
 	inset-inline-end: 100%;
@@ -3838,31 +3891,31 @@ details > :last-child:not(summary) {
 .records .board {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-	gap: 1rem;
-	margin-block: 1.25rem;
+	gap: var(--space-4);
+	margin-block: var(--space-5);
 	align-items: start;
 }
 .records .lane {
-	padding: 0.75rem;
+	padding: var(--space-3);
 	border-radius: var(--radius);
 	background: var(--sunken);
 }
 .records .lane-head {
-	margin: 0 0 0.625rem;
+	margin: 0 0 var(--space-2);
 }
 .records .lane-head > p {
-	margin: 0 0 0.125rem;
+	margin: 0 0 var(--space-1);
 	font-weight: 600;
 }
 .records .lane ul {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 .records .lane li {
-	padding: 0.5rem 0.625rem;
+	padding: var(--space-2) var(--space-2);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius);
 	background: var(--surface);
@@ -3883,19 +3936,19 @@ details > :last-child:not(summary) {
 .records .lane dl {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.125rem 0.75rem;
+	gap: var(--space-1) var(--space-3);
 	margin: 0;
 	color: var(--muted);
 	font-size: var(--size-label);
 	font-variant-numeric: tabular-nums;
 }
 .records .lane li > dl {
-	margin-block-start: 0.25rem;
+	margin-block-start: var(--space-1);
 }
 .records .lane dl > div {
 	display: flex;
 	align-items: baseline;
-	gap: 0.3125rem;
+	gap: var(--space-1);
 }
 .records .lane dd {
 	margin: 0;
@@ -3918,7 +3971,7 @@ details > :last-child:not(summary) {
 }
 .records :is(.compare th, .lane li) > details > p {
 	max-inline-size: 60ch;
-	margin: 0.25rem 0 0.375rem;
+	margin: var(--space-1) 0 var(--space-2);
 	font-weight: 400;
 }
 
@@ -3928,14 +3981,14 @@ details > :last-child:not(summary) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 0.75rem;
+	gap: var(--space-2) var(--space-3);
 	min-inline-size: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 .records .answer .seg span {
-	padding-block: 0.1875rem;
+	padding-block: var(--space-1);
 	min-block-size: 0;
 	font-size: var(--size-label);
 }
@@ -3954,11 +4007,11 @@ details > :last-child:not(summary) {
 }
 .records .tree .answer {
 	margin-block: 0;
-	margin-inline-start: 2.625rem;
-	padding-block: 0.125rem 0.75rem;
+	margin-inline-start: var(--space-10);
+	padding-block: var(--space-1) var(--space-3);
 }
 .records .lane li > .answer {
-	margin-block-start: 0.5rem;
+	margin-block-start: var(--space-2);
 }
 /* A row reached by the arrow keys without a link or fold of its own is the row itself. */
 .records :is(.tree-row, tbody tr, .lane li):focus-visible {
@@ -4017,7 +4070,7 @@ details > :last-child:not(summary) {
    Figures: a .fig sits plain on the page with no fill or frame, its controls right above what they act on; .split is a row of
    columns divided by hairlines. .wide lets a .fig use up to 88rem on big screens, centred on the column, beside the contents rail too.
    Children of a .fig take padding-inline: var(--pad), 0 by default: set --pad on a .fig to inset them, and write
-   padding: 1rem var(--pad) (or padding-block alone) on a child to keep it.
+   padding: var(--space-4) var(--pad) (or padding-block alone) on a child to keep it.
    Ink-on-white scans in <img> take class="ink" to blend into the background or class="paper" to stay a page; neither for photos.
    Rhythm: a hairline under the masthead, then space between sections, in Views too. Markdown --- on its own line between
    blank lines draws a quiet hairline with the section spacing. .band (once, where the reader acts) spans the window in the
@@ -4082,8 +4135,8 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 }
 [data-captions] {
 	margin: 0;
-	padding-block: 0.75rem;
-	padding-inline: calc(var(--pad, var(--inset)) + 1.5rem) var(--pad, var(--inset));
+	padding-block: var(--space-3);
+	padding-inline: calc(var(--pad, var(--inset)) + var(--space-6)) var(--pad, var(--inset));
 }
 [data-live] [data-captions] {
 	list-style: none;
@@ -4221,8 +4274,8 @@ svg.has-lit
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 1rem;
-	margin-block-start: 2rem;
+	gap: var(--space-2) var(--space-4);
+	margin-block-start: var(--space-8);
 }
 /* How many questions the reader answered, on one line after the buttons; where they leave too little room (a phone, longer
    labels) it takes a row of its own, so neither the count nor a button is cut or split. */
@@ -4236,7 +4289,7 @@ svg.has-lit
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 .reply-hint {
 	background: var(--surface);
@@ -4257,9 +4310,9 @@ svg.has-lit
 }
 .reply-pop {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	inline-size: min(22rem, 100vw - 1rem);
-	padding: 0.75rem;
+	padding: var(--space-3);
 	background: var(--surface);
 	border: 1px solid var(--rule-strong);
 	border-radius: var(--radius);
@@ -4271,7 +4324,7 @@ svg.has-lit
 }
 .reply-row {
 	display: flex;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	justify-content: flex-end;
 }
 .reply-pop textarea,
@@ -4301,9 +4354,9 @@ dialog.reply-dialog[open] {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	margin: 0;
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 }
 .reply-dialog > header {
 	border-block-end: 1px solid var(--rule);
@@ -4313,7 +4366,7 @@ dialog.reply-dialog[open] {
 }
 .reply-body > * {
 	margin: 0;
-	padding: 0.75rem 1rem;
+	padding: var(--space-3) var(--space-4);
 }
 /* The buttons stay whole and in view; a message (a server's long reason included) takes a row of its own when they leave too
    little room beside them, and breaks anywhere rather than widen the footer. */
@@ -4335,7 +4388,7 @@ dialog.reply-dialog[open] {
 	flex: 0 1 auto;
 	flex-wrap: wrap;
 	justify-content: flex-end;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	min-inline-size: 0;
 	margin-inline-start: auto;
 }
@@ -4360,7 +4413,7 @@ dialog.reply-dialog[open] {
 .reply-note {
 	display: grid;
 	justify-items: start;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	border-block-end: 1px solid var(--rule);
 }
 .reply-note-text {
@@ -4375,8 +4428,8 @@ dialog.reply-dialog[open] {
 }
 /* keep's own Clear, on a page without a reply bar: last in the main column, after a rule like a section's. */
 .keep-clear {
-	margin-block-start: 3rem;
-	padding-block-start: 1.5rem;
+	margin-block-start: var(--space-12);
+	padding-block-start: var(--space-6);
 	border-block-start: 1px solid var(--rule);
 }
 .reply-invisible {
@@ -7015,7 +7068,8 @@ window.PlotTween = () => {
     if (!at || at.vertical) {
       return;
     }
-    strip.style.paddingInline = `${at.start}px ${W - at.end}px`;
+    const inset = Number.parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
+    strip.style.marginInline = `${at.start - inset}px ${W - at.end - inset}px`;
     const band = (at.end - at.start) / at.count;
     const labels = [...strip.querySelectorAll("[data-full]")];
     const widest = (key) => Math.max(...labels.map((label) => textWidth(label.dataset[key])));
