@@ -1,7 +1,7 @@
 /* theme part: what a reader drags: a range's bar and puck, and a figure's .knob, one look. After 04-controls.css, whose
    .field-scoped slider rules set other properties. */
 /* Range: a bar --track-size thick, in the tray's tone, filled in the tint up to a puck in the field's colour ringed in the tint.
-   The box is the control's height (44 px on a touch screen) and width, its bar the padding box inside a transparent border, so
+   The box is a small control's height (48 px on a touch screen) and width, its bar the padding box inside a transparent border, so
    the whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
    draws the fill and the box clips it to the bar, so every writer of a value (keep, steps.js, check's set:) moves it with no
    script. Firefox draws its own track and progress. The focus ring goes round the bar. */

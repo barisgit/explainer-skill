@@ -61,8 +61,10 @@
    Tokens: --bg --surface --sunken --ink --muted --rule --rule-strong --accent --link --accent-soft --ok --bad --warn --info, their
    tints --ok-soft --bad-soft --warn-soft --info-soft, --c1..--c6 --hollow --hatch --hatch-fill --font --mono;
    --size-headline --size-display --size-text --size-label --radius --radius-lg --radius-pill; --ring (the focus outline);
-   --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (buttons,
-   callouts) and --shadow-floating (a recall), none in the kit's look.
+   --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (callouts)
+   and --shadow-floating (a recall), none in the kit's look. Every control: --control-sm --control-md --control-lg (heights),
+   --control-radius, --control-fill --control-tray --control-edge --control-field, --control-strong (the primary),
+   --control-selected (the chosen one), --control-shadow, --track-size --track-fill (sliders; --knob-tint on a figure).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
    --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.

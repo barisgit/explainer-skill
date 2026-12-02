@@ -96,12 +96,19 @@
 	font-weight: 600;
 	print-color-adjust: exact;
 }
+@media (forced-colors: active) {
+	.records > .facets button[aria-pressed="true"] {
+		forced-color-adjust: none;
+		border-color: Highlight;
+		background: Highlight;
+		color: HighlightText;
+	}
+}
 .records > .facets .swatch {
 	margin: 0;
 }
 .records > .facets .count {
 	color: inherit;
-	opacity: 0.7;
 	font-weight: 400;
 	font-variant-numeric: tabular-nums;
 }

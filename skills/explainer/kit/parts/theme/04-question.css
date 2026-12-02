@@ -11,6 +11,10 @@ fieldset:is([data-reply], .self-check) > .seg {
 	background: none;
 	border-radius: 0;
 }
+/* Tiles have no tray padding to reach into: the target is the tile. */
+fieldset:is([data-reply], .self-check) > .seg input {
+	inset: 0;
+}
 fieldset:is([data-reply], .self-check) > .seg span {
 	justify-content: flex-start;
 	gap: 0.625rem;

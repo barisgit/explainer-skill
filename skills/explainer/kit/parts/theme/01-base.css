@@ -76,7 +76,8 @@
 	--radius: 0.125rem;
 	--radius-lg: 0.625rem;
 	--radius-pill: 999px;
-	/* Shadows a page may give raised surfaces (buttons, callouts) and floating ones (a recall); the kit's look has none. */
+	/* Shadows a page may give raised surfaces (callouts; controls take --control-shadow) and floating ones (a recall); the kit's
+	   look has none. */
 	--shadow-raised: none;
 	--shadow-floating: none;
 	/* The keyboard focus ring, drawn as an outline --ring-offset outside what takes the key. */

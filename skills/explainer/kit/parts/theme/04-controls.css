@@ -223,7 +223,8 @@ legend {
 }
 .seg input {
 	position: absolute;
-	inset: 0;
+	/* The target takes the tray's padding too, so a cell is the control's full height under a finger (44 px). */
+	inset: -0.25rem 0;
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -279,10 +280,11 @@ legend {
 [role="tabpanel"] {
 	padding-block: 1rem;
 }
-/* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours. A Question's options
+/* Forced colours drop the fill that marks the chosen cell, so it takes the system's selection colours (a strip's too; a facet's in 09-records.css). A Question's options
    mark their choice with a dot of their own (04-question.css). */
 @media (forced-colors: active) {
-	:not(fieldset) > .seg input:checked + span {
+	:not(fieldset) > .seg input:checked + span,
+	.plot-strip label:has(input:checked) {
 		forced-color-adjust: none;
 		background: Highlight;
 		border-color: Highlight;
@@ -333,6 +335,9 @@ legend {
 		linear-gradient(#000 0 0);
 	mask-composite: exclude;
 }
+.seg input:disabled {
+	cursor: not-allowed;
+}
 .toggle input:disabled {
 	opacity: var(--control-disabled);
 	cursor: not-allowed;
@@ -346,15 +351,14 @@ legend {
 		mask: none;
 	}
 }
-/* Fields: one look for every input, select and textarea, an edge on the field's fill that firms up under the pointer. */
-:is(
-	select,
-	input[type="number"],
-	input[type="text"],
-	input[type="search"],
-	input[type="date"],
-	textarea
-) {
+/* Fields: one look for every input, select and textarea, an edge on the field's fill that firms up under the pointer. A list,
+   not :is(), so the textarea keeps its own lower specificity and the textarea rule below sets its corner and padding. */
+select,
+input[type="number"],
+input[type="text"],
+input[type="search"],
+input[type="date"],
+textarea {
 	--_h: var(--control-h, var(--control-md));
 	min-block-size: var(--_h);
 	padding: 0 calc(var(--_h) * 0.35);
