@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.23.0
 
 - Controls are one family: buttons, choices, answer tiles, facets, presets, fields and the scheme picker have 12 px corners on three heights (32, 40 and 48 px; 44 on a touch screen), with one hover, one pressed and one chosen look (the accent's tint and edge) and one focus ring; an axis choice frames its picked column in the accent too, as its place in the strip. The primary button is ink. Sliders are a thick bar filled in the accent up to a round puck (a calmer mix of the accent and the tone under it in the dark scheme), and the whole control's height takes a click; a Sim's knobs are the same puck. Set `--knob-tint` to colour a figure's sliders and knobs (the accent by default, ink before).
 - Controls line up: every control's caption sits above it with its value at the end of that line (a Choice and a select now too, and Records' facet names), controls in a row share one centre axis whatever their captions, sliders that wrap keep the columns above them, nested corners are concentric, and every margin, padding and gap is a step of one 4 px scale (`--space-1` to `--space-12`, which a page's CSS can use too). A look can also set `--control-inset` (a cell's inset in its tray), `--control-pad` and `--field-pad` (inline padding), `--control-line` and `--control-optical` (a control's text line and the lead that centres its capitals). A text fold's body starts on its question's text. The plot strip under a picked column plot is a full 48 px tray with its cells inset.
