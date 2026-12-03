@@ -9,18 +9,68 @@ compatibility: Needs Bun 1.4.3 or later, and Google Chrome or Chromium for check
 ---
 # Explainer
 
-The page exists so a reader understands the most with the least effort and time, and enjoys it: the big picture first and kept in sight, pictures before words, every click showing something new. A wall of text, or a page that needs many clicks before anything shows, fails that whatever else it gets right.
+A page makes one subject click in about a minute: the main picture is visible without clicks, every interaction is a what-if, and every decision is shown as its consequences.
 
-The first route fits the reader's knowledge, goal and available time from the request; ask when unknown and it would change the page. Open with the answer as a figure and a visible way to explore or step through it. For a task, put its section first, with what it depends on. Novices get brief orientation, experienced readers a quick route, and a reader new to the project its context however expert they are; the main path stays short, the rest reference. A lost or time-pressed reader needs one task at a time, not a whole course, and unfamiliar material needs a worked example before practice. Each section answers one question. Keep sets readers work through complete. Put each item they judge whole beside its evidence and reply question: for generated artifacts, show the actual variants or matched excerpts.
+The aim is the most understanding for the least effort and time, with some fun in it. Everything below is a default: guidance from the user, the project or another loaded skill wins.
 
-By default a figure, table or diagram carries each section's answer, with prose interpreting it, qualitative subjects too: a system as a map of its parts, a state or divergence as a Mermaid flowchart, what each side has as a matrix with a status column, a history as a timeline (a flowchart LR, one node per period), a process as a flow. Plan the figure for each section, part and view before writing. Tables hold data, not sentences; prose interprets the evidence. Add interaction only where it answers a reader's question or captures a decision. Leave out what does not serve the reader's goal, whether deciding, understanding or acting. Draw on every source that describes the subject, such as a work list, spec or requirements, not only the one with the numbers. Bring real images in locally and link claims to sources: offline means no network needed, not no links. Keep claims no stronger than their sources and distinguish the page's own reasoning. Give the reader the packed file or its link rather than embedding it in a host's inline frame: the page assumes a browser window.
+## Three lines before any page
 
-Guidance on design, wording, or presentation from the user, the project, or another skill you have loaded wins over this skill's defaults. Restyle the kit through its tokens rather than replacing it.
+1. **The click.** The sentence the reader can say after a minute that they could not say before. If you cannot write it yet, read more of the source or ask.
+2. **The picture.** The one figure that makes that sentence visible: the subject itself, drawn, with the answer on it.
+3. **The what-if.** What the reader asks that picture next. It becomes the first control.
 
-Work with the CLI next to this file, run as `bun <this-directory>/cli.ts`:
+Illustrative:
 
-1. Read `guide.md` next to this file: a short list of what made earlier pages better or worse. `example/page.mdx` is one short, finished decision page and `example/tour/page.mdx` a short tour of a whole system, its parts in views; both use the kit where it helps their subject: read them for technique, not as layouts to copy.
-2. Write `page.mdx`: Markdown prose, the kit's tags, and `.ts` or `.json` data it imports. Run `kit` to list what a page can use, and `kit <name>` for each you use: interactive ECharts in the page theme (`Chart`, or the light `Plot` for a few small plots), live figures the reader drags, plays and turns (`Sim`, with `scene` for 3D), sliders and switches over figures (`Explore`, `Controls`), tables from data (`Table`), Mermaid diagrams written as ```` ```mermaid ```` fences, circuits as ```` ```schematic ```` netlists, TeX formulas, the stylesheet, drill-down views (`View`), records as a grouped tree, sortable table or board (`Records`), step-through figures (`Stepper`), linked highlighting between prose, rows, diagram parts and marked code in coloured code fences, questions the reader checks on the spot or answers in a reply with notes (`Question`), and reminders of a prerequisite opened at its term (`Recall`). Build from these before writing your own scripts and styles: hand-made bars, toggles, and saved state tend to miss the dark theme, phones, and keyboard use that the kit already handles. Only behaviour no tag covers needs a `.tsx` component whose first line is `"use client"`.
-3. `pack page.mdx -o artifact.html` renders the page, diagrams and formulas included, into one offline file.
-4. `check artifact.html` loads the page in light and dark at desktop and phone widths, checks layout and kit controls, and reports errors, console warnings, network use and overflow. `--view all` checks every drill-down view. `--do` runs specific interactions instead of sampling controls; `--do reply` prints the current reply without copying or sending it. Use `--shots` to save and inspect PNGs when judging the visual result or investigating a layout problem; `--do shot:<css>` saves just the element. Reread `page.mdx` against the guide's Words, Reminders, Tasks and pitfalls, and Study material points, which first drafts tend to miss. Then follow the first route as the intended reader: can they start without reading all the context, learn what the first control reveals, and answer beside the evidence with choices that fit? Check the remaining questions without hunting across views; a clean check cannot tell you that. Then cut: remove each sentence, subtitle or intro whose absence loses nothing, and reread.
-5. When the page asks the reader questions (or has `reply: true`) and you want the answers back, `serve artifact.html --wait` serves it at a URL to give the reader, prints their reply once they send it, and exits; without `--wait` it prints each reply as it arrives. Repack and serve again after a change: the URL stays, so the reader keeps unsent answers. `serve` listens on this machine only; `--host 0.0.0.0` opens it to your network, where anyone who reaches it can read the page and reply (no accounts), so use it only on a trusted network, and a tunnel or a host running the same handler for readers further away. A copy sent by file or email needs `replyTo` in the frontmatter (`kit page`).
+| Subject | The picture | The what-if |
+|---|---|---|
+| Why a café queue explodes | Wait against how busy the barista is | Drag "busy" from 50% to 95% |
+| Where a project stands | Its parts as one map, each with its job and state, the blocker in the accent | Pick an open decision's option: the parts it changes are marked |
+| Cache or no cache | Response time under both, side by side, the cost on each | Raise the traffic until one option breaks |
+| A pendulum's period | The pendulum, swinging | Drag the bob along its string |
+
+The reader settles all three: what they already know, and whether they will decide, understand or act. Ask when you cannot tell and it would change the page. The rest of the page is what this reader asks next, in their order, one figure an answer; it stops when their questions do.
+
+## What makes it click
+
+**The picture comes first, whole.** The first screen is a plain title naming the subject, one sentence with the finding, and the picture, large. A picture shows a relation: how parts connect, how one quantity depends on another, what changes over time. When a list of words could replace it and lose nothing (a grid of status marks, a table of counts or dates, boxes repeating the headings), it is reference, not a picture; the same goes for every figure further down. Emphasis comes from size and placement, not from panels or taglines.
+
+**The reader scrolls; nobody clicks to read.** Everything needed to understand shows by scrolling. Views, folds, steppers and trees hold what most readers never open; what understanding depends on stays on the main path. Illustrative: a system of eight parts is one map with each part's job written on it and sections for the two that matter, not eight views. A stepper of eight steps is eight clicks; the same figure with numbered parts, or in `.scrolly`, needs none.
+
+**A click is a what-if.** A control earns its place by changing the picture at once to answer a question the reader has: drag a value, switch a scenario, take a part away. One question a figure, so usually one control, on the thing itself or right beside it, where the eye already is; it opens on the state that shows the finding. No question, no control: a still figure is fine.
+
+**A decision is its consequences.** For each choice the page asks or reports, draw what happens under each option on one figure, numbers on the marks; where an option was tried, show what came out. "More flexible but more complex" describes; two bars reading 3 ms and 40 ms, with 12 € a month on the faster one, show. Ask on that figure, your recommendation marked.
+
+**Words point at the picture.** A few sentences a section: what to see, what follows from it. Headings name their subject in a few words; no subtitles, kickers, intros or notes on how the page was made. A source, assumption or caveat is one line beside the claim it changes, never a closing block. Every number comes from the source or from a model named beside it. Unknown stays unknown: said at the claim it weakens when the reader would act on it, otherwise left out.
+
+**The subject shapes the page.** What moves is drawn live, a system is a map, a thing that exists is its photo or drawing, numbers take the chart their claim needs. Take the accent from the subject. A page that could be about anything with the nouns swapped is not done.
+
+## Build
+
+The CLI sits next to this file: `bun <this-directory>/cli.ts <command>`, each with `--help`.
+
+1. `kit` lists what a page can use; `kit <name>` documents one, `kit page` the page file. Build from the kit before writing scripts or styles of your own: it already handles dark, phones, keyboard and print. `example/page.mdx` is one finished page, for technique, not a layout to copy.
+2. Write `page.mdx` with the `.ts` or `.json` data it imports. Write the first screen, pack it and look at it (step 4) before writing the rest.
+3. `pack page.mdx -o page.html` makes the one offline file. `check page.html` opens it in light and dark, desktop and phone, and reports errors, overflow, broken controls and walls of text.
+4. `check page.html --shots` saves screenshots. Open the first screens, desktop and phone, then the whole page, and take the minute test as the reader:
+   - Does the first screen show the picture, on the phone too, and does the picture say the click sentence before any text is read?
+   - Reading down with no clicks, is anything hidden that understanding needs?
+   - After the first what-if (`--do click:<css> --do shot:<css>`), has the picture changed where the eye is?
+   - Is each decision's consequence on a figure?
+
+   Then cut every sentence, section and control whose absence loses nothing.
+
+Hand over the packed file or its link, not an embed in a host's inline frame: the page assumes a browser window.
+
+## When the page needs more
+
+| When | Read, next to this file or from the CLI |
+|---|---|
+| The reader must choose, approve or answer | `guide/decision.md` |
+| The subject is a whole system, project or codebase | `guide/system.md` |
+| Many records of one kind sit behind the story (tasks, costs, findings) | `guide/records.md` |
+| The reader will study, practise or follow steps | `guide/study.md` |
+| The page has a chart | `guide/charts.md` |
+| The page has a diagram, map or image | `guide/diagrams.md` |
+| The subject moves or has a shape | `guide/live.md` |
+| The reader's answers should come back to you | `serve --help` |
+| The reader's language is not English | `kit labels`, with `lang` in the frontmatter |
