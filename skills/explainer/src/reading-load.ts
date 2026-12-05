@@ -7,7 +7,7 @@
 import { IN_CLOSED_FOLD_JS } from "./page-js.ts";
 
 /**
- * Bare words a section with no figure, table, diagram or code may hold before check warns: the guide's "more than about 150",
+ * Bare words a section with no figure, table, diagram or code may hold before check warns: about 150 words read as a wall (#286),
  * with room for a closing basis section (electricity-mix's Sources holds 153; no other example passes 98).
  */
 export const BARE_WORDS_LIMIT = 175;

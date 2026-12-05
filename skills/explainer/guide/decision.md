@@ -9,4 +9,4 @@ The reader should see what each choice does before choosing.
 - **Many items to judge** (a review, an approval list): show only the items that need this reader, each whole where it is answered: what happens now and what would happen instead as two numbers or a small figure, the question beside it, nothing behind a click. `Records` with `open` and `reply` answers single-choice items in their rows. When the source says too little to judge an item, ask whoever wanted the page.
 - **Getting the answers.** `serve page.html --wait` gives a URL for the reader and prints their reply (`--host` for a reader on another machine of a trusted network: the reply API is anonymous); from a file, the reply dialog's Copy does.
 
-`example/page.mdx` ends this way: a bar per fix, then the question whose rows are the fixes.
+`example/page.mdx`'s Fixes section ends this way: a bar per fix, then the question whose rows are the fixes.

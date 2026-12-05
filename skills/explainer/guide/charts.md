@@ -7,4 +7,4 @@ A chart reads when its point lands before any text around it.
 - **Names and values sit on the marks.** A legend, axis title or gridline stays only when it says what the marks do not. One precision in text, marks and table: the one the reader needs.
 - **The accent means one thing on the whole page: the finding.** The rest stays muted ink. A limit or target is a marked line carrying its name.
 - **The chart says what its parts mean:** a note, span or arrow on the region or point (`kit Plot`), and the word in the text coloured as its series (`data-tone`), so the text is the legend.
-- **Compared states stand side by side at one scale** (`.cols`, `kit layouts`), not behind a switch. A what-if moves the chart itself (`kit Explore`), its key number on the marks rather than in a sentence beside them.
+- **Compared states stand side by side at one scale** (`.cols`, `kit layouts`): what the reader must compare shows without a click; a switch is for the states beyond those. A what-if moves the chart itself (`kit Explore`), its key number on the marks rather than in a sentence beside them.
