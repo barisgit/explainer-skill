@@ -54,7 +54,7 @@ The CLI sits next to this file: `bun <this-directory>/cli.ts <command>`, each wi
 4. `check page.html --shots` saves screenshots. Open the first screens, desktop and phone, then the whole page, and take the minute test as the reader:
    - Does the first screen show the picture, on the phone too, and does the picture say the click sentence before any text is read?
    - Reading down with no clicks, is anything hidden that understanding needs? Does every section still show its point, or has the page turned into text after its first figure?
-   - After the first what-if (`--do click:<css> --do shot:<css>`), has the picture changed where the eye is?
+   - After the first what-if (`--do click:<css>`, or `set:<css>=<value>` for a slider, then `--do shot:<css>`), has the picture changed where the eye is?
    - Is each decision's consequence on a figure?
 
    Then cut every sentence, section and control whose absence loses nothing.
