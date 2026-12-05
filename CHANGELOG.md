@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The skill's guidance is rewritten from one definition: a page makes one subject click in about a minute, with the main picture visible without clicks, every interaction a what-if and every decision shown as its consequences. An agent now writes three lines first (the sentence the reader should be able to say, the one picture that shows it, the first what-if), draws the subject in its field's own notation, keeps a control where its figure is in view, keeps motion short, gives every section a figure, and takes a minute test on the screenshots. `guide.md` is replaced by `guide/`, one short file per kind of page (decision, system, records, study, charts, diagrams, live) read only when the page is of that kind.
+
 ## v0.23.0
 
 - Controls are one family: buttons, choices, answer tiles, facets, presets, fields and the scheme picker have 12 px corners on three heights (32, 40 and 48 px; 44 on a touch screen), with one hover, one pressed and one chosen look (the accent's tint and edge) and one focus ring; an axis choice frames its picked column in the accent too, as its place in the strip. The primary button is ink. Sliders are a thick bar filled in the accent up to a round puck (a calmer mix of the accent and the tone under it in the dark scheme), and the whole control's height takes a click; a Sim's knobs are the same puck. Set `--knob-tint` to colour a figure's sliders and knobs (the accent by default, ink before).

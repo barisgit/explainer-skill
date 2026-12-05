@@ -11,7 +11,7 @@ compatibility: Needs Bun 1.4.3 or later, and Google Chrome or Chromium for check
 
 A page makes one subject click in about a minute: the main picture is visible without clicks, every interaction is a what-if, and every decision is shown as its consequences.
 
-The aim is the most understanding for the least effort and time, with some fun in it. Everything below is a default: guidance from the user, the project or another loaded skill wins.
+The aim is the most understanding for the least effort and time, with some fun in it: the fun of working the thing, never decoration (banners, kickers, metric-card strips, panels, a marketing tone). Everything below is a default: guidance from the user, the project or another loaded skill wins.
 
 ## Three lines before any page
 
@@ -36,13 +36,13 @@ The reader settles all three: what they already know, and whether they will deci
 
 **The reader scrolls; nobody clicks to read.** Everything needed to understand shows by scrolling. Views, folds, steppers and trees hold what most readers never open; what understanding depends on stays on the main path. Illustrative: a system of eight parts is one map with each part's job written on it and sections for the two that matter, not eight views. A stepper of eight steps is eight clicks; the same figure with numbered parts, or in `.scrolly`, needs none.
 
-**A click is a what-if.** A control earns its place by changing the picture at once to answer a question the reader has: drag a value, switch a scenario, take a part away. One question a figure, so usually one control, on the thing itself or right beside it, where the eye already is; it opens on the state that shows the finding. No question, no control: a still figure is fine.
+**A click is a what-if.** A control earns its place by changing the picture at once to answer a question the reader has: drag a value, switch a scenario, take a part away. One question a figure, so usually one control, on the thing itself or right beside it, where the eye already is: above a tall figure, never under it, so the picture stays in view while it changes. It opens on the state that shows the finding. No question, no control: a still figure is fine.
 
 **A decision is its consequences.** For each choice the page asks or reports, draw what happens under each option on one figure, numbers on the marks; where an option was tried, show what came out. "More flexible but more complex" describes; two bars reading 3 ms and 40 ms, with 12 € a month on the faster one, show. Ask on that figure, your recommendation marked.
 
 **Words point at the picture.** A few sentences a section: what to see, what follows from it. Headings name their subject in a few words; no subtitles, kickers, intros or notes on how the page was made. A source, assumption or caveat is one line beside the claim it changes, never a closing block. Every number comes from the source or from a model named beside it. Unknown stays unknown: said at the claim it weakens when the reader would act on it, otherwise left out.
 
-**The subject shapes the page.** What moves is drawn live, a system is a map, a thing that exists is its photo or drawing, numbers take the chart their claim needs. Take the accent from the subject. A page that could be about anything with the nouns swapped is not done.
+**The subject shapes the page.** Draw it as its field draws it: a control loop is a block diagram with a summing junction and its signs, a circuit a schematic, not a circle of labelled boxes. What moves is drawn live, quickly: the reader sees the end state at once or within seconds. A system is a map, a thing that exists is its photo or drawing, numbers take the chart their claim needs. Take the accent from the subject. A page that could be about anything with the nouns swapped is not done.
 
 ## Build
 
@@ -53,7 +53,7 @@ The CLI sits next to this file: `bun <this-directory>/cli.ts <command>`, each wi
 3. `pack page.mdx -o page.html` makes the one offline file. `check page.html` opens it in light and dark, desktop and phone, and reports errors, overflow, broken controls and walls of text.
 4. `check page.html --shots` saves screenshots. Open the first screens, desktop and phone, then the whole page, and take the minute test as the reader:
    - Does the first screen show the picture, on the phone too, and does the picture say the click sentence before any text is read?
-   - Reading down with no clicks, is anything hidden that understanding needs?
+   - Reading down with no clicks, is anything hidden that understanding needs? Does every section still show its point, or has the page turned into text after its first figure?
    - After the first what-if (`--do click:<css> --do shot:<css>`), has the picture changed where the eye is?
    - Is each decision's consequence on a figure?
 
