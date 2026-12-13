@@ -1,9 +1,9 @@
 /* scrolly: a Stepper in <div class="scrolly"> steps as its captions scroll past (kit layouts). pack includes it, with kit:layouts.css,
    for that markup. From 56rem the captions stand as text beside the figure, and scrolling sets the step. Compact (the default): the
-   steps run first to last while the block passes the window, from a quarter window before it is all in view to a quarter window
-   after it starts to leave (a block taller than the window: from its top at the window's top to its bottom at the window's bottom,
-   padded alike), within the scroll the page has, so the first step shows at the page's top and the last at its end; each step holds
-   for its caption's share of the captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
+   steps run first to last while the figure stands at its pin on screen, from the block's top reaching the pin to its bottom pushing
+   the figure on (a block no taller than its figure: three quarters of a window of scroll around where it is centred), within the scroll the
+   page has, so the first step shows at the page's top and the last at its end; each step holds for its caption's share of the
+   captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
    step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
    never disagree; a compact block on a page too short to scroll keeps its player. Narrower, and in print, it is the plain Stepper
    with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
@@ -17,8 +17,8 @@
 	const HOLD_MS = 1200;
 	/** The pinned form's reading line: a caption is current once its top passes 60% of the window, so it reads near the middle. */
 	const PINNED_LINE = 0.6;
-	/** How far before and after the compact block is wholly in view its steps run, in windows. */
-	const PAD = 0.25;
+	/** The least scroll a compact block's steps run over, in windows, where the figure has no scroll of its own at its pin. */
+	const MIN_RUN = 0.75;
 
 	interface Scrolly {
 		root: HTMLElement;
@@ -41,10 +41,22 @@
 		const top = box.top + window.scrollY;
 		const h = window.innerHeight;
 		const max = document.documentElement.scrollHeight - h;
-		const entered = top + box.height - h;
-		const start = clamp(Math.min(entered, top) - PAD * h, 0, max);
-		const end = clamp(Math.max(entered, top) + PAD * h, 0, max);
-		return { start, end };
+		const figure = [...root.children].find(
+			(el) => el instanceof HTMLElement && getComputedStyle(el).position === "sticky",
+		);
+		const figureHeight = figure instanceof HTMLElement ? figure.offsetHeight : box.height;
+		const stuck = figure ? Number.parseFloat(getComputedStyle(figure).top) : Number.NaN;
+		const pinned = Number.isFinite(stuck) ? stuck : (h - figureHeight) / 2;
+		// While the figure stands at its pin it is whole on screen: from the block's top reaching the pin to its bottom pushing the figure on.
+		let start = top - pinned;
+		let end = top + box.height - pinned - figureHeight;
+		// A block that is no taller than its figure never pins it: its steps run around the scroll that centres it.
+		const room = (MIN_RUN * h - (end - start)) / 2;
+		if (room > 0) {
+			start -= room;
+			end += room;
+		}
+		return { start: clamp(start, 0, max), end: clamp(end, 0, max) };
 	}
 
 	interface Run {

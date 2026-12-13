@@ -242,3 +242,39 @@ test("compact: a key scrolls to where its step shows; a page too short to scroll
 	});
 	expect(phone).toEqual({ step: 4, shown: 1, player: true });
 });
+
+test("compact: with captions taller than the window, each step changes while the figure stands whole on screen", async () => {
+	const long = "The backlog is a long story that takes many lines at the column width. ".repeat(10);
+	const tall = scrollyPage
+		.replace("Text before the steps.", filler)
+		.replace(JSON.stringify(captions), JSON.stringify(captions.map((text) => `${text} ${long}`)));
+	const output = await pack("compact-tall", tall);
+	const changes = await inPage(
+		output,
+		(cdp) =>
+			cdp.evaluate<{ step: number; whole: boolean }[]>(
+				`(async () => {
+			const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+			const root = document.querySelector('.scrolly [data-stepper]');
+			const items = [...root.querySelectorAll('[data-captions] > li')];
+			const figure = [...root.children].find((el) => getComputedStyle(el).position === 'sticky');
+			const now = () => items.findIndex((li) => li.classList.contains('is-now')) + 1;
+			const max = document.documentElement.scrollHeight - innerHeight;
+			const out = [];
+			for (let y = 0; y <= max; y += 20) {
+				scrollTo(0, y);
+				await frame();
+				if (now() !== out.at(-1)?.step) {
+					const r = figure.getBoundingClientRect();
+					out.push({ step: now(), whole: r.top >= 0 && r.bottom <= innerHeight });
+				}
+			}
+			return out;
+		})()`,
+				true,
+			),
+		{ width: 1440, height: 700, mobile: false },
+	);
+	expect(changes.map((c) => c.step)).toEqual([1, 2, 3, 4]);
+	expect(changes.slice(1).every((c) => c.whole)).toBe(true);
+});
