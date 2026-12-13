@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.24.0
 
 - The skill's guidance is rewritten from one definition: a page makes one subject click in about a minute, with the main picture visible without clicks, every interaction a what-if and every decision shown as its consequences. An agent now writes three lines first (the sentence the reader should be able to say, the one picture that shows it, the first what-if), draws the subject in its field's own notation, keeps a control where its figure is in view, keeps motion short, gives every section a figure, and takes a minute test on the screenshots. `guide.md` is replaced by `guide/`, one short file per kind of page (decision, system, records, study, charts, diagrams, live) read only when the page is of that kind.
 - A Term's reminder closed while it was still opening no longer stays shown in Chrome: a toggle during the move now restarts it from where the box is instead of reversing it.
