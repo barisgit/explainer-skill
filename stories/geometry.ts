@@ -10,6 +10,8 @@
      fold    a fold's body starts at its summary's text edge;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
              line box's);
+     lab     a Sim lab's transport row and caption start at its canvas's start edge, and its panel at the canvas's top, so the
+             drawing, the row under it and the panel stand on the same edges (the drawn plot's own margin is the author's);
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
              captions' top.
    With draw set, it also draws the guides it measured (green where they hold, red where they do not) over the page, for shots.
@@ -495,6 +497,35 @@ function story(run: Run) {
 	}
 }
 
+function labs(run: Run) {
+	for (const lab of document.querySelectorAll(".sim[data-lab]")) {
+		const canvas = lab.querySelector(":scope > [data-stage] > canvas");
+		if (!(canvas && shown(canvas))) {
+			continue;
+		}
+		const c = canvas.getBoundingClientRect();
+		const panel = lab.querySelector(":scope > .sim-panel");
+		const edges = [...lab.querySelectorAll(":scope > .player > :first-child, :scope > p")]
+			.filter(shown)
+			.map((el): [Element, number] => [el, start(el)]);
+		for (const [el, left] of edges) {
+			const ok = near(left, c.left);
+			guide(run, [c.left, c.bottom, left, c.bottom], ok);
+			if (!ok) {
+				find(run, "lab", el, `starts ${px(left - c.left)} px from its canvas's start edge`);
+			}
+		}
+		const top = panel?.getBoundingClientRect().top;
+		if (panel && top !== undefined && getComputedStyle(lab).gridTemplateColumns.includes(" ")) {
+			const ok = near(top, c.top);
+			guide(run, [c.left, c.top, panel.getBoundingClientRect().left, c.top], ok);
+			if (!ok) {
+				find(run, "lab", panel, `starts ${px(top - c.top)} px from its canvas's top`);
+			}
+		}
+	}
+}
+
 /** Draws the guides over the page, in page coordinates, so a full-page shot carries them. */
 function drawGuides(guides: Guide[]) {
 	const ns = "http://www.w3.org/2000/svg";
@@ -529,6 +560,7 @@ export function storyGeometry(draw: boolean): Finding[] {
 	nests(run);
 	folds(run);
 	story(run);
+	labs(run);
 	texts(run);
 	if (draw) {
 		drawGuides(run.guides);

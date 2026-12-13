@@ -1,6 +1,6 @@
 "use client";
-/* The smallest lab: no clock, two params, named readouts and presets. The arc follows the sliders as they move (a Sim without
-   time is its init's of the params); Reset shows once the reader changes something. */
+/* A plotted lab: two params, named readouts and presets, and a clock that flies the ball along the arc. The plot is drawn out to
+   the canvas's start and top edges, so the transport row under it and the panel beside it stand on the plot's own edges. */
 import type { SimValues, SimView } from "kit";
 
 const RAD = Math.PI / 180;
@@ -13,7 +13,10 @@ export function throwAt(p: SimValues) {
 	const vy = speed * Math.sin(angle * RAD);
 	return { vx, vy, time: (2 * vy) / G, range: (2 * vx * vy) / G, top: (vy * vy) / (2 * G) };
 }
-export type Throw = ReturnType<typeof throwAt>;
+export type Throw = ReturnType<typeof throwAt> & { t: number };
+
+/** The throw at time t: the ball waits at the end of its flight. */
+export const throwNow = (t: number, p: SimValues): Throw => ({ ...throwAt(p), t });
 
 export const throwReadout = (s: Throw) => ({
 	Range: `${s.range.toFixed(1)} m`,
@@ -33,7 +36,7 @@ const SPANS: [number, number][] = [
 	[50, 10],
 ];
 /** Room round the arc, in CSS pixels: the tick labels under the ground, the range's label over its end. */
-const PAD = { left: 20, right: 28, top: 20, bottom: 30 };
+const PAD = { left: 0, right: 28, top: 0, bottom: 30 };
 
 /** The shortest span that holds the arc in a box `aspect` wide per unit of height (PAD.right keeps the range's label in). */
 function spanFor(s: Throw, aspect: number): [number, number] {
@@ -75,6 +78,9 @@ export function throwDraw(v: SimView, s: Throw) {
 	}
 	v.line(arc, { width: 2 });
 	const [x, y] = at(s.range, 0);
-	v.dot(x, y, { r: 5, color: "--accent" });
+	v.dot(x, y, { r: 3, color: "--accent" });
 	v.label(`${s.range.toFixed(1)} m`, x, y - 12, { baseline: "bottom", size: 12 });
+	const flown = Math.min(s.t, s.time);
+	const [bx, by] = at(s.vx * flown, s.vy * flown - 0.5 * G * flown * flown);
+	v.dot(bx, by, { r: 6, color: "--accent" });
 }

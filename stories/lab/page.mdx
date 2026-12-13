@@ -3,7 +3,7 @@ title: Lab
 ---
 import { Sim } from "kit";
 import { swingDrag, swingDraw, swingInit, swingKnobs, swingReadout, swingStep, swingTrace } from "./pendulum.tsx";
-import { throwAt, throwDraw, throwReadout } from "./throw.tsx";
+import { throwDraw, throwNow, throwReadout } from "./throw.tsx";
 
 # Lab
 
@@ -50,7 +50,9 @@ Drag either bob to set where it starts. The twin, in the accent, starts the give
 	id="throw"
 	label="A ball thrown over flat ground"
 	aspect={[3, 1.6]}
-	init={throwAt}
+	at={throwNow}
+	duration={2.5}
+	still={1}
 	draw={throwDraw}
 	readout={throwReadout}
 	presets={[
