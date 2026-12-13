@@ -24,6 +24,8 @@ export const throwReadout = (s: Throw) => ({
 	"Flight time": `${s.time.toFixed(2)} s`,
 });
 
+export const throwRange = (s: Throw) => `${s.range.toFixed(1)} m`;
+
 /** The ground lengths the figure spans, in metres, and the tick step on each: the scale changes only at these steps. */
 const SPANS: [number, number][] = [
 	[5, 1],

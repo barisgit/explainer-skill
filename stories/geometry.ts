@@ -10,7 +10,8 @@
      fold    a fold's body starts at its summary's text edge;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
              line box's);
-     lab     a Sim lab's transport row and caption start at its canvas's start edge, and its panel at the canvas's top, so the
+     lab     a Sim lab's transport row, caption and readout start at its canvas's start edge, and its panel (beside it) and
+             readout at the canvas's top, so the
              drawing, the row under it and the panel stand on the same edges (the drawn plot's own margin is the author's);
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
              captions' top.
@@ -497,31 +498,45 @@ function story(run: Run) {
 	}
 }
 
+/** The edges a lab's parts start on: its row's first control, its caption's text and its readout's text. */
+const LAB_STARTS =
+	":scope > .player > :first-child, :scope > figcaption, :scope .sim-corner > [data-readout]";
+
+function labStarts(run: Run, lab: Element, c: DOMRect) {
+	for (const el of [...lab.querySelectorAll(LAB_STARTS)].filter(shown)) {
+		const left = el.matches("figcaption") ? content(el).left : start(el);
+		const ok = near(left, c.left);
+		guide(run, [c.left, c.bottom, left, c.bottom], ok);
+		if (!ok) {
+			find(run, "lab", el, `starts ${px(left - c.left)} px from its canvas's start edge`);
+		}
+	}
+}
+
+/** The readout, and the panel when it stands beside the figure, start at the canvas's top. */
+function labTops(run: Run, lab: Element, c: DOMRect) {
+	const panel = lab.querySelector(":scope > .sim-panel");
+	const beside = panel && panel.getBoundingClientRect().left > c.right;
+	for (const el of [lab.querySelector(".sim-corner > [data-readout]"), beside ? panel : null]) {
+		if (!(el && shown(el))) {
+			continue;
+		}
+		const r = el.getBoundingClientRect();
+		const ok = near(r.top, c.top);
+		guide(run, [c.left, c.top, r.left, c.top], ok);
+		if (!ok) {
+			find(run, "lab", el, `starts ${px(r.top - c.top)} px from its canvas's top`);
+		}
+	}
+}
+
 function labs(run: Run) {
 	for (const lab of document.querySelectorAll(".sim[data-lab]")) {
 		const canvas = lab.querySelector(":scope > [data-stage] > canvas");
-		if (!(canvas && shown(canvas))) {
-			continue;
-		}
-		const c = canvas.getBoundingClientRect();
-		const panel = lab.querySelector(":scope > .sim-panel");
-		const edges = [...lab.querySelectorAll(":scope > .player > :first-child, :scope > p")]
-			.filter(shown)
-			.map((el): [Element, number] => [el, start(el)]);
-		for (const [el, left] of edges) {
-			const ok = near(left, c.left);
-			guide(run, [c.left, c.bottom, left, c.bottom], ok);
-			if (!ok) {
-				find(run, "lab", el, `starts ${px(left - c.left)} px from its canvas's start edge`);
-			}
-		}
-		const top = panel?.getBoundingClientRect().top;
-		if (panel && top !== undefined && getComputedStyle(lab).gridTemplateColumns.includes(" ")) {
-			const ok = near(top, c.top);
-			guide(run, [c.left, c.top, panel.getBoundingClientRect().left, c.top], ok);
-			if (!ok) {
-				find(run, "lab", panel, `starts ${px(top - c.top)} px from its canvas's top`);
-			}
+		if (canvas && shown(canvas)) {
+			const c = canvas.getBoundingClientRect();
+			labStarts(run, lab, c);
+			labTops(run, lab, c);
 		}
 	}
 }

@@ -54,6 +54,10 @@
 .sim[data-lab] > [data-stage] > canvas {
 	max-block-size: var(--lab-h);
 }
+/* The readout's text starts on the canvas's own corner, as the row and caption under it do. */
+.sim[data-lab] .sim-corner {
+	inset: 0 auto auto 0;
+}
 .sim[data-lab] > .player {
 	padding-block: var(--space-2) 0;
 }

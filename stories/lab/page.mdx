@@ -3,7 +3,7 @@ title: Lab
 ---
 import { Sim } from "kit";
 import { swingDrag, swingDraw, swingInit, swingKnobs, swingReadout, swingStep, swingTrace } from "./pendulum.tsx";
-import { throwDraw, throwNow, throwReadout } from "./throw.tsx";
+import { throwDraw, throwNow, throwRange, throwReadout } from "./throw.tsx";
 
 # Lab
 
@@ -65,3 +65,20 @@ Drag either bob to set where it starts. The twin, in the accent, starts the give
 		{ id: "speed", label: "Speed", range: [5, 20, 0.5], value: 15, format: { unit: "m/s" } },
 	]}
 />
+
+## A throw with one readout
+
+<Sim
+	lab
+	id="throw-one"
+	label="A ball thrown over flat ground, one number in the figure"
+	aspect={[3, 1.6]}
+	at={throwNow}
+	duration={2.5}
+	still={1}
+	draw={throwDraw}
+	readout={throwRange}
+	params={[{ id: "angle", label: "Angle", range: [5, 85, 1], value: 30, format: { unit: "°" } }]}
+>
+The readout starts on the canvas's corner, as the row under it does.
+</Sim>

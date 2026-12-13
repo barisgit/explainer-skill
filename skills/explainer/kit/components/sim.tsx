@@ -73,8 +73,9 @@
    rate      simulation time per second (default 1); speeds={[0.5, 1, 2]} adds a speed switch; restartOn ids of params that start
              it again with time (the others apply from the next frame). Children (Markdown between the tags) are its caption.
    lab       a panel beside the figure (under it on a phone) for a Sim with many params; Play, Step and speeds (default
-             [0.25, 1, 2]) under the figure. The row, the caption and the panel stand on the canvas's start edge and top: draw a
-             plot out to them, with no margin there. With it:
+             [0.25, 1, 2]) under the figure. The row, caption, text readout and panel stand on the canvas's start edge and top.
+             A drawing that runs out to them lines up; a plot with a y axis keeps its margin, so they line up with the
+             canvas's edge, not its axis. With it:
      readout  may return named texts ({ Energy: "12 J", ... }), listed in the panel
      group    on a param: params sharing a group sit under its name, the first group open, later ones folded with their values
      presets  [{ label: "Chaotic", values: { th1: 130 } }]: buttons that set those params (nearest values) and start again
