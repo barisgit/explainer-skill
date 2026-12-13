@@ -45,6 +45,7 @@
 	.sim[data-lab] > .sim-panel {
 		grid-column: 2;
 		grid-row: 1 / span 3;
+		margin-block-start: var(--sim-inset-y, 0px);
 	}
 }
 .sim[data-lab] > [data-stage] {
@@ -54,12 +55,16 @@
 .sim[data-lab] > [data-stage] > canvas {
 	max-block-size: var(--lab-h);
 }
-/* The readout's text starts on the canvas's own corner, as the row and caption under it do. */
+/* The readout, the row and the caption start on the canvas's corner, moved in by the plot's inset (Sim's inset prop). */
 .sim[data-lab] .sim-corner {
-	inset: 0 auto auto 0;
+	inset: var(--sim-inset-y, 0px) auto auto var(--sim-inset-x, 0px);
 }
 .sim[data-lab] > .player {
 	padding-block: var(--space-2) 0;
+	padding-inline-start: var(--sim-inset-x, 0px);
+}
+.sim[data-lab] > figcaption {
+	padding-inline-start: var(--sim-inset-x, 0px);
 }
 /* Presets: a row of compact buttons; the one the params still match is pressed, chosen as a cell is (04-controls.css). */
 .sim-presets {

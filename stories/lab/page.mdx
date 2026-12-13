@@ -3,7 +3,7 @@ title: Lab
 ---
 import { Sim } from "kit";
 import { swingDrag, swingDraw, swingInit, swingKnobs, swingReadout, swingStep, swingTrace } from "./pendulum.tsx";
-import { throwDraw, throwNow, throwRange, throwReadout } from "./throw.tsx";
+import { THROW_INSET, throwDraw, throwNow, throwRange, throwReadout } from "./throw.tsx";
 
 # Lab
 
@@ -51,6 +51,7 @@ Drag either bob to set where it starts. The twin, in the accent, starts the give
 	label="A ball thrown over flat ground"
 	aspect={[3, 1.6]}
 	at={throwNow}
+	inset={THROW_INSET}
 	duration={2.5}
 	still={1}
 	draw={throwDraw}
@@ -74,6 +75,7 @@ Drag either bob to set where it starts. The twin, in the accent, starts the give
 	label="A ball thrown over flat ground, one number in the figure"
 	aspect={[3, 1.6]}
 	at={throwNow}
+	inset={THROW_INSET}
 	duration={2.5}
 	still={1}
 	draw={throwDraw}

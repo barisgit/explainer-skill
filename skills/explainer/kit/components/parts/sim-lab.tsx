@@ -8,6 +8,7 @@ import { Choice } from "../leaves/choice.tsx";
 import { leafText } from "../leaves/labels.ts";
 import { reducedMotion, Stage, type StageHandle, type StageProps } from "../leaves/stage.tsx";
 import { speedText, Transport } from "../leaves/transport.tsx";
+import type { SimInset } from "./sim-knobs.ts";
 import {
 	controlHidden,
 	nearestValues,
@@ -86,6 +87,7 @@ interface LabSim<S> extends Moving<S> {
 		presets?: SimPreset[] | undefined;
 		speeds?: number[] | undefined;
 		lab?: boolean | undefined;
+		inset?: SimInset | undefined;
 		children?: ComponentChildren;
 	};
 	values: SimValues;
@@ -374,7 +376,7 @@ export function labFigure<S>({
 		firstReadout?: SimReadout | undefined;
 	};
 }) {
-	const { id, orbit, presets, speeds, lab, children } = sim.props;
+	const { id, orbit, presets, speeds, lab, children, inset } = sim.props;
 	const { frame, choose } = labActions(sim, clock);
 	const { timed } = clock;
 	const parts = { current: sim.lab };
@@ -387,7 +389,15 @@ export function labFigure<S>({
 			id={id}
 			data-lab=""
 			data-orbit={orbit ? "" : undefined}
-			style={ratio ? `--lab-aspect:${ratio}` : undefined}
+			style={
+				[
+					ratio && `--lab-aspect:${ratio}`,
+					inset?.left && `--sim-inset-x:${inset.left}px`,
+					inset?.top && `--sim-inset-y:${inset.top}px`,
+				]
+					.filter(Boolean)
+					.join(";") || undefined
+			}
 		>
 			<Stage {...stage}>{overlays}</Stage>
 			{(timed || clock.changed) && (

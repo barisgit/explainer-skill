@@ -10,8 +10,8 @@
      fold    a fold's body starts at its summary's text edge;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
              line box's);
-     lab     a Sim lab's transport row, caption and readout start at its canvas's start edge, and its panel (beside it) and
-             readout at the canvas's top, so the
+     lab     a Sim lab's transport row, caption and readout start at its canvas's start edge plus the Sim's inset, and its
+             panel (beside it) and readout at the canvas's top plus the inset, so the
              drawing, the row under it and the panel stand on the same edges (the drawn plot's own margin is the author's);
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
              captions' top.
@@ -502,13 +502,24 @@ function story(run: Run) {
 const LAB_STARTS =
 	":scope > .player > :first-child, :scope > figcaption, :scope .sim-corner > [data-readout]";
 
+/** The inset a lab keeps its parts at, in px: what Sim's inset prop set on the figure. */
+function inset(lab: Element, axis: "x" | "y"): number {
+	return Number.parseFloat(getComputedStyle(lab).getPropertyValue(`--sim-inset-${axis}`)) || 0;
+}
+
 function labStarts(run: Run, lab: Element, c: DOMRect) {
 	for (const el of [...lab.querySelectorAll(LAB_STARTS)].filter(shown)) {
 		const left = el.matches("figcaption") ? content(el).left : start(el);
-		const ok = near(left, c.left);
-		guide(run, [c.left, c.bottom, left, c.bottom], ok);
+		const want = c.left + inset(lab, "x");
+		const ok = near(left, want);
+		guide(run, [want, c.bottom, left, c.bottom], ok);
 		if (!ok) {
-			find(run, "lab", el, `starts ${px(left - c.left)} px from its canvas's start edge`);
+			find(
+				run,
+				"lab",
+				el,
+				`starts ${px(left - want)} px from where the plot starts (the canvas's start edge and inset)`,
+			);
 		}
 	}
 }
@@ -522,10 +533,16 @@ function labTops(run: Run, lab: Element, c: DOMRect) {
 			continue;
 		}
 		const r = el.getBoundingClientRect();
-		const ok = near(r.top, c.top);
-		guide(run, [c.left, c.top, r.left, c.top], ok);
+		const want = c.top + inset(lab, "y");
+		const ok = near(r.top, want);
+		guide(run, [c.left, want, r.left, want], ok);
 		if (!ok) {
-			find(run, "lab", el, `starts ${px(r.top - c.top)} px from its canvas's top`);
+			find(
+				run,
+				"lab",
+				el,
+				`starts ${px(r.top - want)} px from where the plot starts (the canvas's top and inset)`,
+			);
 		}
 	}
 }

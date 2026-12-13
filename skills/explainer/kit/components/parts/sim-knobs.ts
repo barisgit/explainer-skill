@@ -175,6 +175,13 @@ export function needsDrag(sim: string, handles: SimHandle[], drag: unknown) {
 	}
 }
 
+/** The room a lab's drawing keeps at the canvas's start edge and top for its axis, in CSS pixels. */
+export type SimInset = { left?: number; top?: number };
+export const insetOf = ({ inset }: { inset?: SimInset | undefined }) => ({
+	left: inset?.left ?? 0,
+	top: inset?.top ?? 0,
+});
+
 /**
  * The params `handles` puts knobs on at `state`, asked in a nominal 720 px view without a canvas, so pack and hydration both
  * leave out their controls from the start; "" when handles uses view.ctx, and then the first paint decides. Any other throw is
@@ -183,7 +190,12 @@ export function needsDrag(sim: string, handles: SimHandle[], drag: unknown) {
 export function nominalKnobbed<S>(
 	sim: {
 		id: string;
-		handles: (state: S, p: SimValues, view: StageView & { camera?: Camera }) => SimHandle[];
+		handles: (
+			state: S,
+			p: SimValues,
+			view: StageView & { camera?: Camera; inset: Required<SimInset> },
+		) => SimHandle[];
+		inset?: SimInset | undefined;
 		drag?: unknown;
 		aspect?: number | [number, number] | undefined;
 		orbit?: Camera | undefined;
@@ -203,7 +215,11 @@ export function nominalKnobbed<S>(
 	const view = { ctx: noCanvas, w, h, theme, still: true, ...drawing };
 	let handles: SimHandle[];
 	try {
-		handles = sim.handles(state, p, { ...view, ...(orbit && { camera: orbit }) });
+		handles = sim.handles(state, p, {
+			...view,
+			inset: { left: sim.inset?.left ?? 0, top: sim.inset?.top ?? 0 },
+			...(orbit && { camera: orbit }),
+		});
 	} catch (error) {
 		if (error === NO_CANVAS) {
 			return "";

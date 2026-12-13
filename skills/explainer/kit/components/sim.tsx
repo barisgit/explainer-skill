@@ -37,12 +37,12 @@
                params too) once the reader changes something; its state is init(p) again on each param change, so it follows
                the controls live (what a drag moved in the state starts over: keep such a place in a param, control: false)
      duration  one loop's simulation time: the clock wraps and a time knob scrubs it
-     draw      (view, state, p): view { ctx, w, h, theme, still, camera } and a pen: line([[x, y], ...]), dot(x, y),
+     draw      (view, state, p): view { ctx, w, h, theme, still, inset, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
                style { color, fill (closes and fills a line; "none" makes a dot a ring), width, dash, alpha, r, size, weight,
                align, halo }; CSS pixels, colours as tokens ("--info": kit theme lists them; an unknown one warns) or CSS
                colours; theme.color(token) and theme.rgb(token) for ctx itself; still is the still frame (print, reduced
-               motion); camera the orbit's, for kit scene
+               motion); camera the orbit's, for kit scene; inset the lab's { left, top } (below), 0 without
      readout   (state, p) => text: the key number, small inside the figure's top left, announced while paused
      handles   (state, p, view) => knobs on the canvas, in CSS pixels (scene(view).point(p3) for a 3D one), each one of:
                { param: "len", rail: [x0, y0, x1, y1] }  the param's knob: its place along the rail is the value (start = first
@@ -73,9 +73,11 @@
    rate      simulation time per second (default 1); speeds={[0.5, 1, 2]} adds a speed switch; restartOn ids of params that start
              it again with time (the others apply from the next frame). Children (Markdown between the tags) are its caption.
    lab       a panel beside the figure (under it on a phone) for a Sim with many params; Play, Step and speeds (default
-             [0.25, 1, 2]) under the figure. The row, caption, text readout and panel stand on the canvas's start edge and top.
-             A drawing that runs out to them lines up; a plot with a y axis keeps its margin, so they line up with the
-             canvas's edge, not its axis. With it:
+             [0.25, 1, 2]) under the figure. The row, caption, text readout and the panel's top stand on the canvas's start
+             edge and top, moved in by inset. With it:
+     inset    { left, top } in CSS px (default 0): the room your plot keeps for its y axis and tick labels. The row, caption,
+              readout and panel line up on that edge and draw gets it as view.inset, so draw from it: x0 = view.inset.left.
+              A lab only; a Sim without lab keeps its readout and Play in the corner
      readout  may return named texts ({ Energy: "12 J", ... }), listed in the panel
      group    on a param: params sharing a group sit under its name, the first group open, later ones folded with their values
      presets  [{ label: "Chaotic", values: { th1: 130 } }]: buttons that set those params (nearest values) and start again
@@ -94,7 +96,6 @@
 "use client";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { Choice } from "./leaves/choice.tsx";
 import { leafText } from "./leaves/labels.ts";
 import { Readout } from "./leaves/readout.tsx";
 import {
@@ -104,7 +105,7 @@ import {
 	type StagePointer,
 	type StageView,
 } from "./leaves/stage.tsx";
-import { speedText, Transport } from "./leaves/transport.tsx";
+import { Transport } from "./leaves/transport.tsx";
 import {
 	type KnobAct,
 	Knobs,
@@ -116,12 +117,14 @@ import {
 import { type Orbit, orbitKey, orbitPointer, orbitSpin, orbitStart } from "./parts/orbit.ts";
 import {
 	freeTarget,
+	insetOf,
 	knobbedOf,
 	needsDrag,
 	nextActive,
 	nominalKnobbed,
 	paramIndex,
 	railGuide,
+	type SimInset,
 	scrubTime,
 	spotsOf,
 } from "./parts/sim-knobs.ts";
@@ -135,11 +138,10 @@ import {
 	splitReadout,
 } from "./parts/sim-lab.tsx";
 import {
-	controlHidden,
 	nearestValues,
-	ParamControl,
 	pickIndex,
 	type ShownParam,
+	SimControls,
 	type SimParam,
 	type SimValues,
 	shownParam,
@@ -165,11 +167,12 @@ import {
 import type { Camera } from "./scene.ts";
 
 export type { Rail, SimHandle, Tone } from "./parts/knobs.tsx";
+export type { SimInset } from "./parts/sim-knobs.ts";
 export type { SimPreset, SimReadout } from "./parts/sim-lab.tsx";
 export type { SimParam, SimValues } from "./parts/sim-params.tsx";
-/** What draw gets: Stage's view and, when the Sim orbits, its camera (the authored one in the still frame, so print shows it)
-    and the authored one, which caps scene's fit. */
-export type SimView = StageView & { camera?: Camera; authored?: Camera };
+/** What draw gets: Stage's view, the lab's inset and, when the Sim orbits, its camera (the authored one in the still frame, so
+    print shows it) and the authored one, which caps scene's fit. */
+export type SimView = StageView & { camera?: Camera; authored?: Camera; inset: Required<SimInset> };
 export type SimPointer = StagePointer;
 /** Where a knob was dragged to, in the canvas's CSS pixels, and the canvas's size. */
 export type SimPoint = { x: number; y: number; w: number; h: number };
@@ -195,6 +198,8 @@ export interface SimProps<S> extends SimTime<S> {
 	aspect?: number | [number, number];
 	/** The lab layout (kit:lab.css): a panel of presets, readouts, the trace and grouped params beside the figure. */
 	lab?: boolean;
+	/** How far in from the canvas's start edge and top a lab's plot starts; the row, caption, readout and panel line up there. */
+	inset?: SimInset;
 	presets?: SimPreset[];
 	/** A quantity, or named ones, sampled as the clock runs and drawn over the last traceWindow (default 10) in the panel. */
 	trace?: (state: S, p: SimValues) => TraceValue;
@@ -281,7 +286,11 @@ function drawFrame<S>(
 	const frame = drawn(sim, view.still);
 	const authored = view.still && !sim.touched;
 	const camera = sim.orbit && (view.still ? sim.props.orbit : sim.orbit.camera);
-	const seen: SimView = { ...view, ...(camera && { camera, authored: sim.props.orbit }) };
+	const seen: SimView = {
+		...view,
+		inset: insetOf(sim.props),
+		...(camera && { camera, authored: sim.props.orbit }),
+	};
 	// The rail of the knob in the reader's hands: what it shows is the reader's doing, so reduced motion keeps it too.
 	const guide = sim.spots[sim.active];
 	if (guide) {
@@ -461,57 +470,6 @@ function useHands<S>(
 		}
 	};
 	return { pointer, act, orbitKeys };
-}
-
-/**
- * The params' controls under the figure, and the speed switch when the Sim offers speeds. A param a knob drags keeps its control
- * hidden (keep restores it, check's set: moves it, and the knob follows), unless it asks for `control`.
- */
-function SimControls({
-	id,
-	shown,
-	knobbed,
-	values,
-	setValues,
-	speeds,
-	speed,
-	setSpeed,
-}: {
-	id: string;
-	shown: ShownParam[];
-	knobbed: string;
-	values: SimValues;
-	setValues: (update: (old: SimValues) => SimValues) => void;
-	speeds: number[] | undefined;
-	speed: number;
-	setSpeed: (speed: number) => void;
-}) {
-	const dragged = new Set(knobbed.split(" "));
-	const hide = (s: ShownParam) => controlHidden(s, dragged);
-	const control = (param: ShownParam) => (
-		<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
-	);
-	const open = shown.filter((s) => !hide(s));
-	const kept = shown.filter(hide);
-	return (
-		<>
-			{(open.length > 0 || speeds) && (
-				<div class="controls">
-					{open.map(control)}
-					{speeds && (
-						<Choice
-							id={`${id}-speed`}
-							label={leafText("speed")}
-							texts={speeds.map(speedText)}
-							value={Math.max(0, speeds.indexOf(speed))}
-							onChange={(i) => setSpeed(speeds[i] ?? 1)}
-						/>
-					)}
-				</div>
-			)}
-			{kept.length > 0 && <div hidden>{kept.map(control)}</div>}
-		</>
-	);
 }
 
 /** The Sim's live parts, made once and kept across renders: the clock's and the paint's shared state. */

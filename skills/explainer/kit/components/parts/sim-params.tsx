@@ -1,6 +1,8 @@
 /* Sim's params: each as its control shows it (a Slider over a range or a list, or a Choice), checked while pack renders. */
 import { Choice } from "../leaves/choice.tsx";
+import { leafText } from "../leaves/labels.ts";
 import { Slider } from "../leaves/slider.tsx";
+import { speedText } from "../leaves/transport.tsx";
 import { rangeControl } from "./explore-controls.ts";
 
 /**
@@ -147,5 +149,56 @@ export function ParamControl({
 			{...{ id, label: param.label, min: 0, max: values.length - 1, step: 1, value: index, text }}
 			onInput={pick}
 		/>
+	);
+}
+
+/**
+ * The params' controls under the figure, and the speed switch when the Sim offers speeds. A param a knob drags keeps its control
+ * hidden (keep restores it, check's set: moves it, and the knob follows), unless it asks for `control`.
+ */
+export function SimControls({
+	id,
+	shown,
+	knobbed,
+	values,
+	setValues,
+	speeds,
+	speed,
+	setSpeed,
+}: {
+	id: string;
+	shown: ShownParam[];
+	knobbed: string;
+	values: SimValues;
+	setValues: (update: (old: SimValues) => SimValues) => void;
+	speeds: number[] | undefined;
+	speed: number;
+	setSpeed: (speed: number) => void;
+}) {
+	const dragged = new Set(knobbed.split(" "));
+	const hide = (s: ShownParam) => controlHidden(s, dragged);
+	const control = (param: ShownParam) => (
+		<ParamControl sim={id} shown={param} value={values[param.param.id] ?? 0} set={setValues} />
+	);
+	const open = shown.filter((s) => !hide(s));
+	const kept = shown.filter(hide);
+	return (
+		<>
+			{(open.length > 0 || speeds) && (
+				<div class="controls">
+					{open.map(control)}
+					{speeds && (
+						<Choice
+							id={`${id}-speed`}
+							label={leafText("speed")}
+							texts={speeds.map(speedText)}
+							value={Math.max(0, speeds.indexOf(speed))}
+							onChange={(i) => setSpeed(speeds[i] ?? 1)}
+						/>
+					)}
+				</div>
+			)}
+			{kept.length > 0 && <div hidden>{kept.map(control)}</div>}
+		</>
 	);
 }

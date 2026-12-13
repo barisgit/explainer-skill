@@ -1,6 +1,6 @@
 "use client";
-/* A plotted lab: two params, named readouts and presets, and a clock that flies the ball along the arc. The plot is drawn out to
-   the canvas's start and top edges, so the transport row under it and the panel beside it stand on the plot's own edges. */
+/* A plotted lab with a height axis: two params, named readouts and presets, and a clock that flies the ball along the arc. The plot starts at the Sim's
+   inset, so the transport row under it, the readout and the panel beside it stand on its axis. */
 import type { SimValues, SimView } from "kit";
 
 const RAD = Math.PI / 180;
@@ -37,8 +37,11 @@ const SPANS: [number, number][] = [
 	[40, 10],
 	[50, 10],
 ];
-/** Room round the arc, in CSS pixels: the tick labels under the ground, the range's label over its end. */
-const PAD = { left: 0, right: 28, top: 0, bottom: 30 };
+/** Room right of and under the arc, in CSS pixels: the range's label over its end, the tick labels under the ground. The room
+    left of and over it, for the height axis, is the Sim's inset, which the lab lines its row and panel up with. */
+const PAD = { right: 28, bottom: 30 };
+/** The inset the stories give their Sim: the height axis's tick labels, and half a label's height over its top tick. */
+export const THROW_INSET = { left: 32, top: 8 };
 
 /** The shortest span that holds the arc in a box `aspect` wide per unit of height (PAD.right keeps the range's label in). */
 function spanFor(s: Throw, aspect: number): [number, number] {
@@ -48,13 +51,31 @@ function spanFor(s: Throw, aspect: number): [number, number] {
 
 /** The arc over ground marked in metres, at the shortest of a few fixed spans that holds it, so a throw fills the figure. */
 export function throwDraw(v: SimView, s: Throw) {
-	const w = v.w - PAD.left - PAD.right;
-	const h = v.h - PAD.top - PAD.bottom;
+	const { left, top } = v.inset;
+	const w = v.w - left - PAD.right;
+	const h = v.h - top - PAD.bottom;
 	const [span, step] = spanFor(s, w / h);
 	const scale = w / span;
 	const ground = v.h - PAD.bottom;
-	const at = (x: number, y: number): [number, number] => [PAD.left + x * scale, ground - y * scale];
+	const at = (x: number, y: number): [number, number] => [left + x * scale, ground - y * scale];
 	v.line([at(0, 0), at(span, 0)], { color: "--rule", width: 1.5 });
+	v.line([at(0, 0), [left, top]], { color: "--rule", width: 1.5 });
+	for (let m = step; m * scale <= h; m += step) {
+		const [, y] = at(0, m);
+		v.line(
+			[
+				[left - 5, y],
+				[left, y],
+			],
+			{ color: "--rule", width: 1.5 },
+		);
+		v.label(String(m), left - 8, y, {
+			align: "right",
+			baseline: "middle",
+			size: 12,
+			color: "--muted",
+		});
+	}
 	for (let m = 0; m <= span; m += step) {
 		const [x] = at(m, 0);
 		v.line(
