@@ -497,9 +497,11 @@ const ORDER_FLOW = `flowchart LR
 
 test("a bare diagram too wide to read in the column takes up to .wide's measure on a desktop instead of scrolling (#368)", async () => {
 	const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="kit:theme.css"></head><body><main class="page"><p id="prose">An order passes two stages.</p>
+<link rel="stylesheet" href="kit:theme.css"></head><body><main class="page"><div data-overview><section><p id="prose">An order passes two stages.</p>
 <div class="wide" id="wide">Wide</div><pre class="mermaid" id="order">${ORDER_FLOW}</pre>
-<pre class="mermaid" id="short">${SHORT_FLOW}</pre><div class="fig" id="fig"><pre class="mermaid">${ORDER_FLOW}</pre></div></main><script>
+<pre class="mermaid" id="short">${SHORT_FLOW}</pre><div class="fig" id="fig"><pre class="mermaid">${ORDER_FLOW}</pre></div>
+<div class="callout" id="callout"><pre class="mermaid">${ORDER_FLOW}</pre></div></section>
+<section class="minor"><h2>Method</h2><pre class="mermaid" id="minor">${ORDER_FLOW}</pre></section></div></main><script>
 const rect = (el) => (typeof el === "string" ? document.querySelector(el) : el).getBoundingClientRect();
 const shown = (block) => [...document.querySelectorAll(block + " > svg")].find((svg) => getComputedStyle(svg).display !== "none");
 const column = rect("main");
@@ -516,6 +518,11 @@ ${pageContract({
 		const block = document.querySelector("#fig > .mermaid");
 		return rect(block).width <= column.width + 1 && block.scrollWidth > block.clientWidth + 1;
 	})()`,
+	"in a narrower box (a callout, a minor section's column) it stays in that box and scrolls there": `innerWidth < 640 || ["#callout > .mermaid", "#minor"].every((selector) => {
+		const block = document.querySelector(selector);
+		const box = rect(block.parentElement);
+		return rect(block).left >= box.left - 1 && rect(block).right <= box.right + 1 && block.scrollWidth > block.clientWidth + 1;
+	})`,
 	"on a phone the top-down copy fits the column": `innerWidth >= 640 || (shown("#order").matches("[data-phone]") && rect(shown("#order")).width <= column.width + 1)`,
 	"the page does not scroll sideways": "document.documentElement.scrollWidth <= innerWidth",
 })}</script></body></html>`;
