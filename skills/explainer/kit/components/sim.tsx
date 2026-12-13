@@ -118,6 +118,7 @@ import { type Orbit, orbitKey, orbitPointer, orbitSpin, orbitStart } from "./par
 import {
 	freeTarget,
 	insetOf,
+	insetProblem,
 	knobbedOf,
 	needsDrag,
 	nextActive,
@@ -212,7 +213,7 @@ const MAX_FRAME_S = 1 / 20;
 
 /** The params as their controls show them, once the props are ones the clock can run; else pack's error. */
 function shownParams<S>(props: SimProps<S>): ShownParam[] {
-	const problem = timeProblem(props);
+	const problem = timeProblem(props) ?? insetProblem(props);
 	if (problem) {
 		simFail(props.id, problem);
 	}

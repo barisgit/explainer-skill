@@ -57,14 +57,15 @@
 }
 /* The readout, the row and the caption start on the canvas's corner, moved in by the plot's inset (Sim's inset prop). */
 .sim[data-lab] .sim-corner {
-	inset: var(--sim-inset-y, 0px) auto auto var(--sim-inset-x, 0px);
+	top: var(--sim-inset-y, 0px);
+	left: var(--sim-inset-x, 0px);
 }
 .sim[data-lab] > .player {
 	padding-block: var(--space-2) 0;
-	padding-inline-start: var(--sim-inset-x, 0px);
+	padding-left: var(--sim-inset-x, 0px);
 }
 .sim[data-lab] > figcaption {
-	padding-inline-start: var(--sim-inset-x, 0px);
+	padding-left: var(--sim-inset-x, 0px);
 }
 /* Presets: a row of compact buttons; the one the params still match is pressed, chosen as a cell is (04-controls.css). */
 .sim-presets {

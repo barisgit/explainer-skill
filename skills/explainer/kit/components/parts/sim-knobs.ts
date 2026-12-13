@@ -177,6 +177,23 @@ export function needsDrag(sim: string, handles: SimHandle[], drag: unknown) {
 
 /** The room a lab's drawing keeps at the canvas's start edge and top for its axis, in CSS pixels. */
 export type SimInset = { left?: number; top?: number };
+/** What is wrong with a Sim's inset, if anything: it needs a lab to line up, and each side a px length of 0 or more (pack's JSON check already refuses NaN and Infinity). */
+export function insetProblem({
+	inset,
+	lab,
+}: {
+	inset?: SimInset | undefined;
+	lab?: boolean | undefined;
+}) {
+	if (!inset) {
+		return undefined;
+	}
+	if (!lab) {
+		return "inset lines up a lab's row, caption, readout and panel: add lab, or drop inset";
+	}
+	const bad = Object.entries(inset).find(([, px]) => !(px >= 0));
+	return bad && `inset.${bad[0]} is ${bad[1]}: give a length in px, 0 or more`;
+}
 export const insetOf = ({ inset }: { inset?: SimInset | undefined }) => ({
 	left: inset?.left ?? 0,
 	top: inset?.top ?? 0,

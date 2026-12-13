@@ -494,6 +494,22 @@ test("pack fails on a Sim whose maxDt or duration is not a positive number, or t
 	}
 }, 30_000);
 
+test("pack fails on a Sim inset that is negative, or that has no lab, naming the Sim", async () => {
+	for (const [name, props, message] of [
+		["negative", "lab inset={{ left: -4 }}", "inset.left is -4"],
+		[
+			"no-lab",
+			"inset={{ left: 8 }}",
+			"inset lines up a lab's row, caption, readout and panel: add lab, or drop inset",
+		],
+	] as const) {
+		const page = paramsPage("[]").replace("params={[]}", props);
+		const { result } = await packMdx(dir, `inset-${name}`, page, { "clock.tsx": CLOCK });
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain(`<Sim id="p"> ${message}`);
+	}
+}, 30_000);
+
 /** A Sim page with param k whose knobs come from `props` (Sim props naming exports of clock.tsx). */
 const knobPage = (props: string) => `import { Sim } from "kit";
 import * as c from "./clock.tsx";

@@ -10,7 +10,7 @@
      fold    a fold's body starts at its summary's text edge;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
              line box's);
-     lab     a Sim lab's transport row, caption and readout start at its canvas's start edge plus the Sim's inset, and its
+     lab     a Sim lab's transport row, caption and readout start at its canvas's start edge plus the inset the story states (data-inset on a wrapper), and its
              panel (beside it) and readout at the canvas's top plus the inset, so the
              drawing, the row under it and the panel stand on the same edges (the drawn plot's own margin is the author's);
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
@@ -502,9 +502,11 @@ function story(run: Run) {
 const LAB_STARTS =
 	":scope > .player > :first-child, :scope > figcaption, :scope .sim-corner > [data-readout]";
 
-/** The inset a lab keeps its parts at, in px: what Sim's inset prop set on the figure. */
+/** The inset the story says its lab's plot keeps, in px: a wrapper's data-inset="left top" (none: 0). The kit's own value is
+    never read, so a kit that stops applying the Sim's inset is a finding. */
 function inset(lab: Element, axis: "x" | "y"): number {
-	return Number.parseFloat(getComputedStyle(lab).getPropertyValue(`--sim-inset-${axis}`)) || 0;
+	const [left, top] = (lab.closest("[data-inset]")?.getAttribute("data-inset") ?? "0 0").split(" ");
+	return Number.parseFloat((axis === "x" ? left : top) ?? "0") || 0;
 }
 
 function labStarts(run: Run, lab: Element, c: DOMRect) {
