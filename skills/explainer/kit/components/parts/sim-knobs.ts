@@ -191,7 +191,7 @@ export function insetProblem({
 	if (!lab) {
 		return "inset lines up a lab's row, caption, readout and panel: add lab, or drop inset";
 	}
-	const bad = Object.entries(inset).find(([, px]) => !(px >= 0));
+	const bad = Object.entries(inset).find(([, px]) => typeof px !== "number" || !(px >= 0));
 	return bad && `inset.${bad[0]} is ${bad[1]}: give a length in px, 0 or more`;
 }
 export const insetOf = ({ inset }: { inset?: SimInset | undefined }) => ({
@@ -234,7 +234,7 @@ export function nominalKnobbed<S>(
 	try {
 		handles = sim.handles(state, p, {
 			...view,
-			inset: { left: sim.inset?.left ?? 0, top: sim.inset?.top ?? 0 },
+			inset: insetOf(sim),
 			...(orbit && { camera: orbit }),
 		});
 	} catch (error) {
