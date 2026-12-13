@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.24.1
 
 - A compact `.scrolly` now runs its steps while its figure is on screen at its pin, so the first step shows when the figure arrives and the last before it scrolls away, instead of changing in the middle of the scroll only.
 - A Mermaid diagram or schematic in the column that would scroll sideways to keep its text readable now grows on a desktop up to `.wide`'s measure, centred on the column, so a long left-to-right flow shows whole; one still wider than that scrolls as before, and phones, print, figures, `.beside` and Steppers are unchanged.
