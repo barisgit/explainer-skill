@@ -501,7 +501,7 @@ test("a bare diagram too wide to read in the column takes up to .wide's measure 
 <div class="wide" id="wide">Wide</div><pre class="mermaid" id="order">${ORDER_FLOW}</pre>
 <pre class="mermaid" id="short">${SHORT_FLOW}</pre><div class="fig" id="fig"><pre class="mermaid">${ORDER_FLOW}</pre></div>
 <div class="callout" id="callout"><pre class="mermaid">${ORDER_FLOW}</pre></div></section>
-<section class="minor"><h2>Method</h2><pre class="mermaid" id="minor">${ORDER_FLOW}</pre></section></div></main><script>
+<section class="minor"><h2>Method</h2><p id="minor-text">How the flow was traced.</p><pre class="mermaid" id="minor">${ORDER_FLOW}</pre></section></div></main><script>
 const rect = (el) => (typeof el === "string" ? document.querySelector(el) : el).getBoundingClientRect();
 const shown = (block) => [...document.querySelectorAll(block + " > svg")].find((svg) => getComputedStyle(svg).display !== "none");
 const column = rect("main");
@@ -518,9 +518,11 @@ ${pageContract({
 		const block = document.querySelector("#fig > .mermaid");
 		return rect(block).width <= column.width + 1 && block.scrollWidth > block.clientWidth + 1;
 	})()`,
-	"in a narrower box (a callout, a minor section's column) it stays in that box and scrolls there": `innerWidth < 640 || ["#callout > .mermaid", "#minor"].every((selector) => {
+	"in a narrower box (a callout, a minor section's column) it stays in that box and scrolls there": `innerWidth < 640 || [
+		["#callout > .mermaid", rect("#callout")],
+		["#minor", { left: rect("#minor-text").left, right: rect(document.querySelector("#minor").parentElement).right }],
+	].every(([selector, box]) => {
 		const block = document.querySelector(selector);
-		const box = rect(block.parentElement);
 		return rect(block).left >= box.left - 1 && rect(block).right <= box.right + 1 && block.scrollWidth > block.clientWidth + 1;
 	})`,
 	"on a phone the top-down copy fits the column": `innerWidth >= 640 || (shown("#order").matches("[data-phone]") && rect(shown("#order")).width <= column.width + 1)`,
