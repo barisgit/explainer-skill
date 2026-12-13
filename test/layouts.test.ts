@@ -243,38 +243,82 @@ test("compact: a key scrolls to where its step shows; a page too short to scroll
 	expect(phone).toEqual({ step: 4, shown: 1, player: true });
 });
 
-test("compact: with captions taller than the window, each step changes while the figure stands whole on screen", async () => {
-	const long = "The backlog is a long story that takes many lines at the column width. ".repeat(10);
-	const tall = scrollyPage
-		.replace("Text before the steps.", filler)
-		.replace(JSON.stringify(captions), JSON.stringify(captions.map((text) => `${text} ${long}`)));
-	const output = await pack("compact-tall", tall);
-	const changes = await inPage(
-		output,
-		(cdp) =>
-			cdp.evaluate<{ step: number; whole: boolean }[]>(
-				`(async () => {
-			const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-			const root = document.querySelector('.scrolly [data-stepper]');
-			const items = [...root.querySelectorAll('[data-captions] > li')];
-			const figure = [...root.children].find((el) => getComputedStyle(el).position === 'sticky');
-			const now = () => items.findIndex((li) => li.classList.contains('is-now')) + 1;
-			const max = document.documentElement.scrollHeight - innerHeight;
-			const out = [];
-			for (let y = 0; y <= max; y += 20) {
-				scrollTo(0, y);
-				await frame();
-				if (now() !== out.at(-1)?.step) {
-					const r = figure.getBoundingClientRect();
-					out.push({ step: now(), whole: r.top >= 0 && r.bottom <= innerHeight });
-				}
-			}
-			return out;
-		})()`,
-				true,
-			),
-		{ width: 1440, height: 700, mobile: false },
-	);
-	expect(changes.map((c) => c.step)).toEqual([1, 2, 3, 4]);
-	expect(changes.slice(1).every((c) => c.whole)).toBe(true);
-});
+/**
+ * Scrolls a page whose block has the sticky figure, and says where the step changes fall against the figure's pin: the scroll
+ * range the steps may use (the pin span, widened to three quarters of a window), the step shown at its start and at its end,
+ * and the scroll of each change.
+ */
+const RANGE = `(async () => {
+	const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+	const root = document.querySelector('.scrolly [data-stepper]');
+	const items = [...root.querySelectorAll('[data-captions] > li')];
+	const figure = [...root.children].find((el) => getComputedStyle(el).position === 'sticky');
+	const now = () => items.findIndex((li) => li.classList.contains('is-now')) + 1;
+	const max = document.documentElement.scrollHeight - innerHeight;
+	scrollTo(0, 0);
+	await frame();
+	const box = root.getBoundingClientRect();
+	const pin = parseFloat(getComputedStyle(figure).top);
+	const span = [box.top - pin, box.bottom - pin - figure.getBoundingClientRect().height];
+	const wide = Math.max(0, 0.75 * innerHeight - (span[1] - span[0])) / 2;
+	const lo = Math.max(0, span[0] - wide);
+	const hi = Math.min(max, span[1] + wide);
+	const changes = [];
+	for (let y = 0; y <= max; y += 40) {
+		scrollTo(0, y);
+		await frame();
+		if (now() !== changes.at(-1)?.step) changes.push({ step: now(), y });
+	}
+	scrollTo(0, lo);
+	await frame();
+	const atStart = now();
+	scrollTo(0, hi);
+	await frame();
+	return { tag: figure.tagName, lo, hi, atStart, atEnd: now(), changes, max };
+})()`;
+
+for (const [name, repeat] of [
+	["taller than the window", 10],
+	["a little taller than its figure", 2],
+] as const) {
+	test(`compact: with captions ${name}, the steps run within the figure's pin, first to last`, async () => {
+		const text = "The backlog is a long story that takes many lines at the column width. ".repeat(
+			repeat,
+		);
+		const source = scrollyPage
+			.replace("Text before the steps.", filler)
+			.replace(JSON.stringify(captions), JSON.stringify(captions.map((c) => `${c} ${text}`)))
+			.replace("<svg viewBox", '<svg style="display:block" viewBox');
+		const output = await pack(`compact-pin-${repeat}`, source);
+		const run = await inPage(output, (cdp) => cdp.evaluate<Range>(RANGE, true), {
+			width: 1440,
+			height: 900,
+			mobile: false,
+		});
+		expect(run.tag).toBe("svg");
+		expect(run.hi).toBeGreaterThan(run.lo);
+		expect(run.atStart).toBe(1);
+		expect(run.atEnd).toBe(4);
+		const changes = run.changes.slice(1);
+		expect(changes.map((c) => c.step)).toEqual([2, 3, 4]);
+		for (const { y } of changes) {
+			expect(y).toBeGreaterThanOrEqual(run.lo - 40);
+			expect(y).toBeLessThanOrEqual(run.hi + 40);
+		}
+		// Equal captions share the range equally: step n begins a quarter of it after the step before.
+		for (const { step, y } of changes) {
+			const at = run.lo + ((step - 1) / 4) * (run.hi - run.lo);
+			expect(Math.abs(y - at)).toBeLessThanOrEqual(0.1 * (run.hi - run.lo) + 40);
+		}
+	});
+}
+
+interface Range {
+	tag: string;
+	lo: number;
+	hi: number;
+	atStart: number;
+	atEnd: number;
+	changes: { step: number; y: number }[];
+	max: number;
+}

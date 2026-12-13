@@ -1,7 +1,7 @@
 /* scrolly: a Stepper in <div class="scrolly"> steps as its captions scroll past (kit layouts). pack includes it, with kit:layouts.css,
    for that markup. From 56rem the captions stand as text beside the figure, and scrolling sets the step. Compact (the default): the
    steps run first to last while the figure stands at its pin on screen, from the block's top reaching the pin to its bottom pushing
-   the figure on (a block no taller than its figure: three quarters of a window of scroll around where it is centred), within the scroll the
+   the figure on (a pin held for less than three quarters of a window, a block no taller than its figure never pins it: that much scroll around its middle), within the scroll the
    page has, so the first step shows at the page's top and the last at its end; each step holds for its caption's share of the
    captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
    step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
@@ -35,22 +35,33 @@
 	];
 	const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
+	/** The block's sticky figure (an HTML or SVG child, as layouts.css pins either), or null. */
+	function stickyFigure(root: HTMLElement): (HTMLElement | SVGElement) | null {
+		for (const el of root.children) {
+			if (
+				(el instanceof HTMLElement || el instanceof SVGElement) &&
+				getComputedStyle(el).position === "sticky"
+			) {
+				return el;
+			}
+		}
+		return null;
+	}
+
 	/** The window scroll over which a compact block's steps run first to last; empty when the page cannot scroll through it. */
 	function runway(root: HTMLElement): { start: number; end: number } {
 		const box = root.getBoundingClientRect();
 		const top = box.top + window.scrollY;
 		const h = window.innerHeight;
 		const max = document.documentElement.scrollHeight - h;
-		const figure = [...root.children].find(
-			(el) => el instanceof HTMLElement && getComputedStyle(el).position === "sticky",
-		);
-		const figureHeight = figure instanceof HTMLElement ? figure.offsetHeight : box.height;
+		const figure = stickyFigure(root);
+		const figureHeight = figure ? figure.getBoundingClientRect().height : box.height;
 		const stuck = figure ? Number.parseFloat(getComputedStyle(figure).top) : Number.NaN;
 		const pinned = Number.isFinite(stuck) ? stuck : (h - figureHeight) / 2;
 		// While the figure stands at its pin it is whole on screen: from the block's top reaching the pin to its bottom pushing the figure on.
 		let start = top - pinned;
 		let end = top + box.height - pinned - figureHeight;
-		// A block that is no taller than its figure never pins it: its steps run around the scroll that centres it.
+		// Where the figure stands at its pin for less than MIN_RUN of a window (a block no taller than its figure never pins it), the steps run that long around its middle.
 		const room = (MIN_RUN * h - (end - start)) / 2;
 		if (room > 0) {
 			start -= room;
@@ -167,11 +178,10 @@
 
 	/** Centres the sticky figure in the window where it is shorter than the window (layouts.css reads --scrolly-top). */
 	function centre(root: HTMLElement) {
-		for (const el of root.children) {
-			if (el instanceof HTMLElement && getComputedStyle(el).position === "sticky") {
-				const top = Math.max(24, (window.innerHeight - el.offsetHeight) / 2);
-				el.style.setProperty("--scrolly-top", `${Math.round(top)}px`);
-			}
+		const el = stickyFigure(root);
+		if (el) {
+			const top = Math.max(24, (window.innerHeight - el.getBoundingClientRect().height) / 2);
+			el.style.setProperty("--scrolly-top", `${Math.round(top)}px`);
 		}
 	}
 	const sized = new ResizeObserver((entries) => {
