@@ -485,6 +485,43 @@ test("on a phone a wide flowchart shows its top-down copy, and a wide sequence k
 	expect(await packAndRun(dir, "phone", page)).toEqual([]);
 }, 30_000);
 
+const ORDER_FLOW = `flowchart LR
+	subgraph intake [Intake]
+		cart["Shopping cart session"] --> checkout["Checkout and tax service"] --> payment["Card payment gateway"]
+	end
+	subgraph fulfil [Fulfilment]
+		picking["Warehouse shelf picking"] --> packing["Packing and label station"] --> courier["Courier depot handover"]
+	end
+	payment --> picking
+	courier --> customer["Customer doorstep"]`;
+
+test("a bare diagram too wide to read in the column takes up to .wide's measure on a desktop instead of scrolling (#368)", async () => {
+	const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="kit:theme.css"></head><body><main class="page"><p id="prose">An order passes two stages.</p>
+<div class="wide" id="wide">Wide</div><pre class="mermaid" id="order">${ORDER_FLOW}</pre>
+<pre class="mermaid" id="short">${SHORT_FLOW}</pre><div class="fig" id="fig"><pre class="mermaid">${ORDER_FLOW}</pre></div></main><script>
+const rect = (el) => (typeof el === "string" ? document.querySelector(el) : el).getBoundingClientRect();
+const shown = (block) => [...document.querySelectorAll(block + " > svg")].find((svg) => getComputedStyle(svg).display !== "none");
+const column = rect("main");
+${pageContract({
+	"on a desktop the diagram spans more than the column, within .wide, centred, without scrolling": `innerWidth < 640 || (() => {
+		const svg = rect(shown("#order"));
+		const wide = rect("#wide");
+		const block = document.querySelector("#order");
+		return svg.width > column.width + 100 && svg.left >= wide.left - 1 && svg.right <= wide.right + 1
+			&& Math.abs(svg.left + svg.width / 2 - (column.left + column.width / 2)) < 1 && block.scrollWidth <= block.clientWidth + 1;
+	})()`,
+	"a diagram that fits keeps to the column": `rect(shown("#short")).width <= column.width + 1`,
+	"in a figure it still scrolls in the column on a desktop": `innerWidth < 640 || (() => {
+		const block = document.querySelector("#fig > .mermaid");
+		return rect(block).width <= column.width + 1 && block.scrollWidth > block.clientWidth + 1;
+	})()`,
+	"on a phone the top-down copy fits the column": `innerWidth >= 640 || (shown("#order").matches("[data-phone]") && rect(shown("#order")).width <= column.width + 1)`,
+	"the page does not scroll sideways": "document.documentElement.scrollWidth <= innerWidth",
+})}</script></body></html>`;
+	expect(await packAndRun(dir, "wide-diagram", page)).toEqual([]);
+}, 30_000);
+
 test("on paper every diagram prints whole as one copy, the top-down one where the wide one would be too small to read", async () => {
 	const participants = Array.from(
 		{ length: 10 },
