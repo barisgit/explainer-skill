@@ -1306,6 +1306,25 @@ figure:not([class]) > img {
 			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
 		);
 	}
+	/* A diagram straight in the reading column (the overview, a view or one of their sections; not a .minor section's narrower
+	   column) whose readable minimum is wider than the column takes up to .wide's measure, centred on the column, rather than
+	   scrolling: the block reaches as far as .wide (its padding keeps the content box the column, so a diagram that fits is sized
+	   as before), and only a drawing past its min-width there scrolls. --_over is the column, or far beyond it as soon as the
+	   readable minimum is wider. Beside the contents rail .wide grows by --wide-reach. */
+	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
+		> :is(.mermaid, .schematic) {
+		--_reach: var(--wide-reach, max(0px, min(44rem, 50vw - var(--gutter)) - 50%));
+		margin-inline: calc(-1 * var(--_reach));
+		padding-inline: var(--_reach);
+	}
+	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
+		> :is(.mermaid, .schematic)
+		> svg {
+		--_over: calc(100% + (max(var(--mermaid-min, 0px), var(--schematic-min, 0px)) - 100%) * 1000);
+		--_width: max(100%, min(100% + 2 * var(--_reach), var(--_diagram-max), var(--_over)));
+		width: var(--_width);
+		margin-inline: min(0px, (100% - var(--_width)) / 2);
+	}
 }
 .schematic > svg .value {
 	fill: var(--muted);

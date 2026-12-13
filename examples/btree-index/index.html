@@ -1306,6 +1306,25 @@ figure:not([class]) > img {
 			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
 		);
 	}
+	/* A diagram straight in the reading column (the overview, a view or one of their sections; not a .minor section's narrower
+	   column) whose readable minimum is wider than the column takes up to .wide's measure, centred on the column, rather than
+	   scrolling: the block reaches as far as .wide (its padding keeps the content box the column, so a diagram that fits is sized
+	   as before), and only a drawing past its min-width there scrolls. --_over is the column, or far beyond it as soon as the
+	   readable minimum is wider. Beside the contents rail .wide grows by --wide-reach. */
+	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
+		> :is(.mermaid, .schematic) {
+		--_reach: var(--wide-reach, max(0px, min(44rem, 50vw - var(--gutter)) - 50%));
+		margin-inline: calc(-1 * var(--_reach));
+		padding-inline: var(--_reach);
+	}
+	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
+		> :is(.mermaid, .schematic)
+		> svg {
+		--_over: calc(100% + (max(var(--mermaid-min, 0px), var(--schematic-min, 0px)) - 100%) * 1000);
+		--_width: max(100%, min(100% + 2 * var(--_reach), var(--_diagram-max), var(--_over)));
+		width: var(--_width);
+		margin-inline: min(0px, (100% - var(--_width)) / 2);
+	}
 }
 .schematic > svg .value {
 	fill: var(--muted);
@@ -9223,10 +9242,10 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 </script>
 <script>/* scrolly: a Stepper in <div class="scrolly"> steps as its captions scroll past (kit layouts). pack includes it, with kit:layouts.css,
    for that markup. From 56rem the captions stand as text beside the figure, and scrolling sets the step. Compact (the default): the
-   steps run first to last while the block passes the window, from a quarter window before it is all in view to a quarter window
-   after it starts to leave (a block taller than the window: from its top at the window's top to its bottom at the window's bottom,
-   padded alike), within the scroll the page has, so the first step shows at the page's top and the last at its end; each step holds
-   for its caption's share of the captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
+   steps run first to last while the figure stands at its pin on screen, from the block's top reaching the pin to its bottom pushing
+   the figure on (a pin held for less than three quarters of a window, a block no taller than its figure never pins it: that much scroll around its middle), within the scroll the
+   page has, so the first step shows at the page's top and the last at its end; each step holds for its caption's share of the
+   captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
    step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
    never disagree; a compact block on a page too short to scroll keeps its player. Narrower, and in print, it is the plain Stepper
    with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
@@ -9236,20 +9255,36 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
   const MOTION_MS = 280;
   const HOLD_MS = 1200;
   const PINNED_LINE = 0.6;
-  const PAD = 0.25;
+  const MIN_RUN = 0.75;
   const captionsOf = (root) => [
     ...root.querySelectorAll(":scope > [data-captions] > li")
   ];
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  function stickyFigure(root) {
+    for (const el of root.children) {
+      if ((el instanceof HTMLElement || el instanceof SVGElement) && getComputedStyle(el).position === "sticky") {
+        return el;
+      }
+    }
+    return null;
+  }
   function runway(root) {
     const box = root.getBoundingClientRect();
     const top = box.top + window.scrollY;
     const h = window.innerHeight;
     const max = document.documentElement.scrollHeight - h;
-    const entered = top + box.height - h;
-    const start = clamp(Math.min(entered, top) - PAD * h, 0, max);
-    const end = clamp(Math.max(entered, top) + PAD * h, 0, max);
-    return { start, end };
+    const figure = stickyFigure(root);
+    const figureHeight = figure ? figure.getBoundingClientRect().height : box.height;
+    const stuck = figure ? Number.parseFloat(getComputedStyle(figure).top) : Number.NaN;
+    const pinned = Number.isFinite(stuck) ? stuck : (h - figureHeight) / 2;
+    let start = top - pinned;
+    let end = top + box.height - pinned - figureHeight;
+    const room = (MIN_RUN * h - (end - start)) / 2;
+    if (room > 0) {
+      start -= room;
+      end += room;
+    }
+    return { start: clamp(start, 0, max), end: clamp(end, 0, max) };
   }
   function measure(root) {
     const { start, end } = runway(root);
@@ -9329,11 +9364,10 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
     window.scrollTo({ top, behavior: STILL.matches ? "auto" : "smooth" });
   }
   function centre(root) {
-    for (const el of root.children) {
-      if (el instanceof HTMLElement && getComputedStyle(el).position === "sticky") {
-        const top = Math.max(24, (window.innerHeight - el.offsetHeight) / 2);
-        el.style.setProperty("--scrolly-top", `${Math.round(top)}px`);
-      }
+    const el = stickyFigure(root);
+    if (el) {
+      const top = Math.max(24, (window.innerHeight - el.getBoundingClientRect().height) / 2);
+      el.style.setProperty("--scrolly-top", `${Math.round(top)}px`);
     }
   }
   const sized = new ResizeObserver((entries) => {
@@ -9634,25 +9668,34 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const SIDES = ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom"];
+  const SHUT = { opacity: 0, ...Object.fromEntries(SIDES.map((side) => [side, "0px"])) };
   const moving = new WeakMap;
+  function frame(style) {
+    const at = { opacity: style.opacity };
+    for (const side of SIDES) {
+      at[side] = style[side];
+    }
+    return at;
+  }
+  function duration(style) {
+    const dur = style.getPropertyValue("--dur");
+    return Number.parseFloat(dur) * (dur.endsWith("ms") ? 1 : 1000) || 220;
+  }
   function move(box, open) {
     const running = moving.get(box);
+    const from = running ? frame(getComputedStyle(box)) : undefined;
     if (running) {
-      running.reverse();
-      return;
+      running.onfinish = running.oncancel = null;
+      running.cancel();
     }
     box.style.display = "block";
     box.style.overflow = "hidden";
     const style = getComputedStyle(box);
-    const full = { opacity: 1 };
-    const shut = { opacity: 0 };
-    for (const side of SIDES) {
-      full[side] = style[side];
-      shut[side] = "0px";
-    }
-    const dur = style.getPropertyValue("--dur");
-    const run = box.animate(open ? [shut, full] : [full, shut], {
-      duration: Number.parseFloat(dur) * (dur.endsWith("ms") ? 1 : 1000) || 220,
+    const full = { ...frame(style), opacity: 1 };
+    const start = from ?? (open ? SHUT : full);
+    const left = open ? 1 - Number(start.opacity) : Number(start.opacity);
+    const run = box.animate([start, open ? full : SHUT], {
+      duration: duration(style) * Math.max(left, 0.2),
       easing: style.getPropertyValue("--ease") || "ease-out"
     });
     moving.set(box, run);
