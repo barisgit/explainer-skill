@@ -65,7 +65,14 @@ export const LINKS_JS = `(() => {
 	const route = (${PAGE_ROUTES_JS})();
 	const problems = [], warnings = [], files = [];
 	const decode = text => { try { return decodeURIComponent(text); } catch { return text; } };
-	const records = hash => document.getElementById(decode(hash.split('?')[0]))?.hasAttribute('data-records');
+	// Match Views.overviewLocal: shared Records can carry the chapter route before their own id.
+	const chapters = new Set([...document.querySelectorAll('[data-overview] > [data-chapter-route]')]
+		.map(section => decode(section.dataset.chapterRoute)));
+	const records = hash => {
+		const [path, local] = hash.split('?', 2);
+		const id = local && chapters.has(decode(path)) ? local : path;
+		return document.getElementById(decode(id))?.hasAttribute('data-records');
+	};
 	const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 	while (walker.nextNode()) {
 		const node = walker.currentNode, el = node.parentElement;

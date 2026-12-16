@@ -65,6 +65,10 @@ test("check reports dead anchors as problems and missing relative files as warni
 <a name="legacy"></a><a href="#legacy">Named anchor</a><input name="does-not-exist">
 <section data-view="detail"></section><section data-view="static/one"></section>
 <div id="plan" data-records=""></div><a href="#plan?view=table&sort=-labour">Records state</a>
+<div data-overview><section id="week one" data-chapter-route="week%20one"></section></div>
+<a href="#week%20one?plan?view=table">Shared Records on a chapter</a>
+<a href="#section?plan?view=table">Not a chapter</a>
+<a href="#week%20one?section?view=table">Not Records</a>
 <a href="#does-not-exist">Missing</a><a href="missing-document.html">Missing file</a><a href="bad%escape.html">Invalid escape</a>
 <a href="#section">Valid</a><a href="#space%20id">Encoded</a><a href="#">Top</a><a href="#TOP">Top keyword</a>
 <a href="#detail">View</a><a href="#detail/item?tab=one">Filled view</a>
@@ -77,11 +81,15 @@ test("check reports dead anchors as problems and missing relative files as warni
 	const result = await check(file);
 	expect(result.code).toBe(1);
 	expect(result.stdout).toContain('missing in-page link target: href="#does-not-exist"');
+	expect(result.stdout).toContain('missing in-page link target: href="#section?plan?view=table"');
+	expect(result.stdout).toContain(
+		'missing in-page link target: href="#week%20one?section?view=table"',
+	);
 	expect(result.stdout).toContain(
 		'relative link target not found beside the page: href="missing-document.html"',
 	);
 	expect(result.stdout).toContain('href="bad%escape.html"');
-	expect(result.stdout).toContain("1 problem, 2 warnings");
+	expect(result.stdout).toContain("3 problems, 2 warnings");
 	expect(result.stdout).not.toContain("network request");
 	expect(result.stdout).not.toContain("Markdown link stayed literal");
 }, 30_000);

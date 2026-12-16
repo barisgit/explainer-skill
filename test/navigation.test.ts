@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { LINKS_JS, type LinkReport } from "../skills/explainer/src/link-probes.ts";
 import { inPage, load, packedMdx, packMdx, scratch, until } from "./support.ts";
 
 const dir = scratch();
@@ -237,6 +238,7 @@ Weekly readings.
 
 		await c.evaluate(`document.querySelector('#details a[href="#details"]').click()`);
 		expect(await until(c, `Boolean(document.querySelector('.view.active'))`)).toBe(true);
+		expect((await c.evaluate<LinkReport>(LINKS_JS)).problems).toEqual([]);
 		await c.evaluate(`document.querySelector('.view.active .back').click()`);
 		expect(await until(c, `(${monthly}) && ${filtered("shared")}`)).toBe(true);
 		expect(await c.evaluate("location.hash")).toBe(filteredHash);
