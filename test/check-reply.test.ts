@@ -84,7 +84,7 @@ test("check --do reply on an export without the reply API gives an actionable pr
 	]);
 	expect(checked.code).toBe(1);
 	expect(JSON.parse(checked.stdout).shots[0].problems).toContain(
-		"--do reply: reply text is unavailable; pack the page with the current kit and a Question or reply: true",
+		"--do reply: reply text is unavailable; repack with the current kit and omit reply: false or add a reply question",
 	);
 }, 30_000);
 

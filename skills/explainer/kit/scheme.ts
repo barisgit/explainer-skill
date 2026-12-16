@@ -1,4 +1,4 @@
-/* scheme: restores the reader's colour scheme before the stylesheet, then adds the native picker. */
+/* scheme: restore the reader's colour scheme before styles, then share one bar with navigation and notes. */
 (() => {
 	const LABELS = {
 		theme: "Theme",
@@ -65,6 +65,15 @@
 		const control = document.createElement("div");
 		control.className = "scheme-control";
 		control.append(picker);
-		document.body.prepend(control);
+		const bar = document.createElement("header");
+		bar.className = "reader-bar";
+		const tabs = document.querySelector(
+			".page[data-navigation=tabs] > [data-overview] > .chapter-tabs",
+		);
+		if (tabs) {
+			bar.append(tabs);
+		}
+		bar.append(control);
+		document.body.prepend(bar);
 	});
 })();

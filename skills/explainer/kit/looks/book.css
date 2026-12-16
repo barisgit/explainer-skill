@@ -42,6 +42,11 @@
 		U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 :root {
+	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
+	--size-display: clamp(1.48rem, 2.3vw, 2rem);
+	--radius-lg: 0.625rem;
+	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	--raised: light-dark(#fff, #18191b);
 	--bg: light-dark(#fcfbf9, #121314);
 	--surface: light-dark(#fff, #18191b);
 	--sunken: light-dark(#f1efeb, #202123);
@@ -59,6 +64,6 @@
 	--font-display: var(--font-prose);
 	--display-weight: 600;
 	--display-tracking: 0;
-	--prose-scale: 1.09;
+	--prose-scale: 1.16;
 	--math-size: 1em;
 }

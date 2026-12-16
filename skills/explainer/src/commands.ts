@@ -167,7 +167,8 @@ const FEATURES: Feature[] = [
 	{ name: "field", files: [], doc: () => kitHeader("components/field.ts") },
 	{ name: "heatmap", files: [], doc: () => kitHeader("components/heatmap.ts") },
 	{ name: "integrate", files: [], doc: () => kitHeader("components/integrate.ts") },
-	{ name: "code.css", files: ["code.css"], doc: () => kitHeader("code.css") },
+	{ name: "code.css", files: ["code.css", "code.js"], doc: () => kitHeader("code.css") },
+	{ name: "viewer", files: ["viewer.css", "viewer.js"], doc: () => kitHeader("viewer.js") },
 	{ name: "lab.css", files: ["lab.css"], doc: () => kitHeader("lab.css") },
 	{
 		name: "tree-diagram.css",
@@ -186,7 +187,7 @@ const FEATURES: Feature[] = [
 	{
 		name: "theme.css",
 		files: ["theme.css", "scheme.js"],
-		line: "warm-paper classes, tokens, layouts (kit layouts); a scheme picker.",
+		line: "neutral tokens, looks, layouts (kit layouts); reader tools.",
 		doc: () => kitHeader("theme.css"),
 	},
 	{
@@ -459,7 +460,7 @@ export const COMMANDS: Record<string, Command> = {
 		},
 	},
 	check: {
-		summary: `Open a packed file in headless Chrome: light+dark x desktop(1440)+narrow(390). Checks the overview and chosen drill-down views without saving PNGs. Add --shots for first-viewport and full-page PNGs, or --do shot:<css> for an element. Full-page PNGs put document-sticky boxes in flow and omit viewport-fixed overlays, listing visible author-fixed omissions as grouped warnings (text and JSON); the kit's contents rail is omitted silently. First-screen and --do shot:<css> PNGs keep them. Capture preserves scroll and interaction state, deferring timers and animation frames without discarding them. Sweeps the document and inner auto/scroll containers on each overview and view, so errors thrown by scroll handlers and IntersectionObserver callbacks are caught (one shared ${SCROLL_BUDGET_MS / 1000} s budget per page load; warns if an end was not reached). A default run also samples up to ${CONTROL_LIMIT} initially visible kit controls once on the light-desktop overview, each fresh with Keep cleared (${CONTROL_BUDGET_MS / 1000} s total including cleanup; no extra scroll sweeps or PNGs). One per role/component: view links, stepper navigation, DOM legends, choices and disclosures; graphical legends and ranges need --do. Findings name the control; incomplete coverage warns. --quick or --do skips it. After each load and step it waits until the page has settled: fonts loaded, every visible chart drawn, and the timers of up to 1 s the page set have run; what is still missing after 10 s is a problem. Reports first-screen info, errors, network requests, overflow and ids on more than one element as problems (exit 1), and console warnings, tiny diagram text, content cut off inside an overflow:hidden box, a missing viewport meta, over-tall diagrams and charts, text inside a drawn Chart or Plot that crosses the figure's box or other text, sideways-scrolling containers, oversized pinned drawing columns, steppers whose steps change only their captions, and linked parts (a data-ref, a stepper's captions and parts) more than a screen apart at desktop and custom sizes as warnings. When Chrome fails to start or stops answering, or the run passes --timeout, check prints one error line and exits 1 with no report.`,
+		summary: `Open a packed file in headless Chrome: light+dark x desktop(1440)+narrow(390). Checks the overview, tabs and chosen drill-down views without saving PNGs. Add --shots for first-viewport and full-page PNGs, or --do shot:<css> for an element. Full-page PNGs put document-sticky boxes in flow and omit viewport-fixed overlays, listing visible author-fixed omissions as grouped warnings (text and JSON); the kit's contents rail is omitted silently. First-screen and --do shot:<css> PNGs keep them. Capture preserves scroll and interaction state, deferring timers and animation frames without discarding them. Sweeps the document and inner auto/scroll containers on each overview and view, so errors thrown by scroll handlers and IntersectionObserver callbacks are caught (one shared ${SCROLL_BUDGET_MS / 1000} s budget per page load; warns if an end was not reached). A default run also samples up to ${CONTROL_LIMIT} initially visible kit controls once on the light-desktop overview, each fresh with Keep cleared (${CONTROL_BUDGET_MS / 1000} s total including cleanup; no extra scroll sweeps or PNGs). One per role/component: view links, stepper navigation, DOM legends, choices and disclosures; graphical legends and ranges need --do. Findings name the control; incomplete coverage warns. --quick or --do skips it. After each load and step it waits until the page has settled: fonts loaded, every visible chart drawn, and the timers of up to 1 s the page set have run; what is still missing after 10 s is a problem. Reports first-screen info, errors, network requests, overflow and ids on more than one element as problems (exit 1), and console warnings, tiny diagram text, content cut off inside an overflow:hidden box, a missing viewport meta, over-tall diagrams and charts, text inside a drawn Chart or Plot that crosses the figure's box or other text, sideways-scrolling containers, oversized pinned drawing columns, steppers whose steps change only their captions, and linked parts (a data-ref, a stepper's captions and parts) more than a screen apart at desktop and custom sizes as warnings. When Chrome fails to start or stops answering, or the run passes --timeout, check prints one error line and exits 1 with no report.`,
 		usage:
 			"check <artifact.html> [--do <step>]... [--view <hash|all|none>]... [--viewport <WxH>]... [--budget <s>] [--quick] [--shots] [--tag <name>] [--out dir] [--timeout <seconds>] [--json]",
 		flags: [
@@ -467,7 +468,7 @@ export const COMMANDS: Record<string, Command> = {
 			"--viewport <WxH>  add a desktop-mode size in CSS pixels, named by its dimensions in reports and PNGs; repeatable. Keeps the default desktop and narrow sizes",
 			"--budget <s>     raise the sweep budgets (8–600 whole seconds, e.g. 60). Applies per scroll load and once to the control sweep, including cleanup; the 12-control cap is lifted. --timeout still limits the whole run",
 			"--quick          light theme only; skip first-screen info and the control sweep. overview PNG names omit the theme (desktop.png, narrow.png)",
-			"--view <what>    choose drill-down views to check. The report lists every view hash found (links and static views) and which were checked. Default: the first hash of each view name, at most 6 names. --view all = every hash found. A hash (repo/mobile) checks exactly the hashes given; repeatable. none = overview only. Hashes only a script navigates to are never found: pass them as --view name/param.",
+			"--view <what>    choose chapters and drill-down views to check. The report lists every view hash found (inactive tabs, links and static views) and which were checked. Default: the first hash of each view name, at most 6 names. --view all = every hash found. A hash (repo/mobile) checks exactly the hashes given; repeatable. none = overview only. Hashes only a script navigates to are never found: pass them as --view name/param.",
 			"--shots          save first-viewport and full-page PNGs per theme and size, plus full-page PNGs of checked views; --quick skips first-viewport PNGs",
 			"--tag <name>     add to the PNG names (a name, no path) so states do not overwrite each other; with --quick too (kind-desktop.png)",
 			"--out <dir>      PNG directory, created only for --shots or --do shot:<css> (default: a new temp directory, printed in the report); a run that stops with an error publishes no PNGs there",
@@ -541,7 +542,7 @@ export const COMMANDS: Record<string, Command> = {
 	},
 	serve: {
 		summary:
-			"Serve a packed page so its readers' replies come back here: the reply dialog gets Send beside Copy, each reply is printed as it arrives (a header line, then its Markdown indented two spaces) and kept as .md and .json in the data directory. The page needs a reply question or reply: true, packed with the current kit. The page keeps one URL, and a changed file is served as its next version, readers' unsent answers kept. A copy opened elsewhere (file://, email) sends to the replyTo URL it prints, written in the page's frontmatter.",
+			"Serve a packed page so its readers' replies come back here: the reply dialog gets Send beside Copy, each reply is printed as it arrives (a header line, then its Markdown indented two spaces) and kept as .md and .json in the data directory. Pack with the current kit. Notes are enabled by default; reply: false still allows reply questions. The page keeps one URL, and a changed file is served as its next version, readers' unsent answers kept. A copy opened elsewhere (file://, email) sends to the replyTo URL it prints, written in the page's frontmatter.",
 		usage:
 			"serve <artifact.html> [--id <name>] [--port <n>] [--host <addr>] [--data <dir>] [--wait]",
 		flags: [

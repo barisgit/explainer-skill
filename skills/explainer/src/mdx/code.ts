@@ -4,7 +4,7 @@ import { PackError } from "../pack-error.ts";
 import type { Where } from "./origins.ts";
 
 /**
- * Code fences, drawn once in pack: no script ships. Each line of a fence (`pre > code`) becomes a `span.code-line`, with
+ * Code fences, drawn once in pack; code.js only adds reader controls. Each line of a fence (`pre > code`) becomes a `span.code-line`, with
  * `--indent` set to its leading whitespace, so that on a phone a wrapped line continues under its own start. A fence in a
  * language refractor knows gets token spans (`tok-keyword`, ...) coloured from the kit's tokens; any other language stays
  * plain. A diff fence marks its inserted and deleted lines (`code-inserted`, `code-deleted`); ```` ```diff-python ```` also colours
@@ -14,7 +14,7 @@ import type { Where } from "./origins.ts";
  */
 
 /**
- * Whether a page holds a fence, so it gets kit:code.css: as kit scripts are chosen (kit-scripts.ts), in its prerendered `html` or
+ * Whether a page holds a fence, so it gets kit:code.css and code.js: as kit scripts are chosen (kit-scripts.ts), in its prerendered `html` or
  * in its client code (`scan`), which holds the fences of an .mdx fragment an island renders later or a filled view's records.
  */
 export const holdsFence = (html: string, scan: string): boolean =>
@@ -189,29 +189,37 @@ interface Mark {
 	text: string;
 }
 
-const MARK = /\s*ref:([^\s="']+)=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/y;
+const META = /\s*(?:ref:([^\s="']+)|filename)=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/y;
 
-/** The marks a fence's meta writes; anything else in it throws `fail` with what to write. */
-function marksOf(meta: string, fail: (what: string) => PackError): Mark[] {
+/** The filename and marks a fence's meta writes; anything else in it throws `fail` with what to write. */
+function fenceMeta(meta: string, fail: (what: string) => PackError) {
+	let filename: string | undefined;
 	const marks: Mark[] = [];
-	MARK.lastIndex = 0;
-	while (MARK.lastIndex < meta.trimEnd().length) {
-		const start = MARK.lastIndex;
-		const match = MARK.exec(meta);
+	META.lastIndex = 0;
+	while (META.lastIndex < meta.trimEnd().length) {
+		const start = META.lastIndex;
+		const match = META.exec(meta);
 		if (!match) {
 			const word = meta.slice(start).trim().split(/\s+/)[0];
 			throw fail(
-				`pack does not read "${word}" after the fence's language; mark code with ref:name="text"`,
+				`pack does not read "${word}" after the fence's language; use filename="file" or mark code with ref:name="text"`,
 			);
 		}
-		const [, name = "", double, single, bare] = match;
+		const [, name, double, single, bare] = match;
 		const text = double ?? single ?? bare ?? "";
+		if (!name) {
+			if (filename || !text.trim()) {
+				throw fail('write one nonempty filename="file" per fence');
+			}
+			filename = text;
+			continue;
+		}
 		if (!text) {
 			throw fail(`ref:${name} marks no text; write ref:${name}="the code to mark"`);
 		}
 		marks.push({ name, text });
 	}
-	return marks;
+	return { filename, marks };
 }
 
 /**
@@ -376,8 +384,17 @@ export function codeFences(where: Where) {
 	const draw = (pre: Element, code: Element) => {
 		const fail = (what: string) => new PackError(`${where(pre.position?.start)}: ${what}`);
 		const text = code.children.map((child) => (child.type === "text" ? child.value : "")).join("");
-		const { tokens, kinds } = colours(text, languageOf(code), fail);
-		const refs = refsAt(text, marksOf(code.data?.meta ?? "", fail), fail);
+		const language = languageOf(code);
+		const { tokens, kinds } = colours(text, language, fail);
+		const { filename, marks } = fenceMeta(code.data?.meta ?? "", fail);
+		const refs = refsAt(text, marks, fail);
+		const heading = span({ className: ["code-head"] }, []);
+		for (const [kind, value] of Object.entries({ name: filename, language })) {
+			if (value) {
+				heading.children.push(span({ className: [`code-${kind}`] }, [{ type: "text", value }]));
+			}
+		}
+		pre.children.unshift(heading);
 		code.children = codeLines(text, tokens, refs, kinds);
 	};
 	// Sections and views are MDX JSX elements (structure.ts), so the walk enters every node with children, not only elements.

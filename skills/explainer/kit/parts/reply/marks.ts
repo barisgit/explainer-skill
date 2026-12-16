@@ -4,7 +4,7 @@
    after each drawing (a scroll, a fold, a changed page), so the popover can follow what it is about. */
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: the function only scopes this kit script's names; its work is split into small functions
 window.ReplyMarks = ({ root, label, open, painted }) => {
-	const OMIT = ".reply-ui, .keep-clear, .fold-all, nav.toc, nav.trail";
+	const OMIT = ".reply-ui, .keep-clear, .fold-all, nav.toc, nav.trail, pre > .code-head";
 	const children = (node: Node): Node[] =>
 		[...node.childNodes].filter((child) => !(child instanceof Element && child.matches(OMIT)));
 	const recordOf = (node: Element) => window.Views?.record(node) ?? null;

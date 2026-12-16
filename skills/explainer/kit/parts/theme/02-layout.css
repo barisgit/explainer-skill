@@ -5,26 +5,6 @@
 	margin: 0 auto;
 	padding-block: var(--page-top) 7rem;
 }
-/* Use the space above the masthead without changing the page's reading measure or title layout. */
-.scheme-control {
-	position: absolute;
-	inset-block-start: max(var(--space-1), (var(--page-top) - var(--control-sm)) / 2);
-	inset-inline-end: max(var(--gutter), (100% - 66rem) / 2);
-	max-inline-size: calc(100% - 2 * var(--gutter));
-}
-/* A compact field, the select's own chevron at its end. */
-.scheme-picker {
-	--control-h: var(--control-sm);
-	display: block;
-	max-inline-size: 100%;
-	font-size: var(--size-label);
-	line-height: 1.25;
-}
-@media print {
-	.scheme-control {
-		display: none;
-	}
-}
 .page :where(p, ul, ol) {
 	max-inline-size: 66ch;
 }
@@ -359,7 +339,7 @@ figure:not([class]) > img {
 		max-inline-size: 100%;
 	}
 	.beside > :nth-child(2) {
-		--pin-top: 1.5rem;
+		--pin-top: calc(1.5rem + var(--reader-offset, 0px));
 		--pin-height: calc(100vh - var(--pin-top) - 1.5rem);
 		position: sticky;
 		inset-block-start: var(--pin-top);

@@ -61,7 +61,7 @@ async function press(cdp: Cdp, key: "Enter" | " ") {
 
 describe("recalls when the page packs", () => {
 	test("pack writes each Recall's text into the box of every Term that mentions it, the first marked for print", async () => {
-		const output = await packedMdx(dir, "recall", PAGE);
+		const output = await packedMdx(dir, "recall", `---\nreply: false\n---\n${PAGE}`);
 		const html = readFileSync(output, "utf8");
 
 		expect(html).not.toContain("explainer-recall");
@@ -355,7 +355,7 @@ async function pointerClick(cdp: Cdp, selector: string) {
 
 describe("Terms that lead to a View", () => {
 	test("pack writes a Term with view as a link to its View's route, which brings views.js and no recall.js", async () => {
-		const output = await packedMdx(dir, "term-view", VIEW_PAGE);
+		const output = await packedMdx(dir, "term-view", `---\nreply: false\n---\n${VIEW_PAGE}`);
 		const html = readFileSync(output, "utf8");
 		expect(html).toContain(
 			'<a class="term" href="#spectrum" data-term-view="spectrum">spectrum</a>',

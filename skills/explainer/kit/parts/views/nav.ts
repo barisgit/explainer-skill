@@ -13,7 +13,7 @@
                Forward and reload keep them; a link opened fresh starts a new trail.
      .trail    in a view, breadcrumbs that start with its own .back link (whose text names the overview, and which keeps any
                listener or selector the page gave it), with previous and next on the right.
-     .toc      on a page with two or more view names, or whose <main> asks for it (data-contents, from contents: true), a contents
+     .toc      with navigation: sidebar, or by default with at least two View names, a contents
                rail: the overview, its sections by their data-nav or else their h2 (ids added when missing), each section's own
                h3s indented under it as its topics, and under the section that first links to a view name, each trail step's
                siblings (only the step itself past 12). The current section and topic follow scrolling, and the rail scrolls to
@@ -176,6 +176,13 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	/** The location hash, canonical: the one the trail is saved for. */
 	const locationHash = () => canonical(location.hash.slice(1));
 
+	/** Prefer a literal anchor; otherwise split off local state before decoding the route. */
+	function overviewAnchor() {
+		const hash = locationHash();
+		const anchor = decode(hash);
+		return document.getElementById(anchor) ? anchor : key(hash);
+	}
+
 	/** The list a new step walks: the replaced step's while moving within it, else the parent view's links when they reach it. */
 	function inheritedList(hash: string, parent: Step | undefined, replaced: Step | undefined) {
 		if (replaced?.list?.includes(hash)) {
@@ -264,7 +271,11 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 
 	function crumbs(here: Step, back: Element | null) {
 		const list = make("ol", { class: "crumbs" });
-		list.append(item(back ?? make("a", { href: `#${overviewHash}` }, overviewName())));
+		const home = back ?? make("a", { href: `#${overviewHash}` }, overviewName());
+		if (!back) {
+			backHrefs.set(home, `#${overviewHash}`);
+		}
+		list.append(item(home));
 		for (const step of steps.slice(0, -1)) {
 			list.append(item(make("a", { href: `#${step.at ?? hrefFor(step.hash)}` }, step.label)));
 		}
@@ -370,19 +381,15 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		});
 	}
 
-	/**
-	 * A section's entry, named by its data-nav, then its heading's data-nav, then the heading text; it owns the
-	 * view names the section is the first to link to.
-	 */
-	function entry(section: HTMLElement, text: string, claimed: Set<string>) {
-		const id = section.id;
-		const link = make("a", { href: `#${id}` }, text);
+	/** Each View name belongs to the first rail entry linking to it. */
+	function entry(chapter: ReturnType<typeof chapters>[number], claimed: Set<string>) {
+		const { section, text, topics } = chapter;
+		const link = make("a", { href: `#${section.id}` }, text);
 		const owns = [...names].filter((name) => !claimed.has(name) && linksTo(name, section).length);
 		for (const name of owns) {
 			claimed.add(name);
 		}
 		const li = item(link);
-		const topics = topicsOf(section, id);
 		if (topics.length) {
 			const list = make("ol", { class: "topics" });
 			list.append(...topics.map((t) => item(t.link)));
@@ -391,30 +398,32 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		return { section, li, link, topics, owns };
 	}
 
-	/** The overview's sections with an h2, which the rail lists. */
-	function headedSections(overview: HTMLElement) {
-		const sections = [...overview.querySelectorAll<HTMLElement>(":scope > section")];
-		return sections.flatMap((section) => {
-			const heading = section.querySelector<HTMLElement>(":scope > h2");
-			return heading ? [{ section, heading }] : [];
-		});
+	/** Only an unconfigured page infers its navigation from the number of views. */
+	function wantsRail(page: HTMLElement) {
+		return page.dataset.navigation
+			? page.dataset.navigation === "sidebar"
+			: names.size > 1 || page.hasAttribute("data-contents");
 	}
 
-	/** Whether the page gets a rail: two or more view names, or a page that asks for one (contents: true). */
-	function wantsRail(page: HTMLElement) {
-		return names.size > 1 || page.hasAttribute("data-contents");
+	/** Allocate section ids before topic ids. A View can claim an authored id: use the tab’s own id then. */
+	function chapters(overview: HTMLElement) {
+		const sections = [...overview.querySelectorAll<HTMLElement>(":scope > section")];
+		const found = sections.flatMap((section, i) => {
+			const heading = section.querySelector<HTMLElement>(":scope > h2");
+			if (!heading) {
+				return [];
+			}
+			const text = clean(section.dataset.nav) || navText(heading);
+			const id = anchorId(section, text, "section", i + 1);
+			return [{ section, text, route: names.has(nameOf(id)) ? null : id }];
+		});
+		return found.map((c) => ({ ...c, topics: topicsOf(c.section, c.section.id) }));
 	}
 
 	/** The rail, first in `page`: the overview link, then one entry per overview section with an h2. */
 	function buildRail(page: HTMLElement, overview: HTMLElement): Rail {
 		const claimed = new Set<string>();
-		// Every section's id first, so no topic takes the id its own section's label would give a later one.
-		const sections = headedSections(overview).map(({ section, heading }, i) => {
-			const text = clean(section.dataset.nav) || navText(heading);
-			anchorId(section, text, "section", i + 1);
-			return { section, text };
-		});
-		const entries = sections.map(({ section, text }) => entry(section, text, claimed));
+		const entries = chapters(overview).map((chapter) => entry(chapter, claimed));
 		const home = make("a", { href: "#" }, overviewName());
 		const list = make("ol", { id: "toc-list" });
 		list.append(item(home), ...entries.map((e) => e.li));
@@ -425,20 +434,9 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 			{ type: "button", class: "toc-toggle", "aria-expanded": "false", "aria-controls": list.id },
 			kitText("contents"),
 		);
-		const setOpen = (on: boolean) => {
-			nav.classList.toggle("is-open", on);
-			toggle.setAttribute("aria-expanded", String(on));
-		};
-		toggle.addEventListener("click", () =>
-			setOpen(toggle.getAttribute("aria-expanded") !== "true"),
-		);
-		list.addEventListener("click", (e) => {
-			if (e.target instanceof Element && e.target.closest("a")) {
-				setOpen(false);
-			}
-		});
-		nav.append(toggle, list);
+		nav.append(list);
 		page.prepend(nav);
+		window.ViewsRail(nav, toggle);
 
 		const rail = { nav, home, entries };
 		addEventListener("scroll", () => spySoon(rail), { passive: true });
@@ -559,6 +557,10 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	}
 
 	const page = overview?.parentElement;
+	const tabs =
+		overview && page?.dataset.navigation === "tabs"
+			? window.ViewsTabs(chapters(overview), kitText("contents"), anchorId)
+			: null;
 	const railHost = page && overview && wantsRail(page) ? { page, overview } : null;
 	// Set now, before the first paint: the page takes its rail-side width at once.
 	document.documentElement.classList.toggle("has-toc", Boolean(railHost));
@@ -570,6 +572,9 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 
 	return {
 		revisited,
+		returnsHome(link) {
+			return Boolean(tabs && link && backHrefs.get(link) === link.getAttribute("href"));
+		},
 		/**
 		 * Puts `hash` ("" for none) in place of this history entry's, keeping the trail saved with it, which history.replaceState
 		 * alone clears; the last step's crumb follows the new hash. A trail copied from the entry before (not yet this entry's own)
@@ -608,6 +613,9 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 			return last ? (last.at ?? hrefFor(last.hash)) : null;
 		},
 		show(view: HTMLElement | null, routeHash: string) {
+			if (!view) {
+				tabs?.(overviewAnchor());
+			}
 			const hash = key(routeHash);
 			// Shown again with no route change in between: a handler registered late has just drawn the view.
 			const redrawn = hash === shownHash;

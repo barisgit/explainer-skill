@@ -203,7 +203,7 @@
 /* Tones, as Mermaid's :::info: the role's outline over its tint, the label mixed toward the ink so it reads. */
 .tree-diagram .td-node[data-tone] {
 	--_role: var(--info);
-	color: color-mix(in srgb, var(--_role) 40%, var(--ink));
+	color: var(--_role-label);
 }
 .tree-diagram .td-node[data-tone="ok"] {
 	--_role: var(--ok);
@@ -215,8 +215,8 @@
 	--_role: var(--bad);
 }
 .tree-diagram .td-node[data-tone] > rect {
-	fill: color-mix(in srgb, var(--_role) 14%, var(--under));
-	stroke: var(--_role);
+	fill: var(--_role-fill);
+	stroke: var(--_role-edge);
 }
 .tree-diagram .td-node[data-tone] > .td-div {
 	stroke: color-mix(in srgb, var(--_role) 35%, transparent);

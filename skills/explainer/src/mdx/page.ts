@@ -239,24 +239,39 @@ const replyMeta = ({ replyTo }: Frontmatter, needed: Set<KitScript>) =>
 
 /**
  * The kit scripts the page needs: for the markup its HTML holds, the markup its client code (`scan`, bundle.ts's clientScan) can
- * write later, reply: true or replyTo, and contents: true.
+ * write later, reader notes unless disabled, replyTo, and explicit navigation.
  */
-async function kitScripts(html: string, scan: string, front: Frontmatter): Promise<Set<KitScript>> {
-	return new Set([
+async function kitScripts(html: string, scan: string, front: Frontmatter) {
+	const needed = new Set<KitScript>([
 		...(await scriptsInHtml(html)),
 		...scriptsInCode(scan),
+		...(holdsFence(html, scan) ? (["code.js"] as const) : []),
 		...(front.reply || front.replyTo ? (["keep.js", "reply.js"] as const) : []),
-		...(front.contents ? (["views.js"] as const) : []),
+		...(front.navigation === "tabs" ? (["tabs.js", "views.js"] as const) : []),
+		...(front.navigation === "sidebar" ? (["views.js"] as const) : []),
 	]);
+	// Default notes alone must not opt unrelated controls into Keep.
+	const notesOnly = front.reply === undefined && !needed.has("keep.js");
+	if (front.reply === undefined) {
+		needed.add("keep.js").add("reply.js");
+	}
+	return { needed, notesOnly };
 }
 
 /** The kit's stylesheets a page links, in cascade order: the theme, then what its frontmatter and its markup (`html`, and `scan`, its client code) ask for. */
-function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
+function kitStyles(
+	front: Frontmatter,
+	html: string,
+	scan: string,
+	needed: Set<KitScript>,
+): string[] {
 	const names = [
 		"theme",
+		...(front.navigation === "tabs" ? ["tabs"] : []),
 		...(front.display ? ["display"] : []),
 		...(MATH_ELEMENT.test(html) ? ["math"] : []),
-		...(holdsFence(html, scan) ? ["code"] : []),
+		...(needed.has("code.js") ? ["code"] : []),
+		...(needed.has("viewer.js") ? ["viewer"] : []),
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
 		...(holdsLab(html, scan) ? ["lab"] : []),
 		...(holdsTree(html, scan) ? ["tree-diagram"] : []),
@@ -273,7 +288,7 @@ function kitStyles(front: Frontmatter, html: string, scan: string): string[] {
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
  * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, kit:tree-diagram.css when either draws a TreeDiagram, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
- * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and `data-contents` for contents: true, which gives it views.js's contents rail. Every error the author can fix is a PackError;
+ * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and the author's choice of navigation. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
  * `warnings` are what pack prints about the frontmatter (frontmatterWarnings), the page's parts and the figures it drew.
  */
@@ -321,7 +336,7 @@ export async function mdxPage(
 	if (repeated.length) {
 		throw new PackError(repeated.map((problem) => `- ${problem}`).join("\n"));
 	}
-	const needed = await kitScripts(html, scan, page.front);
+	const { needed, notesOnly } = await kitScripts(html, scan, page.front);
 	const kit = (names: KitScript[]) =>
 		names.filter((name) => needed.has(name)).map((name) => `<script src="kit:${name}"></script>`);
 	const dir = dirname(path);
@@ -329,7 +344,9 @@ export async function mdxPage(
 		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}">`,
 	);
 	const scheme = page.front.scheme ? ` data-scheme="${page.front.scheme}"` : "";
-	const asks = `${page.front.reply ? " data-asks-reply" : ""}${page.front.contents ? " data-contents" : ""}`;
+	const asks =
+		page.front.reply === false ? " data-no-notes" : page.front.reply ? " data-asks-reply" : "";
+	const navigation = page.front.navigation ? ` data-navigation="${page.front.navigation}"` : "";
 	const shell = [
 		"<!doctype html>",
 		`<html lang="${escapeHtml(page.front.lang)}"${scheme}>`,
@@ -339,11 +356,11 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(page.title ?? basename(path, extname(path)))}</title>`,
 		'<script src="kit:scheme.js"></script>',
-		...kitStyles(page.front, html, scan),
+		...kitStyles(page.front, html, scan, needed),
 		...links,
 		"</head>",
 		"<body>",
-		`<main class="page"${asks}>${hoistViews(html, shownPath(path))}</main>`,
+		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${hoistViews(html, shownPath(path))}</main>`,
 		...(islands.length
 			? [
 					`<script type="application/json" id="explainer-islands">${scriptJson(islandData(islands, modules))}</script>`,

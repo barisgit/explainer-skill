@@ -5,7 +5,10 @@ const dir = scratch();
 afterAll(dir.cleanup);
 
 /** A study page: a self-check and a written answer with a model answer, both kept, neither in a reply. */
-const STUDY = `import { Question } from "kit";
+const STUDY = `---
+reply: false
+---
+import { Question } from "kit";
 
 # Study
 

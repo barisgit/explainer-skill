@@ -37,7 +37,12 @@
 		}
 		return clean(copy.textContent ?? "");
 	};
-	/** The notes saved with the answers. Until reply.js takes them over, they are kept as they were stored, so saving answers never drops them. */
+	// With annotations off, keep earlier notes private and intact across answer changes, including Clear.
+	const notesOff = document.querySelector("main[data-no-notes]") !== null;
+	const notesOnly = document.querySelector("main[data-notes-only]") !== null;
+	// Leave the disabled half of a previous export's storage intact, but never restore or count it.
+	const inactive: Partial<State> = {};
+	/** Until reply.js takes over, keep notes as stored so saving answers never drops them. */
 	let storedNotes: unknown = [];
 	let notes: KeepNotes = {
 		list: () => (Array.isArray(storedNotes) ? storedNotes : []),
@@ -147,9 +152,8 @@
 	 * under it is the same kind of control (same signature); a different one under a reused id starts from its own markup.
 	 */
 	function units(): Unit[] {
-		const controls = [...document.querySelectorAll<Control>(selector)].filter(
-			(c) => !c.closest(".reply-ui, [data-keep=off]"),
-		);
+		const all = notesOnly ? [] : [...document.querySelectorAll<Control>(selector)];
+		const controls = all.filter((c) => !c.closest(".reply-ui, [data-keep=off]"));
 		return controls.map((el, i) => {
 			const key = unitKey(el, i);
 			const sig = signature(el);
@@ -306,10 +310,16 @@
 	}
 
 	function restore() {
-		const state = stored();
-		const saved = state.controls;
-		pending = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
-		notes.restore(state.notes);
+		const { controls: saved, notes: savedNotes } = stored();
+		const controls = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+		if (notesOnly) {
+			inactive.controls = controls;
+		}
+		pending = notesOnly ? {} : controls;
+		if (notesOff && Array.isArray(savedNotes)) {
+			inactive.notes = savedNotes;
+		}
+		notes.restore(notesOff ? [] : savedNotes);
 		ready = true;
 		onChange();
 	}
@@ -345,7 +355,7 @@
 			adopt();
 		}
 		const state = snapshot();
-		persist(state);
+		persist({ ...state, ...inactive });
 		return state;
 	}
 
@@ -368,6 +378,11 @@
 		return !empty(state);
 	}
 
+	const answerTexts = {
+		label: () => kitText("clearAnswers"),
+		prompt: () => kitText("clearAnswersPrompt"),
+	};
+
 	/** How long an armed Clear waits for its second press. */
 	const CONFIRM_MS = 4000;
 
@@ -375,7 +390,8 @@
 	 * A Clear button that asks first, since clearing cannot be undone: one press arms it (red, clearConfirm, `texts.prompt`
 	 * announced), a second within CONFIRM_MS disarms it and calls `onClear`; Escape, leaving the button or the wait cancels.
 	 */
-	function clearButton(texts: KeepClearTexts, onClear: () => void): KeepClearButton {
+	function clearButton(requested: KeepClearTexts, onClear: () => void): KeepClearButton {
+		const texts = notesOff ? answerTexts : requested;
 		const button = document.createElement("button");
 		button.type = "button";
 		button.className = "btn";
@@ -441,11 +457,7 @@
 	 * version of the page that had reply.js go too.
 	 */
 	function ownClear(): KeepClearButton {
-		const texts = {
-			label: () => kitText("clearAnswers"),
-			prompt: () => kitText("clearAnswersPrompt"),
-		};
-		const made = clearButton(texts, () => {
+		const made = clearButton(answerTexts, () => {
 			notes.restore([]);
 			clear(true);
 		});

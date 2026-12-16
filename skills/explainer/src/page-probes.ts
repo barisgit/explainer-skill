@@ -151,7 +151,10 @@ export const DISCOVER_JS = `(() => {
 		if (name && !byRoute.has(key)) byRoute.set(key, "#" + h);
 	}
 	const reached = (n) => [...byRoute.keys()].some((r) => r === n || r.startsWith(n + "/"));
-	return { hashes: [...byRoute.values()], templates: [...names].filter((n) => !n.includes("/") && !reached(n)) };
+	// The selected chapter is already checked as the overview. The rest are deep links like Views.
+	const chapters = [...document.querySelectorAll('main[data-navigation="tabs"] [data-chapter-away][data-chapter-route]')]
+		.map(section => '#' + section.dataset.chapterRoute);
+	return { hashes: [...chapters, ...byRoute.values()], templates: [...names].filter((n) => !n.includes("/") && !reached(n)) };
 })()`;
 
 export const SCROLL_BUDGET_MS = 3000;

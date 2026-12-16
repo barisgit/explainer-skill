@@ -313,7 +313,7 @@ test("serve refuses a page that cannot send, saying how to pack one that can", a
 	);
 	expect(await proc.exited).toBe(2);
 	expect(await new Response(proc.stderr).text()).toBe(
-		`error: ${page}: the page cannot send replies: pack it with the current kit from a page.mdx with a reply question (Question, data-reply) or reply: true in its frontmatter. Then: pack page.mdx -o report.html\n`,
+		`error: ${page}: the page cannot send replies: repack with the current kit and omit reply: false or add a reply question (Question, data-reply). Then: pack page.mdx -o report.html\n`,
 	);
 });
 

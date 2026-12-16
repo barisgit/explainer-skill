@@ -19,6 +19,9 @@
 		U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 :root {
+	--prose-scale: 1.0625;
+	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	--raised: light-dark(#f8fafb, #131b22);
 	--bg: light-dark(#eef1f3, #0d1318);
 	--surface: light-dark(#f8fafb, #131b22);
 	--sunken: light-dark(#e2e8ec, #1a242d);

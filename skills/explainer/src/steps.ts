@@ -584,7 +584,7 @@ async function replyStep(cdp: Cdp): Promise<StepResult> {
 	if (reply === null) {
 		return {
 			problem:
-				"reply: reply text is unavailable; pack the page with the current kit and a Question or reply: true",
+				"reply: reply text is unavailable; repack with the current kit and omit reply: false or add a reply question",
 		};
 	}
 	const problem = body === null ? undefined : bodyProblem(body);

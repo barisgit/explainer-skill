@@ -21,52 +21,54 @@
 	--font-prose: var(--font);
 	--prose-scale: 1;
 	--font-display: var(--font);
-	--display-weight: 650;
+	--display-weight: 680;
 	--display-case: none;
-	--display-tracking: -0.02em;
-	--bg: light-dark(#f7f4ee, #0b0a09);
-	--surface: light-dark(#fffdfa, #141210);
-	--sunken: light-dark(#efebe3, #1c1916);
-	--ink: light-dark(#1c1915, #eee8de);
-	--muted: light-dark(#665e53, #a59c8f);
+	--display-tracking: -0.032em;
+	--bg: light-dark(#fff, #000);
+	--surface: light-dark(#fafafa, #101010);
+	--raised: light-dark(#fff, #18181a);
+	--hover-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+	--sunken: light-dark(#f3f4f5, #191919);
+	--ink: light-dark(#171717, #f5f5f5);
+	--muted: light-dark(#606065, #99999f);
 	/* --rule divides; --rule-strong draws a control's edge and an axis, at 3:1 or more on --bg, --surface and --sunken. */
-	--rule: light-dark(#e0d9cd, #302b26);
-	--rule-strong: light-dark(#8f8574, #706759);
-	--accent: light-dark(#b93a05, #ff8a3d);
+	--rule: light-dark(#e4e4e7, #252527);
+	--rule-strong: light-dark(#818188, #69696c);
+	--accent: light-dark(#00796d, #2dd4bf);
 	/* Links are ink with a quiet underline, so the accent keeps its one meaning; a page rule --link: var(--accent) brings it back. */
 	--link: var(--ink);
-	--accent-ink: light-dark(#fff, #1b1208);
+	--accent-ink: light-dark(#fff, #001a17);
 	/* The soft tints derive from their colour (--accent, --warn, --ok, --bad, --info), so a page that changes one stays consistent. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
-	--ok: light-dark(#18744b, #5fcf99);
+	--ok: light-dark(#157253, #64d9a8);
 	--bad: light-dark(#b3322a, #f2776b);
-	--warn: light-dark(#8a5a00, #e8b94a);
+	--warn: light-dark(#975100, #ffad26);
 	--warn-soft: color-mix(in oklab, var(--warn) 11%, var(--surface));
 	--ok-soft: color-mix(in oklab, var(--ok) 11%, var(--surface));
 	--bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
 	--info-soft: color-mix(in oklab, var(--info) 11%, var(--surface));
-	--info: light-dark(#345e8f, #9fbeed);
+	--info: light-dark(#235eaf, #91baff);
 	/* Series colours: muted inks, so colour shows only where the author puts the accent (var(--accent) on the finding). Each is
-	   --ink mixed into --bg, from 44% (3:1 on --bg, as an axis) to 84%, in the order that keeps neighbours furthest apart in
+	   --ink mixed into --bg, from 54% (3:1 even on --sunken) to 94%, in the order that keeps neighbours furthest apart in
 	   lightness, the last beside the first as in a pie; lines also take a dash per slot (Chart and Plot), and touching fills a
 	   line in the tone under them, so several stay apart without hue, in both schemes and in print. */
-	--c1: color-mix(in oklab, var(--ink) 60%, var(--bg));
-	--c2: color-mix(in oklab, var(--ink) 84%, var(--bg));
-	--c3: color-mix(in oklab, var(--ink) 44%, var(--bg));
-	--c4: color-mix(in oklab, var(--ink) 68%, var(--bg));
-	--c5: color-mix(in oklab, var(--ink) 52%, var(--bg));
-	--c6: color-mix(in oklab, var(--ink) 76%, var(--bg));
+	--c1: color-mix(in oklab, var(--ink) 70%, var(--bg));
+	--c2: color-mix(in oklab, var(--ink) 94%, var(--bg));
+	--c3: color-mix(in oklab, var(--ink) 54%, var(--bg));
+	--c4: color-mix(in oklab, var(--ink) 78%, var(--bg));
+	--c5: color-mix(in oklab, var(--ink) 62%, var(--bg));
+	--c6: color-mix(in oklab, var(--ink) 86%, var(--bg));
 	/* The accent's three states, for marks: solid (--accent); hollow, its tint (--hollow) inside an accent outline; hatch, grey
 	   lines (--hatch) at 45 degrees every 6 px, which --hatch-fill draws as a background. */
 	--hollow: color-mix(in oklab, var(--accent) 18%, var(--bg));
 	--hatch: color-mix(in oklab, var(--ink) 60%, var(--bg));
 	--hatch-fill: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
 	/* Three text roles: display (headings have their own scale), text, and label: everything inside a figure or a control, captions, meta lines and navigation. Plot draws its text at the label's 13 px. */
-	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
-	--size-display: clamp(1.48rem, 2.3vw, 2rem);
-	--size-text: 1.0625rem;
+	--size-headline: clamp(1.9375rem, 4vw, 2.5625rem);
+	--size-display: 1.5rem;
+	--size-text: 1rem;
 	--size-label: 0.8125rem;
-	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	--lift: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.45));
 	/* Space: one scale on a 4 px base. Every margin, padding and gap of a control or the layout is one of these (or 0); the page's
 	   fluid spaces below (--gutter, --inset, --section-gap, --page-top) run between two of its steps. */
 	--space-1: 0.25rem;
@@ -81,11 +83,11 @@
 	--gutter: clamp(1rem, 4vw, 2rem);
 	--inset: clamp(1rem, 2.5vw, 1.25rem);
 	/* Above the masthead, and above the contents rail beside it. */
-	--page-top: clamp(2.35rem, 4vw, 3.5rem);
+	--page-top: clamp(1.75rem, 4vw, 2.125rem);
 	/* Between sections: the same space on every window height. */
 	--section-gap: clamp(2.25rem, 4.5vw, 3rem);
 	--radius: 0.125rem;
-	--radius-lg: 0.625rem;
+	--radius-lg: 0.5rem;
 	--radius-pill: 999px;
 	/* Shadows a page may give raised surfaces (callouts; controls take --control-shadow) and floating ones (a recall); the kit's
 	   look has none. */
@@ -128,7 +130,7 @@
 	--control-selected: var(--accent-soft);
 	--control-on-selected: color-mix(in oklab, var(--accent) 88%, var(--ink));
 	--control-selected-edge: var(--accent);
-	/* Depth a look may give: a raised control, the chosen one, and how far a press moves it. None in Quiet+. */
+	/* Depth a look may give: a raised control, the chosen one, and how far a press moves it. None by default. */
 	--control-shadow: none;
 	--control-shadow-selected: none;
 	--control-press-shift: 0px;
@@ -276,4 +278,18 @@ strong {
 }
 [data-tone="bad"] {
 	color: var(--bad);
+}
+
+/* Resolve on each part, not :root: its role and the tone beneath it may both be local. Even the palest edge needs
+   3:1 on the tint inside it, including on a sunken surface. */
+:where(.pele-node, .td-node[data-tone], .mark) {
+	--_role-label: color-mix(in srgb, var(--_role) 90%, var(--ink));
+	--_role-fill: light-dark(
+		color-mix(in srgb, var(--_role) 5%, var(--under)),
+		color-mix(in srgb, var(--_role) 2%, var(--under))
+	);
+	--_role-edge: light-dark(
+		color-mix(in srgb, var(--_role) 80%, var(--under)),
+		color-mix(in srgb, var(--_role) 82%, var(--under))
+	);
 }

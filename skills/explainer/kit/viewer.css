@@ -1,0 +1,117 @@
+/* viewer.css: the expand button floats over the figure without entering its layout. */
+button.figure-zoom {
+	position: absolute;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	inline-size: var(--control-sm);
+	block-size: var(--control-sm);
+	margin: var(--space-1) 0 0 calc(-1 * (var(--control-sm) + var(--space-1)));
+	padding: 0;
+	border: 1px solid var(--rule);
+	border-radius: var(--space-2);
+	color: var(--muted);
+	background: var(--bg);
+	cursor: zoom-in;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+button.figure-zoom:is([data-pointed], :hover, :focus-visible) {
+	opacity: 1;
+	pointer-events: auto;
+}
+button.figure-zoom:hover {
+	background: var(--raised);
+	border-color: var(--rule-strong);
+	color: var(--ink);
+}
+@media (any-pointer: coarse), (hover: none) {
+	button.figure-zoom {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+.figure-viewer {
+	width: min(100% - clamp(2rem, 8vw, 7rem), 1500px);
+	height: 90vh;
+	max-width: none;
+	max-height: 96vh;
+	padding: 0;
+	overflow: hidden;
+	color: var(--ink);
+	background: var(--bg);
+	border: 1px solid var(--rule);
+	border-radius: var(--control-radius);
+	font: 500 var(--size-label) / 1.4 var(--font);
+}
+@supports (height: 1dvh) {
+	.figure-viewer {
+		height: 90dvh;
+	}
+}
+.figure-viewer[open] {
+	display: flex;
+	flex-direction: column;
+}
+.figure-viewer::backdrop {
+	background: rgb(0 0 0 / 70%);
+}
+.viewer-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-3);
+	border-bottom: 1px solid var(--rule);
+}
+.viewer-bar strong {
+	margin-inline-end: auto;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.viewer-bar button {
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	color: inherit;
+	padding: 0 var(--space-2);
+	min-inline-size: var(--control-sm);
+	min-block-size: var(--control-sm);
+	border: none;
+	border-radius: var(--space-2);
+	background: none;
+	cursor: pointer;
+}
+.viewer-bar button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.viewer-bar button:enabled:hover {
+	background: var(--hover-fill);
+}
+.viewer-area {
+	flex: 1;
+	min-height: 0;
+	margin: var(--space-4);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.viewer-art {
+	pointer-events: none;
+}
+@media (max-width: 40rem) {
+	.viewer-bar {
+		padding-inline: var(--space-2);
+		gap: 0;
+	}
+	.viewer-area {
+		margin: var(--space-2);
+	}
+}
+@media print {
+	button.figure-zoom,
+	.figure-viewer[open],
+	.figure-viewer::backdrop {
+		display: none;
+	}
+}

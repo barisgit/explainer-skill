@@ -34,8 +34,11 @@ export function envelope(m: number) {
 }
 `;
 
-/** A slider over the envelope from `module`, its controls kept across reloads by keep.js with no reply: true. */
-const slider = (module: string) => `import { Explore } from "kit";
+/** A slider over the envelope from `module`, its controls kept across reloads by keep.js with annotations disabled. */
+const slider = (module: string) => `---
+reply: false
+---
+import { Explore } from "kit";
 import { envelope } from "./${module}";
 
 # Envelope

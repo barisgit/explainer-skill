@@ -24,15 +24,15 @@ export interface Frontmatter {
 	labels?: Record<string, string>;
 	/** The page's default colour scheme (`<html data-scheme>`); unset, it starts at System. */
 	scheme?: "light" | "dark";
-	/** Include reply.js (the reader's notes) on a page with no question. */
-	reply: boolean;
+	/** Notes by default; true also asks for a reply, false disables notes without disabling answers. */
+	reply: boolean | undefined;
 	/** The URL the reply dialog's Send posts to (a `serve` endpoint); written into the page, which brings reply.js. */
 	replyTo?: string;
-	/** Give the page the contents rail of its sections (`<main data-contents>`), views or not. */
-	contents: boolean;
+	/** Explicit navigation overrides the automatic rail on pages with several View names. */
+	navigation?: "plain" | "sidebar" | "tabs";
 	/** The display face for the headline and section headings (kit:display.css); unset, they are in the kit's text face. */
 	display?: "condensed";
-	/** The look's file (kit/looks/<name>.css or the page's own stylesheet, kit looks): its tokens, faces and restyles; unset, Quiet+. */
+	/** The look's file (kit/looks/<name>.css or the page's own stylesheet, kit looks): its tokens, faces and restyles; unset, neutral. */
 	look?: string;
 }
 
@@ -51,7 +51,7 @@ export interface CompiledMdx {
 }
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-const KEYS = "title, lang, labels, reply, replyTo, contents, scheme, display, look";
+const KEYS = "title, lang, labels, reply, replyTo, navigation, contents, scheme, display, look";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	value !== null && typeof value === "object" && !Array.isArray(value);
@@ -128,6 +128,27 @@ function lookOf(value: unknown, dir: string, fail: (what: string) => PackError):
 	return { look: found.file };
 }
 
+/** Legacy contents: false left automatic navigation alone, unlike an explicit navigation: plain. */
+function navigationOf(
+	navigation: unknown,
+	contents: unknown,
+	fail: (what: string) => PackError,
+): Pick<Frontmatter, "navigation"> {
+	if (contents !== undefined && navigation !== undefined) {
+		throw fail("use navigation alone; remove contents");
+	}
+	if (contents !== undefined && typeof contents !== "boolean") {
+		throw fail("contents must be true or false");
+	}
+	if (navigation === undefined) {
+		return contents ? { navigation: "sidebar" } : {};
+	}
+	if (navigation === "plain" || navigation === "sidebar" || navigation === "tabs") {
+		return { navigation };
+	}
+	throw fail("navigation must be plain, sidebar or tabs");
+}
+
 /** Reads and checks the frontmatter of the file at `path`; anything pack would ignore or misread fails with the key to fix. */
 function frontmatter(source: string, path: string): Frontmatter {
 	const file = shownPath(path);
@@ -140,9 +161,10 @@ function frontmatter(source: string, path: string): Frontmatter {
 		title,
 		lang = "en",
 		labels,
-		reply = false,
+		reply,
 		replyTo,
-		contents = false,
+		navigation,
+		contents,
 		scheme,
 		display,
 		look,
@@ -158,11 +180,8 @@ function frontmatter(source: string, path: string): Frontmatter {
 	if (typeof lang !== "string") {
 		throw fail("lang must be a language tag such as de");
 	}
-	if (typeof reply !== "boolean") {
+	if (reply !== undefined && typeof reply !== "boolean") {
 		throw fail("reply must be true or false");
-	}
-	if (typeof contents !== "boolean") {
-		throw fail("contents must be true or false");
 	}
 	if (scheme !== undefined && scheme !== "light" && scheme !== "dark") {
 		throw fail("scheme must be light or dark; leave it out to follow the reader's system");
@@ -176,7 +195,7 @@ function frontmatter(source: string, path: string): Frontmatter {
 	return {
 		lang,
 		reply,
-		contents,
+		...navigationOf(navigation, contents, fail),
 		...(title === undefined ? {} : { title }),
 		...replyEndpoint(replyTo, fail),
 		...(kitTexts ? { labels: kitTexts } : {}),

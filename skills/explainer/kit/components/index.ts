@@ -1,13 +1,15 @@
 /* page: how an .mdx page is written. It imports the kit's components from "kit": import { Chart, View } from "kit".
    Frontmatter: title (default: the text of the #), lang (default en), labels (the kit's own texts, English unless set: kit labels
-   prints them all to translate and paste here; pack warns when lang is not English and they are missing), reply: true (the
-   reader's notes on a page without a reply Question or data-reply), replyTo (the URL serve prints, so a copy opened from a file or
-   an email sends its reply back), contents: true (the contents rail of the page's sections, for
-   a long page; views inside views get it anyway), scheme: light or dark (forces it; else the page follows the system),
-   display: condensed (poster capitals for the # and ##: kit display), look: blueprint, book or instrument (machines and
-   circuits, mathematics, figures the reader operates), or your own stylesheet beside the page, look: ./look.css (kit looks).
+   prints them all to translate and paste here; pack warns when lang is not English and they are missing), reply: false (disable notes,
+   not answers; notes are local by default), reply: true (keep a Reply bar even before the first note), replyTo (the URL
+   serve prints; adds Send alongside Copy, never sends automatically), navigation: plain (no contents), sidebar (contents rail) or tabs (parallel sections).
+   Omit it for a rail only with two or more View names. Legacy contents: true means sidebar; use just one key.
+   scheme: light or dark (sets the initial choice; else the page follows the system),
+   display: condensed (poster capitals for the # and ##: kit display), look: quiet, blueprint, book or instrument (warm paper,
+   machines and circuits, mathematics, figures the reader operates), or your own stylesheet beside the page, look: ./look.css (kit looks).
    The # is the masthead, the title naming what the page covers; paragraphs under it are body text. Each ##
-   starts a section; to give one a short name in the contents rail, write its heading as
+   starts a section. With navigation: tabs, two or more such overview sections become tabs. Keep the shared opening brief;
+   the first section opens on load, links open the section they name and print shows them all. For a short tab or rail label use
    <h2 data-nav="Price">The price is 40 €</h2>. A ### in a section is a topic indented under it in the rail (data-nav works there
    too), so a long page groups its rail by ## chapters. A <section> you write
    yourself (class="band", say) is kept as written. A Markdown table is a table.compare: its first column names the rows, a

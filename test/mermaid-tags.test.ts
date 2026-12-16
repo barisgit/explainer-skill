@@ -108,7 +108,18 @@ test("native node roles tint both copies, follow the theme picker and local toke
 	const output = await packedMdx(
 		dir,
 		"roles",
-		`# Power\n\n\`\`\`mermaid ${TAGS}\n${flow}\n\`\`\`\n`,
+		`import { TreeDiagram } from "kit";
+
+# Power
+
+\`\`\`mermaid ${TAGS}
+${flow}
+\`\`\`
+
+<TreeDiagram label="Supply" root={{ id: "source", label: "Source", tone: "info" }} />
+
+<span class="mark unk">Unknown</span>
+`,
 	);
 	expect(readFileSync(output, "utf8")).not.toContain("--_mermaid-");
 	for (const viewport of WIDTHS) {
@@ -142,8 +153,17 @@ test("native node roles tint both copies, follow the theme picker and local toke
 						const ids = ["inv", "roof", "house", "bat", "grid"];
 						const fills = ids.map((id) => rgb(body(id), "fill"));
 						const strokes = ids.map((id) => rgb(body(id), "stroke").join(","));
+						const tree = document.querySelector(".td-node > rect");
+						const mark = document.querySelector(".mark.unk");
+						const dot = getComputedStyle(mark, "::before");
+						const node = getComputedStyle(body("inv"));
 						return {
 							fills, strokes,
+							edgesReadable: ids.every((id, i) => contrast(fills[i], rgb(body(id), "stroke")) >= 3),
+							sharedTone: [getComputedStyle(tree).fill, dot.backgroundColor].every(c => c === node.fill) &&
+								[getComputedStyle(tree).stroke, dot.borderTopColor].every(c => c === node.stroke) &&
+								[getComputedStyle(tree).color, getComputedStyle(mark).color].every(c => c === node.color) &&
+								node.color !== node.stroke,
 							textReadable: ids.every((id, i) => [...nodes(id).querySelectorAll(":scope > text")]
 								.every((label) => contrast(fills[i], rgb(label, "fill")) >= 4.5)),
 							edgesNeutral: [...svg.querySelectorAll(".pele-edge > path:not(.pele-marker)")]
@@ -168,18 +188,26 @@ test("native node roles tint both copies, follow the theme picker and local toke
 		);
 		expect(looks).toMatchObject({
 			light: {
+				edgesReadable: true,
+				sharedTone: true,
 				textReadable: true,
 				edgesNeutral: true,
 				unassignedPlain: true,
-				strokes: ["52,94,143", "138,90,0", "138,90,0", "24,116,75", "179,50,42"],
+				strokes: ["79,126,191", "172,116,51", "172,116,51", "68,142,117", "194,91,85"],
 			},
-			dark: { textReadable: true, edgesNeutral: true, unassignedPlain: true },
+			dark: {
+				edgesReadable: true,
+				sharedTone: true,
+				textReadable: true,
+				edgesNeutral: true,
+				unassignedPlain: true,
+			},
 			override: { textReadable: true },
 			tintChanges: true,
 			tag: "2, hybrid inverter",
 		});
-		expect(looks).toHaveProperty("dark.strokes.0", "159,190,237");
-		expect(looks).toHaveProperty("override.strokes.0", "233,139,206");
+		expect(looks).toHaveProperty("dark.strokes.0", "119,153,209");
+		expect(looks).toHaveProperty("override.strokes.0", "191,114,169");
 	}
 }, 30_000);
 

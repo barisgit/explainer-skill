@@ -20,8 +20,8 @@
    was opened from links to, else all of them); a page with views inside views (two or more view names) gets a contents rail of
    its sections, beside the column on wide screens and a Contents disclosure on phones. A section is listed by its heading, or by
    data-nav="Price" on the section or its h2 (the section wins) when a short name finds it faster; the crumbs and previous/next keep the
-   link texts. Any other page gets the rail only when it asks: <main data-contents>, which contents: true in the frontmatter
-   writes. Names in the navigation wrap and are never cut off. A section with two or more <details>
+   link texts. Frontmatter navigation overrides that default: sidebar asks for the rail, plain omits it and tabs gives the
+   overview one tab per headed section instead. Names in the navigation wrap and are never cut off. A section with two or more <details>
    gets Expand all, which opens them at every level, at the end of the section's .toolbar when one comes before them. A
    <details class="answer"> (a question's model answer) is not counted or opened: the reader opens each answer after writing
    their own.
@@ -153,6 +153,30 @@
 	/** The element a hash names by id, if any. */
 	const targetOf = (hash: string) => (hash ? document.getElementById(decode(hash)) : null);
 
+	const CHAPTERS = "[data-overview] > [data-chapter-route]";
+
+	/** Shared controls use #chapter?local; plain anchors and chapter-local links keep their original hashes. */
+	function overviewLocal(hash: string) {
+		const { path, local } = split(hash);
+		if (!local || targetOf(hash)) {
+			return hash;
+		}
+		const chapter = [...document.querySelectorAll<HTMLElement>(CHAPTERS)].some(
+			(section) => decode(section.dataset.chapterRoute ?? "") === decode(path),
+		);
+		return chapter ? local : hash;
+	}
+
+	function overviewHash(el: Element, text: string) {
+		const own = el.closest<HTMLElement>(CHAPTERS)?.dataset.chapterRoute;
+		if (own) {
+			return text || own;
+		}
+		const active = document.querySelector<HTMLElement>(`${CHAPTERS}:not([data-chapter-away])`)
+			?.dataset.chapterRoute;
+		return active ? (text ? `${active}?${text}` : active) : text;
+	}
+
 	/**
 	 * The route for the current hash: the view it claims; else, for a plain #anchor, on Back, Forward and reload the route this
 	 * history entry showed when the reader left it (the navigation keeps it in the entry's Navigation API state), and on a link
@@ -216,6 +240,7 @@
 		const wasInView = root.classList.contains("in-view");
 		const from = shown;
 		const rel = followed?.getAttribute("rel");
+		const returning = nav.returnsHome(followed) && places.has(OVERVIEW.hash);
 		if (started && at !== shown) {
 			places.set(shown.hash, leaving ?? placeIn(shown, location.hash));
 		}
@@ -229,7 +254,7 @@
 			return;
 		}
 		draw(at, again);
-		land(at, { wasInView, again, revisited });
+		land(at, { wasInView, again, revisited: revisited || returning });
 		moveAfter(from, at, rel);
 	}
 
@@ -343,7 +368,7 @@
 			const hash = canonical(location.hash.slice(1));
 			const view = el.closest("[data-view]");
 			if (!view) {
-				return root.classList.contains("in-view") ? null : hash;
+				return root.classList.contains("in-view") ? null : overviewLocal(hash);
 			}
 			// Read from the hash and the view shown, not from `shown`: a component may read before routing starts.
 			if (!view.classList.contains("active")) {
@@ -354,7 +379,7 @@
 		setLocal(el, text) {
 			const at = started ? routeOf(el) : null;
 			if (at) {
-				nav.replace(at.view ? `${at.hash}${text ? `?${text}` : ""}` : text);
+				nav.replace(at.view ? `${at.hash}${text ? `?${text}` : ""}` : overviewHash(el, text));
 			}
 		},
 		on(name, fn) {

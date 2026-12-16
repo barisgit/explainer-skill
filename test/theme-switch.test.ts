@@ -9,8 +9,8 @@ afterAll(dir.cleanup);
 
 const PICKER = ".scheme-picker";
 const PICK = (value: string) => `set:${PICKER}=${value}`;
-const PAPER = "rgb(247, 244, 238)";
-const NIGHT = "rgb(11, 10, 9)";
+const PAPER = "rgb(255, 255, 255)";
+const NIGHT = "rgb(0, 0, 0)";
 const READ = `[document.querySelector('${PICKER}')?.value, getComputedStyle(document.body).backgroundColor]`;
 
 async function step(cdp: Cdp, action: string) {
@@ -51,6 +51,8 @@ labels:
 			return [el.getAttribute('aria-label'), ...Array.from(el.options, o => o.text)];
 		})()`),
 		).toEqual(["Appearance", "Device", "Day", "Night"]);
+		await step(cdp, "key:Tab");
+		expect(await cdp.evaluate(`document.activeElement.matches(".reader-notes")`)).toBe(true);
 		await step(cdp, "key:Tab");
 		expect(
 			await cdp.evaluate(`document.activeElement.matches('select${PICKER}:focus-visible')`),
@@ -208,8 +210,8 @@ const answer = 42;
 		const light = await cdp.evaluate<Record<string, string | boolean>>(state);
 		await step(cdp, PICK("dark"));
 		const dark = await cdp.evaluate<typeof light>(state);
-		expect(dark).toMatchObject({ plot: "rgb(255, 138, 61)", image: true, ink: "screen" });
-		expect(light).toMatchObject({ plot: "rgb(185, 58, 5)", image: false, ink: "multiply" });
+		expect(dark).toMatchObject({ plot: "rgb(45, 212, 191)", image: true, ink: "screen" });
+		expect(light).toMatchObject({ plot: "rgb(0, 121, 109)", image: false, ink: "multiply" });
 		for (const key of ["mermaid", "schematic", "code", "paper"]) {
 			expect(dark[key]).not.toBe(light[key]);
 		}
@@ -245,13 +247,13 @@ import { Chart } from "kit";
 			chart.dispatchAction({ type: 'dataZoom', start: 25, end: 75 });
 			chart.dispatchAction({ type: 'legendUnSelect', name: 'Bars' });
 		})()`);
-		expect(await cdp.evaluate(state)).toEqual(["rgb(185, 58, 5)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(0, 121, 109)", false, 25, 75]);
 		await step(cdp, PICK("dark"));
-		expect(await cdp.evaluate(state)).toEqual(["rgb(255, 138, 61)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(45, 212, 191)", false, 25, 75]);
 		await cdp.evaluate(`document.getElementById('demo').hidden = true`);
 		await step(cdp, PICK("light"));
 		await cdp.evaluate(`document.getElementById('demo').hidden = false`);
 		expect(await until(cdp, chart)).toBe(true);
-		expect(await cdp.evaluate(state)).toEqual(["rgb(185, 58, 5)", false, 25, 75]);
+		expect(await cdp.evaluate(state)).toEqual(["rgb(0, 121, 109)", false, 25, 75]);
 	});
 }, 30_000);

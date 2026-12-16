@@ -43,7 +43,7 @@ function shortfalls(css: string): string[] {
 	const base = readFileSync(BASE, "utf8");
 	const value = (token: string) => pair(css, token) ?? pair(base, token);
 	const needs: [string, string, number][] = [];
-	for (const surface of ["--bg", "--surface", "--sunken"]) {
+	for (const surface of ["--bg", "--surface", "--sunken", "--raised"]) {
 		for (const text of ["--ink", "--muted", "--accent", "--info", "--ok", "--warn", "--bad"]) {
 			needs.push([text, surface, 4.5]);
 		}
@@ -66,11 +66,11 @@ function shortfalls(css: string): string[] {
 
 describe("looks", () => {
 	test("the kit has the looks the docs name", () => {
-		expect(lookNames()).toEqual(["blueprint", "book", "instrument"]);
+		expect(lookNames()).toEqual(["blueprint", "book", "instrument", "quiet"]);
 	});
 
-	test("a look of tokens alone (blueprint, book) sets only :root custom properties and @font-face rules", () => {
-		for (const name of ["blueprint", "book"]) {
+	test("a look of tokens alone (blueprint, book, quiet) sets only :root custom properties and @font-face rules", () => {
+		for (const name of ["blueprint", "book", "quiet"]) {
 			const found = rules(readFileSync(lookFile(name), "utf8")).flatMap(({ prelude, body }) => {
 				if (prelude === "@font-face") {
 					return [];
@@ -88,6 +88,15 @@ describe("looks", () => {
 		}
 	});
 
+	test("neutral paper and teal by default, warm paper and orange only by request", () => {
+		const base = readFileSync(BASE, "utf8");
+		expect(pair(base, "--bg")).toEqual(["#fff", "#000"]);
+		expect(pair(base, "--accent")).toEqual(["#00796d", "#2dd4bf"]);
+		const quiet = readFileSync(lookFile("quiet"), "utf8");
+		expect(pair(quiet, "--bg")).toEqual(["#f7f4ee", "#0b0a09"]);
+		expect(pair(quiet, "--accent")).toEqual(["#b93a05", "#ff8a3d"]);
+	});
+
 	test("text, role and accent colours read on every tone, in the kit's look and every other, light and dark", () => {
 		expect(shortfalls("")).toEqual([]);
 		for (const name of lookNames()) {
@@ -100,7 +109,7 @@ describe("looks", () => {
 		expect([result.code, result.stderr.trim()]).toEqual([
 			1,
 			expect.stringContaining(
-				"look-neon.mdx frontmatter: look takes blueprint, book, instrument (kit looks) or a stylesheet beside the page (look: ./look.css); leave it out for the kit's own look",
+				"look-neon.mdx frontmatter: look takes blueprint, book, instrument, quiet (kit looks) or a stylesheet beside the page (look: ./look.css); leave it out for the kit's own look",
 			),
 		]);
 	}, 30_000);

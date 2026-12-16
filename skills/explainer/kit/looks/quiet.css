@@ -1,0 +1,23 @@
+/* quiet: warm paper, orange accent and the original larger Geist headings and text. */
+:root {
+	--prose-scale: 1.0625;
+	--display-weight: 650;
+	--display-tracking: -0.02em;
+	--bg: light-dark(#f7f4ee, #0b0a09);
+	--surface: light-dark(#fffdfa, #141210);
+	--sunken: light-dark(#efebe3, #1c1916);
+	--ink: light-dark(#1c1915, #eee8de);
+	--muted: light-dark(#665e53, #a59c8f);
+	--rule: light-dark(#e0d9cd, #302b26);
+	--rule-strong: light-dark(#8f8574, #706759);
+	--accent: light-dark(#b93a05, #ff8a3d);
+	--accent-ink: light-dark(#fff, #1b1208);
+	--ok: light-dark(#18744b, #5fcf99);
+	--warn: light-dark(#8a5a00, #e8b94a);
+	--info: light-dark(#345e8f, #9fbeed);
+	--size-headline: clamp(2.1rem, 3.8vw, 3.4rem);
+	--size-display: clamp(1.48rem, 2.3vw, 2rem);
+	--lift: light-dark(rgb(40 28 10 / 0.12), rgb(0 0 0 / 0.45));
+	--radius-lg: 0.625rem;
+	--raised: light-dark(#fffdfa, #141210);
+}

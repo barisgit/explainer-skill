@@ -91,9 +91,12 @@ const KIT_SCRIPTS = [
 	"echarts",
 	"charts",
 	"plot",
+	"tabs",
 	"views",
 	"steps",
 	"scrolly",
+	"code",
+	"viewer",
 	"link",
 	"recall",
 	"keep",
@@ -103,7 +106,9 @@ const KIT_SCRIPTS = [
 /** The kit scripts the packed file includes, found by the documentation comment pack puts in front of each. */
 export const kitScriptsIn = (file: string): string[] => {
 	const html = readFileSync(file, "utf8");
-	return KIT_SCRIPTS.filter((name) => html.includes(`/* ${name}: `));
+	return KIT_SCRIPTS.filter((name) =>
+		html.includes(`${name === "code" ? "<script>" : ""}/* ${name}: `),
+	);
 };
 
 /** A temporary directory that is removed by `cleanup()`, with a helper to write files into it. */

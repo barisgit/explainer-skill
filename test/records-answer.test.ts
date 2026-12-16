@@ -12,10 +12,9 @@ const FIXTURES = join(import.meta.dir, "fixtures");
 
 /** The review page, its import made absolute so it packs from the scratch directory. */
 const reviewPage = () =>
-	readFileSync(join(FIXTURES, "review", "page.mdx"), "utf8").replace(
-		"./decisions.json",
-		join(FIXTURES, "review", "decisions.json"),
-	);
+	readFileSync(join(FIXTURES, "review", "page.mdx"), "utf8")
+		.replace("---\n", "---\nreply: false\n")
+		.replace("./decisions.json", join(FIXTURES, "review", "decisions.json"));
 
 const PAGE_JS = `
 const $ = (selector) => document.querySelector(selector);
@@ -161,7 +160,7 @@ const LATER = `id: "r", idField: "id", data: [{ id: "a", t: "A" }], fields: { id
 test("a Records block with a reply that a client component renders later brings keep.js and reply.js; one written out without a reply brings neither", async () => {
 	const scripts = async (name: string, jsx: string) => {
 		dir.write(`${name}.tsx`, revealing(jsx));
-		const page = `import { Reveal } from "./${name}.tsx";\n\n# Review\n\n<Reveal />\n`;
+		const page = `---\nreply: false\n---\nimport { Reveal } from "./${name}.tsx";\n\n# Review\n\n<Reveal />\n`;
 		return kitScriptsIn(await packedMdx(dir, name, page));
 	};
 	const needed = expect.arrayContaining(["keep", "reply"]);

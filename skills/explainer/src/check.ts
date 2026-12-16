@@ -365,7 +365,9 @@ async function shootView(run: Run, screen: Screen, hash: string) {
 	await run.page.open(hash);
 	if (
 		!(await run.page.cdp.evaluate<boolean>(
-			`document.documentElement.classList.contains("in-view")`,
+			`document.documentElement.classList.contains("in-view") ||
+			[...document.querySelectorAll('main[data-navigation="tabs"] [data-chapter-route]:not([data-chapter-away])')]
+				.some(section => '#' + section.dataset.chapterRoute === ${JSON.stringify(hash)})`,
 		))
 	) {
 		run.page.problems.push(`${hash}: no view is shown for this hash`);

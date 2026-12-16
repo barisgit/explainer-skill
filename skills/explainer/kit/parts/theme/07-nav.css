@@ -183,9 +183,6 @@
 		margin-block: calc(-1 * var(--space-3)) var(--space-8);
 		border-block-end: 1px solid var(--rule);
 	}
-	.scheme-control + .page > .toc {
-		margin-block-start: var(--space-1);
-	}
 	.toc > ol {
 		max-block-size: 60vh;
 		overflow-y: auto;
@@ -215,13 +212,10 @@
 		inline-size: min(100% - 2 * var(--gutter), 81rem);
 		padding-inline-start: 15rem;
 	}
-	.has-toc .scheme-control {
-		inset-inline-end: max(var(--gutter), (100% - 81rem) / 2);
-	}
 	.toc {
 		position: fixed;
 		z-index: 1;
-		inset-block: 0;
+		inset-block: var(--reader-offset, 0px) 0;
 		inset-inline-start: calc((100% - min(100% - 2 * var(--gutter), 81rem)) / 2 - var(--rail-reach));
 		inline-size: 12.5rem;
 		padding-block: var(--page-top) var(--space-8);

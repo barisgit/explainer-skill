@@ -170,6 +170,8 @@ Twelve questions, each answered with a page. The [gallery](https://barisgit.gith
   <img alt="Transmission-line page: a pulse runs down a shorted cable and comes back inverted; the load slider moves to open and the next pulse comes back upright" src="examples/media/transmission-line-cable-light.webp">
 </picture>
 
+Expand a diagram or chart to inspect it, wrap or copy a code listing, or select a passage to leave a local note. Sending requires a configured destination and an explicit click.
+
 Also on a page: drill-down views with breadcrumbs, one collection of records as a tree, sortable table or board, step-through figures, questions checked on the spot or sent back as one Markdown reply with the reader's notes, and answers that survive a reload. Light and dark, desktop and phone, and print.
 
 ## How it works
@@ -210,7 +212,7 @@ flowchart TD
 | ```` ```ts ````, ```` ```diff-ts ```` … | Code coloured at pack time, with marks that link to the prose |
 | `$…$` | TeX drawn as MathML, no script |
 | `data-ref` | Prose, table rows, diagram parts and marked code that share a name light up together; `.beside` keeps a figure in view while its text scrolls |
-| Frontmatter | `contents: true` for a contents rail, `display: condensed` for poster headings, `reply: true` for notes, `lang` and `labels` for a page in another language |
+| Frontmatter | `navigation: plain`, `sidebar` or `tabs` for a continuous page, contents rail or independent chapters, `look: quiet` for warm paper or `look: ./look.css` for your own styles, `reply: false` to turn off local notes, `lang` and `labels` for a page in another language |
 
 Pages follow the system's light or dark setting. A `.tsx` component whose first line is `"use client"` covers behaviour no component does. The skill ships two examples: a decision page, [`skills/explainer/example/`](skills/explainer/example/page.mdx), and a system tour, [`skills/explainer/example/tour/`](skills/explainer/example/tour/page.mdx).
 

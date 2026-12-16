@@ -274,7 +274,12 @@
 	white-space: nowrap;
 	font-weight: 500;
 }
+.mark:is(.yes, .part, .no, .unk) {
+	color: var(--_role-label);
+}
 .mark::before {
+	color: var(--_role-edge, currentColor);
+	background: var(--_role-fill, transparent);
 	content: "";
 	display: inline-block;
 	inline-size: 0.625rem;
@@ -285,29 +290,29 @@
 	vertical-align: -0.05em;
 }
 .mark.yes {
-	color: var(--ok);
+	--_role: var(--ok);
 }
 .mark.yes::before {
 	background: currentColor;
 }
 .mark.part {
-	color: var(--warn);
+	--_role: var(--warn);
 }
 .mark.part::before {
-	background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+	background: linear-gradient(90deg, currentColor 50%, var(--_role-fill) 50%);
 }
 .mark.no {
-	color: var(--bad);
+	--_role: var(--bad);
 }
 .mark.unk {
-	color: var(--info);
+	--_role: var(--info);
 }
 .mark.unk::before {
 	border-style: dotted;
 }
 /* A muted row mutes its marks too; the dot's shape still tells them apart. */
 .compare tr[data-state="out"] .mark {
-	color: var(--muted);
+	--_role: var(--muted);
 }
 /* On phones a table stays a table, and one too wide for the column scrolls sideways rather than crush its columns: in its
    .scroll box (pack writes one around a Markdown table, and Table draws one) it keeps its natural width, a cell wrapping only

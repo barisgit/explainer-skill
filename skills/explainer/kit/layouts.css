@@ -43,8 +43,12 @@
 		--pin-top: 1.5rem;
 		grid-row: 1;
 		position: sticky;
-		inset-block-start: var(--scrolly-top, var(--pin-top));
-		max-block-size: calc(100vh - 2 * var(--pin-top));
+		inset-block-start: max(
+			var(--scrolly-top, var(--pin-top)),
+			var(--reader-offset, 0px) +
+			var(--pin-top)
+		);
+		max-block-size: calc(100vh - 2 * var(--pin-top) - var(--reader-offset, 0px));
 		overflow: auto;
 	}
 	/* Scrolling is the control while kit:scrolly.js says so; the stepper keeps its keys while it has focus. */

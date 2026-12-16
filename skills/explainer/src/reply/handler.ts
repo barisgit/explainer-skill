@@ -66,7 +66,7 @@ const CORS = {
 
 /** Why publish refuses a page. */
 export const UNSENDABLE =
-	"the page cannot send replies: pack it with the current kit from a page.mdx with a reply question (Question, data-reply) or reply: true in its frontmatter";
+	"the page cannot send replies: repack with the current kit and omit reply: false or add a reply question (Question, data-reply)";
 
 const json = (status: number, body: unknown) =>
 	new Response(JSON.stringify(body), {

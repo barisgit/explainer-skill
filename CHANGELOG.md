@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The default is white or black with a teal accent, neutral surfaces and lightly tinted, outlined diagram roles. `look: quiet` brings back warm paper and larger headings. Use `--raised` and `--hover-fill` for floating controls and hover states.
+- Navigation, Notes and the native theme picker share one bar. Notes are local by default (#382). Set `reply: false` to disable annotations without losing questions. Copy only posts to a parent with `reply: true` and a same-origin HTTP(S) frame. Sending to an endpoint still takes a separate click.
+- Fences have Wrap and Copy; add `filename="src/run.ts"` after the language. Expand diagrams, plots, charts and labelled images for a closer look (`data-zoom="off"` opts out). Translate the new controls with `kit labels`.
+
+- Choose `navigation: plain`, `sidebar` or `tabs` in frontmatter. Tabs use the overview’s `##` sections, `data-nav` for short labels and ordinary links for deep links. Printing shows every chapter. `check` discovers inactive chapters as views (`--view all` for all of them). Omitted navigation and existing `contents: true` pages keep their behaviour.
+
 - A `<Sim lab inset={{ left: 32, top: 8 }}>` (CSS px, both optional) lines its Play row, caption, text readout and panel top up on a plot that keeps room for a y axis and tick labels: draw from `view.inset.left` and `view.inset.top` and the parts stand on the axis. Without `inset` they stand on the canvas's start edge and top (the readout was inset 12 px). `bun run stories` measures it.
 
 ## v0.24.1

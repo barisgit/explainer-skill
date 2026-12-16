@@ -290,7 +290,7 @@ var contract = new Promise((ready) => {
 test("a Chart's title takes a heading's text size, its subtext the label size; an author's size wins (#190)", () => {
 	const titled = (title: object) => texts(copy({ ...PAYBACK, title }, ""));
 	const own = titled({ text: "Heating", subtext: "Years to pay back" });
-	expect(own.find((t) => t.text === "Heating")?.size).toBe(17);
+	expect(own.find((t) => t.text === "Heating")?.size).toBe(16);
 	expect(own.find((t) => t.text === "Years to pay back")?.size).toBe(13);
 	expect(
 		titled({ text: "Heating", textStyle: { fontSize: 24 } }).find((t) => t.text === "Heating")

@@ -17,9 +17,12 @@ export type KitScript =
 	| "echarts.js"
 	| "charts.js"
 	| "plot.js"
+	| "tabs.js"
 	| "views.js"
 	| "steps.js"
 	| "scrolly.js"
+	| "code.js"
+	| "viewer.js"
 	| "link.js"
 	| "recall.js"
 	| "keep.js"
@@ -134,6 +137,13 @@ const MARKERS: { html: string; code: (code: string) => boolean; scripts: KitScri
 	},
 	{ html: ".plot", code: matches(/\bPlot\.make\b/), scripts: ["plot.js"] },
 	{
+		html: ".chart, .plot, .mermaid, .schematic, .tree-diagram, img",
+		code: matches(
+			/\b(?:Charts|Plot)\.make\b|["'`](?:tree-diagram|mermaid|schematic)["'`]|\(\s*["'`]img["'`]/,
+		),
+		scripts: ["viewer.js"],
+	},
+	{
 		html: "[data-view], details",
 		code: matches(
 			new RegExp(
@@ -179,9 +189,12 @@ const MARKERS: { html: string; code: (code: string) => boolean; scripts: KitScri
  */
 export const BEFORE_ISLANDS: KitScript[] = ["echarts.js", "charts.js", "plot.js"];
 export const AFTER_ISLANDS: KitScript[] = [
+	"tabs.js",
 	"views.js",
 	"steps.js",
 	"scrolly.js",
+	"code.js",
+	"viewer.js",
 	"link.js",
 	"recall.js",
 	"keep.js",

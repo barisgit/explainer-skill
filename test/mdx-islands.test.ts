@@ -417,8 +417,8 @@ describe("keeping inside an island", () => {
 	}, 30_000);
 
 	test("without reply the controls are kept by keep.js alone, and no reply bar shows", async () => {
-		const output = await pack("kept-alone", queuePage("title: Queues"));
-		expect(kitScriptsIn(output)).toEqual(["echarts", "charts", "steps", "keep"]);
+		const output = await pack("kept-alone", queuePage("title: Queues\nreply: false"));
+		expect(kitScriptsIn(output)).toEqual(["echarts", "charts", "steps", "viewer", "keep"]);
 		const reloaded = await inPage(output, async (cdp) => {
 			await act(cdp, `document.getElementById("scenario-burst").click()`, "0");
 			await load(cdp);
@@ -453,7 +453,7 @@ export function Reveal() {
 const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?: string }> = {
 	Chart: {
 		use: `<Chart label="Bars" option={{ xAxis: { type: "category", data: ["a"] }, yAxis: {}, series: [{ type: "bar", data: [1] }] }} />`,
-		scripts: ["echarts", "charts"],
+		scripts: ["echarts", "charts", "viewer"],
 	},
 	Controls: {
 		use: `<Controls id="set" controls={[{ id: "n", label: "N", toggle: true }]} />`,
@@ -461,11 +461,11 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?:
 	},
 	Explore: {
 		use: `<Explore label="Bars" controls={[{ id: "n", label: "N", toggle: true }]} frame={(on) => ({ plot: { categories: ["a"], series: [{ type: "bar", data: [on ? 2 : 1] }] } })} />`,
-		scripts: ["plot", "keep"],
+		scripts: ["plot", "viewer", "keep"],
 	},
 	Plot: {
 		use: `<Plot label="Bars" option={{ categories: ["a"], series: [{ type: "bar", data: [1] }] }} />`,
-		scripts: ["plot"],
+		scripts: ["plot", "viewer"],
 	},
 	Question: {
 		use: `<Question name="pick" legend="Pick one" options={["yes", "no"]} />`,
@@ -506,7 +506,7 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?:
 	},
 	TreeDiagram: {
 		use: `<TreeDiagram label="Tree" root={{ id: "r", keys: [5], children: [{ id: "a", keys: [1] }, { id: "b", keys: [7] }] }} chain />`,
-		scripts: ["link"],
+		scripts: ["viewer", "link"],
 	},
 	Records: {
 		use: `<Records id="plan" data={[{ id: "a", phase: "One", note: "Do it" }]} idField="id" fields={{ id: { label: "Task", kind: "text" }, phase: { label: "Phase", kind: "text" }, note: { label: "Note", kind: "text" } }} columns={["id"]} groupBy={["phase"]} detail="note" refField="phase" />`,
@@ -528,6 +528,9 @@ const HELPERS = ["scene", "rk4", "fieldLines", "fieldAt", "potential", "heatmap"
 /** Every name the kit exports to pages and client code. */
 const EXPORTED = [...Object.keys(COMPONENT_USES), ...NO_LATER_USE, ...HELPERS];
 
+/** Opt out of default notes to isolate the scripts inferred from the page and its client code. */
+const bare = (name: string, page: string) => pack(name, `---\nreply: false\n---\n${page}`);
+
 describe("kit scripts", () => {
 	test("a Question a client component reveals after a click brings reply.js, and its answer is kept", async () => {
 		dir.write(
@@ -537,7 +540,7 @@ describe("kit scripts", () => {
 				`<Question name="pick" legend="Pick one" options={{ yes: "Yes", no: "No" }} />`,
 			),
 		);
-		const output = await pack(
+		const output = await bare(
 			"ask",
 			'import { Reveal } from "./ask.tsx";\n\n# Ask\n\n<Reveal />\n',
 		);
@@ -556,7 +559,7 @@ describe("kit scripts", () => {
 		const scripts = async (name: string, jsx: string) => {
 			dir.write(`${name}.tsx`, revealing("Question", jsx));
 			const page = `import { Reveal } from "./${name}.tsx";\n\n# Check\n\n<Reveal />\n`;
-			return kitScriptsIn(await pack(name, page));
+			return kitScriptsIn(await bare(name, page));
 		};
 		const unit = `<Question name="unit" legend="Which one is energy?" options={["kW", "kWh"]} answer="kWh">A kWh is a kW for an hour.</Question>`;
 		expect(await scripts("check-later", unit)).toEqual(["keep"]);
@@ -586,7 +589,7 @@ export function Later({ id }: { id: string }) {
 		const scripts = async (name: string, props: string) => {
 			dir.write(`${name}.tsx`, later(props));
 			const page = `import { Later } from "./${name}.tsx";\n\n# Later\n\n<Later id="scale" />\n`;
-			return kitScriptsIn(await pack(name, page));
+			return kitScriptsIn(await bare(name, page));
 		};
 		expect(await scripts("later-id", "id={id}")).toEqual(["keep"]);
 		expect(await scripts("later-no-id", 'aria-label="Scale"')).toEqual([]);
@@ -616,8 +619,8 @@ export function Later({ id }: { id: string }) {
 			Object.entries(COMPONENT_USES).map(async ([name, { use, imports = "" }]) => {
 				dir.write(`later-${name}.tsx`, revealing(name, use, imports));
 				const [now, later] = await Promise.all([
-					pack(`now-${name}`, `import { ${name} } from "kit";\n${imports}\n\n# Now\n\n${use}\n`),
-					pack(
+					bare(`now-${name}`, `import { ${name} } from "kit";\n${imports}\n\n# Now\n\n${use}\n`),
+					bare(
 						`later-${name}`,
 						`import { Reveal } from "./later-${name}.tsx";\n\n# Later\n\n<Reveal />\n`,
 					),

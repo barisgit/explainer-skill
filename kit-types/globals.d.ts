@@ -373,6 +373,12 @@ declare var ReplySend: (options: ReplySendOptions) => {
 	/** The name field and Send button, with Send's messages going to `status`; null without an endpoint. */
 	controls(status: HTMLElement): { reader: HTMLElement; button: HTMLButtonElement } | null;
 };
+declare var ViewsRail: (nav: HTMLElement, toggle: HTMLButtonElement) => void;
+declare var ViewsTabs: (
+	chapters: { section: HTMLElement; text: string; route: string | null }[],
+	label: string,
+	anchorId: (el: HTMLElement, text: string, fallback: string, n: number) => string,
+) => ((hash: string) => void) | null;
 declare var ViewsNav: (options: {
 	views: HTMLElement[];
 	canonical: (hash: string) => string;
@@ -383,6 +389,7 @@ declare var ViewsNav: (options: {
 	kitText: KitText<"overview" | "contents" | "breadcrumb">;
 }) => {
 	revisited(): boolean;
+	returnsHome(link: Element | null): boolean;
 	savedHash(): string | null;
 	replace(hash: string): void;
 	show(view: HTMLElement | null, hash: string): void;

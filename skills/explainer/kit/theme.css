@@ -1,7 +1,9 @@
-/* theme: quiet warm-paper house style; page shell, figures, controls, charts, diagrams, views, trees.
+/* theme: neutral white or black page, teal accent (look: quiet for warm paper); page shell, figures, controls, charts, diagrams, views, trees.
    One loud thing per screen, the headline; everything else is set in plain sentence case and recedes. Labels keep the case you write.
    Three text roles: display, --size-text and --size-label (figures, controls, captions). Headings have their own scale:
    h1 at --size-headline, h2 at --size-display and h3 (a topic in a section) at 19px.
+   --surface and --sunken separate content, --raised backs floating controls and --hover-fill veils a hovered item.
+   Role colours (--info, --ok, --warn, --bad) set diagram labels, outlines and soft fills, and a verdict mark's text and dot.
    Per topic, choose the accent (from the subject or a brand), dark enough for white text in light mode and light in dark mode
    (--accent-ink sets the text on it):
      :root { --accent: light-dark(#1f5fbf, #7fb0ff); }   (soft tints, focus, charts and diagrams follow it; links are ink, and --link: var(--accent) on :root colours them)

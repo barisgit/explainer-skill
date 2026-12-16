@@ -4,6 +4,10 @@
    and the readout, Play and Reset in a strip under the screen, so nothing covers the drawing. Figures only to look at stay plain. Text in Geist, measured values in
    Geist Mono; no font of its own. Beyond tokens it restyles kit classes, which a look may (kit looks). */
 :root {
+	--prose-scale: 1.0625;
+	--warn: light-dark(#8a5a00, #e8b94a);
+	--radius-lg: 0.625rem;
+	--raised: light-dark(#fafaf7, #17181b);
 	--bg: light-dark(#f1f1ed, #0e0f11);
 	--surface: light-dark(#fafaf7, #17181b);
 	--sunken: light-dark(#e7e7e2, #1b1c20);

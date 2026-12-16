@@ -1,11 +1,11 @@
-/* code: code fences coloured when you pack, in light and dark: no script ships, and only a page with a fence carries this file.
+/* code: code fences coloured when you pack, in light and dark: Wrap and Copy only ship on pages with a fence.
    ```ts, tsx, js, json, sh, python, c, vhdl, css, html, diff, yaml, sql, rust, go and other common languages are coloured; any
-   other stays plain.
+   other stays plain. The heading shows the language as written; add filename="src/run.ts" after it to name the file.
    A ```diff fence tints its inserted and deleted lines; ```diff-python (diff-ts, diff-<any language above>) also colours the code
    after each +, - or space as that language. pack fails on a diff-<language> it does not colour.
    A mark after the language links code with the prose that shares its ref (kit link): ref:name="text" wraps every place the
    fence writes that text in <span data-ref="name">.
-     ```ts ref:call="api.call"
+     ```ts filename="src/run.ts" ref:call="api.call"
      const user = await api.call("user");
      ```
      Each <span data-ref="call">call</span> waits for the server.
@@ -14,17 +14,93 @@
    link only with a partner outside it. Tabs are 4 columns wide; on a phone they are 2, and a long line wraps under its own
    start. */
 
-/* Each line (pack's span.code-line, --indent its leading whitespace in columns at the phone's tab-size of 2) is a block
-   container, so its tabs measure in the code's font, not the pre's. On a phone and on paper a wrapped line continues 2ch
-   further in than its own start. */
+/* Keep pre as both the layout child and the scroller. The heading stays in reach when a line scrolls sideways. */
+pre:has(> .code-head) {
+	padding-block: var(--space-2) var(--space-4);
+	border-radius: var(--radius-lg);
+	box-shadow: inset 0 0 0 1px var(--rule);
+	line-height: 1.65;
+	letter-spacing: -0.012em;
+}
+.code-head {
+	position: sticky;
+	inset-inline-start: 0;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-2);
+	padding-block-end: var(--space-2);
+	white-space: normal;
+	overflow-wrap: anywhere;
+	letter-spacing: normal;
+	color: var(--muted);
+	font: 400 var(--size-label) / 1.3 var(--mono);
+}
+.code-head:empty {
+	display: none;
+}
+.code-name,
+.code-language:first-child {
+	color: var(--ink);
+	font-weight: 500;
+}
+.code-head button {
+	font: 500 var(--size-label) / 1.3 var(--font);
+	min-block-size: var(--control-sm);
+	padding: 0 var(--space-2);
+	background: none;
+	border: 0;
+	border-radius: var(--space-1);
+	cursor: pointer;
+}
+.code-head button:first-of-type {
+	margin-inline-start: auto;
+}
+.code-head button:hover {
+	color: var(--ink);
+	background: var(--hover-fill);
+}
+.code-head button[aria-pressed="true"] {
+	color: var(--accent);
+	background: var(--hover-fill);
+}
+
+/* A block container measures tabs in the code's font. Wrapped lines hang two columns past the indent,
+   capped so deeply nested code still has room. Pack measures indentation with two-column tabs. */
 .code-line {
 	display: inline-block;
+	--_hang: calc(min(var(--indent, 0), 6) * 1ch + 2ch);
 }
 @media (max-width: 40rem), print {
 	.code-line {
 		inline-size: 100%;
-		padding-inline-start: calc(var(--indent, 0) * 1ch + 2ch);
-		text-indent: calc(var(--indent, 0) * -1ch - 2ch);
+		padding-inline-start: var(--_hang);
+		text-indent: calc(-1 * var(--_hang));
+	}
+}
+@media screen {
+	pre[data-code-wrap="true"] {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		tab-size: 2;
+	}
+	pre[data-code-wrap="true"] .code-line {
+		inline-size: 100%;
+		padding-inline-start: var(--_hang);
+		text-indent: calc(-1 * var(--_hang));
+	}
+	pre[data-code-wrap="false"] {
+		white-space: pre;
+	}
+	pre[data-code-wrap="false"] .code-line {
+		inline-size: auto;
+		padding-inline-start: 0;
+		text-indent: 0;
+	}
+}
+@media print {
+	.code-head button {
+		display: none;
 	}
 }
 

@@ -62,7 +62,7 @@
    or style for the node is written on its shapes and wins. */
 .mermaid > svg .pele-node:is(.info, .ok, .warn, .bad) {
 	--_role: var(--info);
-	color: color-mix(in srgb, var(--_role) 40%, var(--ink));
+	color: var(--_role-label);
 }
 .mermaid > svg .pele-node.ok {
 	--_role: var(--ok);
@@ -79,8 +79,8 @@
 	> :is(rect, polygon, circle, ellipse, path):not(
 		:is(.is-lit, .is-now, [data-kit-state][data-state~="now"]) > *
 	) {
-	fill: color-mix(in srgb, var(--_role) 14%, var(--under));
-	stroke: var(--_role);
+	fill: var(--_role-fill);
+	stroke: var(--_role-edge);
 }
 /* An edge label's box masks the line under it, so a dimmed label dims by colour, its text mixed toward the tone as far as the
    other parts fade: a faded mask would let the line strike through the text. A lit edge's arrowhead takes the accent with it. */
@@ -148,7 +148,7 @@
 	height: 1.25rem;
 	padding: 0 var(--space-1);
 	border: 1px solid var(--ink);
-	border-radius: var(--radius-lg);
+	border-radius: 999px;
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: calc(1.25rem - 2px);

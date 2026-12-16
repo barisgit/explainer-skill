@@ -5,6 +5,7 @@ const dir = scratch();
 afterAll(dir.cleanup);
 
 const PAGE = `---
+reply: false
 lang: sl
 labels:
   checkAnswer: Preveri

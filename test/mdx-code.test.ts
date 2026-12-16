@@ -3,11 +3,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {
 	DESKTOP,
 	inPage,
+	load,
 	packedMdx,
 	packMdx,
 	pageContract,
 	runPacked,
 	scratch,
+	until,
+	WIDTHS,
 } from "./support.ts";
 
 const dir = scratch();
@@ -39,7 +42,8 @@ const textOf = (html: string) =>
 		.replaceAll("&quot;", '"')
 		.replaceAll("&amp;", "&");
 
-const codeOf = (html: string) => /<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(html)?.[1] ?? "";
+const codeOf = (html: string) =>
+	/<\/span><code\b[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(html)?.[1] ?? "";
 
 /** A client module showing a fence from an .mdx fragment only after a click (Reveal), or as a filled view's record (Item). */
 const REVEAL_TSX = `"use client";
@@ -127,7 +131,22 @@ describe("code fences", () => {
 		);
 		expect(codeOf(plain)).toBe('<span class="code-line">++[>+&lt;-]</span>\n');
 		expect(plain).toContain(".code-line {");
-		expect(plain.match(/<script\b/g)).toHaveLength(1); // The shell's theme picker, not a code runtime.
+		expect(plain.includes("codeWrap")).toBe(true);
+	});
+});
+
+describe("fence metadata and loading", () => {
+	test("pack the filename and actual language separately from the copyable listing, without inert buttons", async () => {
+		const html = readFileSync(
+			await packedMdx(dir, "filename", PAGE.replace("```ts", '```ts filename="src/a & b.ts"')),
+			"utf8",
+		);
+		const pre = /<pre>([\s\S]*?)<\/pre>/.exec(html)?.[1] ?? "";
+		expect(pre).toContain('<span class="code-name">src/a &amp; b.ts</span>');
+		expect(pre).toContain('<span class="code-language">ts</span>');
+		expect(pre).not.toContain("<button");
+		expect(textOf(codeOf(html))).toBe(`${CODE}\n`);
+		expect(codeOf(html)).toContain('data-ref="call"');
 	});
 
 	test("cost a page with no fence nothing: no line layout, token colours or lit-code rules", async () => {
@@ -139,7 +158,7 @@ describe("code fences", () => {
 			),
 			"utf8",
 		);
-		expect(html).not.toMatch(/code-line|tok-|pre \[data-ref\]/);
+		expect(html).not.toMatch(/codeWrap|code-line|tok-|pre \[data-ref\]/);
 	});
 
 	test.each([
@@ -165,6 +184,7 @@ describe("code fences", () => {
 	test.each([
 		['```ts ref:call="api.cal1"', 'code.mdx:3: ref:call: the code has no "api.cal1"'],
 		["```ts title=run.ts", 'code.mdx:3: pack does not read "title=run.ts"'],
+		["```ts filename=a filename=b", "code.mdx:3: write one nonempty filename"],
 		["```diff-brainfuck", 'code.mdx:3: pack colours no "brainfuck" in diff-brainfuck'],
 		[
 			'```ts ref:call="api.call" ref:run="call("',
@@ -175,7 +195,9 @@ describe("code fences", () => {
 		expect(result.code).not.toBe(0);
 		expect(result.stderr).toContain(message);
 	});
+});
 
+describe("fence layout and linking", () => {
 	test("indent tabs 4 columns wide, 2 on a phone and paper, where a long line wraps under its own start, and light with the prose (#166, #154)", async () => {
 		const output = await packedMdx(dir, "lines", PAGE);
 		writeFileSync(output, readFileSync(output, "utf8").replace("</body>", LINES_CONTRACT));
@@ -193,7 +215,7 @@ describe("code fences", () => {
 		const output = await packedMdx(
 			dir,
 			"alone",
-			'# Alone\n\n```ts ref:call="api.call"\napi.call(1);\napi.call(2);\n```\n',
+			'---\nreply: false\n---\n# Alone\n\n```ts ref:call="api.call"\napi.call(1);\napi.call(2);\n```\n',
 		);
 		const linked = await inPage(output, (cdp) =>
 			cdp.evaluate<string[]>(
@@ -249,7 +271,7 @@ describe("diff fences", () => {
 		const page = `# Diff\n\n\`\`\`diff-python\n${diff}\n\`\`\`\n\n\`\`\`diff\n+plain\n\`\`\`\n`;
 		const html = readFileSync(await packedMdx(dir, "diff", page), "utf8");
 		const [python = "", plain = ""] = [
-			...html.matchAll(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g),
+			...html.matchAll(/<\/span><code\b[^>]*>([\s\S]*?)<\/code><\/pre>/g),
 		].map((match) => match[1]);
 		expect(textOf(python)).toBe(`${diff}\n`);
 		expect(python).toContain('<span class="code-line">--- a/run.py</span>');
@@ -268,3 +290,108 @@ describe("diff fences", () => {
 		expect(html).toContain(".code-inserted {");
 	});
 });
+
+describe("fence reader controls", () => {
+	test("copy the exact listing, falling back to selecting only code if clipboard access is denied", async () => {
+		const source = "\tconst x = '<>&';  \n\n  log(x);\n";
+		const output = await packedMdx(
+			dir,
+			"copy",
+			`---
+labels:
+  codeCopy: Copy listing
+  codeCopied: Done
+  codeSelected: Selection ready
+---
+# Copy
+
+\`\`\`ts filename=example.ts ref:call="log"
+${source}\`\`\`
+`,
+		);
+		const result = await inPage(output, (cdp) =>
+			cdp.evaluate(
+				`(async () => {
+			const button = document.querySelector('.code-head button:last-child');
+			let copied;
+			const clipboard = { writeText: async value => { copied = value; } };
+			Object.defineProperty(navigator, 'clipboard', {value: clipboard});
+			const start = button.textContent;
+			button.click(); await new Promise(requestAnimationFrame);
+			const success = button.textContent;
+			clipboard.writeText = async () => { throw Error('denied'); };
+			button.click(); await new Promise(requestAnimationFrame);
+			return [start, button.getAttribute('aria-live'), copied, success, button.textContent, getSelection().getRangeAt(0).toString()];
+		})()`,
+				true,
+			),
+		);
+		expect(result).toEqual(["Copy listing", "polite", source, "Done", "Selection ready", source]);
+	}, 30_000);
+
+	test("enhance a late-mounted island fence, wrap by width and ignore the reader override on paper", async () => {
+		const output = await packedMdx(
+			dir,
+			"controls",
+			'import { Reveal } from "./reveal.tsx";\n\n# Later\n\n<Reveal />\n',
+			{
+				"snippet.mdx": `\`\`\`txt\n${"word".repeat(100)}\n\`\`\`\n`,
+				"reveal.tsx": REVEAL_TSX,
+			},
+		);
+		for (const viewport of WIDTHS) {
+			const narrow = viewport.width === 390;
+			await inPage(
+				output,
+				async (cdp) => {
+					const states = await cdp.evaluate(
+						`(async () => {
+					[...document.querySelectorAll('button')].find(b => b.textContent === 'Show').click();
+					await new Promise(requestAnimationFrame);
+					const pre = document.querySelector('pre');
+					const wrap = pre.querySelector('button[aria-pressed]');
+					const read = () => [wrap.getAttribute('aria-pressed'), pre.scrollWidth <= pre.clientWidth];
+					const before = read(); wrap.click(); const after = read();
+					if (wrap.getAttribute('aria-pressed') === 'true') wrap.click();
+					return [before, after];
+				})()`,
+						true,
+					);
+					expect(states).toEqual([
+						[String(narrow), narrow],
+						[String(!narrow), !narrow],
+					]);
+					await cdp.send("Emulation.setEmulatedMedia", { media: "print" });
+					expect(
+						await cdp.evaluate(`(() => {
+					const pre = document.querySelector('pre');
+					return pre.scrollWidth <= pre.clientWidth && [...pre.querySelectorAll('button')].every(b => !b.getClientRects().length);
+				})()`),
+					).toBe(true);
+				},
+				viewport,
+			);
+		}
+	}, 30_000);
+});
+
+test("adding a fence header preserves a reader's existing part note", async () => {
+	const path = await packedMdx(
+		dir,
+		"legacy-anchor",
+		'# Reading\n\n```ts ref:call="api.call"\napi.call();\n```\n',
+	);
+	await inPage(path, async (cdp) => {
+		// Before the header shipped, code was the first child of pre.
+		await cdp.evaluate(`(() => {
+   document.querySelector('.code-head').remove();
+   document.querySelector('pre [data-ref]').click();
+   document.querySelector('.reply-hint').click();
+   const area=document.querySelector('.reply-note-pop textarea');
+   area.value='Check the argument'; area.dispatchEvent(new Event('input',{bubbles:true}));
+   document.querySelector('.reply-note-pop .primary').click();
+  })()`);
+		await load(cdp);
+		expect(await until(cdp, `!!document.querySelector('.code-head + code .is-noted')`)).toBe(true);
+	});
+}, 30000);

@@ -43,10 +43,10 @@ const ROOT_BLOCK = /^:root \{\n([\s\S]*?)^\}\n?/gm;
 const FACE = /^@font-face \{[\s\S]*?^\}\n?/gm;
 const rootBlocks = (css: string) => [...css.matchAll(ROOT_BLOCK)].map((match) => match[1]).join("");
 
-/** Each look by name with its file's text: Quiet+ (the kit's own, no file), the kit's looks, and custom-look.css, a page's own. */
+/** Each look by name with its file's text: Neutral (the kit's own, no file), the kit's looks, and custom-look.css, a page's own. */
 function looks(): [string, string][] {
 	return [
-		["quiet", ""],
+		["neutral", ""],
 		...lookNames().map((name): [string, string] => [
 			name,
 			readFileSync(lookFile(name), "utf8").replaceAll(

@@ -254,7 +254,10 @@ describe("self-check Question across reloads and later renders", () => {
 		const output = await packedMdx(
 			dir,
 			"self-check",
-			`import { Question } from "kit";
+			`---
+reply: false
+---
+import { Question } from "kit";
 
 # Study
 

@@ -1,0 +1,96 @@
+/* Chapter navigation, distinct from a segmented choice inside a figure. */
+@media screen {
+	.reader-bar .chapter-tabs[role="tablist"] {
+		display: flex;
+		gap: var(--space-4);
+		/* Hang the first tab's focus inset outside the title edge. */
+		margin-inline: calc(-1 * var(--space-1)) auto;
+		min-inline-size: 0;
+		padding: 0;
+		border-radius: 0;
+		background: none;
+		scrollbar-width: thin;
+	}
+	.in-view .reader-bar .chapter-tabs[role="tablist"] {
+		display: none;
+	}
+	@media (max-width: 44rem) {
+		:root:not(.in-view):has(.reader-bar > .chapter-tabs) {
+			--reader-offset: calc(var(--reader-row) + var(--control-md));
+		}
+		:root:not(.in-view) .reader-bar:has(> .chapter-tabs) {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+		.reader-bar .chapter-tabs[role="tablist"] {
+			order: 1;
+			flex-basis: 100%;
+			gap: var(--space-2);
+			--_tab-height: var(--control-md);
+		}
+		.reader-bar .scheme-control {
+			min-block-size: var(--reader-row);
+		}
+	}
+	.page[data-navigation="tabs"] .masthead {
+		padding: 0;
+		border: 0;
+		margin-block-end: var(--space-4);
+	}
+	/* Outrank the segmented control's selected state without changing tabs inside a figure. */
+	.reader-bar .chapter-tabs > button[role="tab"] {
+		flex: none;
+		background: none;
+		border: 0;
+		border-block-end: 2px solid transparent;
+		border-radius: 0;
+		padding: 0 var(--space-1);
+		min-block-size: var(--_tab-height, var(--reader-row));
+		color: var(--muted);
+		font-weight: 500;
+		box-shadow: none;
+		outline-offset: -2px;
+	}
+	.reader-bar .chapter-tabs > button[aria-selected="true"] {
+		border-block-end-color: var(--accent);
+		color: var(--ink);
+	}
+	.reader-bar .chapter-tabs > button[role="tab"]:hover {
+		color: var(--ink);
+	}
+	@media (forced-colors: active) {
+		.reader-bar .chapter-tabs > button[aria-selected="true"] {
+			border-block-end-color: Highlight;
+		}
+	}
+	.page [data-overview] > section[role="tabpanel"] {
+		margin-block: 0;
+		scroll-margin-block-start: var(--chapter-start, var(--space-4));
+	}
+	.page [data-overview] > section[role="tabpanel"]:not(.band) {
+		padding: 0;
+	}
+	.page section.minor[role="tabpanel"]:has(> [data-tab-title]):not([data-chapter-away]) {
+		display: block;
+	}
+	.page [data-overview] > [role="tabpanel"] :where([id]) {
+		scroll-margin-block-start: var(--space-4);
+	}
+	.page [data-chapter-away] {
+		display: none;
+	}
+	/* Leave a repeated title in the heading outline and in print. */
+	.page h2[data-tab-title] {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		margin: 0;
+		clip-path: inset(50%);
+	}
+}
+@media print {
+	.page [data-overview] > section[role="tabpanel"] {
+		padding: 0;
+	}
+}
