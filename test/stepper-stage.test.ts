@@ -4,8 +4,9 @@ import { inPage, packedMdx, scratch } from "./support.ts";
 const dir = scratch();
 afterAll(dir.cleanup);
 
+// At 1.2× the plain drawing must still be narrower than 66ch, so only staging makes it fill the text.
 const flow =
-	"```mermaid\nflowchart LR\n  a[Commit] --> b[Capture the state] --> c[Upload it] --> d[Restore it]\n```";
+	"```mermaid\nflowchart LR\n  a[Commit] --> b[Save] --> c[Upload it] --> d[Restore it]\n```";
 
 test("a Stepper's diagram is at least the text's width on desktop, a plain one keeps its own", async () => {
 	const output = await packedMdx(

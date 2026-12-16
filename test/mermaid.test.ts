@@ -33,9 +33,11 @@ test("a Mermaid fence renders to one SVG whose nodes and edges carry data-ref id
 	expect(result.code).toBe(0);
 	const html = readFileSync(output, "utf8");
 	expect(html).not.toContain("flowchart TD");
-	expect(html.match(/<svg /g)).toHaveLength(1);
+	// Count prerendered drawings, not the viewer script's icon template.
+	const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+	expect(main.match(/<svg /g)).toHaveLength(1);
 	for (const ref of ["api", "cache", "db", "e1", "L_cache_db_0"]) {
-		expect(html).toContain(`data-ref="${ref}"`);
+		expect(main).toContain(`data-ref="${ref}"`);
 	}
 	expect(html).not.toContain("fonts.googleapis.com");
 });

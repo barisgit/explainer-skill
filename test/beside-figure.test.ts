@@ -23,6 +23,8 @@ test("captioned drawings fit beside a full-width list, with the image inside its
 			(cdp) =>
 				cdp.evaluate(`(() => {
 			const box = (el) => el.getBoundingClientRect();
+			const bar = box(document.querySelector('.reader-bar'));
+			const available = innerHeight - bar.height - 48; // 24px clear above and below the panel
 			return [...document.querySelectorAll('.beside')].map((layout) => {
 				const [list, figure] = layout.children;
 				const drawing = [...figure.querySelectorAll('img, .schematic svg, .mermaid svg')].find((el) => box(el).height > 0);
@@ -47,8 +49,9 @@ test("captioned drawings fit beside a full-width list, with the image inside its
 						(img || drawing.parentElement.scrollWidth <= drawing.parentElement.clientWidth + 1) &&
 						(innerWidth < 3840 || d.left - lastInk <= 64),
 					pinnedHeight: !img || innerWidth < 896 ||
-						(f.height <= innerHeight - 48 && d.bottom <= f.bottom &&
-							d.height > (innerHeight - 48) * 0.85 && box(figure.lastElementChild).bottom <= f.bottom + 1),
+						(parseFloat(getComputedStyle(figure).top) === bar.height + 24 &&
+							f.height <= available && d.bottom <= f.bottom &&
+							d.height > available * 0.85 && box(figure.lastElementChild).bottom <= f.bottom + 1),
 				};
 			});
 		})()`),

@@ -62,10 +62,11 @@ async function press(cdp: Cdp, key: string, keyCode: number) {
 describe("shared controls", () => {
 	test("one set of controls drives the figures of three sections, by click and keyboard, on desktop and phone, and is kept across a reload", async () => {
 		const { output, html } = await packReport();
-		// One row of controls for the page, and the starting frame of each figure drawn in the page.
-		expect(html.match(/<div class="controls"/g)).toHaveLength(1);
+		// Count the page's controls and starting frames, not markup examples in script comments.
+		const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+		expect(main.match(/<div class="controls"/g)).toHaveLength(1);
 		expect(
-			html.match(/<div class="chart" role="img"[^>]*><div class="chart-drawn"[^>]*><svg/g),
+			main.match(/<div class="chart" role="img"[^>]*><div class="chart-drawn"[^>]*><svg/g),
 		).toHaveLength(2);
 		for (const viewport of WIDTHS) {
 			const state = await inPage(
