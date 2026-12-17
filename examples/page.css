@@ -1,9 +1,126 @@
-/* One example: the question it answers, its finding as the link to the page, and that page's opening figure. */
+.toc a {
+	padding-block: var(--space-2);
+	font-size: 0.875rem;
+}
+.masthead {
+	margin-block-end: var(--space-3);
+	padding: 0;
+	border: 0;
+}
+.masthead h1 {
+	margin: 0;
+	font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+.introduction,
+.links,
+.entry h2 a,
+.open-example {
+	display: flex;
+	align-items: center;
+}
+.introduction {
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-5);
+	font-size: 0.9375rem;
+	line-height: 1.55;
+	color: var(--muted);
+	margin-block-end: var(--space-8);
+}
+.links {
+	gap: var(--space-5);
+	font-size: 0.875rem;
+}
 .entry {
-	padding-block-end: 2rem;
-	/* The kit derives these from --accent on :root; restated here, they follow the entry's own accent. */
+	/* Derive the tints on the entry, where its own accent is known. */
 	--accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
 	--hollow: color-mix(in oklab, var(--accent) 18%, var(--bg));
+	scroll-margin-block-start: var(--space-4);
+	margin-block: 0 var(--space-8);
+	padding: var(--space-6) var(--space-6) var(--space-3);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-lg);
+}
+.entry:has(h2 a:is(:hover, :focus-visible)) {
+	border-color: var(--rule-strong);
+}
+.entry h2 {
+	max-inline-size: none;
+	margin: 0;
+	font-size: 1.375rem;
+}
+.entry h2 a {
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-3);
+	color: var(--ink);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+.open-example {
+	color: var(--accent);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.5;
+	letter-spacing: normal;
+	gap: var(--space-2);
+}
+.entry h2 a:hover .open-example {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.description {
+	color: var(--muted);
+	margin: var(--space-1) 0 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+.demo {
+	margin-block: var(--space-5);
+}
+.demo > :first-child {
+	margin-block-start: 0;
+}
+.demo > :last-child {
+	margin-block-end: 0;
+}
+/* A wide figure belongs inside the preview, not across the whole page. */
+.demo .wide {
+	margin-inline: 0;
+}
+.demo .tree-diagram {
+	padding-block: var(--space-3);
+}
+.prompt {
+	margin: 0;
+	max-inline-size: none;
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+.prompt p {
+	max-inline-size: 78ch;
+	margin-block: var(--space-2) var(--space-3);
+}
+@media (max-width: 45rem) {
+	.introduction {
+		font-size: 0.875rem;
+		margin-block-end: var(--space-6);
+	}
+	.entry {
+		padding: var(--space-4) var(--space-4) var(--space-2);
+	}
+	.entry h2 {
+		font-size: 1.1875rem;
+	}
+	.open-example {
+		font-size: var(--size-label);
+	}
+	.description {
+		margin-block-start: var(--space-2);
+	}
+	.demo {
+		margin-block: var(--space-3);
+	}
 }
 /* Each entry in its page's colours, copied from examples/<name>/colours.css: a page sets them on :root, which here is shared. */
 .entry.btree-index {
@@ -46,22 +163,4 @@
 }
 .entry.dijkstra {
 	--accent: light-dark(#6d28d9, #b794ff);
-}
-.ask {
-	margin: 0 0 0.4rem;
-	color: var(--muted);
-}
-/* The finding is the way into its page, so it reads as a link at rest: the kit's quiet underline, ink on hover. */
-.entry h2 a {
-	text-decoration-thickness: 2px;
-	text-underline-offset: 0.15em;
-}
-.entry h2 a::after {
-	content: " \2192";
-}
-/* The finding's number stays on one line, as the kit keeps a headline's. */
-@media (min-width: 40rem) {
-	.entry h2 em {
-		white-space: nowrap;
-	}
 }

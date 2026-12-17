@@ -1,10 +1,8 @@
 /**
- * Regenerates the README's media in `examples/media/` from the packed example pages: the hero clip, cut from several
- * pages, a card of each page's headline and complete opening figure, and animated WebP clips of interactions, each in light and in dark
- * (`<name>-light.webp`, `<name>-dark.webp`) so the README follows the viewer's theme. The gallery index needs none: it
- * draws the pages' own opening figures.
+ * Regenerates `examples/media/` in light and dark. The packed gallery supplies the README's B-tree lookup and
+ * four figures. The individual example pages supply the hero montage, opening cards and interaction clips.
  *
- *   bun run media [--keep] [hero | example ...]    everything, or only the hero or the named examples;
+ *   bun run media [--keep] [readme | hero | example ...]    everything, or just the named sets;
  *                                           --keep leaves the captured frames in a temp directory for inspection
  *
  * Needs Chrome (see CHROME in AGENTS.md) and ffmpeg with libwebp_anim on PATH.
@@ -16,6 +14,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { withPage } from "../skills/explainer/src/chrome.ts";
 import { record } from "./media/clip.ts";
 import { checkEncoders, encodeCard, encodeClip, sizeOf } from "./media/encode.ts";
@@ -49,7 +48,7 @@ const CLIP = {
 } as const;
 
 /**
- * The README's hero: what four pages do under the pointer, cut together. A B-tree lookup steps down the tree, a real data
+ * The hero montage: what three pages do under the pointer, cut together. A B-tree lookup steps down the tree, a real data
  * set answers a heatmap and a day picker, the theme picker turns a package treemap over, and a click opens the package.
  * Each scene holds its last state long enough to be read.
  */
@@ -200,7 +199,98 @@ function note(file: string, clip = false) {
 	written.push({ file: file.replace(`${ROOT}/`, ""), bytes: sizeOf(file), clip });
 }
 
-const pageUrl = (name: string) => `file://${join(ROOT, "examples", name, "index.html")}`;
+const pageUrl = (name: string) =>
+	Bun.pathToFileURL(join(ROOT, "examples", name, "index.html")).href;
+
+/** Hold each caption for reading, without the cursor or the transitions of a real-time clip. */
+async function lookup(cdp: Cdp, theme: Theme, work: string) {
+	const demo = ".entry.btree-index .demo";
+	await cdp.evaluate(`document.querySelector('${demo}').scrollIntoView({block: 'center'})`);
+	const frames: Frame[] = [];
+	for (let i = 0; i < 4; i++) {
+		if (i) {
+			await cdp.evaluate(`document.querySelector('${demo} [data-go="1"]').click()`);
+		}
+		await cdp.evaluate(
+			"new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))",
+			true,
+		);
+		const counter = await cdp.evaluate<string>(
+			`document.querySelector('${demo} .player output').textContent`,
+		);
+		if (counter !== `${i + 1} / 4`) {
+			throw new Error(`expected lookup step ${i + 1} of 4, got ${counter}`);
+		}
+		const { x, y, width, height } = await boxOf(cdp, demo);
+		const file = join(work, `lookup-${theme}-${i}.png`);
+		await screenshot(
+			cdp,
+			file,
+			{ x: x - 12, y: y - 8, width: width + 24, height: height + 16 },
+			0.67,
+		);
+		frames.push({ file, at: i * 1800 });
+	}
+	const out = join(OUT, `lookup-${theme}.webp`);
+	await encodeClip(frames, 1750, 91, out);
+	note(out, true);
+}
+
+const FIGURES = {
+	"fourier-series": ".stage",
+	"transmission-line": ".stage",
+	"node-modules": ".chart",
+	"saas-database": "table.compare",
+};
+
+/** Fit each live figure to a README column before capture. Leave out controls and the matrix's explanatory text. */
+const FIGURE_CSS = `
+	.entry .demo { width: 580px; margin-inline: auto; }
+	.entry .demo :is(.player, .sim-corner, .knob, .figure-zoom, .why) { display: none; }
+	.entry.node-modules .chart { block-size: 270px !important; }
+	.entry .scroll { overflow: visible; }
+	.entry table.compare { width: 100%; font-size: 13px; }
+	.entry .compare :is(td, th) { padding: 8px 5px; min-inline-size: 0; font-size: 12px; }
+	.entry .compare th { white-space: normal; }
+`;
+
+async function readme(theme: Theme, work: string) {
+	await withPage(async (cdp) => {
+		await open(cdp, pageUrl(""), { width: 1240, height: 910 }, theme, true);
+		await lookup(cdp, theme, work);
+		await open(cdp, pageUrl(""), VIEWPORT, theme, true);
+		await cdp.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
+			textContent: ${JSON.stringify(FIGURE_CSS)}
+		}))`);
+		for (const [name, target] of Object.entries(FIGURES)) {
+			const selector = `.entry.${name} .demo ${target}`;
+			await cdp.evaluate(
+				`(async () => {
+				document.querySelector('${selector}').scrollIntoView({block: 'center', behavior: 'instant'});
+				await document.fonts.ready;
+				for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+			})()`,
+				true,
+			);
+			const box = await boxOf(cdp, selector);
+			const png = join(work, `${name}-figure-${theme}.png`);
+			await screenshot(
+				cdp,
+				png,
+				{
+					x: Math.floor(box.x) - 2,
+					y: Math.floor(box.y) - 2,
+					width: Math.ceil(box.width) + 4,
+					height: Math.ceil(box.height) + 4,
+				},
+				0.85,
+			);
+			const out = join(OUT, `${name}-figure-${theme}.webp`);
+			await encodeCard(png, out);
+			note(out);
+		}
+	});
+}
 
 /** Writes each card in `theme`, from the page's top to the end of its opening figure. */
 async function cards(examples: Example[], theme: Theme, work: string) {
@@ -269,16 +359,22 @@ async function hero(theme: Theme, work: string) {
 	console.log(`${HERO.name}-${theme}: ${frames.length} frames`);
 }
 
+function selection(names: string[]) {
+	const examples = names.length ? EXAMPLES.filter((e) => names.includes(e.name)) : EXAMPLES;
+	const withHero = names.length === 0 || names.includes(HERO.name);
+	const withReadme = names.length === 0 || names.includes("readme");
+	if (examples.length === 0 && !withHero && !withReadme) {
+		throw new Error(
+			`no example named ${names.join(", ")}; known: readme, ${HERO.name}, ${EXAMPLES.map((e) => e.name).join(", ")}`,
+		);
+	}
+	return { examples, withHero, withReadme };
+}
+
 async function main(args: string[]) {
 	const keep = args.includes("--keep");
 	const names = args.filter((a) => a !== "--keep");
-	const examples = names.length ? EXAMPLES.filter((e) => names.includes(e.name)) : EXAMPLES;
-	const withHero = names.length === 0 || names.includes(HERO.name);
-	if (examples.length === 0 && !withHero) {
-		throw new Error(
-			`no example named ${names.join(", ")}; known: ${HERO.name}, ${EXAMPLES.map((e) => e.name).join(", ")}`,
-		);
-	}
+	const { examples, withHero, withReadme } = selection(names);
 	await checkEncoders();
 	if (names.length === 0) {
 		// A full run owns the directory: files from renamed or removed scenes go, so none is published stale.
@@ -288,6 +384,9 @@ async function main(args: string[]) {
 	const work = mkdtempSync(join(tmpdir(), "explainer-media-"));
 	try {
 		for (const theme of THEMES) {
+			if (withReadme) {
+				await readme(theme, work);
+			}
 			if (withHero) {
 				await hero(theme, work);
 			}

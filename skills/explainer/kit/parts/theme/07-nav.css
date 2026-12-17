@@ -167,16 +167,23 @@
 }
 .toc-toggle::before {
 	content: "";
-	inline-size: 0.4375rem;
-	block-size: 0.4375rem;
-	margin-inline: var(--space-1) var(--space-1);
-	border: solid var(--muted);
-	border-width: 0 1.5px 1.5px 0;
-	transform: rotate(-45deg);
-	transition: transform 0.2s var(--ease);
+	flex: none;
+	inline-size: 16px;
+	block-size: 14px;
+	border: 1.5px solid currentColor;
+	border-radius: 3px;
+	background: linear-gradient(
+		to right,
+		var(--_rail-fill, transparent) 4px,
+		currentColor 4px 5px,
+		transparent 5px
+	);
 }
 .toc-toggle[aria-expanded="true"]::before {
-	transform: rotate(45deg) translate(-0.125rem, -0.0625rem);
+	--_rail-fill: color-mix(in srgb, currentColor 22%, transparent);
+}
+.toc-toggle:dir(rtl)::before {
+	transform: scaleX(-1);
 }
 @media (max-width: 63.99rem) {
 	.toc {
