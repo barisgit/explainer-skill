@@ -16,7 +16,8 @@
      arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
      half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
      print get the plain Stepper with its controls.
-     The figure is its first child, in about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
+     Only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.
+     The figure gets about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
      <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
      .fig-side stands at the figure's end from 56rem, under it on a phone. .fig-over lays a few words or numbers over the
@@ -100,6 +101,10 @@
 	.scrolly > [data-stepper][data-live] > [data-captions] > li:not(.is-now) {
 		display: block;
 		visibility: visible;
+	}
+	/* The next caption is already readable prose. Fade future parts of the drawing, not words in the caption. */
+	.scrolly > [data-stepper] > [data-captions] [data-kit-state][data-state~="not-yet"] {
+		opacity: 1;
 	}
 }
 

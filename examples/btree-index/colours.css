@@ -2,3 +2,18 @@
 :root {
 	--accent: light-dark(#0f766e, #5eead4);
 }
+
+/* Scrolly pins one child. Keep both states and their captions in that same box. */
+.split-trees {
+	/* In a short window, scroll the pair with the page, not inside a clipped panel. */
+	max-block-size: none;
+	overflow: visible;
+}
+.split-trees > figure {
+	margin: 0;
+	text-align: center;
+}
+.split-trees > figure > :first-child {
+	margin: 0;
+	padding-block: var(--space-4) 0;
+}

@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { inPage, kitScriptsIn, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
@@ -60,6 +61,45 @@ test("layouts.css and scrolly.js come only with a page that uses them", async ()
 });
 
 const pinnedPage = scrollyPage.replace('<div class="scrolly">', '<div class="scrolly pinned">');
+
+test("the B-tree split keeps both trees and their captions in order throughout the scroll", async () => {
+	const file = dir.path("btree.html");
+	const source = join(import.meta.dir, "../examples/btree-index/page.mdx");
+	expect((await runCli(["pack", source, "-o", file])).code).toBe(0);
+	const sweep = `(async () => {
+			const root = document.querySelector('.scrolly [data-stepper]');
+			const top = root.getBoundingClientRect().top + scrollY;
+			const steps = new Set();
+			const gaps = [];
+			const seen = new Set();
+			const faded = new Set();
+			for (let offset = -innerHeight * 0.85; offset <= root.offsetHeight; offset += 40) {
+				scrollTo(0, top + offset);
+				await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+				const stage = root.firstElementChild.getBoundingClientRect();
+				const boxes = [...root.querySelectorAll('.tree-diagram > svg, figcaption')]
+					.map(el => el.getBoundingClientRect()).filter(box => box.height);
+				if (boxes.length !== 4) throw Error('Expected two trees and two captions');
+				for (let i = 1; i < boxes.length; i++) gaps.push(boxes[i].top - boxes[i-1].bottom);
+				boxes.forEach((box,i) => {
+					if (box.top >= 0 && box.bottom <= Math.min(innerHeight,stage.bottom + 1)) seen.add(i);
+				});
+				for (const term of root.querySelectorAll('[data-captions] [data-ref]')) {
+					if (getComputedStyle(term).opacity !== '1') faded.add(term.textContent);
+				}
+				steps.add([...root.querySelectorAll('[data-captions] li')].findIndex(li => li.classList.contains('is-now')) + 1);
+			}
+			return { steps: [...steps], ordered: Math.min(...gaps) >= 0, seen: seen.size, faded: [...faded] };
+		})()`;
+	for (const height of [400, 900]) {
+		const result = await inPage(file, (cdp) => cdp.evaluate(sweep, true), {
+			width: 1440,
+			height,
+			mobile: false,
+		});
+		expect(result).toEqual({ steps: [1, 2, 3, 4], ordered: true, seen: 4, faded: [] });
+	}
+}, 30_000);
 
 /** The step shown, the captions shown, and whether the player shows, after scrolling caption `at` (1-based) to the window's 60%. */
 type Read = { step: number; shown: number; player: boolean };
