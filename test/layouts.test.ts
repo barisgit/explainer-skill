@@ -66,6 +66,11 @@ test("the B-tree split keeps both trees and their captions in order throughout t
 	const file = dir.path("btree.html");
 	const source = join(import.meta.dir, "../examples/btree-index/page.mdx");
 	expect((await runCli(["pack", source, "-o", file])).code).toBe(0);
+	// The tree spacing must not make pack omit the page's two plots when scripts are off.
+	const drawn = readFileSync(file, "utf8").match(
+		/<div class="plot-area"[^>]*><div class="chart-drawn"[^>]*><svg/g,
+	);
+	expect(drawn ?? []).toHaveLength(2);
 	const sweep = `(async () => {
 			const root = document.querySelector('.scrolly [data-stepper]');
 			const top = root.getBoundingClientRect().top + scrollY;

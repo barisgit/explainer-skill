@@ -13,7 +13,8 @@
 	margin: 0;
 	text-align: center;
 }
-.split-trees > figure > :first-child {
+/* Only the responsive tree drawings, not the page's Plot boxes. */
+.split-trees > figure > [data-narrow] {
 	margin: 0;
 	padding-block: var(--space-4) 0;
 }
