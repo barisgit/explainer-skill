@@ -6,7 +6,7 @@
      play          { playing, onToggle? }: a button with data-play, aria-pressed while playing; the primary action when shown
      frame         { onClick?, disabled? }: an icon button with data-frame after Play: one frame on (kit Sim's lab)
      speeds        a rate switch you render, placed after Next: a bare Choice, its texts from speedText (¼×, 1×, 2×)
-     reset         { onClick?, disabled? }: starts again
+     reset         { onClick?, disabled? }: an icon to start again
      scrubber      { min, max?, value?, onInput? }: a range, data-keep="off" (time is not kept across reloads); max and value
                    left out are a kit script's to set
      count         the text of the output at the end, such as "3 / 7"
@@ -68,6 +68,7 @@ export function Transport(props: TransportProps) {
 					type="button"
 					class="btn primary"
 					data-play=""
+					title={leafText(play.playing ? "pause" : "play")}
 					aria-pressed={play.playing}
 					onClick={play.onToggle}
 				>
@@ -79,6 +80,7 @@ export function Transport(props: TransportProps) {
 					type="button"
 					class="btn"
 					data-frame=""
+					title={leafText("frame")}
 					aria-label={leafText("frame")}
 					disabled={frame.disabled}
 					onClick={frame.onClick}
@@ -101,6 +103,7 @@ export function Transport(props: TransportProps) {
 					type="button"
 					class="btn"
 					data-reset=""
+					title={leafText("reset")}
 					disabled={reset.disabled}
 					onClick={reset.onClick}
 				>
@@ -133,6 +136,7 @@ function compactPlayer({ label, play, reset, hidden }: TransportProps) {
 					type="button"
 					class="btn"
 					data-play=""
+					title={leafText(play.playing ? "pause" : "play")}
 					aria-pressed={play.playing}
 					aria-label={leafText(play.playing ? "pause" : "play")}
 					onClick={play.onToggle}
@@ -143,6 +147,7 @@ function compactPlayer({ label, play, reset, hidden }: TransportProps) {
 					type="button"
 					class="btn"
 					data-reset=""
+					title={leafText("reset")}
 					aria-label={leafText("reset")}
 					disabled={reset.disabled}
 					onClick={reset.onClick}

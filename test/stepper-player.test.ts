@@ -13,7 +13,7 @@ const LIST = `<ol data-captions=""><li>one</li><li>two</li><li>three</li></ol>`;
  * Each case twice: a Stepper (whose player is kit Transport, rendered hidden for steps.js to adopt) and the same stepper written
  * as attributes (whose player steps.js builds).
  */
-const CASES: Record<string, [stepper: string, attributes: string]> = {
+const CASES = {
 	plain: [
 		`<Stepper id="plain" captions={["one", "two", "three"]}>${PARTS}</Stepper>`,
 		`<figure class="fig" id="plain-attrs" data-stepper="">${PARTS}${LIST}</figure>`,
@@ -30,7 +30,7 @@ const CASES: Record<string, [stepper: string, attributes: string]> = {
 		`<Stepper id="parts" captionsFirst>${PARTS}</Stepper>`,
 		`<figure class="fig" id="parts-attrs" data-stepper="">${PARTS}</figure>`,
 	],
-};
+} satisfies Record<string, [stepper: string, attributes: string]>;
 
 /** A client component whose captions come and go under captionsFirst, so the player moves between its places. */
 const TOGGLE = `"use client";
@@ -61,6 +61,51 @@ const PLAYER_OF = `((id) => {
 
 /** Every case's player as the Stepper renders it and as steps.js builds it, on opening and after Next. */
 const PAIRS = `Object.fromEntries(${JSON.stringify(Object.keys(CASES))}.map((name) => [name, [${PLAYER_OF}(name), ${PLAYER_OF}(name + "-attrs")]]))`;
+
+test("navigation and playback stay quiet, with a visible choice, track and confirmation", async () => {
+	const output = await packedMdx(
+		dir,
+		"quiet",
+		`import { Stepper, Transport, Question } from "kit";
+
+# Actions
+
+${CASES.plain[0]}
+
+${CASES.timed[1]}
+
+<Transport reset={{}} />
+<div class="seg"><label><input type="radio" name="view" defaultChecked /><span>Table</span></label></div>
+<Question name="sum" legend="Total?" answer={3} />
+`,
+	);
+	await inPage(output, async (cdp) => {
+		const seen = await cdp.evaluate(`(() => {
+			const find = s => document.querySelector(s);
+			const clear = s => getComputedStyle(find(s)).backgroundColor === "rgba(0, 0, 0, 0)";
+			const icon = (s, side = "::before") => getComputedStyle(find(s), side).maskImage !== "none";
+			const left = s => find("#plain " + s).getBoundingClientRect().left;
+			const play = "#timed-attrs [data-play]";
+			find(play).click();
+			return {
+				quiet: ['#plain [data-go="-1"]', '#plain [data-go="1"]', play, '[data-reset]', '.seg'].every(clear),
+				arrows: icon('[data-go="-1"]') && icon('[data-go="1"]', '::after'),
+				between: left('[data-go="-1"]') < left("output") && left("output") < left('[data-go="1"]'),
+				play: icon(play) && find(play).title === "Pause",
+				reset: icon("[data-reset]") && find("[data-reset]").title === "Reset",
+				visible: ['.seg input:checked + span', '#timed-attrs input[type=range]', '.numeric-entry button'].every(s => !clear(s)),
+			};
+		})()`);
+		expect(seen).toEqual({
+			quiet: true,
+			arrows: true,
+			between: true,
+			play: true,
+			reset: true,
+			visible: true,
+		});
+	});
+}, 30_000);
 
 test("a Stepper's prerendered player, once steps.js adopts it, is the player steps.js builds for an attribute stepper", async () => {
 	const output = await packedMdx(

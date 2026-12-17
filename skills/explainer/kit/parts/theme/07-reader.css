@@ -38,7 +38,7 @@
 	.reader-bar .scheme-picker {
 		--control-h: var(--control-sm);
 		border: 0;
-		border-radius: var(--space-2);
+		border-radius: var(--control-radius);
 		background-color: transparent;
 		color: var(--muted);
 		padding: 0 var(--space-2);
@@ -130,9 +130,9 @@
 			inset: auto;
 			margin-block: var(--space-1);
 			min-inline-size: 9rem;
-			padding: var(--space-1);
+			padding: var(--control-inset);
 			border: 1px solid var(--rule);
-			border-radius: var(--radius-lg);
+			border-radius: min(var(--control-radius), var(--control-sm) / 2);
 			background: var(--raised);
 			color: var(--ink);
 			font: 500 var(--size-label) / 1.35 var(--font);
@@ -143,7 +143,11 @@
 			display: flex;
 			justify-content: space-between;
 			gap: var(--space-3);
-			border-radius: var(--space-2);
+			border-radius: max(
+				0px,
+				min(var(--control-radius), var(--control-sm) / 2) -
+				var(--control-inset)
+			);
 			background: none;
 			color: inherit;
 		}

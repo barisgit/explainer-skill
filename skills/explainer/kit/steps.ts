@@ -199,6 +199,11 @@
 			}
 		}
 
+		playLabel(key: "play" | "pause") {
+			this.play.textContent = kitText(key);
+			this.play.title = kitText(key);
+		}
+
 		/**
 		 * Writes the texts the stepper adds. Runs at every refresh and once more when the page's scripts have run, so labels the page
 		 * sets after this script reach a stepper drawn before them.
@@ -206,7 +211,7 @@
 		writeTexts() {
 			this.bar.setAttribute("aria-label", kitText("stepControls"));
 			this.back.textContent = kitText("back");
-			this.play.textContent = kitText(this.timer ? "pause" : "play");
+			this.playLabel(this.timer ? "pause" : "play");
 			this.next.textContent = kitText("next");
 			this.range.setAttribute("aria-label", kitText("step"));
 			// A stepper too short to step is not a control group (refresh), so it gets no name either.
@@ -232,7 +237,7 @@
 		stop() {
 			clearInterval(this.timer);
 			this.timer = undefined;
-			this.play.textContent = kitText("play");
+			this.playLabel("play");
 			this.play.setAttribute("aria-pressed", "false");
 		}
 
@@ -255,7 +260,7 @@
 				if (this.step === this.total) {
 					this.show(1, e.isTrusted);
 				}
-				this.play.textContent = kitText("pause");
+				this.playLabel("pause");
 				this.play.setAttribute("aria-pressed", "true");
 				this.timer = setInterval(
 					() => (this.step < this.total ? this.show(this.step + 1, e.isTrusted) : this.stop()),
@@ -276,9 +281,10 @@
 					return;
 				}
 				const { step, total } = this;
+				const forward = getComputedStyle(this.bar).direction === "rtl" ? -1 : 1;
 				const keys: Record<string, number> = {
-					ArrowLeft: step - 1,
-					ArrowRight: step + 1,
+					ArrowLeft: step - forward,
+					ArrowRight: step + forward,
 					Home: 1,
 					End: total,
 				};

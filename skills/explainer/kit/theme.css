@@ -66,7 +66,7 @@
    --dur-fast --dur --ease (motion); --lift (the colour of the kit's hint, popover and dialog shadows); --shadow-raised (callouts)
    and --shadow-floating (a recall), none in the kit's look. Every control: --control-sm --control-md --control-lg (heights),
    --control-radius, --control-fill --control-tray --control-edge --control-field, --control-strong (the primary),
-   --control-selected (the chosen one), --control-shadow, --track-size --track-fill --track-dark (sliders; --knob-tint on a figure).
+   --control-selected (the chosen one), --control-shadow, --track-size --track-fill --track-base --track-dark (sliders; --knob-tint on a figure).
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
    --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.
@@ -126,7 +126,7 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 			color-mix(in oklab, var(--ink) 35%, transparent) 0 calc(var(--_k) + 1px)
 		)
 		0 50% / 100% 0.375rem no-repeat padding-box,
-		var(--control-tray) padding-box;
+		var(--track-base) padding-box;
 }
 
 /* Keep transitions on the parts between steps, including when a ref loses its state. The old caption leaves the flow at once. */
@@ -273,7 +273,7 @@ svg.has-lit
 	padding: var(--space-3);
 	background: var(--surface);
 	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 	box-shadow: 0 16px 36px -14px var(--lift);
 }
 .reply-pop > p,
@@ -297,7 +297,7 @@ dialog.reply-dialog {
 	color: var(--ink);
 	background: var(--surface);
 	border: 1px solid var(--rule-strong);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 	box-shadow: 0 28px 64px -20px var(--lift);
 }
 dialog.reply-dialog::backdrop {

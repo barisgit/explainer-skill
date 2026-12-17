@@ -17,8 +17,8 @@ export const every = (s) => (
 	<>
 		<Row name="Buttons">
 			<Cell name="Primary"><button type="button" class="btn primary">Reply</button></Cell>
-			<Cell name="Secondary"><button type="button" class="btn">Copy</button></Cell>
-			<Cell name="Hover"><button type="button" class="btn" data-force="hover">Copy</button></Cell>
+			<Cell name="Secondary"><button type="button" class="btn">Close</button></Cell>
+			<Cell name="Hover"><button type="button" class="btn" data-force="hover">Close</button></Cell>
 			<Cell name="Pressed"><button type="button" class="btn" aria-pressed="true">Wide</button></Cell>
 			<Cell name="Ghost"><button type="button" class="reset">Reset</button></Cell>
 		</Row>
@@ -70,14 +70,14 @@ Every control the kit draws, in every state at once, in light and dark. Every on
 | Role | Token | Neutral |
 |---|---|---|
 | Height | `--control-sm`, `--control-md`, `--control-lg` | 32, 40, 48 px; 44 on a touch screen |
-| Corner | `--control-radius` | 12 px |
-| Fill and tray | `--control-fill`, `--control-tray` | ink at 7% |
+| Corner | `--control-radius` | 6 px |
+| Fill and tray | `--control-fill`, `--control-tray` | transparent until hover or selection |
 | Primary | `--control-strong` | ink |
 | Chosen | `--control-selected`, `--control-selected-edge` | the accent's tint and edge |
 | Hover, pressed | `--control-hover`, `--control-press` | a veil of the text's colour |
 | Focus | `--ring`, `--ring-offset` | one accent ring, 2 px out |
 | Field | `--control-field`, `--control-edge` | the surface, a firm hairline |
-| Slider | `--track-size`, `--track-fill`, `--track-dark` | a 22 px bar in the accent, 72% of it in dark |
+| Slider | `--track-size`, `--track-base`, `--track-fill`, `--track-dark` | a 22 px bar in the accent, 72% of it in dark |
 
 ## Buttons
 
@@ -117,9 +117,9 @@ Every control the kit draws, in every state at once, in light and dark. Every on
 
 ## Corners
 
-One token, `--control-radius`, sets every corner: 12 px, a pill and 8 px. A cell inside a tray takes the tray's corner less its 4 px inset, so the corners nest; a box that can wrap (a tile, a text area) stops at 12 px.
+One token, `--control-radius`, sets the controls’ corners: 6 px, a pill and 8 px. A cell inside a tray takes the tray's corner less its 4 px inset, so the corners nest; a box that can wrap (a tile, a text area) stops at 12 px.
 
-<Sides id="radius" draw={every} sides={[["12 px (default)", ""], ["Pill, 999 px", "radius-pill"], ["8 px", "radius-8"]]} />
+<Sides id="radius" draw={every} sides={[["6 px (default)", ""], ["Pill, 999 px", "radius-pill"], ["8 px", "radius-8"]]} />
 
 ## Primary: ink or accent
 

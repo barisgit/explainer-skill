@@ -1,6 +1,6 @@
 /* theme part: control row, fields, segmented choice, toggle, inputs, buttons, tabs. The range and the knob are in 04-knob.css,
    playback in 04-player.css, a Question's answers in 04-question.css. */
-/* One control system on the --control-* tokens (01-base.css): three heights, one corner, a quiet fill for secondaries, the
+/* One control system on the --control-* tokens (01-base.css): three heights, one corner, no fill at rest for secondaries, the
    strong fill for the one primary, one chosen state (a tint and edge of the accent), one focus ring, a veil for hover and press,
    text at the label's size. Fields and boxes take an edge at 3:1 on every tone. */
 /* Controls: a row right above the figure it acts on. Field captions keep the case you write. Every control in a row is one
@@ -156,8 +156,7 @@ legend {
 		translate var(--dur-fast) var(--ease),
 		--_veil var(--dur-fast);
 }
-/* Buttons: one primary (the strong fill), secondaries in the quiet fill, ghosts (Reset, Show more, a view's way back) with no
-   fill until pointed at. A context sets --control-h for the buttons it holds. */
+/* Ink for confirmation, unfilled secondary actions, muted utilities. A look can still give every key a fill. */
 :is(.btn, .reset, .expand, .back) {
 	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
@@ -185,13 +184,13 @@ legend {
 	box-shadow: none;
 	translate: 0 var(--control-press-shift);
 }
-.btn.primary {
+/* Playback and copy still identify their main action in markup without giving it a solid face. */
+.btn.primary:where(:not(.player > *, .reply-copy)) {
 	border-color: transparent;
 	background-color: var(--control-strong);
 	color: var(--control-on-strong);
 }
-/* Only what can act now is filled: a primary that cannot (Next on the last step) takes the secondary's material, and every
-   disabled button fades. */
+/* A disabled primary takes the secondary material, and every disabled button fades. */
 .btn.primary:disabled {
 	border-color: var(--control-fill-edge);
 	background-color: var(--control-fill);

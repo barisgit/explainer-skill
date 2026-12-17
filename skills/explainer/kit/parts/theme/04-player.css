@@ -1,8 +1,4 @@
-/* theme part: playback, after 04-controls.css, whose .btn and .seg it adjusts. */
-/* Playback (kit Transport, steps.js): Back / Play / Next, speeds, Reset, a range over the steps and a count. Play or Pause is the
-   one primary, an icon button of the control's height (the button's text stays its name, unseen); Back and Next are
-   secondaries; speeds a choice of the same height, so the row shares one axis; Reset a ghost; the count is tabular. The scrubber wraps whole to a row of its own on a
-   phone, taking the count with it. */
+/* Transport and steps.js: direction stays visible, icons keep their translated names, and a range wraps onto its own row. */
 .player {
 	display: flex;
 	flex-wrap: wrap;
@@ -16,64 +12,88 @@
 	inline-size: auto;
 }
 .player > output {
-	min-inline-size: 4.5ch;
+	min-inline-size: var(--_count-width, 4.5ch);
 	color: var(--muted);
-	text-align: end;
+	text-align: var(--_count-align, end);
 	white-space: nowrap;
 }
 .player [data-play] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3.6v8.8l7-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-	inline-size: var(--_h);
-	padding: 0;
-	font-size: 0;
 }
 /* Step (kit Sim's lab): one frame on, a secondary icon button beside Play. */
 .player [data-frame] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.6v8.8l6.6-4.4z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='11.2' y='3.2' width='1.8' height='9.6' rx='0.6'/%3E%3C/svg%3E");
-	inline-size: var(--_h);
-	padding: 0;
-	font-size: 0;
 }
 .player [data-play][aria-pressed="true"] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3.5' y='3' width='3.2' height='10' rx='1'/%3E%3Crect x='9.3' y='3' width='3.2' height='10' rx='1'/%3E%3C/svg%3E");
 }
-.player :is([data-play], [data-frame], .compact > [data-reset])::before {
+.player [data-reset] {
+	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.6a4.9 4.9 0 1 0 1.4-4'/%3E%3Cpath d='M4.2 1.9v3h3'/%3E%3C/svg%3E");
+}
+/* When only the two directions and count show, read them as one page turn. The DOM and tab order stay Back, Next. */
+.player:has(> [data-go]):not(:has(> :not([hidden], [data-go], output))) {
+	gap: var(--space-1);
+	--_count-align: center;
+	--_count-width: 6ch;
+	--_next-order: 1;
+}
+.player [data-go="1"] {
+	order: var(--_next-order, 0);
+}
+.player [data-go] {
+	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m6 3.5 4.5 4.5L6 12.5' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
+	padding-inline: var(--space-2);
+	gap: var(--space-1);
+}
+/* dir is inherited; keep nested changes of direction on browsers predating :dir(). */
+[dir="rtl" i] {
+	--_forward: -1;
+}
+[dir="ltr" i] {
+	--_forward: 1;
+}
+.player [data-go="-1"]::before {
+	transform: scaleX(calc(-1 * var(--_forward, 1)));
+}
+.player [data-go="1"]::after {
+	transform: scaleX(var(--_forward, 1));
+}
+/* The same copy silhouette on a code fence and in the reply dialog. */
+:root {
+	--_copy-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='5.5' y='5.5' width='8.5' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 3.5v-.4A1.1 1.1 0 0 0 9.4 2H3.5A1.5 1.5 0 0 0 2 3.5v5.9a1.1 1.1 0 0 0 1.1 1.1h.4'/%3E%3C/svg%3E");
+}
+.btn.reply-copy {
+	--_icon: var(--_copy-icon);
+}
+.player :is([data-play], [data-frame], [data-reset]),
+.btn.reply-copy {
+	inline-size: var(--_h);
+	padding: 0;
+	font-size: 0;
+}
+.player :is([data-play], [data-frame], [data-reset], [data-go="-1"])::before,
+.player [data-go="1"]::after,
+.btn.reply-copy::before {
 	content: "";
+	flex: none;
 	inline-size: 1rem;
 	block-size: 1rem;
 	background: currentColor;
+	-webkit-mask: var(--_icon) center / contain no-repeat;
 	mask: var(--_icon) center / contain no-repeat;
 }
-/* Reset is a ghost beside the transport. */
-.player > [data-reset] {
-	border-color: transparent;
-	background-color: transparent;
-	box-shadow: none;
-	color: var(--muted);
-}
-.player > [data-reset]:hover:not(:disabled) {
-	color: var(--ink);
-}
-/* The figure-corner player: icon buttons in the quiet fill, kept opaque over the drawing (the fill laid on the tone under it). */
+/* Keep the icon legible over a moving drawing without painting the whole button. */
 .player.compact {
 	gap: var(--space-1);
 	padding: 0;
 }
 .player.compact > .btn {
-	inline-size: var(--_h);
-	padding: 0;
-	border-color: var(--control-fill-edge);
-	background:
-		linear-gradient(color-mix(in oklab, currentColor var(--_veil), transparent) 0 0),
-		linear-gradient(var(--control-fill) 0 0), var(--under);
-	color: var(--ink);
-	font-size: 0;
-}
-.player.compact > [data-reset] {
-	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.6a4.9 4.9 0 1 0 1.4-4'/%3E%3Cpath d='M4.2 1.9v3h3'/%3E%3C/svg%3E");
+	filter: drop-shadow(0 0 1px var(--under)) drop-shadow(0 0 2px var(--under));
 }
 @media (forced-colors: active) {
-	.player :is([data-play], [data-frame], .compact > [data-reset])::before {
+	.player .btn::before,
+	.player .btn::after,
+	.btn.reply-copy::before {
 		forced-color-adjust: none;
 		background: ButtonText;
 	}

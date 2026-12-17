@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Navigation uses text and arrows; playback, reset and copy use icons. Secondary buttons and choices have no idle fill. Confirmations and sending keep solid buttons. Set `--control-fill` for filled keys or `--track-base` for the unfilled part of a slider.
+- Controls now default to 6 px corners, including reader, code and figure tools. A choice inside its 4 px inset has 2 px corners. Set `--control-radius` in a page or look to change them together.
+
 - The default is white or black with a teal accent, neutral surfaces and lightly tinted, outlined diagram roles. `look: quiet` brings back warm paper and larger headings. Use `--raised` and `--hover-fill` for floating controls and hover states.
 - Navigation, Notes and the native theme picker share one bar. Notes are local by default (#382). Set `reply: false` to disable annotations without losing questions. Copy only posts to a parent with `reply: true` and a same-origin HTTP(S) frame. Sending to an endpoint still takes a separate click.
 - Fences have Wrap and Copy; add `filename="src/run.ts"` after the language. Expand diagrams, plots, charts and labelled images for a closer look (`data-zoom="off"` opts out). Translate the new controls with `kit labels`.

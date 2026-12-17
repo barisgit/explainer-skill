@@ -292,7 +292,7 @@ describe("diff fences", () => {
 });
 
 describe("fence reader controls", () => {
-	test("copy the exact listing, falling back to selecting only code if clipboard access is denied", async () => {
+	test("copy the exact listing with a stable localized name and visible outcome", async () => {
 		const source = "\tconst x = '<>&';  \n\n  log(x);\n";
 		const output = await packedMdx(
 			dir,
@@ -302,6 +302,7 @@ labels:
   codeCopy: Copy listing
   codeCopied: Done
   codeSelected: Selection ready
+  codeFailed: Clipboard unavailable
 ---
 # Copy
 
@@ -313,20 +314,45 @@ ${source}\`\`\`
 			cdp.evaluate(
 				`(async () => {
 			const button = document.querySelector('.code-head button:last-child');
+			const status = document.querySelector('.code-head [role=status]');
+			button.closest('.code-head').style.width = '245px';
+			const position = () => [button.offsetLeft, button.offsetTop];
+			const initial = position();
 			let copied;
 			const clipboard = { writeText: async value => { copied = value; } };
 			Object.defineProperty(navigator, 'clipboard', {value: clipboard});
-			const start = button.textContent;
-			button.click(); await new Promise(requestAnimationFrame);
-			const success = button.textContent;
+			const press = async () => {
+				button.click(); await new Promise(requestAnimationFrame);
+				return [status.innerText, status.getBoundingClientRect().width > 0, button.getAttribute('aria-label')];
+			};
+			const start = [button.getAttribute('aria-label'), button.title, status.textContent];
+			const idle = [
+				getComputedStyle(button, '::before').maskImage.includes('data:image/svg+xml'),
+				getComputedStyle(button).backgroundColor,
+				button.offsetWidth,
+				button.offsetHeight,
+			];
+			const success = await press();
 			clipboard.writeText = async () => { throw Error('denied'); };
-			button.click(); await new Promise(requestAnimationFrame);
-			return [start, button.getAttribute('aria-live'), copied, success, button.textContent, getSelection().getRangeAt(0).toString()];
+			const fallback = await press();
+			const selected = getSelection().getRangeAt(0).toString();
+			window.getSelection = () => null;
+			const failure = await press();
+			return {start, idle, copied, success, fallback, selected, failure, stable: String(initial) === String(position())};
 		})()`,
 				true,
 			),
 		);
-		expect(result).toEqual(["Copy listing", "polite", source, "Done", "Selection ready", source]);
+		expect(result).toEqual({
+			start: ["Copy listing", "Copy listing", ""],
+			idle: [true, "rgba(0, 0, 0, 0)", 32, 32],
+			stable: true,
+			copied: source,
+			success: ["Done", true, "Copy listing"],
+			fallback: ["Selection ready", true, "Copy listing"],
+			selected: source,
+			failure: ["Clipboard unavailable", true, "Copy listing"],
+		});
 	}, 30_000);
 
 	test("enhance a late-mounted island fence, wrap by width and ignore the reader override on paper", async () => {

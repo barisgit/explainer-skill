@@ -27,7 +27,7 @@ input[type="range"] {
 	border-inline: 0;
 	/* The bar's corner is the family's at the bar's height; the box's is that plus the gap above and below it. */
 	border-radius: var(--_r) / calc(var(--_r) + var(--_gap));
-	background: var(--control-tray) padding-box;
+	background: var(--track-base) padding-box;
 	overflow: hidden;
 	cursor: pointer;
 }

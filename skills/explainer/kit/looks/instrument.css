@@ -44,6 +44,7 @@
 	--control-shadow-selected: 0 2px 0 var(--lip), inset 0 -0.15625rem 0 var(--accent);
 	--control-press-shift: 2px;
 	--track-size: 0.5rem;
+	--track-base: var(--control-tray);
 	--track-fill: var(--ink);
 
 	--size-headline: clamp(2.35rem, 4.6vw, 3.6rem);

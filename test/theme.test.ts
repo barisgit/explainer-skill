@@ -379,6 +379,35 @@ const answer = 42;
 	}
 }, 30_000);
 
+test("page and reader controls share 6 px corners; an inset choice keeps 2 px", async () => {
+	const output = await packedMdx(
+		dir,
+		"corners",
+		`# Controls
+
+<button class="btn">Back</button>
+<input type="text" aria-label="Filter" />
+<div class="seg"><label><input type="radio" name="mode" /><span>Table</span></label></div>
+
+\`\`\`js
+const count = 2;
+\`\`\``,
+	);
+	const corners = await inPage(output, (cdp) =>
+		cdp.evaluate(
+			`Object.fromEntries([".btn", "input[type=text]", ".seg", ".seg span", ".scheme-picker", ".code-head button"].map(s => [s, getComputedStyle(document.querySelector(s)).borderTopLeftRadius]))`,
+		),
+	);
+	expect(corners).toEqual({
+		".btn": "6px",
+		"input[type=text]": "6px",
+		".seg": "6px",
+		".seg span": "2px",
+		".scheme-picker": "6px",
+		".code-head button": "6px",
+	});
+}, 30_000);
+
 test("a page's textarea is drawn like the kit's text inputs", async () => {
 	const page = `${HEAD}<input type="text" id="line" aria-label="Line"><textarea id="free" aria-label="Free"></textarea></main>
 <script>

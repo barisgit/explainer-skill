@@ -33,10 +33,10 @@ function states(kind: string, text: string) {
 
 export const buttons = (s: string) => (
 	<>
-		<Row name="Primary (.btn.primary): Reply, Next, Save note">
+		<Row name="Primary (.btn.primary): Reply, Save note, Check answer">
 			{states("btn primary", "Reply")}
 		</Row>
-		<Row name="Secondary (.btn): Copy, Back, Check answer">{states("btn", "Copy")}</Row>
+		<Row name="Secondary (.btn): Close, Clear answers">{states("btn", "Close")}</Row>
 		<Row name="Ghost: Reset (.reset), Show more (.expand), Delete (.reply-delete)">
 			<Cell name="Reset">
 				<button type="button" class="reset">
@@ -97,7 +97,7 @@ export const buttons = (s: string) => (
 			</Cell>
 			<Cell name="Button">
 				<button type="button" class="btn">
-					Copy
+					Close
 				</button>
 			</Cell>
 			<Cell name="Answer tile">

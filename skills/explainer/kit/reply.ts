@@ -378,7 +378,6 @@
 		return (await copy(detail.markdown)) ? kitText("copied") : kitText("copyFailed");
 	}
 
-	// ---- UI ----
 	const dialog = document.body.appendChild(h("dialog", { class: "reply-ui reply-dialog" }));
 	const button = h("button", { type: "button", class: "btn primary", onclick: showDialog });
 	// keep.js's Clear, with texts that name the notes it clears too.
@@ -560,7 +559,8 @@
 		const status = h("span", { role: "status", class: "meta" });
 		const send = sender.controls(status);
 		const copyClass = send ? "btn reply-copy" : "btn primary reply-copy";
-		const copyButton = h("button", { type: "button", class: copyClass }, kitText("copyReply"));
+		const label = kitText("copyReply");
+		const copyButton = h("button", { type: "button", class: copyClass, title: label }, label);
 		copyButton.onclick = async () => {
 			status.textContent = await deliver();
 		};

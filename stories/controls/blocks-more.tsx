@@ -241,8 +241,8 @@ export const reply = () => (
 							<button type="button" class="btn">
 								Close
 							</button>
-							<button type="button" class="btn">
-								Copy
+							<button type="button" class="btn reply-copy" title="Copy reply">
+								Copy reply
 							</button>
 							<button type="button" class="btn primary">
 								Send

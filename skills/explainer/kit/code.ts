@@ -46,19 +46,30 @@
 			pre.dataset.codeWrap = String(wrap.getAttribute("aria-pressed") !== "true");
 			wrap.setAttribute("aria-pressed", pre.dataset.codeWrap);
 		};
+		const status = document.createElement("span");
+		status.className = "code-copy-status";
+		status.setAttribute("role", "status");
 		const button = document.createElement("button");
 		button.type = "button";
-		button.textContent = text("codeCopy");
-		button.setAttribute("aria-live", "polite");
+		button.className = "code-copy";
+		button.title = text("codeCopy");
+		button.setAttribute("aria-label", button.title);
 		let timer: number | undefined;
+		let attempt = 0;
 		button.onclick = async () => {
+			const current = ++attempt;
 			clearTimeout(timer);
-			button.textContent = await copy(code);
+			status.textContent = "";
+			const outcome = await copy(code);
+			if (current !== attempt) {
+				return;
+			}
+			status.textContent = outcome;
 			timer = window.setTimeout(() => {
-				button.textContent = text("codeCopy");
+				status.textContent = "";
 			}, 2000);
 		};
-		head.append(wrap, button);
+		head.append(wrap, status, button);
 	}
 
 	narrow.onchange = () => {

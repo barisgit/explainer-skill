@@ -290,7 +290,7 @@ function Numeric(props: NumericQuestion) {
 					data-number-max={max}
 				/>
 				{unitId && <span id={unitId}>{unit}</span>}
-				<button class="btn" type="button">
+				<button class="btn primary" type="button">
 					{kitText("checkAnswer")}
 				</button>
 			</div>

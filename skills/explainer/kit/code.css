@@ -50,19 +50,57 @@ pre:has(> .code-head) {
 	padding: 0 var(--space-2);
 	background: none;
 	border: 0;
-	border-radius: var(--space-1);
+	border-radius: var(--control-radius);
 	cursor: pointer;
 }
 .code-head button:first-of-type {
 	margin-inline-start: auto;
 }
-.code-head button:hover {
+.code-head button:not(.code-copy):hover {
 	color: var(--ink);
 	background: var(--hover-fill);
 }
 .code-head button[aria-pressed="true"] {
 	color: var(--accent);
 	background: var(--hover-fill);
+}
+button.code-copy {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	inline-size: var(--control-sm);
+	padding: 0;
+}
+button.code-copy::before {
+	content: "";
+	inline-size: 1rem;
+	block-size: 1rem;
+	background: currentColor;
+	-webkit-mask: var(--_copy-icon) center / contain no-repeat;
+	mask: var(--_copy-icon) center / contain no-repeat;
+}
+/* Feedback has its own row, so a long translation cannot move the focused Copy button. */
+.code-copy-status {
+	order: 1;
+	flex-basis: 100%;
+	text-align: end;
+	font: 500 var(--size-label) / 1.3 var(--font);
+	color: var(--ink);
+}
+.code-copy-status:empty {
+	position: absolute;
+}
+@media (hover: hover) {
+	button.code-copy:hover {
+		color: var(--ink);
+		background: var(--hover-fill);
+	}
+}
+@media (forced-colors: active) {
+	button.code-copy::before {
+		forced-color-adjust: none;
+		background: ButtonText;
+	}
 }
 
 /* A block container measures tabs in the code's font. Wrapped lines hang two columns past the indent,
@@ -99,7 +137,8 @@ pre:has(> .code-head) {
 	}
 }
 @media print {
-	.code-head button {
+	.code-head button,
+	.code-copy-status {
 		display: none;
 	}
 }
