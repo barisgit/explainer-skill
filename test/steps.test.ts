@@ -64,13 +64,26 @@ test("a short stepper shows Back, Next and the count, with opt-in Play and scrub
 		"by default there is no Play and no scrubber": `!shown("#plain [data-play]") && !shown("#plain input[type=range]")`,
 		"the one primary button is Play where it shows, else Next": `[...document.querySelectorAll("#plain .player .primary")].filter((b) => !b.hidden).map((b) => b.dataset.go).join() === "1" && [...document.querySelectorAll("#timed .player .primary")].filter((b) => !b.hidden).every((b) => b.hasAttribute("data-play"))`,
 		"the arrow keys step it as before": `(press("plain", "ArrowRight"), count("plain") === "2 / 3") && (press("plain", "End"), count("plain") === "3 / 3") && (press("plain", "Home"), count("plain") === "1 / 3")`,
-		"RTL arrows follow the navigation buttons": `(() => {
+		"arrows and keys follow both dir and CSS direction": `(() => {
 			const root = document.getElementById("plain");
+			const bar = root.querySelector(".player");
+			const check = (rtl) => {
+				const back = getComputedStyle(bar.querySelector('[data-go="-1"]'), "::before");
+				const next = getComputedStyle(bar.querySelector('[data-go="1"]'), "::after");
+				// The seam between the two chevrons is centred on the content box at the padded edge.
+				const points = (style, edge) => style.maskOrigin === "content-box" && style[edge] === style.width;
+				press("plain", rtl ? "ArrowLeft" : "ArrowRight");
+				const forward = count("plain") === "2 / 3";
+				press("plain", rtl ? "ArrowRight" : "ArrowLeft");
+				return forward && count("plain") === "1 / 3" && points(back, rtl ? "paddingRight" : "paddingLeft")
+					&& points(next, rtl ? "paddingLeft" : "paddingRight");
+			};
 			root.dir = "rtl";
-			press("plain", "ArrowLeft");
-			const forward = count("plain") === "2 / 3" && getComputedStyle(root.querySelector('[data-go="1"]'), "::after").transform.startsWith("matrix(-1,");
-			press("plain", "ArrowRight");
-			return forward && count("plain") === "1 / 3";
+			if (!check(true)) return false;
+			bar.dir = "ltr";
+			if (!check(false)) return false;
+			bar.style.direction = "rtl";
+			return check(true);
 		})()`,
 		"data-controls brings Play and the scrubber": `shown("#timed [data-play]") && shown("#timed input[type=range]")`,
 		"the scrubber steps and Play plays": `(() => { const range = document.querySelector("#timed input[type=range]"); range.value = "3"; range.dispatchEvent(new Event("input")); return count("timed") === "3 / 3"; })() && (document.querySelector("#timed [data-play]").click(), count("timed") === "1 / 3" && document.querySelector("#timed [data-play]").textContent === "Pause")`,
