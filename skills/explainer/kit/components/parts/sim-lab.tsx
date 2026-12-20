@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Choice } from "../leaves/choice.tsx";
 import { leafText } from "../leaves/labels.ts";
 import { reducedMotion, Stage, type StageHandle, type StageProps } from "../leaves/stage.tsx";
-import { speedText, Transport } from "../leaves/transport.tsx";
+import { speedText, Transport, type TransportProps } from "../leaves/transport.tsx";
 import type { SimInset } from "./sim-knobs.ts";
 import {
 	controlHidden,
@@ -333,6 +333,7 @@ function LabPanel({
 
 /** What the lab's Transport and actions need from the Sim's clock. */
 type LabClock = Parameters<typeof labActions>[1] & {
+	scrubber: TransportProps["scrubber"];
 	changed: boolean;
 	playing: boolean;
 	toggle: () => void;
@@ -408,6 +409,7 @@ export function labFigure<S>({
 					})}
 					speeds={timed && speedSwitch(id, simSpeeds(speeds, lab), clock)}
 					reset={{ onClick: clock.reset }}
+					scrubber={clock.scrubber}
 				/>
 			)}
 			<LabPanel

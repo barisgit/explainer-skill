@@ -18,28 +18,30 @@ export interface Recorder {
 	values: Float64Array[];
 	head: number;
 	count: number;
+	/** Show the entire reconstructed window until playback advances. */
+	reconstructed: boolean;
 	/** Each key's lowest and highest value since it was last emptied: the scale only grows, so the line never jumps. */
 	lo: number[];
 	hi: number[];
 }
 
 /**
- * A lab's trace takes the frame painted. The authored still frame joins it once, after the run that led to it (from a state of
- * its own), so a Sim that opens mid-run shows what led there, and a print or a pause never empties what ran.
+ * A lab's trace takes the frame painted. When opening or seeking mid-run, fill an empty window with the run that led there
+ * (from a state of its own). Printing a still frame never empties what ran.
  */
 export function recordTrace<S>(
 	r: Recorder,
 	props: SimTime<S> & { trace?: ((state: S, p: SimValues) => TraceValue) | undefined },
 	frame: { time: number; state: S },
 	p: SimValues,
-	authored: boolean,
+	fill: boolean,
 ) {
 	const trace = props.trace;
-	if (!trace || (authored && r.count)) {
+	if (!trace || (fill && r.count)) {
 		return;
 	}
 	const dt = r.span / (SAMPLES / 2);
-	let time = authored ? Math.max(0, frame.time - r.span) : frame.time;
+	let time = fill ? Math.max(0, frame.time - r.span) : frame.time;
 	let s = time < frame.time ? stateAt(props, time, p) : frame.state;
 	while (time < frame.time - dt) {
 		const state = s;
@@ -48,6 +50,9 @@ export function recordTrace<S>(
 		s = props.at ? props.at(time, p) : advance(props, s, dt, p);
 	}
 	sample(r, frame.time, () => trace(frame.state, p));
+	if (fill && props.at) {
+		r.reconstructed = true;
+	}
 }
 
 /** The names a trace value offers ("" for a lone number). */
@@ -62,6 +67,7 @@ export function recorder(keys: string[], span: number): Recorder {
 		values: keys.map(() => new Float64Array(SAMPLES)),
 		head: 0,
 		count: 0,
+		reconstructed: false,
 		lo: keys.map(() => Number.POSITIVE_INFINITY),
 		hi: keys.map(() => Number.NEGATIVE_INFINITY),
 	};
@@ -84,6 +90,7 @@ export function sample(r: Recorder, t: number, read: () => TraceValue) {
 	} else if (t - last < r.span / SAMPLES) {
 		return;
 	}
+	r.reconstructed = false;
 	const value = read();
 	const i = at(r, r.count);
 	r.times[i] = t;
@@ -143,6 +150,13 @@ function pointsOf(
 	return points;
 }
 
+function windowStart(r: Recorder, now: number, sweep: boolean) {
+	// At a window's exact end keep the completed sweep visible until time advances again.
+	return sweep && !r.reconstructed
+		? Math.max(0, Math.ceil(now / r.span) - 1) * r.span
+		: Math.max(r.times[r.head] ?? 0, now - r.span);
+}
+
 /**
  * Key `k`'s line over the last span, the newest sample at its end with its value; the scale's ends written small beside it.
  * It fills from the left, then rolls; `sweep` (reduced motion) instead draws each span from the left again, so nothing crawls.
@@ -160,7 +174,7 @@ export function drawTrace(v: StageView, r: Recorder, k: number, sweep: boolean) 
 	const plotW = v.w - Math.ceil(room) - 12;
 	const y = (value: number) => 6 + (1 - (value - bottom) / (top - bottom)) * (v.h - 12);
 	const now = r.times[at(r, r.count - 1)] ?? 0;
-	const from = sweep ? now - (now % r.span) : Math.max(r.times[r.head] ?? 0, now - r.span);
+	const from = windowStart(r, now, sweep);
 	// The time axis: at 0 when the scale spans it, through the value while it has not changed (the still frame, before Play,
 	// so the window the line will run along shows), else along the bottom.
 	const axis = bottom < 0 && top > 0 ? y(0) : hi > lo ? v.h - 6 : y(newest);

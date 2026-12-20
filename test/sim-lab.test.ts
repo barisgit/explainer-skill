@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { runStep } from "../skills/explainer/src/steps.ts";
 import { act, inPage, load, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();
@@ -59,6 +60,52 @@ import { labInit, labStep, labDraw, plainReadout, labTrace } from "./lab.tsx";
 `,
 		{ "lab.tsx": LAB },
 	);
+}, 30_000);
+
+test("changing gain after seeking to the end redraws the entire paused trace at the new gain", async () => {
+	const file = await packedMdx(
+		dir,
+		"gain",
+		`import { Sim } from "kit";
+import { at, draw, trace, read } from "./gain.tsx";
+
+# Gain
+
+<Sim lab id="motor" label="Output" at={at} duration={150} draw={draw} readout={read}
+  trace={trace} traceWindow={150} params={[{ id: "gain", label: "Gain", range: [1, 2, 1], value: 1 }]} />`,
+		{
+			"gain.tsx": `"use client";
+export const at = (t, p) => t * p.gain;
+export function draw() {}
+export const read = y => String(y);
+export function trace(y) { (globalThis.samples ??= []).push(y); return y; }`,
+		},
+	);
+	await inPage(file, async (cdp) => {
+		const drag = await cdp.evaluate<string>(`(() => {
+			const slider = document.querySelector('#motor .player input[type=range]');
+			slider.scrollIntoView({block: 'center'});
+			const r = slider.getBoundingClientRect();
+			const y = Math.round(r.top + r.height / 2);
+			return 'drag:' + Math.round(r.left + 10) + ',' + y + '-' + Math.round(r.right - 1) + ',' + y;
+		})()`);
+		await runStep(cdp, drag, () => "");
+		expect(await act(cdp, "", 'document.querySelector("#motor [data-readout]").textContent')).toBe(
+			"150",
+		);
+		await cdp.evaluate("globalThis.samples = []");
+		await runStep(cdp, "set:#motor-gain=2", () => "");
+		expect(
+			await act(
+				cdp,
+				"",
+				`[
+			document.querySelector("#motor [data-readout]").textContent,
+			globalThis.samples[0], globalThis.samples.at(-1)
+		]`,
+			),
+		).toEqual(["300", 0, 300]);
+	});
 }, 30_000);
 
 test("lab.css comes only with a lab Sim, and a Sim without lab draws no panel", () => {

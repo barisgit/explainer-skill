@@ -36,7 +36,9 @@
                (default 1/60), the clock splitting longer frames. Neither: no time, no Play, and Reset (how it opened,
                params too) once the reader changes something; its state is init(p) again on each param change, so it follows
                the controls live (what a drag moved in the state starts over: keep such a place in a param, control: false)
-     duration  one loop's simulation time: the clock wraps and a time knob scrubs it
+     duration  one loop's simulation time. With at, a Time slider under the drawing pauses and seeks, including the exact end
+               (End shows the whole run). Play continues and wraps, Reset returns to still. A time knob replaces the slider.
+               A step Sim loops without the slider
      draw      (view, state, p): view { ctx, w, h, theme, still, inset, camera } and a pen: line([[x, y], ...]), dot(x, y),
                label(text, x, y) (outlined in the page's tone, so it reads over lines), arrow(x0, y0, x1, y1), each with a
                style { color, fill (closes and fills a line; "none" makes a dot a ring), width, dash, alpha, r, size, weight,
@@ -77,7 +79,7 @@
              edge and top, moved in by inset. With it:
      inset    { left, top } in CSS px (default 0): the room your plot keeps for its y axis and tick labels. The row, caption,
               readout and panel line up on that edge and draw gets it as view.inset, so draw from it: x0 = view.inset.left.
-              A lab only; a Sim without lab keeps its readout and Play in the corner
+              A lab only; outside the lab Play stays in the corner unless it shares a row with the Time slider
      readout  may return named texts ({ Energy: "12 J", ... }), listed in the panel
      group    on a param: params sharing a group sit under its name, the first group open, later ones folded with their values
      presets  [{ label: "Chaotic", values: { th1: 130 } }]: buttons that set those params (nearest values) and start again
@@ -91,7 +93,7 @@
    Helpers to import from "kit" in your module, each carried only when imported: rk4 (a step for step: kit integrate), fieldLines,
    fieldAt and potential (charges' field: kit field), heatmap (a quantity as a colour ramp: kit heatmap), scene (3D: kit scene).
    Params are kept across reloads (kit keep), a knob's too; check: set:#swing-len=1.5 sets one (its knob follows),
-   click:'#swing [data-play]' plays.
+   click:'#swing [data-play]' plays, set:'#swing .player input[type=range]=6' shows the last frame.
    Props are JSON (no Infinity: use a large stand-in your module treats as unbounded). Without scripts the canvas is empty. */
 "use client";
 import type { ComponentChildren } from "preact";
@@ -103,9 +105,10 @@ import {
 	Stage,
 	type StageHandle,
 	type StagePointer,
+	type StageProps,
 	type StageView,
 } from "./leaves/stage.tsx";
-import { Transport } from "./leaves/transport.tsx";
+import { Transport, type TransportProps } from "./leaves/transport.tsx";
 import {
 	type KnobAct,
 	Knobs,
@@ -159,6 +162,7 @@ import {
 	timeProblem,
 } from "./parts/sim-time.ts";
 import {
+	clearTrace,
 	type Recorder,
 	recorder,
 	recordTrace,
@@ -245,6 +249,7 @@ interface Live<S> extends Moving<S> {
 	touched: boolean;
 	/** A time knob is held: the clock waits. */
 	held: boolean;
+	range: HTMLInputElement | null;
 	/** The knob in the reader's hands (pointed at, held or focused), whose rail the figure shows; -1 for none. */
 	active: number;
 	orbit?: Orbit;
@@ -278,13 +283,16 @@ function drawFrame<S>(
 	out: HTMLElement | null,
 	knobs: {
 		buttons: HTMLButtonElement[];
-		shown: Spot[];
+		shown: Spot[] | null;
 		set: (spots: Spot[]) => void;
-		knobbed: (params: string) => void;
+		knobbed: (controls: ReturnType<typeof knobbedOf>) => void;
 	},
 ) {
 	sim.size = { w: view.w, h: view.h };
 	const frame = drawn(sim, view.still);
+	if (sim.range) {
+		sim.range.valueAsNumber = frame.time;
+	}
 	const authored = view.still && !sim.touched;
 	const camera = sim.orbit && (view.still ? sim.props.orbit : sim.orbit.camera);
 	const seen: SimView = {
@@ -304,7 +312,9 @@ function drawFrame<S>(
 		showReadout(shownIn, readout);
 	}
 	if (sim.recorder) {
-		recordTrace(sim.recorder, sim.props, frame, sim.values, authored);
+		// After a seek, rebuild the visible window just as for a still frame mid-run.
+		const fill = authored || (!!sim.range && !sim.recorder.count);
+		recordTrace(sim.recorder, sim.props, frame, sim.values, fill);
 	}
 	const handles = sim.props.handles?.(frame.state, sim.values, seen) ?? [];
 	needsDrag(sim.props.id, handles, sim.props.drag);
@@ -317,7 +327,7 @@ function drawFrame<S>(
 	});
 	if (knobsChanged(sim.spots, knobs.shown)) {
 		knobs.set(sim.spots);
-		knobs.knobbed(knobbedOf(sim.spots));
+		knobs.knobbed(knobbedOf(handles));
 	}
 	sim.lab.trace?.paint();
 }
@@ -372,6 +382,9 @@ function useClock<S>(
 	/** Starts again where it opens: at the still frame's time. */
 	const restart = () => {
 		Object.assign(sim, stillFrame(sim.props, sim.values));
+		if (sim.recorder && sim.range) {
+			clearTrace(sim.recorder);
+		}
 		kick();
 	};
 	/** New values: without time the state is init's of them again (the figure follows each change); with time, those in
@@ -381,6 +394,9 @@ function useClock<S>(
 		sim.values = values;
 		if (!hasTime(sim.props) || sim.props.restartOn?.some((key) => old[key] !== values[key])) {
 			restart();
+		} else if (sim.range && sim.recorder && !sim.playing) {
+			// A paused parameter edit is a new run at the selected time, not another sample at that time.
+			clearTrace(sim.recorder);
 		}
 		kick();
 	};
@@ -487,6 +503,7 @@ function useLive<S>(props: SimProps<S>, values: SimValues, playing: boolean, spe
 		...{
 			touched: false,
 			held: false,
+			range: null,
 			active: -1,
 			...(props.orbit && { orbit: orbitStart(props.orbit) }),
 		},
@@ -542,50 +559,63 @@ function Overlays<S>({
 	);
 }
 
-/** The params knobs drag at the still frame, as pack and hydration both leave out their controls. */
-const firstKnobbed = <S,>(props: SimProps<S>, values: SimValues): string =>
+/** The controls already on the canvas at the still frame. */
+const firstKnobbed = <S,>(props: SimProps<S>, values: SimValues) =>
 	props.handles
 		? nominalKnobbed({ ...props, handles: props.handles }, stillFrame(props, values).state, values)
-		: "";
+		: knobbedOf([]);
+
+/** A closed form can seek directly, including to the last frame. Only a running clock wraps the time. */
+function timeRange<S>(
+	sim: Live<S>,
+	hasKnob: boolean,
+	pause: () => void,
+): TransportProps["scrubber"] {
+	const { at, duration } = sim.props;
+	if (!at || !duration || hasKnob) {
+		return undefined;
+	}
+	return {
+		min: 0,
+		max: duration,
+		step: "any",
+		label: leafText("time"),
+		value: sim.time,
+		elRef: (el) => {
+			sim.range = el;
+		},
+		onInput: (time) => {
+			sim.playing = false;
+			sim.time = time;
+			if (sim.recorder) {
+				clearTrace(sim.recorder);
+			}
+			pause();
+		},
+	};
+}
 
 /**
- * A Sim outside the lab: the figure, its readout corner, knobs and compact Play and Reset over it, its params under it and its
- * caption.
+ * A Sim outside the lab: Play and Reset sit in the corner or share the scrubber's row under the canvas.
  */
 function plainFigure<S>(f: {
 	props: SimProps<S>;
 	figure: { current: HTMLElement | null };
-	stage: { current: StageHandle | null };
-	draw: (view: StageView) => void;
-	moved: boolean;
-	hands: ReturnType<typeof useHands<S>>;
-	timed: boolean;
-	playing: boolean;
-	toggle: () => void;
-	reset: () => void;
+	stage: StageProps;
+	player: TransportProps | undefined;
 	overlays: ComponentChildren;
 	controls: Omit<Parameters<typeof SimControls>[0], "id" | "speeds">;
 }) {
-	const { props, timed } = f;
-	const { id, label, aspect = [2, 1.25] } = props;
-	const canvasDrags = props.pointer || props.orbit;
+	const { props, player } = f;
+	const { id } = props;
 	return (
 		<figure ref={f.figure} class="fig wide sim" id={id} data-orbit={props.orbit ? "" : undefined}>
-			<Stage
-				{...{ label, draw: f.draw, aspect, stageRef: f.stage }}
-				motion={f.moved}
-				{...(canvasDrags && { onPointer: f.hands.pointer })}
-			>
+			<Stage {...f.stage}>
 				{f.overlays}
-				{timed && (
-					<Transport
-						compact
-						play={{ playing: f.playing, onToggle: f.toggle }}
-						reset={{ onClick: f.reset }}
-					/>
-				)}
+				{player && !player.scrubber && <Transport compact {...player} />}
 			</Stage>
-			<SimControls id={id} {...f.controls} speeds={timed ? props.speeds : undefined} />
+			{player?.scrubber && <Transport {...player} />}
+			<SimControls id={id} {...f.controls} speeds={player ? props.speeds : undefined} />
 			{props.children && <figcaption>{props.children}</figcaption>}
 		</figure>
 	);
@@ -599,8 +629,8 @@ export function Sim<S>(props: SimProps<S>) {
 	const [speed, setSpeed] = useState(() => firstSpeed(simSpeeds(speeds, props.lab) ?? [1]));
 	// Whether the reader set it moving since the last start: reduced motion shows the still frame until then.
 	const [moved, setMoved] = useState(false);
-	const [spots, setSpots] = useState<Spot[]>([]);
-	const [knobbed, setKnobbed] = useState(() => firstKnobbed(props, values));
+	const [spots, setSpots] = useState<Spot[] | null>(props.handles ? null : []);
+	const [{ params: knobbed, time }, setKnobbed] = useState(() => firstKnobbed(props, values));
 	const figure = useRef<HTMLElement>(null);
 	const stage = useRef<StageHandle>(null);
 	const readoutEl = useRef<HTMLDivElement>(null);
@@ -662,31 +692,37 @@ export function Sim<S>(props: SimProps<S>) {
 	};
 	// A Sim without time shows Reset only once the reader has changed something, as there is no clock to start again.
 	const changed = moved || Object.keys(start).some((key) => values[key] !== start[key]);
+	const scrubber = timeRange(sim, time, () => {
+		touch();
+		setPlaying(false);
+		kick();
+	});
+	const overlays = (
+		<Overlays
+			{...{ props, firstReadout, readoutEl, spots: spots ?? [], buttons, hands }}
+			reset={!props.lab && !timed && changed ? reset : undefined}
+		/>
+	);
 
+	const onPointer = props.pointer || props.orbit ? { onPointer: hands.pointer } : {};
+	const view = { label, draw, aspect, stageRef: stage, motion: moved, ...onPointer };
+	const drawing = { figure, overlays, stage: view };
 	if (props.lab) {
-		const onPointer = props.pointer || props.orbit ? { onPointer: hands.pointer } : {};
 		const clock = { kick, restart, setValues, setPlaying, setMoved, timed, changed, playing };
 		return labFigure({
-			...{ sim, figure, panel: { shown, knobbed, values, setValues, firstReadout } },
-			overlays: (
-				<Overlays
-					{...{ props, firstReadout, readoutEl, spots, buttons, hands }}
-					reset={undefined}
-				/>
-			),
-			stage: { label, draw, aspect, stageRef: stage, motion: moved, ...onPointer },
-			clock: { ...clock, toggle, reset, speed, setSpeed },
+			...drawing,
+			sim,
+			panel: { shown, knobbed, values, setValues, firstReadout },
+			clock: { ...clock, toggle, reset, speed, setSpeed, scrubber },
 		});
 	}
 
 	return plainFigure({
-		...{ props, figure, stage, draw, moved, hands, timed, playing, toggle, reset },
-		overlays: (
-			<Overlays
-				{...{ props, firstReadout, readoutEl, spots, buttons, hands }}
-				reset={!timed && changed ? reset : undefined}
-			/>
-		),
+		...drawing,
+		props,
+		player: timed
+			? { play: { playing, onToggle: toggle }, reset: { onClick: reset }, scrubber }
+			: undefined,
 		controls: { shown, knobbed, values, setValues, speed, setSpeed },
 	});
 }

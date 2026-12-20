@@ -118,7 +118,8 @@ export function placeKnob(button: HTMLButtonElement | undefined, spot: Spot) {
 }
 
 /** Whether the knobs shown must render again for `spots`: another count, kind or name. */
-export const knobsChanged = (spots: Spot[], shown: Spot[]): boolean =>
+export const knobsChanged = (spots: Spot[], shown: Spot[] | null): boolean =>
+	shown === null ||
 	spots.length !== shown.length ||
 	spots.some(
 		(spot, i) =>

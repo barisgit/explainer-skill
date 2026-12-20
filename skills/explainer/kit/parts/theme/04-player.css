@@ -11,6 +11,12 @@
 	flex: 1 1 10rem;
 	inline-size: auto;
 }
+/* The clock moves across the width of the drawing. Keep its track quieter than the data, with the full touch target. */
+.sim > .player input[type="range"] {
+	--track-size: var(--space-4);
+	--knob-tint: var(--muted);
+	min-inline-size: 0;
+}
 .player > output {
 	min-inline-size: var(--_count-width, 4.5ch);
 	color: var(--muted);

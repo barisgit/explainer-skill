@@ -7,15 +7,15 @@
      frame         { onClick?, disabled? }: an icon button with data-frame after Play: one frame on (kit Sim's lab)
      speeds        a rate switch you render, placed after Next: a bare Choice, its texts from speedText (¼×, 1×, 2×)
      reset         { onClick?, disabled? }: an icon to start again
-     scrubber      { min, max?, value?, onInput? }: a range, data-keep="off" (time is not kept across reloads); max and value
-                   left out are a kit script's to set
+     scrubber      { min, max?, value?, step?, label?, onInput?, elRef? }: a range, data-keep="off" (time is not kept across
+                   reloads); defaults to whole steps named Step. Sim uses step: "any" and the translated Time label
      count         the text of the output at the end, such as "3 / 7"
      label         the group's accessible name
      hidden        rendered hidden, for a kit script to show once it wires the controls (Stepper's, until steps.js does)
      compact       icon buttons only (Play or Pause, Reset), named by aria-label, for a figure's corner: div.player.compact
    Texts are the kit labels back, play, pause, next, reset, step and frame (speed names a speeds switch). Without handlers the markup is plain, for a kit script
    that wires it by its attributes. */
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, Ref } from "preact";
 import { leafText } from "./labels.ts";
 
 export interface TransportButton {
@@ -33,7 +33,17 @@ export interface TransportProps {
 	/** A rendered rate switch (a bare Choice); a slot, so Transport itself writes no control with an id (kit keep). */
 	speeds?: ComponentChildren;
 	reset?: TransportButton;
-	scrubber?: { min: number; max?: number; value?: number; onInput?: (value: number) => void };
+	scrubber?:
+		| {
+				min: number;
+				max?: number;
+				value?: number;
+				step?: number | "any";
+				label?: string;
+				elRef?: Ref<HTMLInputElement>;
+				onInput?: (value: number) => void;
+		  }
+		| undefined;
 	count?: string;
 	hidden?: boolean;
 	/** Icon buttons only, for a figure's corner: Play or Pause and Reset; the other controls are left out. */
@@ -112,12 +122,14 @@ export function Transport(props: TransportProps) {
 			)}
 			{scrubber && (
 				<input
+					ref={scrubber.elRef ?? null}
 					type="range"
 					min={scrubber.min}
 					max={scrubber.max}
+					step={scrubber.step}
 					value={scrubber.value}
 					data-keep="off"
-					aria-label={leafText("step")}
+					aria-label={scrubber.label ?? leafText("step")}
 					onInput={scrubber.onInput && ((e) => scrubber.onInput?.(Number(e.currentTarget.value)))}
 				/>
 			)}

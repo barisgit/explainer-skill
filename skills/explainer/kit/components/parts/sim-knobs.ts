@@ -151,9 +151,11 @@ export function freeTarget(
 	);
 }
 
-/** The params knobs drag, as one string ("load probe"): their controls are left out from under the figure. */
-export const knobbedOf = (spots: Spot[]): string =>
-	[...new Set(spots.flatMap((s) => (s.kind === "param" ? [s.name] : [])))].join(" ");
+/** The controls already on the canvas: params ("load probe") and the time rail. */
+export const knobbedOf = (handles: SimHandle[]) => ({
+	params: [...new Set(handles.flatMap((h) => ("param" in h ? [h.param] : [])))].join(" "),
+	time: handles.some((h) => "time" in h),
+});
 
 /** The canvas-less call's stand-in for view.ctx: any use of it throws this, which tells pack the knobs wait for the canvas. */
 const NO_CANVAS = new Error("handles needs the canvas");
@@ -200,8 +202,8 @@ export const insetOf = ({ inset }: { inset?: SimInset | undefined }) => ({
 });
 
 /**
- * The params `handles` puts knobs on at `state`, asked in a nominal 720 px view without a canvas, so pack and hydration both
- * leave out their controls from the start; "" when handles uses view.ctx, and then the first paint decides. Any other throw is
+ * Ask for knobs in a nominal 720 px view without a canvas, so pack and hydration both
+ * leave out their controls from the start. When handles uses view.ctx the first paint decides. Any other throw is
  * pack's error, naming the Sim.
  */
 export function nominalKnobbed<S>(
@@ -219,7 +221,7 @@ export function nominalKnobbed<S>(
 	},
 	state: S,
 	p: SimValues,
-): string {
+) {
 	const { aspect = 2, orbit } = sim;
 	const w = 720;
 	const h = w / (Array.isArray(aspect) ? aspect[0] : aspect);
@@ -239,14 +241,12 @@ export function nominalKnobbed<S>(
 		});
 	} catch (error) {
 		if (error === NO_CANVAS) {
-			return "";
+			return knobbedOf([]);
 		}
 		return simFail(sim.id, `handles threw ${error instanceof Error ? error.message : error}`);
 	}
 	needsDrag(sim.id, handles, sim.drag);
-	return [...new Set(handles.flatMap((handle) => ("param" in handle ? [handle.param] : [])))].join(
-		" ",
-	);
+	return knobbedOf(handles);
 }
 
 /** The most values a rail marks with a tick each: more read as a solid line. */
