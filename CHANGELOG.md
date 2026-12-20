@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Sims with `at` and a finite positive `duration` get a Time slider unless they already have a time knob. Seek to the end and adjust parameters there; the paused lab trace redraws with them (#371).
+- `ControlLoop` draws a signed summing junction, transfer blocks and a feedback path. Link signals and blocks to prose or Stepper captions with refs (`kit ControlLoop`, #372).
+- `look: instrument` keeps its recessed tray on figure controls, not on the page's chapter tabs.
+- Compact vertical Mermaid chains scroll each caption alongside its node when the steps match one-to-one and fit. Other layouts keep their pinned figures.
+- Play, Pause, Reset and Copy icons stay centred even with a translated label inside the button.
+- Tall Mermaid diagrams and schematics in a scrolly Stepper shrink to fit the pinned area down to their readable minimum. If the drawing still needs vertical scrolling inside the pin, `check` warns (#366).
+
 ## v0.25.0
 
 - Navigation uses text and arrows; playback, reset and copy use icons. Secondary buttons and choices have no idle fill. Confirmations and sending keep solid buttons. Set `--control-fill` for filled keys or `--track-base` for the unfilled part of a slider.
