@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.25.0
 
 - Navigation uses text and arrows; playback, reset and copy use icons. Secondary buttons and choices have no idle fill. Confirmations and sending keep solid buttons. Set `--control-fill` for filled keys or `--track-base` for the unfilled part of a slider.
 - Controls now default to 6 px corners, including reader, code and figure tools. A choice inside its 4 px inset has 2 px corners. Set `--control-radius` in a page or look to change them together.
@@ -12,6 +12,9 @@
 - Choose `navigation: plain`, `sidebar` or `tabs` in frontmatter. Tabs use the overview’s `##` sections, `data-nav` for short labels and ordinary links for deep links. Printing shows every chapter. `check` discovers inactive chapters as views (`--view all` for all of them). Omitted navigation and existing `contents: true` pages keep their behaviour.
 
 - A `<Sim lab inset={{ left: 32, top: 8 }}>` (CSS px, both optional) lines its Play row, caption, text readout and panel top up on a plot that keeps room for a y axis and tick labels: draw from `view.inset.left` and `view.inset.top` and the parts stand on the axis. Without `inset` they stand on the canvas's start edge and top (the readout was inset 12 px). `bun run stories` measures it.
+
+- The [gallery](https://barisgit.github.io/explainer-skill/) has 12 live previews. Each links to the full example and includes the original prompt.
+- If Caplet 0.1 leaves Claude Code's plugin missing or stale, follow the [install and update steps](https://github.com/barisgit/explainer-skill#install) to register or refresh it (#356).
 
 ## v0.24.1
 
