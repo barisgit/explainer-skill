@@ -1,4 +1,6 @@
 import { ControlLoop, Stepper } from "kit";
+import { Story } from "../story.tsx";
+import "../story.css";
 
 # How a motor corrects its speed
 
@@ -15,3 +17,12 @@ The target is 1,200 rpm. The sensor reports 1,140 rpm. The controller acts on th
 </Stepper>
 
 What if the motor overshoots? When the <span data-ref="speed.feedback">return path</span> reports 1,210 rpm, the <span data-ref="speed.error">error</span> is −10 rpm. The controller reduces the drive.
+
+## Feedback configurations
+
+<Story states={[
+  { name: "Negative feedback with a sensor", show: s => <ControlLoop id={`full-${s}`} label="Negative feedback through a sensor" controller="C(s)" plant="G(s)" sensor="H(s)" /> },
+  { name: "Positive feedback", show: s => <ControlLoop id={`positive-${s}`} label="Positive feedback through a sensor" controller="K" plant="G(s)" sensor="H(s)" sign="+" /> },
+  { name: "Unity feedback", show: s => <ControlLoop id={`unity-${s}`} label="Negative unity feedback" controller="K" plant="G(s)" /> },
+  { name: "Plant alone", show: s => <ControlLoop id={`plant-${s}`} label="Plant with negative unity feedback and no controller" plant="G(s)" /> },
+]} />
