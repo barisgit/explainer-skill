@@ -1308,7 +1308,14 @@ figure:not([class]) > img {
 		min-width: max(
 			var(--mermaid-min, 0px),
 			var(--schematic-min, 0px),
-			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
+			min(
+				100%,
+				var(--_stage-measure),
+				var(--_diagram-base) *
+				2,
+				min(60vh, var(--_stage-limit, 60vh)) *
+				var(--diagram-ratio)
+			)
 		);
 	}
 	/* A diagram straight in the reading column (the overview, a view or one of their sections; not a .minor section's narrower
@@ -1417,6 +1424,15 @@ figure:not([class]) > img {
 }
 .dg text {
 	fill: var(--ink);
+}
+.dg.control-loop {
+	margin-inline: auto;
+	max-inline-size: calc(1.3 * var(--loop-width));
+}
+@media screen {
+	.dg.control-loop {
+		min-inline-size: var(--loop-width);
+	}
 }
 .dg .muted {
 	fill: var(--muted);
@@ -2273,6 +2289,12 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 	flex: 1 1 10rem;
 	inline-size: auto;
 }
+/* The clock moves across the width of the drawing. Keep its track quieter than the data, with the full touch target. */
+.sim > .player input[type="range"] {
+	--track-size: var(--space-4);
+	--knob-tint: var(--muted);
+	min-inline-size: 0;
+}
 .player > output {
 	min-inline-size: var(--_count-width, 4.5ch);
 	color: var(--muted);
@@ -2326,6 +2348,8 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 .btn.reply-copy {
 	inline-size: var(--_h);
 	padding: 0;
+	/* A translated label at zero font size is still a flex item next to the mask. */
+	gap: 0;
 	font-size: 0;
 }
 .player :is([data-play], [data-frame], [data-reset], [data-go="-1"])::before,
@@ -5333,7 +5357,8 @@ button.figure-zoom:hover {
      arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
      half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
      print get the plain Stepper with its controls.
-     Only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.
+     In a compact vertical Mermaid chain with one node ref per caption, each caption scrolls beside its node when they fit.
+     Otherwise only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.
      The figure gets about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
      <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
@@ -5359,6 +5384,7 @@ button.figure-zoom:hover {
 	}
 	.scrolly > [data-stepper] > :is(:first-child, [data-captions] + *):not(.player, [data-captions]) {
 		--pin-top: 1.5rem;
+		--pin-height: calc(100vh - 2 * var(--pin-top) - var(--reader-offset, 0px));
 		grid-row: 1;
 		position: sticky;
 		inset-block-start: max(
@@ -5366,8 +5392,19 @@ button.figure-zoom:hover {
 			var(--reader-offset, 0px) +
 			var(--pin-top)
 		);
-		max-block-size: calc(100vh - 2 * var(--pin-top) - var(--reader-offset, 0px));
+		max-block-size: var(--pin-height);
 		overflow: auto;
+	}
+	/* Allow for the deepest kit padding (Instrument). The readable minimum wins on a short screen.
+	   Block layout drops the inline baseline gap. */
+	.scrolly
+		> [data-stepper]
+		> :is(.mermaid, .schematic):is(:first-child, [data-captions] + *)
+		> svg:not([data-phone]) {
+		display: block;
+		margin-inline: auto;
+		--_stage-limit: calc(var(--pin-height) - 2 * var(--space-8));
+		max-width: min(var(--_diagram-max), var(--_stage-limit) * var(--diagram-ratio));
 	}
 	/* Scrolling is the control while kit:scrolly.js says so; the stepper keeps its keys while it has focus. */
 	.scrolly > [data-stepper][data-scrolling] > .player {
@@ -5422,6 +5459,33 @@ button.figure-zoom:hover {
 	/* The next caption is already readable prose. Fade future parts of the drawing, not words in the caption. */
 	.scrolly > [data-stepper] > [data-captions] [data-kit-state][data-state~="not-yet"] {
 		opacity: 1;
+	}
+	/* One vertical chain, one caption a node. Keep the drawing at its own scale even in a short
+	   window. The pair scrolls as a unit, with neither a sticky edge nor an inner scroll. */
+	.scrolly > [data-stepper][data-aligned] {
+		margin-inline: 0;
+		grid-template-columns: fit-content(24rem) max-content;
+		justify-content: center;
+	}
+	.scrolly > [data-stepper][data-aligned] > .mermaid {
+		position: static;
+		max-block-size: none;
+		overflow: visible;
+	}
+	.scrolly > [data-stepper][data-aligned] > .mermaid > svg:not([data-phone]) {
+		width: var(--_diagram-base);
+		min-width: var(--mermaid-min);
+		max-width: var(--_diagram-max);
+	}
+	.scrolly > [data-stepper][data-aligned] > [data-captions] {
+		display: flex;
+		flex-direction: column;
+	}
+	.scrolly > [data-stepper][data-aligned] > [data-captions] > li {
+		margin-block: var(--caption-gap) 0;
+	}
+	.scrolly > [data-stepper][data-aligned] > .player {
+		grid-column: 1 / -1;
 	}
 }
 
@@ -9662,7 +9726,8 @@ window.ViewsRail = (nav, toggle) => {
    steps run first to last while the figure stands at its pin on screen, from the block's top reaching the pin to its bottom pushing
    the figure on (a pin held for less than three quarters of a window, a block no taller than its figure never pins it: that much scroll around its middle), within the scroll the
    page has, so the first step shows at the page's top and the last at its end; each step holds for its caption's share of the
-   captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
+   captions' height. A compact Mermaid chain can instead scroll as one column of caption/node pairs.
+   Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
    step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
    never disagree; a compact block on a page too short to scroll keeps its player. Narrower, and in print, it is the plain Stepper
    with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
@@ -9677,6 +9742,44 @@ window.ViewsRail = (nav, toggle) => {
     ...root.querySelectorAll(":scope > [data-captions] > li")
   ];
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  function alignChain(root) {
+    const svg = root.querySelector(":scope > .mermaid:is(:first-child, [data-captions] + *) > svg.pele-flowchart:not([data-phone])");
+    if (!svg || !WIDE.matches || root.parentElement?.classList.contains("pinned")) {
+      root.removeAttribute("data-aligned");
+      return;
+    }
+    const captions = captionsOf(root);
+    const nodes = [...svg.querySelectorAll(".pele-node")];
+    const byRef = new Map(nodes.map((node) => [node.dataset.ref, node]));
+    const list = captions[0]?.parentElement;
+    if (!list || captions.length < 2 || nodes.length !== captions.length || captions.some((li) => !li.dataset.refs || !byRef.has(li.dataset.refs))) {
+      root.removeAttribute("data-aligned");
+      return;
+    }
+    root.toggleAttribute("data-aligned", true);
+    let bottom = list.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(list).paddingTop);
+    let axis;
+    const gaps = captions.map((li) => {
+      const box = byRef.get(li.dataset.refs)?.getBoundingClientRect();
+      if (!box?.height) {
+        return -1;
+      }
+      const x = box.left + box.width / 2;
+      axis ??= x;
+      const height = li.getBoundingClientRect().height;
+      const top = box.top + (box.height - height) / 2;
+      const gap = top - bottom;
+      bottom = top + height;
+      return Math.abs(x - axis) < 1 ? gap : -1;
+    });
+    if (gaps.some((gap) => gap < 0) || root.scrollWidth > root.clientWidth + 1) {
+      root.removeAttribute("data-aligned");
+      return;
+    }
+    for (const [i, li] of captions.entries()) {
+      li.style.setProperty("--caption-gap", `${gaps[i]}px`);
+    }
+  }
   function stickyFigure(root) {
     for (const el of root.children) {
       if ((el instanceof HTMLElement || el instanceof SVGElement) && getComputedStyle(el).position === "sticky") {
@@ -9690,6 +9793,14 @@ window.ViewsRail = (nav, toggle) => {
     const top = box.top + window.scrollY;
     const h = window.innerHeight;
     const max = document.documentElement.scrollHeight - h;
+    if (root.hasAttribute("data-aligned")) {
+      const player = root.querySelector(":scope > .player")?.offsetHeight ?? 0;
+      const room = Math.max(0, max - player);
+      return {
+        start: clamp(top - h / 2, 0, room),
+        end: clamp(top + box.height - player - h / 2, 0, room)
+      };
+    }
     const figure = stickyFigure(root);
     const figureHeight = figure ? figure.getBoundingClientRect().height : box.height;
     const stuck = figure ? Number.parseFloat(getComputedStyle(figure).top) : Number.NaN;
@@ -9706,7 +9817,13 @@ window.ViewsRail = (nav, toggle) => {
   function measure(root) {
     const { start, end } = runway(root);
     const tops = slots(root);
-    return end > start && tops ? { start, end, tops } : null;
+    if (!tops || end <= start) {
+      return null;
+    }
+    if (root.hasAttribute("data-aligned") && tops.some((top, i) => ((tops[i + 1] ?? 1) - top) * (end - start) < 1)) {
+      return null;
+    }
+    return { start, end, tops };
   }
   function slots(root) {
     const list = root.querySelector(":scope > [data-captions]");
@@ -9714,7 +9831,14 @@ window.ViewsRail = (nav, toggle) => {
     if (!box?.height) {
       return null;
     }
-    return captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height);
+    const rows = root.hasAttribute("data-aligned");
+    let previous = box.top;
+    return captionsOf(root).map((li) => {
+      const item = li.getBoundingClientRect();
+      const start = rows ? (previous + item.top) / 2 : item.top;
+      previous = item.bottom;
+      return (start - box.top) / box.height;
+    });
   }
   function scrolledStep(s, run) {
     const captions = captionsOf(s.root);
@@ -9780,7 +9904,8 @@ window.ViewsRail = (nav, toggle) => {
     s.hold = { step, until: performance.now() + HOLD_MS };
     window.scrollTo({ top, behavior: STILL.matches ? "auto" : "smooth" });
   }
-  function centre(root) {
+  function layout(root) {
+    alignChain(root);
     const el = stickyFigure(root);
     if (el) {
       const top = Math.max(24, (window.innerHeight - el.getBoundingClientRect().height) / 2);
@@ -9788,9 +9913,9 @@ window.ViewsRail = (nav, toggle) => {
     }
   }
   const sized = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.target.parentElement) {
-        centre(entry.target.parentElement);
+    for (const root of new Set(entries.map((entry) => entry.target.parentElement))) {
+      if (root) {
+        layout(root);
       }
     }
     for (const s of all) {
@@ -9811,6 +9936,7 @@ window.ViewsRail = (nav, toggle) => {
         follow(s, step);
       }
     });
+    layout(root);
     sync(s, false);
   }
   let queued = false;
@@ -9827,7 +9953,7 @@ window.ViewsRail = (nav, toggle) => {
   };
   const resync = () => {
     for (const s of all) {
-      centre(s.root);
+      layout(s.root);
       sync(s, false);
     }
   };

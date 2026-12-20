@@ -1308,7 +1308,14 @@ figure:not([class]) > img {
 		min-width: max(
 			var(--mermaid-min, 0px),
 			var(--schematic-min, 0px),
-			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
+			min(
+				100%,
+				var(--_stage-measure),
+				var(--_diagram-base) *
+				2,
+				min(60vh, var(--_stage-limit, 60vh)) *
+				var(--diagram-ratio)
+			)
 		);
 	}
 	/* A diagram straight in the reading column (the overview, a view or one of their sections; not a .minor section's narrower
@@ -1417,6 +1424,15 @@ figure:not([class]) > img {
 }
 .dg text {
 	fill: var(--ink);
+}
+.dg.control-loop {
+	margin-inline: auto;
+	max-inline-size: calc(1.3 * var(--loop-width));
+}
+@media screen {
+	.dg.control-loop {
+		min-inline-size: var(--loop-width);
+	}
 }
 .dg .muted {
 	fill: var(--muted);
@@ -2273,6 +2289,12 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 	flex: 1 1 10rem;
 	inline-size: auto;
 }
+/* The clock moves across the width of the drawing. Keep its track quieter than the data, with the full touch target. */
+.sim > .player input[type="range"] {
+	--track-size: var(--space-4);
+	--knob-tint: var(--muted);
+	min-inline-size: 0;
+}
 .player > output {
 	min-inline-size: var(--_count-width, 4.5ch);
 	color: var(--muted);
@@ -2326,6 +2348,8 @@ input[type="range"]:active:not(:disabled)::-moz-range-thumb {
 .btn.reply-copy {
 	inline-size: var(--_h);
 	padding: 0;
+	/* A translated label at zero font size is still a flex item next to the mask. */
+	gap: 0;
 	font-size: 0;
 }
 .player :is([data-play], [data-frame], [data-reset], [data-go="-1"])::before,
@@ -4916,7 +4940,8 @@ button.figure-zoom:hover {
      arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
      half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
      print get the plain Stepper with its controls.
-     Only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.
+     In a compact vertical Mermaid chain with one node ref per caption, each caption scrolls beside its node when they fit.
+     Otherwise only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.
      The figure gets about 3/5 of the width, so stack a wide drawing (Mermaid subgraphs joined by a ~~~ link).
    A figure with what it needs beside it (a key, readouts, a question about it):
      <figure class="fig"><svg>...</svg><div class="fig-side">...</div></figure>
@@ -4942,6 +4967,7 @@ button.figure-zoom:hover {
 	}
 	.scrolly > [data-stepper] > :is(:first-child, [data-captions] + *):not(.player, [data-captions]) {
 		--pin-top: 1.5rem;
+		--pin-height: calc(100vh - 2 * var(--pin-top) - var(--reader-offset, 0px));
 		grid-row: 1;
 		position: sticky;
 		inset-block-start: max(
@@ -4949,8 +4975,19 @@ button.figure-zoom:hover {
 			var(--reader-offset, 0px) +
 			var(--pin-top)
 		);
-		max-block-size: calc(100vh - 2 * var(--pin-top) - var(--reader-offset, 0px));
+		max-block-size: var(--pin-height);
 		overflow: auto;
+	}
+	/* Allow for the deepest kit padding (Instrument). The readable minimum wins on a short screen.
+	   Block layout drops the inline baseline gap. */
+	.scrolly
+		> [data-stepper]
+		> :is(.mermaid, .schematic):is(:first-child, [data-captions] + *)
+		> svg:not([data-phone]) {
+		display: block;
+		margin-inline: auto;
+		--_stage-limit: calc(var(--pin-height) - 2 * var(--space-8));
+		max-width: min(var(--_diagram-max), var(--_stage-limit) * var(--diagram-ratio));
 	}
 	/* Scrolling is the control while kit:scrolly.js says so; the stepper keeps its keys while it has focus. */
 	.scrolly > [data-stepper][data-scrolling] > .player {
@@ -5005,6 +5042,33 @@ button.figure-zoom:hover {
 	/* The next caption is already readable prose. Fade future parts of the drawing, not words in the caption. */
 	.scrolly > [data-stepper] > [data-captions] [data-kit-state][data-state~="not-yet"] {
 		opacity: 1;
+	}
+	/* One vertical chain, one caption a node. Keep the drawing at its own scale even in a short
+	   window. The pair scrolls as a unit, with neither a sticky edge nor an inner scroll. */
+	.scrolly > [data-stepper][data-aligned] {
+		margin-inline: 0;
+		grid-template-columns: fit-content(24rem) max-content;
+		justify-content: center;
+	}
+	.scrolly > [data-stepper][data-aligned] > .mermaid {
+		position: static;
+		max-block-size: none;
+		overflow: visible;
+	}
+	.scrolly > [data-stepper][data-aligned] > .mermaid > svg:not([data-phone]) {
+		width: var(--_diagram-base);
+		min-width: var(--mermaid-min);
+		max-width: var(--_diagram-max);
+	}
+	.scrolly > [data-stepper][data-aligned] > [data-captions] {
+		display: flex;
+		flex-direction: column;
+	}
+	.scrolly > [data-stepper][data-aligned] > [data-captions] > li {
+		margin-block: var(--caption-gap) 0;
+	}
+	.scrolly > [data-stepper][data-aligned] > .player {
+		grid-column: 1 / -1;
 	}
 }
 
