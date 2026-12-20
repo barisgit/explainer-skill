@@ -34,7 +34,16 @@ caplet add github:barisgit/explainer-skill --pin v0.24.1 --scope user
 
 Caplet needs a ref for GitHub sources. `main` follows the latest commit on each `caplet update`; pin a release tag instead to hold a version.
 
-Caplet copies the skill into `~/.agents/skills/explainer`, gives it to Claude Code as a plugin, and records the source in `~/.agents/capabilities.yml`. For one project, run `caplet init` in it, then `caplet add <source> --scope project`. A local checkout works too: `caplet add <path> --scope user`.
+Caplet copies the skill into `~/.agents/skills/explainer` and records the source in `~/.agents/capabilities.yml`. For one project, run `caplet init` in it, then `caplet add <source> --scope project`. A local checkout works too: `caplet add <path> --scope user`.
+
+Claude Code loads a separate plugin. If Caplet 0.1 leaves it unregistered ([#356](https://github.com/barisgit/explainer-skill/issues/356)), run:
+
+```sh
+claude plugin marketplace add ~/.claude/.acf/marketplace --scope user
+claude plugin install explainer@acf-user --scope user
+```
+
+For a Caplet project install, run both Claude commands from the project root with `--scope local` so the path stays out of shared settings. Use `./.claude/.acf/marketplace` and the marketplace name printed by the first command instead of `acf-user`.
 
 Use one installer per machine: both write `~/.agents/skills/explainer`, and Caplet does not warn when another source already emits a skill of the same name. `bun ~/.agents/skills/explainer/cli.ts kit` checks an installed copy.
 
@@ -53,6 +62,8 @@ caplet remove explainer --scope user && caplet apply --scope user
 ```
 
 `npx skills update` cannot check a local path, and plain `caplet apply` reuses the snapshot of a local source, so use the commands above after changing a checkout.
+
+If Claude Code still has the old user plugin after a Caplet update, run `claude plugin marketplace update acf-user` then `claude plugin update explainer@acf-user --scope user`. Restart Claude Code to load the new version.
 
 </details>
 

@@ -180,7 +180,7 @@ Trying an installer by hand: always give it a disposable HOME (installers write 
 - `caplet add` does not detect that another capability already emits a skill of the same name. Both write into one directory, the files mix, and `caplet check` stays stale. Retire the other source first.
 - A local-path source is snapshotted: after changing the checkout run `caplet update explainer`, not `caplet apply`.
 - Caplet rewrites `SKILL.md`'s frontmatter as YAML folded at 80 columns with no blank line after it. `SKILL.md` is kept in that form so Caplet's copy stays byte-identical; after editing the description, run `verify:install` or fold it the same way.
-- Caplet gives Claude Code the skill as a plugin, not as `~/.claude/skills/explainer`: the copy Claude Code loads is the `installPath` in `~/.claude/plugins/installed_plugins.json` (plus `skills/explainer`), which `verify-install.ts` reads.
+- Caplet gives Claude Code the skill as a plugin, not as `~/.claude/skills/explainer`: the copy Claude Code loads is the `installPath` in `~/.claude/plugins/installed_plugins.json` (plus `skills/explainer`), which `verify-install.ts` reads. If Caplet leaves the plugin unregistered (#356), the check reports it and tests the README's explicit Claude install in the same disposable scope. An existing plugin can also need an explicit update.
 
 ## Changing the kit
 

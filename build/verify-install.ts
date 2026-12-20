@@ -144,12 +144,14 @@ function verifyRecords(installed: string, home: string): void {
 	);
 }
 
+type ClaudeScope = "user" | "local";
+
 type Scenario = {
 	name: string;
 	/** Installed directories to verify, relative to the scenario folder: under `home/` (the sandbox HOME) or `proj/` (the project). */
 	installed: string[];
 	/** Also verify the copy Claude Code loads as a plugin (Caplet 0.1 gives Claude Code the skill that way). */
-	claudePlugin?: boolean;
+	claudePlugin?: ClaudeScope;
 	steps: string[][];
 };
 
@@ -158,16 +160,40 @@ type Scenario = {
  * `~/.claude/plugins/installed_plugins.json` records for `explainer@<marketplace>`, which is the copy Claude Code reads.
  * Its version directory carries a content hash, so it is looked up rather than written here. Undefined when none is registered.
  */
-function claudePluginSkill(home: string): string | undefined {
+function claudePluginSkill(home: string, id: string, scope: ClaudeScope): string | undefined {
 	const registry = join(home, ".claude/plugins/installed_plugins.json");
 	if (!existsSync(registry)) {
 		return undefined;
 	}
 	const { plugins } = JSON.parse(readFileSync(registry, "utf8")) as {
-		plugins: Record<string, { installPath: string }[]>;
+		plugins: Record<string, { installPath: string; scope: string }[]>;
 	};
-	const entry = Object.entries(plugins).find(([name]) => name.startsWith("explainer@"))?.[1][0];
+	const entry = plugins[id]?.find((plugin) => plugin.scope === scope);
 	return entry && join(entry.installPath, "skills/explainer");
+}
+
+/** Caplet 0.1 can publish its local marketplace without registering the plugin (#356).
+ * Exercise the README's explicit install in that case, still checking Claude's actual copy. */
+function installedPlugin(scope: ClaudeScope, home: string, proj: string): string | undefined {
+	const market = join(scope === "user" ? home : proj, ".claude/.acf/marketplace");
+	const manifest = join(market, ".claude-plugin/marketplace.json");
+	if (!existsSync(manifest)) {
+		return undefined;
+	}
+	const { name } = JSON.parse(readFileSync(manifest, "utf8")) as { name: string };
+	const id = `explainer@${name}`;
+	const installed = claudePluginSkill(home, id, scope);
+	if (installed) {
+		return installed;
+	}
+	console.log(`  Caplet left the plugin unregistered; installing from ${name} with Claude Code`);
+	const add = run(["claude", "plugin", "marketplace", "add", market, "--scope", scope], proj, home);
+	record(add.code === 0, "claude plugin marketplace add", add.out);
+	if (add.code === 0) {
+		const install = run(["claude", "plugin", "install", id, "--scope", scope], proj, home);
+		record(install.code === 0, "claude plugin install", install.out);
+	}
+	return claudePluginSkill(home, id, scope);
 }
 
 const scenarios: Scenario[] = [
@@ -188,7 +214,7 @@ const scenarios: Scenario[] = [
 	{
 		name: "caplet-user",
 		installed: ["home/.agents/skills/explainer"],
-		claudePlugin: true,
+		claudePlugin: "user",
 		steps: [[caplet, "add", source, "--scope", "user", "-y"]],
 	},
 	{
@@ -196,7 +222,8 @@ const scenarios: Scenario[] = [
 		// pick up the real ~/.agents when the sandbox lies below the real home.
 		name: "caplet-project",
 		installed: ["proj/.agents/skills/explainer"],
-		claudePlugin: true,
+		// Caplet maps project to Claude local so absolute paths stay out of shared settings.
+		claudePlugin: "local",
 		steps: [
 			[caplet, "init"],
 			[caplet, "add", source, "--scope", "project", "-y"],
@@ -217,14 +244,14 @@ function runScenario(scenario: Scenario, expected: string[]): void {
 	}
 	const dirs = scenario.installed.map((dir) => join(root, dir));
 	if (scenario.claudePlugin) {
-		const plugin = claudePluginSkill(home);
+		const plugin = installedPlugin(scenario.claudePlugin, home, proj);
 		if (plugin) {
 			dirs.push(plugin);
 		} else {
 			record(
 				false,
 				"Claude Code plugin",
-				"no explainer@ entry in ~/.claude/plugins/installed_plugins.json",
+				`no matching ${scenario.claudePlugin} plugin in ~/.claude/plugins/installed_plugins.json`,
 			);
 		}
 	}
