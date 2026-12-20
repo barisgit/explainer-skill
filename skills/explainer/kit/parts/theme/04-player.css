@@ -70,6 +70,8 @@
 .btn.reply-copy {
 	inline-size: var(--_h);
 	padding: 0;
+	/* A translated label at zero font size is still a flex item next to the mask. */
+	gap: 0;
 	font-size: 0;
 }
 .player :is([data-play], [data-frame], [data-reset], [data-go="-1"])::before,
