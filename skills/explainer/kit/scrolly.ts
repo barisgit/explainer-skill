@@ -274,14 +274,45 @@
 		}
 	});
 
+	/** Equal-size replacements and ref edits do not trigger ResizeObserver or stepchange.
+	 * Watch only the drawing and captions, not the player or the state attributes we write. */
+	function watchContent(s: Scrolly) {
+		const { root } = s;
+		let children: Element[] = [];
+		const changes = new MutationObserver((records) => {
+			if (records.some((record) => record.target === root)) {
+				observe();
+			}
+			layout(root);
+			sync(s, false);
+		});
+		function observe() {
+			changes.disconnect();
+			changes.observe(root, { childList: true });
+			for (const el of children) {
+				sized.unobserve(el);
+			}
+			children = [...root.children];
+			for (const el of children) {
+				sized.observe(el);
+				if (el.matches("[data-captions], .mermaid")) {
+					changes.observe(el, {
+						subtree: true,
+						childList: true,
+						attributeFilter: ["data-refs", "data-ref"],
+					});
+				}
+			}
+		}
+		observe();
+	}
+
 	const all: Scrolly[] = [];
 	for (const root of document.querySelectorAll<HTMLElement>(".scrolly > [data-stepper]")) {
 		const pinned = root.parentElement?.classList.contains("pinned") ?? false;
 		const s: Scrolly = { root, pinned, step: 0, hold: null, motion: undefined };
 		all.push(s);
-		for (const el of root.children) {
-			sized.observe(el);
-		}
+		watchContent(s);
 		root.addEventListener("stepchange", (event) => {
 			const step = event instanceof CustomEvent ? Number(event.detail?.step) : 0;
 			if (step) {

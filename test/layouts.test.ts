@@ -100,6 +100,34 @@ test("compact: captions and their Mermaid nodes share a centred row throughout a
 	}
 });
 
+test("compact: refresh rechecks reordered refs and replacement captions of the same size", async () => {
+	const file = await pack("chain-refresh", chain);
+	await inPage(file, async (cdp) => {
+		const states = await cdp.evaluate(
+			`(async () => {
+ const root = document.querySelector('[data-stepper]');
+ const list = root.querySelector('[data-captions]');
+ const copy = list.cloneNode(true);
+ const refresh = async () => {
+ Steps.refresh(root);
+ await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+ return root.hasAttribute('data-aligned');
+ };
+ const before = await refresh();
+ const [a,b] = list.children;
+ [a.dataset.refs,b.dataset.refs] = [b.dataset.refs,a.dataset.refs];
+ const reversed = await refresh();
+ list.replaceWith(copy);
+ const restored = await refresh();
+ copy.firstElementChild.dataset.refs = 'bus';
+ return [before,reversed,restored,await refresh()];
+ })()`,
+			true,
+		);
+		expect(states).toEqual([true, false, true, false]);
+	});
+}, 30_000);
+
 test("compact: keys scroll to their pair and the player stays when one pixel cannot reach all eight steps", async () => {
 	const file = await pack("chain-keys", chain);
 	await inPage(
