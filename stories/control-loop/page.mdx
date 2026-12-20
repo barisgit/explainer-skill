@@ -1,0 +1,17 @@
+import { ControlLoop, Stepper } from "kit";
+
+# How a motor corrects its speed
+
+The target is 1,200 rpm. The sensor reports 1,140 rpm. The controller acts on the **60 rpm difference**.
+
+<Stepper
+  refs={["speed.input speed.sum speed.error", "speed.controller speed.drive speed.plant speed.output", "speed.feedback speed.sensor speed.sum"]}
+  captions={[
+    "The junction subtracts measured speed from the target. The error e is +60 rpm.",
+    "The controller C(s) raises the drive voltage u. The motor G(s) speeds up.",
+    "The sensor H(s) returns the new speed. At 1,190 rpm the error falls to +10 rpm."
+  ]}>
+  <ControlLoop id="speed" label="A controller drives a motor. The junction subtracts measured speed from the target." controller="C(s)" plant="G(s)" sensor="H(s)" />
+</Stepper>
+
+What if the motor overshoots? When the <span data-ref="speed.feedback">return path</span> reports 1,210 rpm, the <span data-ref="speed.error">error</span> is −10 rpm. The controller reduces the drive.

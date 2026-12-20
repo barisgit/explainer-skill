@@ -504,6 +504,10 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?:
 		use: `<Readout>Γ = 0.50</Readout>`,
 		scripts: [],
 	},
+	ControlLoop: {
+		use: `<ControlLoop id="speed" label="Subtract measured speed from the target" plant="G(s)" />`,
+		scripts: ["link"],
+	},
 	TreeDiagram: {
 		use: `<TreeDiagram label="Tree" root={{ id: "r", keys: [5], children: [{ id: "a", keys: [1] }, { id: "b", keys: [7] }] }} chain />`,
 		scripts: ["viewer", "link"],

@@ -1,7 +1,7 @@
 ---
 title: Home battery size
 ---
-import { Chart, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, TreeDiagram, View } from "kit";
+import { Chart, ControlLoop, Explore, Plot, Question, Recall, Records, Sim, Stepper, Term, TreeDiagram, View } from "kit";
 import { euro, MONTHS, month, PRODUCTION, payback, quote, SIZE_ROWS, SIZES, supplier, USE } from "./data.ts";
 import { Day } from "./day.tsx";
 import { CAP_TEXTS, CAPS, filterDraw, filterInit, filterReadout, filterStep, filterTrace } from "./filter.tsx";
@@ -154,6 +154,10 @@ Each reading ends up in the <span data-ref="logged">meter log</span>.
 ] }} />
 
 Today's readings go to <span data-ref="d0702">07-02.csv</span>.
+
+The inverter adjusts battery power to keep grid imports near zero. The <span data-ref="power.feedback">meter reading</span> closes the loop.
+
+<ControlLoop id="power" label="The controller subtracts measured grid power from the target" controller="C(s)" plant="G(s)" sensor="H(s)" />
 
 <h2 data-nav="Cost">The 5 kWh quote is 4,200 €, two thirds of it the battery</h2>
 

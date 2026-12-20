@@ -47,6 +47,7 @@ export {
 export { type HeatmapOptions, heatmap } from "./heatmap.ts";
 export { type Derivative, rk4 } from "./integrate.ts";
 export { Choice, type ChoiceProps } from "./leaves/choice.tsx";
+export { ControlLoop, type ControlLoopProps } from "./leaves/control-loop.tsx";
 export { Readout, type ReadoutProps } from "./leaves/readout.tsx";
 export { Slider, type SliderProps } from "./leaves/slider.tsx";
 export {

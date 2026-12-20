@@ -364,7 +364,19 @@ export async function packPage(
 		recalls.html,
 		new Map([...diagramTags].map(([id, { tag }]) => [id, tag])),
 	);
-	const inlined = await inliningRewriter(baseDir, problems).transform(new Response(source)).text();
+	// A ControlLoop already carries its generated parts in the prerendered SVG. As with
+	// Mermaid and schematics, only the refs the author wrote need a partner.
+	const inlined = await inliningRewriter(baseDir, problems)
+		.on("svg[data-control-loop] g[data-ref]", {
+			element(el) {
+				const ref = el.getAttribute("data-ref");
+				if (ref) {
+					diagramRefs.add(ref);
+				}
+			},
+		})
+		.transform(new Response(source))
+		.text();
 	const states = await writeRefStates(await themeSvgImages(inlined), records);
 	const html = states.html;
 	// The inliner names the loads it sees as written; findLoads also finds the escaped ones, so the same load can come twice.

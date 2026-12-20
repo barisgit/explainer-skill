@@ -9,6 +9,15 @@
 .dg text {
 	fill: var(--ink);
 }
+.dg.control-loop {
+	margin-inline: auto;
+	max-inline-size: calc(1.3 * var(--loop-width));
+}
+@media screen {
+	.dg.control-loop {
+		min-inline-size: var(--loop-width);
+	}
+}
 .dg .muted {
 	fill: var(--muted);
 }
