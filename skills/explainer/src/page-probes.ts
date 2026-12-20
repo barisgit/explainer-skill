@@ -41,7 +41,8 @@ export interface PageReport {
  * ancestor contains (only auto/scroll counts: hidden/clip would silently cut the content off). `scrolls`: containers whose content is wider
  * than their box and scrolls sideways (a wide data table, in a box or as its own box, or equation may, as may an SVG its min-width holds wider than the container's
  * content box, such as a diagram at its readable minimum, except in the pinned `.beside` column). `warnings`: content cut off inside an overflow hidden/clip box
- * (ellipsis truncation excepted), oversized pinned drawing columns, portrait pinned drawings filling most of their window, a missing viewport meta and SVG text rendered under 9 px (narrow only, with the fix TINY_TEXT_FIX_JS
+ * (ellipsis truncation excepted), oversized pinned drawing columns, portrait pinned drawings filling most of their window, drawings cut off by a scrolly pin,
+ * a missing viewport meta and SVG text rendered under 9 px (narrow only, with the fix TINY_TEXT_FIX_JS
  * names), diagrams and charts (Mermaid, .chart, svg, canvas) taller than 1.5 viewports. Interactive panels (tables, matrices, players
  * with a log) are tall by design and are not measured. SVG text is measured at its on-screen size: font size times the svg's scale to
  * the screen. `repeated`: ids on more than one element, as the page's scripts and `--do` steps left them (problems).
@@ -80,6 +81,18 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 			warnings.push(name(panel.parentElement) + ": drawing uses only " + Math.round(width) + "px of its " + Math.round(column) + "px pinned column: repack with the current kit or remove a page rule stretching the column");
 		}
 	}
+	const drawingFix = (svg) => svg.parentElement.matches(".schematic") ? "place its parts along a wider row" : "lay it out wider than tall (direction LR, or parts grouped in subgraphs)";
+	for (const panel of document.querySelectorAll(".scrolly > [data-stepper] > *")) {
+		const style = getComputedStyle(panel);
+		if (style.position !== "sticky" || style.overflowY === "visible" || !panel.clientHeight) continue;
+		// The panel may scroll through padding alone. Check the visible copy against the pin, not the viewport.
+		const top = panel.getBoundingClientRect().top + panel.clientTop;
+		const drawing = [...panel.querySelectorAll(":is(.mermaid, .schematic) > svg")].filter(shown).find((svg) => {
+			const box = svg.getBoundingClientRect();
+			return box.top < top - 1 || box.bottom > top + panel.clientHeight + 1;
+		});
+		if (drawing) warnings.push(name(panel.parentElement.parentElement) + ": " + name(drawing.parentElement) + " is cut off vertically inside the " + panel.clientHeight + "px pin: " + drawingFix(drawing) + ", or split it if it cannot fit");
+	}
 	for (const panel of document.querySelectorAll(".beside > :nth-child(2)")) {
 		if (getComputedStyle(panel).position !== "sticky") continue;
 		const room = parseFloat(getComputedStyle(panel).maxBlockSize) || innerHeight;
@@ -89,8 +102,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 		});
 		if (!drawing) continue;
 		const box = drawing.getBoundingClientRect();
-		const fix = drawing.parentElement.matches(".schematic") ? "place its parts along a wider row" : "lay it out wider than tall (direction LR, or parts grouped in subgraphs)";
-		warnings.push(name(panel.parentElement) + ": its pinned drawing is " + Math.round(box.width) + "x" + Math.round(box.height) + " px, taller than wide and filling the " + Math.round(room) + " px window, so its section's first screen shows only part of it: " + fix + ", or split it if it cannot fit");
+		warnings.push(name(panel.parentElement) + ": its pinned drawing is " + Math.round(box.width) + "x" + Math.round(box.height) + " px, taller than wide and filling the " + Math.round(room) + " px window, so its section's first screen shows only part of it: " + drawingFix(drawing) + ", or split it if it cannot fit");
 	}
 	if (${narrow} && !document.querySelector('meta[name="viewport"]')) warnings.push('no <meta name="viewport" content="width=device-width, initial-scale=1">: phones lay the page out at desktop width and shrink it');
 	if (${narrow}) for (const svg of document.querySelectorAll("svg")) {

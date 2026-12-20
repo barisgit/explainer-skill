@@ -1,0 +1,33 @@
+---
+title: A reading reaches the cloud
+---
+import { Stepper } from "kit";
+
+# A reading reaches the cloud
+
+Follow one temperature sample through the system.
+
+<div class="scrolly">
+
+<Stepper captions={[
+  "The sensor measures 19 °C.",
+  "The bus task reads the register.",
+  "The device task adds the sensor ID.",
+  "The pipeline checks the units.",
+  "The window averages ten samples.",
+  "The outbox stores the average.",
+  "The adapter opens a connection.",
+  "The cloud acknowledges the upload."
+]} refs={["sensor", "bus", "device", "pipeline", "window", "outbox", "adapter", "cloud"]}>
+
+```mermaid
+flowchart TB
+  sensor[Sensor] --> bus[Bus task] --> device[Device task] --> pipeline[Pipeline]
+  pipeline --> window[Window] --> outbox[Outbox] --> adapter[Adapter] --> cloud[Cloud]
+```
+
+</Stepper>
+
+</div>
+
+Only the average leaves the device.

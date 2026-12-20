@@ -3,7 +3,8 @@
    steps run first to last while the figure stands at its pin on screen, from the block's top reaching the pin to its bottom pushing
    the figure on (a pin held for less than three quarters of a window, a block no taller than its figure never pins it: that much scroll around its middle), within the scroll the
    page has, so the first step shows at the page's top and the last at its end; each step holds for its caption's share of the
-   captions' height. Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
+   captions' height. A compact Mermaid chain can instead scroll as one column of caption/node pairs.
+   Pinned (class="scrolly pinned"): the caption crossing 60% of the window is the
    step. The player hides while scrolling sets the step, and the arrow keys (stepper focused) scroll to theirs, so scroll and step
    never disagree; a compact block on a page too short to scroll keeps its player. Narrower, and in print, it is the plain Stepper
    with its controls. It sets steps through Steps.refresh, the stepper's own contract, and eases them as a reader's step does. */
@@ -35,6 +36,55 @@
 	];
 	const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
+	/** Match by ref, not SVG paint order. Try the natural-size drawing and its narrower caption
+	 * column together. Keep the usual pin if the captions would collide or the nodes branch. */
+	function alignChain(root: HTMLElement) {
+		const svg = root.querySelector<SVGSVGElement>(
+			":scope > .mermaid:is(:first-child, [data-captions] + *) > svg.pele-flowchart:not([data-phone])",
+		);
+		if (!svg || !WIDE.matches || root.parentElement?.classList.contains("pinned")) {
+			root.removeAttribute("data-aligned");
+			return;
+		}
+		const captions = captionsOf(root);
+		const nodes = [...svg.querySelectorAll<SVGGElement>(".pele-node")];
+		const byRef = new Map(nodes.map((node) => [node.dataset.ref, node]));
+		const list = captions[0]?.parentElement;
+		if (
+			!list ||
+			captions.length < 2 ||
+			nodes.length !== captions.length ||
+			captions.some((li) => !li.dataset.refs || !byRef.has(li.dataset.refs))
+		) {
+			root.removeAttribute("data-aligned");
+			return;
+		}
+		root.toggleAttribute("data-aligned", true);
+		let bottom =
+			list.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(list).paddingTop);
+		let axis: number | undefined;
+		const gaps = captions.map((li) => {
+			const box = byRef.get(li.dataset.refs)?.getBoundingClientRect();
+			if (!box?.height) {
+				return -1;
+			}
+			const x = box.left + box.width / 2;
+			axis ??= x;
+			const height = li.getBoundingClientRect().height;
+			const top = box.top + (box.height - height) / 2;
+			const gap = top - bottom;
+			bottom = top + height;
+			return Math.abs(x - axis) < 1 ? gap : -1;
+		});
+		if (gaps.some((gap) => gap < 0) || root.scrollWidth > root.clientWidth + 1) {
+			root.removeAttribute("data-aligned");
+			return;
+		}
+		for (const [i, li] of captions.entries()) {
+			li.style.setProperty("--caption-gap", `${gaps[i]}px`);
+		}
+	}
+
 	/** The block's sticky figure (an HTML or SVG child, as layouts.css pins either), or null. */
 	function stickyFigure(root: HTMLElement): (HTMLElement | SVGElement) | null {
 		for (const el of root.children) {
@@ -54,6 +104,16 @@
 		const top = box.top + window.scrollY;
 		const h = window.innerHeight;
 		const max = document.documentElement.scrollHeight - h;
+		if (root.hasAttribute("data-aligned")) {
+			// Follow the rows past the window's middle. The player below them must not create
+			// the very scroll that hides it on a page that would otherwise fit.
+			const player = root.querySelector<HTMLElement>(":scope > .player")?.offsetHeight ?? 0;
+			const room = Math.max(0, max - player);
+			return {
+				start: clamp(top - h / 2, 0, room),
+				end: clamp(top + box.height - player - h / 2, 0, room),
+			};
+		}
 		const figure = stickyFigure(root);
 		const figureHeight = figure ? figure.getBoundingClientRect().height : box.height;
 		const stuck = figure ? Number.parseFloat(getComputedStyle(figure).top) : Number.NaN;
@@ -80,17 +140,34 @@
 	function measure(root: HTMLElement): Run | null {
 		const { start, end } = runway(root);
 		const tops = slots(root);
-		return end > start && tops ? { start, end, tops } : null;
+		if (!tops || end <= start) {
+			return null;
+		}
+		// Every aligned step needs a whole scroll pixel, even on a page barely taller than its window.
+		if (
+			root.hasAttribute("data-aligned") &&
+			tops.some((top, i) => ((tops[i + 1] ?? 1) - top) * (end - start) < 1)
+		) {
+			return null;
+		}
+		return { start, end, tops };
 	}
 
-	/** The captions' tops, as fractions of the list's height from its top; null while the list has no box. */
+	/** Each step starts at its caption, or halfway across the gap for aligned pairs. Fractions of the list height. */
 	function slots(root: HTMLElement): number[] | null {
 		const list = root.querySelector<HTMLElement>(":scope > [data-captions]");
 		const box = list?.getBoundingClientRect();
 		if (!box?.height) {
 			return null;
 		}
-		return captionsOf(root).map((li) => (li.getBoundingClientRect().top - box.top) / box.height);
+		const rows = root.hasAttribute("data-aligned");
+		let previous = box.top;
+		return captionsOf(root).map((li) => {
+			const item = li.getBoundingClientRect();
+			const start = rows ? (previous + item.top) / 2 : item.top;
+			previous = item.bottom;
+			return (start - box.top) / box.height;
+		});
 	}
 
 	/** The step scrolling puts the reader on, or 0 where scrolling sets none. */
@@ -176,8 +253,9 @@
 		window.scrollTo({ top, behavior: STILL.matches ? "auto" : "smooth" });
 	}
 
-	/** Centres the sticky figure in the window where it is shorter than the window (layouts.css reads --scrolly-top). */
-	function centre(root: HTMLElement) {
+	/** Align the pairs or centre the sticky figure in the window (layouts.css reads --scrolly-top). */
+	function layout(root: HTMLElement) {
+		alignChain(root);
 		const el = stickyFigure(root);
 		if (el) {
 			const top = Math.max(24, (window.innerHeight - el.getBoundingClientRect().height) / 2);
@@ -185,9 +263,9 @@
 		}
 	}
 	const sized = new ResizeObserver((entries) => {
-		for (const entry of entries) {
-			if (entry.target.parentElement) {
-				centre(entry.target.parentElement);
+		for (const root of new Set(entries.map((entry) => entry.target.parentElement))) {
+			if (root) {
+				layout(root);
 			}
 		}
 		// A font or height change moves the captions under the scroll: the step follows without waiting for the reader.
@@ -210,6 +288,7 @@
 				follow(s, step);
 			}
 		});
+		layout(root);
 		sync(s, false);
 	}
 
@@ -227,7 +306,7 @@
 	};
 	const resync = () => {
 		for (const s of all) {
-			centre(s.root);
+			layout(s.root);
 			sync(s, false);
 		}
 	};

@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { CheckResult } from "../skills/explainer/src/check.ts";
 import { inPage, kitScriptsIn, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
@@ -61,6 +62,182 @@ test("layouts.css and scrolly.js come only with a page that uses them", async ()
 });
 
 const pinnedPage = scrollyPage.replace('<div class="scrolly">', '<div class="scrolly pinned">');
+
+const chain = readFileSync(join(import.meta.dir, "fixtures/scrolly-chain/page.mdx"), "utf8");
+
+test("compact: captions and their Mermaid nodes share a centred row throughout a page scroll", async () => {
+	const file = await pack("rows", chain);
+	const rows = `(async () => {
+		const panel = document.querySelector(".scrolly .mermaid");
+		const items = [...document.querySelectorAll("[data-captions] li")];
+		const box = el => el.getBoundingClientRect();
+		const centre = el => box(el).top + box(el).height / 2;
+		const node = li => panel.querySelector('svg:not([data-phone]) .pele-node[data-ref="' + li.dataset.refs + '"]');
+		const left = box(items[0]).left;
+		const right = Math.max(...items.map(li => box(node(li)).right));
+		const gap = Math.min(...items.map(li => box(node(li)).left - box(li).right));
+		const drift = [];
+		const max = document.documentElement.scrollHeight - innerHeight;
+		for (const y of [0, max / 2, max]) {
+			scrollTo(0, y);
+			await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+			for (const li of items) drift.push(Math.abs(centre(li) - centre(node(li))));
+		}
+		return {
+			aligned: Math.max(...drift) < 1,
+			centred: Math.abs((left + right) / 2 - innerWidth / 2) < 16,
+			close: gap > 0 && gap < 80,
+			oneScroll: panel.scrollHeight <= panel.clientHeight + 1 && getComputedStyle(panel).position !== "sticky",
+		};
+	})()`;
+	for (const height of [480, 900]) {
+		const result = await inPage(file, (cdp) => cdp.evaluate(rows, true), {
+			width: 1440,
+			height,
+			mobile: false,
+		});
+		expect(result).toEqual({ aligned: true, centred: true, close: true, oneScroll: true });
+	}
+});
+
+test("compact: keys scroll to their pair and the player stays when one pixel cannot reach all eight steps", async () => {
+	const file = await pack("chain-keys", chain);
+	await inPage(
+		file,
+		async (cdp) => {
+			const keyed = await cdp.evaluate(
+				`(async () => {
+			const root = document.querySelector("[data-stepper]");
+			const frame = () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+			root.focus({preventScroll: true});
+			const seen = [];
+			for (const key of ["End", "ArrowLeft", "Home", "ArrowRight"]) {
+				root.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+				await frame();
+				scrollBy(0, 1);
+				await frame();
+				const li = root.querySelector("li.is-now");
+				const box = li.getBoundingClientRect();
+				if (box.top >= 0 && box.bottom <= innerHeight) seen.push(li.dataset.refs);
+			}
+			return seen;
+		})()`,
+				true,
+			);
+			expect(keyed).toEqual(["cloud", "adapter", "sensor", "bus"]);
+			const height = await cdp.evaluate<number>("document.documentElement.scrollHeight - 1");
+			await cdp.send("Emulation.setDeviceMetricsOverride", {
+				width: 1440,
+				height,
+				mobile: false,
+				deviceScaleFactor: 1,
+			});
+			const visible = await cdp.evaluate(
+				`(async () => {
+			const player = document.querySelector(".player");
+			const frames = [];
+			for (let i = 0; i < 5; i++) {
+				await new Promise(ok => requestAnimationFrame(ok));
+				frames.push(player.offsetHeight > 0);
+			}
+			return frames;
+		})()`,
+				true,
+			);
+			expect(visible).toEqual([true, true, true, true, true]);
+			const selected = await cdp.evaluate(
+				`(async () => {
+    const root = document.querySelector('[data-stepper]');
+    root.dispatchEvent(new KeyboardEvent('keydown', {key:'Home', bubbles:true}));
+    root.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
+    const now = performance.now();
+    performance.now = () => now + 2000;
+    scrollTo(0, 1);
+    dispatchEvent(new Event('scroll'));
+    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    return root.querySelector('li.is-now').dataset.refs;
+   })()`,
+				true,
+			);
+			expect(selected).toBe("bus");
+		},
+		{ width: 1440, height: 480, mobile: false },
+	);
+});
+
+test("compact: scrolling the page reveals every lit node of a tall Mermaid chain (#366)", async () => {
+	const file = await pack("chain", chain);
+	const sweep = `(async () => {
+		const panel = document.querySelector(".scrolly .mermaid");
+		const svg = panel.querySelector("svg");
+		const visible = new Set();
+		const max = document.documentElement.scrollHeight - innerHeight;
+		for (let y = 0; y < max + 24; y += 24) {
+			scrollTo(0, y);
+			await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+			const node = svg.querySelector('.pele-node[data-state~="now"]');
+			const box = node.getBoundingClientRect();
+			const pin = panel.getBoundingClientRect();
+			const px = parseFloat(getComputedStyle(node.querySelector("text")).fontSize) * svg.getScreenCTM().a;
+			if (px >= 13 && box.top >= Math.max(0, pin.top) && box.bottom <= Math.min(innerHeight, pin.bottom)) {
+				visible.add(node.dataset.ref);
+			}
+		}
+		return { visible: [...visible], fits: panel.scrollHeight <= panel.clientHeight + 1 };
+	})()`;
+	for (const height of [480, 900]) {
+		const seen = await inPage(file, (cdp) => cdp.evaluate(sweep, true), {
+			width: 1440,
+			height,
+			mobile: false,
+		});
+		expect(seen).toEqual({
+			visible: ["sensor", "bus", "device", "pipeline", "window", "outbox", "adapter", "cloud"],
+			fits: true,
+		});
+	}
+});
+
+test("a short pin caps the stage enlargement without shrinking below the readable minimum", async () => {
+	const source = scrollyPage
+		.replace('class="scrolly"', 'class="scrolly pinned"')
+		.replace(/<svg .*<\/svg>/, "```mermaid\nflowchart TB\n A --> B\n```");
+	const file = await pack("small-stage", source);
+	await inPage(
+		file,
+		async (cdp) => {
+			const height = await cdp.evaluate<number>(`(() => {
+ const panel = document.querySelector('.mermaid');
+ panel.style.setProperty('--reader-offset', '40px');
+ return panel.querySelector('svg').getBoundingClientRect().height;
+ })()`);
+			expect(height).toBeLessThanOrEqual(149);
+			expect(height).toBeGreaterThan(100);
+		},
+		{ width: 1440, height: 300, mobile: false },
+	);
+});
+
+test("check warns only where the scrolly pin cuts off the drawing at its readable minimum", async () => {
+	const file = await pack("short-pin", chain.replace('class="scrolly"', 'class="scrolly pinned"'));
+	// At 562px only bottom padding scrolls. At 480px the last node needs that scroll too.
+	const result = await runCli([
+		"check",
+		file,
+		"--quick",
+		"--viewport",
+		"1440x562",
+		"--viewport",
+		"1440x480",
+		"--json",
+	]);
+	expect(result.code).toBe(0);
+	const { shots } = JSON.parse(result.stdout) as CheckResult;
+	const clipped = shots.filter((shot) =>
+		shot.warnings.some((w) => w.includes("scrolly") && w.includes("cut off")),
+	);
+	expect(clipped.map((shot) => shot.viewport)).toEqual(["1440x480"]);
+}, 30_000);
 
 test("the B-tree split keeps both trees and their captions in order throughout the scroll", async () => {
 	const file = dir.path("btree.html");

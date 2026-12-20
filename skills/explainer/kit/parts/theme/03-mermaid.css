@@ -209,7 +209,14 @@
 		min-width: max(
 			var(--mermaid-min, 0px),
 			var(--schematic-min, 0px),
-			min(100%, var(--_stage-measure), var(--_diagram-base) * 2, 60vh * var(--diagram-ratio))
+			min(
+				100%,
+				var(--_stage-measure),
+				var(--_diagram-base) *
+				2,
+				min(60vh, var(--_stage-limit, 60vh)) *
+				var(--diagram-ratio)
+			)
 		);
 	}
 	/* A diagram straight in the reading column (the overview, a view or one of their sections; not a .minor section's narrower
