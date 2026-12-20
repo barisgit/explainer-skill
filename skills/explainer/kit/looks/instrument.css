@@ -209,7 +209,7 @@ h2 {
 /* Keys (the kit's control tokens, set above, and these few rules): every button and tile a raised key on a 2 px lip
    that presses flush, a choice's cells flat in their recessed tray; the chosen one a key with its LED lit along its lower edge; trays and fields recessed into the plate;
    every slider a groove with a fader cap that carries an index line in the signal colour. */
-:is(.seg, [role="tablist"]) {
+:is(.seg, [role="tablist"]:not(.chapter-tabs)) {
 	box-shadow:
 		inset 0 1px 2px light-dark(rgb(20 22 28 / 0.12), rgb(0 0 0 / 0.6)),
 		inset 0 0 0 1px light-dark(rgb(20 22 28 / 0.06), rgb(0 0 0 / 0.4));

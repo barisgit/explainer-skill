@@ -31,6 +31,37 @@ ${"Monthly observations. ".repeat(500)}
 
 const measure = `(()=>{const bar=document.querySelector('.reader-bar'),box=bar.getBoundingClientRect();return [Math.round(box.top),document.documentElement.scrollWidth <= innerWidth, [...bar.querySelectorAll('button,select')].every(el=>el.getBoundingClientRect().right<=innerWidth)]})()`;
 
+test("Instrument recesses figure tabs but not chapter navigation", async () => {
+	const file = await packedMdx(
+		dir,
+		"instrument-tabs",
+		`---
+navigation: tabs
+look: instrument
+---
+# Weather
+
+## Forecast
+
+<div class="fig"><div role="tablist" aria-label="Period">
+  <button role="tab" aria-selected="true">Today</button>
+  <button role="tab" aria-selected="false">Tomorrow</button>
+</div></div>
+
+## History
+
+Daily totals.`,
+	);
+	await inPage(file, async (c) => {
+		expect(
+			await c.evaluate(`getComputedStyle(document.querySelector('.chapter-tabs')).boxShadow`),
+		).toBe("none");
+		expect(
+			await c.evaluate(`getComputedStyle(document.querySelector('.fig [role=tablist]')).boxShadow`),
+		).toContain("inset");
+	});
+});
+
 test("chapter labels align with the title and use an underline instead of the selected control fill", async () => {
 	const file = await packedMdx(dir, "strip", report("tabs"));
 	await inPage(file, async (c) => {
