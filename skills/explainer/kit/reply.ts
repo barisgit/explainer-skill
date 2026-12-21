@@ -10,7 +10,7 @@
        <label class="field"><span>Max latency</span><input type="range" min="1" max="50" value="10" /><output>10 ms</output></label>
      </div>
    A control works alone too: <select data-reply="Region">…</select>. Radios and checkboxes group by name; a checkbox group answers with the
-   checked labels (a Question's single option too), a lone toggle with on/off; a range or number shows its <output> when it has one. A text field or textarea with
+   checked labels (a Question's single option too), several as a nested list, a lone toggle with on/off; a range or number shows its <output> when it has one. A text field or textarea with
    data-note inside a data-reply element is the note on that element's other control and goes with it, under it in the reply.
    The reply lists the answers, each with its note under it; a control the reader never touched keeps its default, marked
    "(default)", and every one with nothing chosen and no note is left out of the list and named in one line, "Not answered: a; b".
@@ -33,7 +33,7 @@
    edited here) and the Markdown that goes back. "Copy reply" puts it on the
    clipboard and fires document.dispatchEvent(new CustomEvent("reply", { detail })). Only reply: true also posts to a
    same-origin HTTP(S) parent, never from file://: { type: "explainer:reply", ...detail }. detail = { title, page, markdown, notes: [{ where,
-   quote | part, text }], answers: [{ label, value, note, touched, recommended? }] }.
+   quote | part, text }], answers: [{ label, value, note, touched, recommended? }] }; several choices are one label a line in value.
    Send: on a page with an endpoint (the frontmatter replyTo, or the page as serve serves it), the dialog also takes the reader's
    name (optional, remembered in this browser) and has "Send reply", which posts { v: 1, id, reader?, reply: { markdown, notes,
    answers } } there and says whether it was stored. Send clears nothing, and sending the same reply again stores it once. Without
@@ -112,7 +112,11 @@
 	/** Text that will sit inside the Markdown's own "..." quotes. */
 	const quoted = (s: string) => clean(s).replaceAll('"', "'");
 	const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
-	const title = () => quoted(document.querySelector("h1")?.textContent || document.title);
+	/** The page's name; pack writes a formula of the heading in <title> as it reads in a line, which its own text does not. */
+	const title = () => {
+		const h1 = document.querySelector("h1");
+		return quoted((!h1?.querySelector("math") && h1?.textContent) || document.title);
+	};
 	function h<K extends keyof HTMLElementTagNameMap>(
 		tag: K,
 		props: Record<string, string | EventListener> = {},
@@ -140,9 +144,8 @@
 			: null;
 	/** Controls answering together; never empty. */
 	type Group = [ReplyControl, ...ReplyControl[]];
-	type Answer = ReplyEnvelopeAnswer;
 	/** An answer and its host: a fieldset host is one question, which the bar counts once; a panel's settings are not counted. */
-	type Entry = Answer & { host: HTMLElement };
+	type Entry = ReplyAnswer & { host: HTMLElement };
 	const optionText = (c: ReplyControl) => (c.labels?.[0] ? ownText(c.labels[0]) : c.value);
 
 	function unitLabel(c: ReplyControl) {
@@ -166,18 +169,18 @@
 		"fieldset[data-reply] > .seg > label > input, fieldset[data-reply] .compare tbody > tr > th > label:first-child > input";
 
 	/**
-	 * A checkbox group answers with the checked labels ("none" when empty), as does a Question's single option; a lone checkbox
-	 * that is not an option (a toggle) answers on/off.
+	 * A checkbox group answers with the checked labels, one a line ("none" when empty), as does a Question's single option; a
+	 * lone checkbox that is not an option (a toggle) answers on/off.
 	 */
 	function checkboxValue(cs: Group) {
 		if (cs.length === 1 && !cs[0].matches(QUESTION_OPTION)) {
 			return checked(cs[0]) ? "on" : "off";
 		}
-		return cs.filter(checked).map(optionText).join(", ") || "none";
+		return cs.filter(checked).map(optionText).join("\n") || "none";
 	}
 
 	const selectValue = (c: HTMLSelectElement) =>
-		[...c.selectedOptions].map((o) => clean(o.textContent ?? "")).join(", ") || null;
+		[...c.selectedOptions].map((o) => clean(o.textContent ?? "")).join("\n") || null;
 
 	/** A range or number shows its <output> when it has one; any other field its text. */
 	function fieldValue(c: ReplyControl) {
@@ -249,12 +252,14 @@
 			return groups.map((cs, i) => {
 				// The note belongs to the first group, the one a host with a note field has.
 				const note = i === 0 && noteField ? noteField : undefined;
+				const value = groupValue(cs);
 				return {
 					label:
 						groups.length === 1
 							? name || unitLabel(cs[0])
 							: [name, unitLabel(cs[0])].filter(Boolean).join(" › "),
-					value: groupValue(cs),
+					value,
+					several: cs[0].type !== "textarea" && Boolean(value?.includes("\n")),
 					note: note?.value.trim() ?? "",
 					touched: cs.some(keep.touched) || (note !== undefined && keep.touched(note)),
 					...recommendation(cs),
@@ -299,29 +304,9 @@
 	const filledNotes = () => notes.filter((n) => n.text.trim());
 	const noteLine = (n: ReplyNote) =>
 		`- On ${n.quote ? `"${n.quote}"` : `part "${n.part}"`} (${n.where}): ${n.text.trim().split("\n").join("\n  ")}`;
-	// A legend that is already a question reads badly with a colon after it: "Which fix?: Second barista".
-	const answerLine = (a: Answer) => {
-		const marks = [
-			a.value != null && a.recommended ? "recommended" : "",
-			a.value != null && !a.touched ? "default" : "",
-		].filter(Boolean);
-		return [
-			`- ${a.label}${/[?:]$/.test(a.label) ? "" : ":"} ${(a.value ?? "no answer").split("\n").join("\n  ")}${marks.length ? ` (${marks.join(", ")})` : ""}`,
-			...(a.note ? [`  Note: ${a.note.split("\n").join("\n  ")}`] : []),
-		].join("\n");
-	};
-	/** The answers section's lines: what the reader answered or noted, then one line naming every item left without either. */
-	function answerLines(given: Answer[]) {
-		const done = given.filter((a) => a.value !== null || a.note);
-		const left = given.filter((a) => a.value === null && !a.note);
-		return [
-			...done.map(answerLine),
-			...(left.length ? [`Not answered: ${left.map((a) => a.label).join("; ")}`] : []),
-		];
-	}
 
 	function markdown() {
-		const given = answerLines(answers());
+		const given = window.ReplyAnswers(answers());
 		const sections = [
 			[`Reply on "${title()}" (${file})`],
 			filledNotes().length ? ["Notes", ...filledNotes().map(noteLine)] : [],
@@ -345,7 +330,7 @@
 			...(part === undefined ? {} : { part }),
 			text: text.trim(),
 		})),
-		answers: answers().map(({ host, ...answer }) => answer),
+		answers: answers().map(({ host, several, ...answer }) => answer),
 	});
 	const sender = window.ReplySend({ kitText, h, reply: replyContent });
 	window.ReplyNotes.body = sender.body;

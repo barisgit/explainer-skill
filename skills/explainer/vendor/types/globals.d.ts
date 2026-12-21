@@ -263,10 +263,16 @@ interface ReplyEnvelopeNote {
 /** An answer as a reply envelope carries it. */
 interface ReplyEnvelopeAnswer {
 	label: string;
+	/** Several choices are one label a line. */
 	value: string | null;
 	note: string;
 	touched: boolean;
 	recommended?: boolean;
+}
+
+/** An answer as the page's Markdown writes it: `several` when its value is several choices, one a line. */
+interface ReplyAnswer extends ReplyEnvelopeAnswer {
+	several: boolean;
 }
 
 /** What Send posts: the reply, one id per reply (a retry stores once) and the name the reader gave. */
@@ -367,6 +373,8 @@ declare var ReplyMarks: (options: {
 	painted: () => void;
 }) => ReplyMarksApi;
 /** reply.js's sending part (kit/parts/reply/send.ts): the request body, and the dialog's Send when the page has an endpoint. */
+/** The reply's Answers lines (kit/parts/reply/answers.ts). */
+declare var ReplyAnswers: (answers: ReplyAnswer[]) => string[];
 declare var ReplySend: (options: ReplySendOptions) => {
 	/** What Send would post now, built as Send builds it. */
 	body(): string;

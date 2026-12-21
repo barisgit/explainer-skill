@@ -536,7 +536,7 @@ describe("a Question under the heading that asks it", () => {
 
 export const WAIT = 10;
 
-# Page
+# Queue at $\\frac{1}{2}$ load
 
 ## Which fix for the {WAIT} min wait?
 
@@ -559,7 +559,7 @@ export const WAIT = 10;
 				lines: await act(
 					cdp,
 					`document.getElementById("fix-Second_20_barista").click(); document.getElementById("soon-Later").click(); document.querySelector(".reply-bar .primary").click()`,
-					`document.querySelector(".reply-md").textContent.split("\\n").filter((line) => line.startsWith("- "))`,
+					`document.querySelector(".reply-md").textContent.split("\\n").filter((line) => /^(Reply|- )/.test(line))`,
 				),
 			};
 		});
@@ -567,6 +567,7 @@ export const WAIT = 10;
 		expect(seen.note).toBe("Note: Which fix for the 10 min wait?");
 		expect(seen.groups).toEqual(["Which fix for the 10 min wait?", "How soon at 1/2 load?"]);
 		expect(seen.lines).toEqual([
+			'Reply on "Queue at 1/2 load" (heading-legend.out.html)',
 			"- Which fix for the 10 min wait? Second barista",
 			"- How soon at 1/2 load? Later",
 		]);
@@ -679,6 +680,63 @@ describe("a multiple Question with one option", () => {
 			);
 		});
 		expect(lines).toEqual(["- Do you agree? I agree", "- Which row? Only"]);
+	}, 30_000);
+});
+
+describe("several choices", () => {
+	test("reply as a nested list, one choice on one line, and one label a line in the answer Send posts (#180)", async () => {
+		const output = await packedMdx(
+			dir,
+			"several",
+			`import { Question } from "kit";
+
+# Several
+
+<Question name="open" legend="What do you still need to find out?" options={{ a: "Which regions need a copy, and for which data", b: "Whether the library is maintained", c: "Nothing" }} checked={["a", "b"]} recommended={["a", "b"]} multiple note />
+
+<Question name="one" legend="Clients" options={["Web, mobile", "CLI"]} checked={["Web, mobile"]} multiple />
+
+<Question name="why" legend="Why now?" />
+
+<label data-reply="Regions"><select multiple size="3"><option selected>North, east</option><option selected>South</option><option>West</option></select></label>
+
+<Question name="skipped" legend="Anything else?" options={["Yes", "No"]} />
+`,
+		);
+		const seen = await inPage(output, async (cdp) => {
+			const type = (id: string, text: string) =>
+				`{ const box = document.getElementById("${id}"); box.value = ${JSON.stringify(text)}; box.dispatchEvent(new Event("input", { bubbles: true })); }`;
+			await act(
+				cdp,
+				`${type("open.note", "Ask in May,\nthen decide")} ${type("why", "Costs,\nmostly")}`,
+				"0",
+			);
+			return cdp.evaluate<{ lines: string; values: (string | null)[] }>(`({
+				lines: ReplyNotes.markdown().split("Answers\\n")[1].split("\\n\\n_Lines")[0],
+				values: JSON.parse(ReplyNotes.body()).reply.answers.map((a) => a.value),
+			})`);
+		});
+		expect(seen.lines).toBe(`- What do you still need to find out? (recommended)
+  - Which regions need a copy, and for which data
+  - Whether the library is maintained
+
+  Note: Ask in May,
+  then decide
+- Clients: Web, mobile (default)
+- Why now? Costs,
+  mostly
+- Regions: (default)
+  - North, east
+  - South
+
+Not answered: Anything else?`);
+		expect(seen.values).toEqual([
+			"Which regions need a copy, and for which data\nWhether the library is maintained",
+			"Web, mobile",
+			"Costs,\nmostly",
+			"North, east\nSouth",
+			null,
+		]);
 	}, 30_000);
 });
 

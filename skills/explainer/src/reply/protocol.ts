@@ -17,7 +17,7 @@ export interface ReplyEnvelopeNote {
 	text: string;
 }
 
-/** One answer as the reply lists it; `value` is null when nothing is chosen, `recommended` absent where the page marks none. */
+/** One answer as the reply lists it; `value` is null when nothing is chosen and one label a line when several are, `recommended` absent where the page marks none. */
 export interface ReplyEnvelopeAnswer {
 	label: string;
 	value: string | null;
