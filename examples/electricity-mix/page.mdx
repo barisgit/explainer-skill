@@ -1,7 +1,7 @@
 ---
 title: Change in world electricity generation, by source
 ---
-import { Plot, Records, View } from "kit";
+import { Chart, Plot, Records, View } from "kit";
 import Opening from "./opening.mdx";
 import { BY_SOURCE, COAL, HUES, FELL, MOVERS, OTHERS, REST, ROSE, TOTAL, WS } from "./facts.ts";
 import { fmt, signed, Y1 } from "./model.ts";
@@ -19,16 +19,14 @@ Not yet worldwide: wind and solar added {fmt(WS)} TWh in {Y1}, {Math.round((WS /
 
 {OTHERS.slice(0, 3).map((s, i) => (i ? s.name.toLowerCase() : s.name)).join(", ").replace(/, ([^,]+)$/, " and $1")} supplied most of the other {fmt(REST)} TWh.
 
-<Plot
+<Chart
 	height="22rem"
 	label={`What each source added to world generation in ${Y1}, TWh`}
 	option={{
-		horizontal: true,
-		categories: BY_SOURCE.map((s) => s.name),
-		stack: true,
-		legend: false,
-		x: { labels: false },
-		series: BY_SOURCE.map((s) => ({ type: "bar", color: HUES[s.id], data: BY_SOURCE.map((o) => (o === s ? Math.round(s.value) : 0)), label: BY_SOURCE.map((o) => (o === s ? fmt(s.value) : "")) })),
+		grid: { top: 0, right: 48, bottom: 0, left: 0 },
+		xAxis: { type: "value", show: false },
+		yAxis: { type: "category", inverse: true, axisLabel: { margin: 16 }, data: BY_SOURCE.map((s) => s.name) },
+		series: [{ type: "bar", barWidth: "45%", label: { show: true, position: "outside" }, data: BY_SOURCE.map((s) => ({ value: Math.round(s.value), itemStyle: { color: HUES[s.id] }, label: { formatter: fmt(s.value) } })) }],
 	}}
 />
 
