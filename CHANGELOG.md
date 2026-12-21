@@ -16,6 +16,7 @@
 - A stem plot's name keeps clear of its last stem's dot and of the axis.
 - The Recommended mark of a comparison Question stays on one line, whatever its translation, and stands under the option's name on a phone.
 - In a comparison Question the chosen row and the row pointed at show in dark, in every look. Table and tree rows show the pointer in dark too, and a chosen answer's dot shows in `look: instrument`.
+- A written Question's model answer starts under its summary's text.
 
 ## v0.25.0
 

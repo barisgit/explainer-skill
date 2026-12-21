@@ -213,7 +213,7 @@ function rowsProblem<Row>({
  * `table.compare` a Table draws of them, each row's name cell holding that row's option. With a numeric `answer`: a self-check
  * with a text input and kit keep.js marking a checked value. Without choices or an `answer`: a
  * `<fieldset class="written">` with a textarea; with children it is also a self-check (`class="written self-check"`, kept
- * but out of the reply) and holds them in a `details.answer`, the fold kit views.js's Expand all skips; without, it is
+ * but out of the reply) and holds them in a `.explain` in a `details.answer`, the fold kit views.js's Expand all skips; without, it is
  * `data-reply`. A repeated value, or props that do not fit the form, throw.
  */
 export function Question<Row>(props: QuestionProps<Row>) {
@@ -334,7 +334,7 @@ function Written({ name, legend, children }: QuestionBase) {
 			{selfCheck && (
 				<details class="answer">
 					<summary>{kitText("showAnswer")}</summary>
-					{children}
+					<div class="explain">{children}</div>
 				</details>
 			)}
 		</fieldset>
