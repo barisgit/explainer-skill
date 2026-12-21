@@ -91,6 +91,11 @@
 pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-yet"]) {
 	opacity: 0.65;
 }
+/* A ghosted part inside another (a key in its page, a mark in a marked line) is ghosted once, with it. */
+:is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-yet"])
+	:is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-yet"]) {
+	opacity: 1;
+}
 [data-captions] {
 	margin: 0;
 	padding-block: var(--space-3);
@@ -217,6 +222,16 @@ svg.has-lit
 		[data-live] [data-step]:not(.is-on)
 	) {
 	opacity: var(--_dim);
+}
+/* A part inside one that fades (a key in its page) fades with it, not again. */
+svg.has-lit
+	[data-ref]:not(.is-lit, :has(.is-lit))
+	[data-ref]:not(
+		.is-lit,
+		[data-kit-state][data-state~="not-yet"],
+		[data-live] [data-step]:not(.is-on)
+	) {
+	opacity: 1;
 }
 
 /* Replies: the Reply and Clear answers buttons, the Note button and editor, and the reply dialog. */
