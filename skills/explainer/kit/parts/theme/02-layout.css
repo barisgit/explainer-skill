@@ -10,19 +10,54 @@
 }
 /* Prose lines a little apart, so lines that hold an inline formula do not crowd the next; the items of a plain list a little
    apart too, so a list of sentences reads as separate points. */
-.page :where(p, li) {
+.page :where(p, li, .explain) {
 	line-height: 1.65;
 }
 :where(.page :is(ul, ol):not([class], nav *) > li + li) {
 	margin-block-start: 0.375em;
 }
-/* Running text in the prose face, scaled once (not again inside a list item or quote), at no specificity so any component's
-   own font wins; a list in the contents rail is navigation, in the kit's face. */
-:where(.page :is(p, li, blockquote):not(nav *)) {
+/* Running text in the prose face, scaled once (not again inside a list item, a quote or an explanation), at no specificity so any
+   component's own font wins. What a paragraph or a list item holds in a figure, a caption, a table, a control, a card, a key or
+   the contents rail is that part's text, in the kit's face; a stepper's captions are running text. */
+:where(
+	.page
+		:is(p, li, blockquote, .explain):not(
+			nav *,
+			.fig *,
+			figcaption *,
+			table *,
+			.controls *,
+			.board *,
+			.stats *,
+			.rank > li,
+			.label,
+			.meta,
+			.legend,
+			:has(> [data-verdict])
+		),
+	.page [data-captions] > li
+) {
 	font-family: var(--font-prose);
-}
-:where(.page :is(p, li, blockquote):not(nav *, :is(li, blockquote) *)) {
 	font-size: calc(var(--prose-scale) * 1em);
+}
+:where(.page :is(li:not(.rank > li), blockquote, .explain) :is(p, li, blockquote, .explain)) {
+	font-size: 1em;
+}
+/* And what stands inside running text without being it: a table, a figure or a question in a list item, a button or a number tag
+   in a sentence. */
+:where(
+	.page :is(.fig, figcaption, table, fieldset, .controls, .toolbar, .records, .tree, .rank),
+	[data-tag]
+),
+:is(.btn, .reset, .expand, .back, select, input, textarea) {
+	font-family: var(--font);
+}
+:where(
+	.page
+		:is(li:not(.rank > li), blockquote, .explain)
+		:is(.fig, table, fieldset, .controls, .toolbar, .records, .tree, .rank)
+) {
+	font-size: var(--size-text);
 }
 .masthead {
 	margin-block-end: clamp(var(--space-6), 4vw, var(--space-8));
@@ -203,8 +238,10 @@ h3 {
 }
 .fig > :is(h2, h3) {
 	padding-block: var(--space-4) var(--space-2);
+	font-family: var(--font);
 	font-size: var(--size-text);
 	letter-spacing: 0;
+	text-transform: none;
 }
 .fig > p:not([class]) {
 	padding-block: var(--space-3);

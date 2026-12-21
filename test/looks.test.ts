@@ -278,3 +278,83 @@ test("instrument's corner marks stay in a screen's margin, and scrollytelling's 
 	expect(desktop).toEqual({ screens, plates: ["plate", "none"] });
 	expect(phone).toEqual({ screens, plates: ["plate", "plate"] });
 }, 60_000);
+
+describe("a look's prose", () => {
+	test("a look's prose face and scale reach running text alone: figures, captions, tables, controls, keys and cards stay in the kit's face at their size", async () => {
+		const body = `import { Plot, Question, Records, Stepper } from "kit";
+
+# Queue at noon
+
+<p id="text">Orders wait <button type="button" class="btn">Serve</button> <span data-ref="till">2</span></p>
+
+- An item
+
+  | A | B | C |
+  |---|---|---|
+  | 1 | 2 | <ul><li>cell</li></ul> |
+
+\`\`\`mermaid tag:till=2
+flowchart LR
+	line["Line"] --> till["Till"]
+\`\`\`
+
+<Question name="why" legend="Why?">Orders arrive faster than one barista serves them.</Question>
+
+<Question name="unit" legend="Energy?" options={["kW", "kWh"]} answer="kWh">A bare explanation.</Question>
+
+<Stepper captions={["One", <p>Two</p>]}><p>Stage</p></Stepper>
+
+<figure class="fig"><h3>Load</h3><Plot legend label="Load" option={{ legend: true, series: [{ name: "in", type: "line", data: [[0, 1], [1, 2]] }, { name: "out", type: "line", data: [[0, 2], [1, 1]] }] }} /><div class="fig-side"><p>Side</p></div><figcaption><p>Caption</p></figcaption></figure>
+
+<Records id="board" data={[{ id: "a", title: "Menu", status: "todo" }]} idField="id" fields={{ id: { label: "Id", kind: "text" }, title: { label: "Task", kind: "text" }, status: { label: "Status", kind: "category", values: [{ value: "todo", label: "To do" }] } }} columns={["title"]} groupBy={["status"]} views={["board"]} />
+`;
+		const file = await packedMdx(dir, "look-faces", `---\nlook: book\n---\n\n${body}`);
+		const seen = await inPage(file, (cdp) =>
+			cdp.evaluate<Record<string, string>>(`(() => Object.fromEntries(${JSON.stringify([
+				"#text",
+				"main ul > li",
+				"details.answer > .explain",
+				".self-check > .explain",
+				"[data-captions] > li",
+				"[data-captions] p",
+				"#text .btn",
+				"#text [data-tag]",
+				"li table td",
+				"td li",
+				"[data-stepper] > p",
+				".self-check > p",
+				".fig > h3",
+				".plot-legend li",
+				".fig-side p",
+				"figcaption p",
+				".lane li",
+				".lane-head p",
+			])}.map((selector) => {
+				const el = document.querySelector(selector);
+				if (!el) return [selector, "not on the page"];
+				const s = getComputedStyle(el);
+				return [selector, s.fontFamily.split(",")[0].replaceAll('"', "") + " " + Math.round(parseFloat(s.fontSize) * 100) / 100];
+			})))()`),
+		);
+		expect(seen).toEqual({
+			"#text": "STIX Two Text 18.56",
+			"main ul > li": "STIX Two Text 18.56",
+			"details.answer > .explain": "STIX Two Text 18.56",
+			".self-check > .explain": "STIX Two Text 18.56",
+			"[data-captions] > li": "STIX Two Text 18.56",
+			"[data-captions] p": "STIX Two Text 18.56",
+			"#text .btn": "Geist 13",
+			"#text [data-tag]": "Geist 13",
+			"li table td": "Geist 16",
+			"td li": "Geist 16",
+			"[data-stepper] > p": "Geist 16",
+			".self-check > p": "Geist 16",
+			".fig > h3": "Geist 16",
+			".plot-legend li": "Geist 13",
+			".fig-side p": "Geist 13",
+			"figcaption p": "Geist 13",
+			".lane li": "Geist 13",
+			".lane-head p": "Geist 16",
+		});
+	}, 60_000);
+});

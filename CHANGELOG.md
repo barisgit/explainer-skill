@@ -14,6 +14,7 @@
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
 - A `Readout` put straight in a `Stage` lies over the drawing's top left corner, as a Sim's does; it stood under the drawing.
 - A stem plot's name keeps clear of its last stem's dot and of the axis.
+- A look's prose face and scale stay in running text: legends, figure captions, `.fig-side` and `.fig-over` notes, number tags, buttons, tables and Records' cards keep the kit's face and size under `look: book` and `look: quiet`. A Question's explanation and a Stepper's captions are running text and follow the look.
 - The Recommended mark of a comparison Question stays on one line, whatever its translation, and stands under the option's name on a phone.
 - In a comparison Question the chosen row and the row pointed at show in dark, in every look. Table and tree rows show the pointer in dark too, and a chosen answer's dot shows in `look: instrument`.
 - A written Question's model answer starts under its summary's text.
