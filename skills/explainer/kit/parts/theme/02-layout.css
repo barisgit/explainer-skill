@@ -183,7 +183,7 @@ h3 {
 	padding-block: clamp(var(--space-10), 6vw, 4rem);
 }
 /* Minor section (method, sources, assumptions): closer to what it backs and, on wide screens, its heading in a column of its own,
-   so it reads as reference rather than as another finding. */
+   so it reads as reference rather than as another finding. Without a heading there is no such column: it keeps the text's start. */
 .page section.minor {
 	margin-block-start: clamp(var(--space-6), 3vw, var(--space-8));
 }
@@ -191,7 +191,7 @@ h3 {
 	margin-block-end: var(--space-3);
 }
 @media (min-width: 56rem) {
-	.minor {
+	.minor:where(:has(> h2)) {
 		display: grid;
 		grid-template-columns: 13rem minmax(0, 1fr);
 		column-gap: var(--space-10);

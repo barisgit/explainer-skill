@@ -61,6 +61,20 @@ test("layouts.css and scrolly.js come only with a page that uses them", async ()
 	expect(carries(side)).toEqual({ layouts: true, scrolly: false });
 });
 
+test("a minor section keeps a column for its heading, and without one stands on the column's start", async () => {
+	const file = await pack(
+		"minor",
+		'---\ntitle: Minor\n---\n# Minor\n\n<p id="text">Text.</p>\n\n<section class="minor">\n\n## Method\n\n<p id="headed">How.</p>\n\n</section>\n\n<section class="minor"><p id="bare">Sources.</p></section>\n',
+	);
+	const [text = 0, headed = 0, bare] = await inPage(file, (cdp) =>
+		cdp.evaluate<number[]>(
+			`["text", "headed", "bare"].map((id) => document.getElementById(id).getBoundingClientRect().left)`,
+		),
+	);
+	expect(headed).toBeGreaterThan(text + 200);
+	expect(bare).toBe(text);
+}, 30_000);
+
 const pinnedPage = scrollyPage.replace('<div class="scrolly">', '<div class="scrolly pinned">');
 
 const chain = readFileSync(join(import.meta.dir, "fixtures/scrolly-chain/page.mdx"), "utf8");
