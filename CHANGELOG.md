@@ -14,6 +14,7 @@
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
 - A `Readout` put straight in a `Stage` lies over the drawing's top left corner, as a Sim's does; it stood under the drawing.
 - A stem plot's name keeps clear of its last stem's dot and of the axis.
+- The Recommended mark of a comparison Question stays on one line, whatever its translation, and stands under the option's name on a phone.
 
 ## v0.25.0
 

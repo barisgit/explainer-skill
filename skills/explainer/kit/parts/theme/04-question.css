@@ -81,6 +81,8 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recomm
 	color: color-mix(in oklab, currentColor 72%, transparent);
 	border: 1px solid color-mix(in oklab, currentColor 45%, transparent);
 	border-radius: var(--control-radius);
+	/* One line whatever its translation: a table too wide for a phone scrolls. */
+	white-space: nowrap;
 }
 /* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
    row from a plain click elsewhere on it, leaving the cells' text selectable and their own controls theirs). The input is the
@@ -165,6 +167,11 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) > th {
 		background: inherit;
+	}
+	fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
+		display: block;
+		inline-size: fit-content;
+		margin-inline-start: 0;
 	}
 }
 @media (max-width: 40rem) {
