@@ -9,6 +9,7 @@
 - Play, Pause, Reset and Copy icons stay centred even with a translated label inside the button.
 - Tall Mermaid diagrams and schematics in a scrolly Stepper shrink to fit the pinned area down to their readable minimum. If the drawing still needs vertical scrolling inside the pin, `check` warns (#366).
 - A treemap's top tiles take the one muted fill its labels are legible on; they took the series palette. A `color` list, an `itemStyle.color` or a level's colour of yours wins. A sunburst's rings part in the page's tone instead of white.
+- `look: instrument` draws its corner marks only on a diagram's screen, which keeps a margin for them; on a chart, plot or Sim they ran through legends and labels. A `.scrolly` has no plate behind its text.
 
 ## v0.25.0
 

@@ -2,7 +2,15 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
-import { inPage, packedMdx, packMdx, SKILL_DIR, scratch } from "./support.ts";
+import {
+	inPage,
+	packedMdx,
+	packMdx,
+	SKILL_DIR,
+	scratch,
+	type Viewport,
+	WIDTHS,
+} from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -236,3 +244,37 @@ describe("pages with a look", () => {
 		expect(seen).toEqual(["true", "true", "Face", "kWh", "3.25px", "rgb(4, 5, 6)"]);
 	}, 60_000);
 });
+
+test("instrument's corner marks stay in a screen's margin, and scrollytelling's text has no plate behind it", async () => {
+	const steps = (first: string, last: string) =>
+		`<Stepper label="Steps" captions={["One.", "Two."]} refs={["${first}", "${last}"]}>\n\n\`\`\`mermaid\nflowchart TB\n\t${first}[Start] --> ${last}[End]\n\`\`\`\n\n</Stepper>`;
+	const body = `import { Plot, Slider, Stepper } from "kit";\nimport { Fall } from "./look-parts-fall.tsx";\n\n# T\n\n<figure class="fig">\n<Plot label="Load" option={{ legend: true, series: [{ name: "Load", type: "line", data: [[0, 1], [1, 2]] }] }} />\n<div class="controls"><Slider id="s" label="Load" min={0} max={2} step={1} value={1} text="1" /></div>\n</figure>\n\n<Fall />\n\n${steps("a", "b")}\n\n<div class="scrolly">\n\n${steps("c", "d")}\n\n</div>\n`;
+	const file = await packedMdx(dir, "look-parts", `---\nlook: instrument\n---\n\n${body}`, {
+		"look-parts-fall.tsx": `"use client";\nimport { Sim } from "kit";\nexport const Fall = () => <Sim label="Fall" params={[{ id: "g", label: "g", range: [1, 10, 1], value: 9 }]} draw={({ dot }) => dot(10, 10)} />;\n`,
+	});
+	const seen = (viewport: Viewport) =>
+		inPage(
+			file,
+			(cdp) =>
+				cdp.evaluate<{ screens: string[]; plates: string[] }>(`(() => {
+					const marks = (el) => getComputedStyle(el).backgroundImage !== "none";
+					const reach = 20; // px the marks reach in from the corners
+					const screens = [...document.querySelectorAll(".fig > :is(.chart, .plot, [data-stage], .mermaid)")].map((el) => {
+						const kept = parseFloat(getComputedStyle(el).paddingTop) >= reach;
+						return el.className.split(" ")[0] + (marks(el) ? (kept ? ": marks in the margin" : ": marks over the drawing") : ": no marks");
+					});
+					const plates = [...document.querySelectorAll("[data-stepper]")].map((el) => getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" ? "none" : "plate");
+					return { screens, plates };
+				})()`),
+			viewport,
+		);
+	const screens = [
+		"chart: no marks",
+		"stage: no marks",
+		"mermaid: marks in the margin",
+		"mermaid: marks in the margin",
+	];
+	const [desktop, phone] = await Promise.all(WIDTHS.map(seen));
+	expect(desktop).toEqual({ screens, plates: ["plate", "none"] });
+	expect(phone).toEqual({ screens, plates: ["plate", "plate"] });
+}, 60_000);
