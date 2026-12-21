@@ -9,6 +9,7 @@ import {
 	packHtml,
 	SETTLED,
 	scratch,
+	until,
 } from "./support.ts";
 
 const dir = scratch();
@@ -354,3 +355,111 @@ test("Back returns to the link the reader left from, at its place in the window 
 	expect(seen.forward).toEqual({ ...seen.inA, focused: "to-b" });
 	expect(seen.fresh).toEqual({ y: 0, focused: "A" });
 }, 30_000);
+
+const RECORDS = `export const plan = {
+	data: [{ id: "A", task: "Survey", owner: "North" }, { id: "B", task: "Casting", owner: "South" }],
+	idField: "id",
+	fields: { id: { label: "Id", kind: "text" }, task: { label: "Task", kind: "text" }, owner: { label: "Owner", kind: "text" } },
+	columns: ["id", "task", "owner"],
+	facets: ["owner"],
+};`;
+
+/** Folds two deep in the overview, a second tab, a View and beside a Records block, each reached by a link in the first section. */
+const FOLDED = (navigation: string) => `---
+navigation: ${navigation}
+---
+import { Records, View } from "kit";
+
+${RECORDS}
+
+# Pump station
+
+## Links
+
+[One owner](#plan?f.owner=South), [the seal](#seal), [the note](#note), [the crew](#crew?f.owner=North)
+
+${"Words in the reading column. ".repeat(250)}
+
+## Work
+
+${"Words in the reading column. ".repeat(250)}
+
+<details>
+<summary>The plan</summary>
+
+<Records id="plan" {...plan} />
+
+</details>
+
+<details>
+<summary>Parts</summary>
+<details>
+<summary>Seals</summary>
+<p id="seal">The shaft seal.</p>
+</details>
+</details>
+
+${"Words in the reading column. ".repeat(250)}
+
+<View name="motor" back="Pump station">
+
+# Motor
+
+${"Words in the reading column. ".repeat(250)}
+
+<details>
+<summary>Notes</summary>
+<p id="note">The winding note.</p>
+
+<Records id="crew" {...plan} />
+
+</details>
+
+${"Words in the reading column. ".repeat(250)}
+
+</View>
+`;
+
+for (const navigation of ["plain", "tabs"]) {
+	test(`a link into closed folds opens them and scrolls to it, in a Records state, another view and another tab (${navigation}, #243)`, async () => {
+		const output = await packedMdx(dir, `folded-${navigation}`, FOLDED(navigation));
+		const at = (id: string) =>
+			`(() => { const el = document.getElementById("${id}"), top = el.getBoundingClientRect().top; return el.getClientRects().length > 0 && !el.closest("details:not([open])") && top >= -1 && top < innerHeight / 3; })()`;
+		const follow = (href: string) => `document.querySelector('a[href="${href}"]').click()`;
+		const owner = (id: string) =>
+			`document.querySelector("#${id} .facets button[aria-pressed=true]")?.textContent.slice(0, 5)`;
+		await inPage(output, async (cdp) => {
+			for (const [href, id] of [
+				["#plan?f.owner=South", "plan"],
+				["#seal", "seal"],
+				["#note", "note"],
+				["#crew?f.owner=North", "crew"],
+			] as const) {
+				await cdp.evaluate(follow(href));
+				expect([href, await until(cdp, at(id))]).toEqual([href, true]);
+				expect(
+					await cdp.evaluate(`document.querySelector(".view.active")?.dataset.view ?? ""`),
+				).toBe(id === "note" || id === "crew" ? "motor" : "");
+				await act(cdp, "history.back()", "0");
+				expect(await until(cdp, `!document.querySelector(".view.active")`)).toBe(true);
+			}
+			expect(await cdp.evaluate(`[${owner("plan")}, ${owner("crew")}]`)).toEqual([null, "North"]);
+			// Followed again with the fold closed since: the hash does not change, so no hashchange fires.
+			await cdp.evaluate(follow("#plan?f.owner=South"));
+			expect(await until(cdp, at("plan"))).toBe(true);
+			await cdp.evaluate(
+				`document.querySelector("#plan").closest("details").open = false; scrollTo(0, 0)`,
+			);
+			await act(cdp, follow("#plan?f.owner=South"), "0");
+			expect(await cdp.evaluate(at("plan"))).toBe(true);
+		});
+		for (const [hash, id] of [
+			["#plan?f.owner=South", "plan"],
+			["#note", "note"],
+		] as const) {
+			await inPage(`${output}${hash}`, async (cdp) => {
+				expect([hash, await until(cdp, at(id))]).toEqual([hash, true]);
+			});
+		}
+	}, 30_000);
+}

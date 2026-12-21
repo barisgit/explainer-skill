@@ -1,7 +1,8 @@
 /* views: hash router for drill-down views inside one file (#name/param, Back works, returning to the link the reader left from), with breadcrumbs, previous/next, a contents rail, Expand all, and .tree lists of hierarchical records.
    `#name/param` shows <section class="view" data-view="name"> and hides [data-overview];
-   no hash shows the overview. A plain #anchor (a hash no view claims) whose element is in the open view keeps that view, also
-   on Back and reload; any other shows the overview. Either way the folds around the element open and it is scrolled to.
+   no hash shows the overview. A plain #anchor (a hash no view claims) shows its element where it is: in the open view, also on
+   Back and reload, in another static view, which opens, or on the overview. The folds around the element open and it is scrolled
+   to; the same for a block's state (#plan?f.owner=Ana, #team?crew?view=table) when the block is in a closed fold.
    A static view may claim one param exactly: data-view="option/block-sort". Views.on(name, (el, param) => ...) fills a view for
    its param; it also runs on hashchange and on Back, so a view is a pure function of the URL.
    What follows a route's first ? is the state of something inside the view, and changing it leaves the view drawn as it is:
@@ -153,6 +154,9 @@
 	/** The element a hash names by id, if any. */
 	const targetOf = (hash: string) => (hash ? document.getElementById(decode(hash)) : null);
 
+	/** The element a hash names, or whose state it holds (#plan?view=table is #plan's). */
+	const holderOf = (hash: string) => targetOf(hash) ?? targetOf(split(hash).path);
+
 	const CHAPTERS = "[data-overview] > [data-chapter-route]";
 
 	/** Shared controls use #chapter?local; plain anchors and chapter-local links keep their original hashes. */
@@ -180,8 +184,9 @@
 	/**
 	 * The route for the current hash: the view it claims; else, for a plain #anchor, on Back, Forward and reload the route this
 	 * history entry showed when the reader left it (the navigation keeps it in the entry's Navigation API state), and on a link
-	 * just followed the open view when the anchor's element is in it; else the overview. The open view is handed back as `shown`
-	 * itself, so show() knows it is already drawn: also when only the local state after the route changed.
+	 * just followed the open view when the anchor's element is in it, else the static view it is in; else the overview. The open
+	 * view is handed back as `shown` itself, so show() knows it is already drawn: also when only the local state after the route
+	 * changed.
 	 */
 	function route(): Route {
 		const hash = canonical(location.hash.slice(1));
@@ -194,14 +199,41 @@
 			const saved = claim(nav.savedHash() ?? "");
 			return sameRoute(saved, shown) ? shown : saved;
 		}
-		return shown.view?.contains(targetOf(hash)) ? shown : OVERVIEW;
+		const target = holderOf(hash);
+		return shown.view?.contains(target) ? shown : viewHolding(target);
 	}
 
-	/** Opens every <details> that holds `target`, and `target` itself when it is one, so following a link to it shows it. */
+	/** A static view's route as a link writes it. */
+	const viewHash = (view: HTMLElement) =>
+		canonical((view.dataset.view ?? "").replace(/\?/g, "%3F"));
+
+	/** The static view `target` is in. A view filled for its param holds the record drawn last, which an anchor does not name. */
+	function viewHolding(target: Element | null): Route {
+		const view = target?.closest<HTMLElement>("[data-view]");
+		const at = view && !view.hasAttribute("data-fill") ? claim(viewHash(view)) : OVERVIEW;
+		return handlers[at.name] ? OVERVIEW : at;
+	}
+
+	/**
+	 * Shows `target` where it is hidden: opens every <details> that holds it, and itself when it is one, the reminder it is in
+	 * and the step whose caption it is in. Says whether a fold opened.
+	 */
 	function reveal(target: Element) {
+		let opened = false;
 		for (let d = target.closest("details"); d; d = d.parentElement?.closest("details") ?? null) {
+			opened ||= !d.open;
 			d.open = true;
 		}
+		target.closest(".recall")?.previousElementSibling?.setAttribute("aria-expanded", "true");
+		const caption = target.closest("[data-captions] > *");
+		const stepper = caption?.closest("[data-stepper]");
+		if (caption && stepper) {
+			window.Steps?.refresh(
+				stepper,
+				[...(caption.parentElement?.children ?? [])].indexOf(caption) + 1,
+			);
+		}
+		return opened;
 	}
 
 	/**
@@ -213,6 +245,14 @@
 		const target = hash === at.hash ? null : targetOf(hash);
 		const inView = target?.closest("[data-view]");
 		return target && (at.view ? at.view.contains(target) : !inView) ? target : null;
+	}
+
+	/** The element in the part `at` shows whose state the hash holds (a Records block's), which scrolls to itself when in sight. */
+	function stateHolder(at: Route) {
+		const hash = canonical(location.hash.slice(1));
+		const local = at.view && claim(hash).view ? split(hash).local : overviewLocal(hash);
+		const holder = local.includes("?") ? holderOf(local) : null;
+		return holder && inPart(at, holder) ? holder : null;
 	}
 
 	/**
@@ -317,6 +357,20 @@
 	}
 
 	/**
+	 * Opens the folds around what the hash asks for in the part `at` shows, and gives the element to scroll to, if any: an
+	 * anchor's; a block's whose state the hash holds only when a fold had to open for it, since in sight it scrolls to itself.
+	 */
+	function arrive(at: Route, revisited: boolean) {
+		const target = shownTarget(at);
+		const holder = target ?? stateHolder(at);
+		const opened = holder ? reveal(holder) : false;
+		if (target) {
+			return at.view || !revisited ? target : null;
+		}
+		return opened && !revisited ? holder : null;
+	}
+
+	/**
 	 * Scrolls for a route just drawn. The folds around the element a plain #anchor names open. It is scrolled to in a view, and on
 	 * the overview when a link was just followed to it; else the overview returns to where the reader left it, focus on the link
 	 * they left from, as does a view on Back and Forward; a view opened by a link starts at its top, its heading focused.
@@ -325,11 +379,8 @@
 		at: Route,
 		{ wasInView, again, revisited }: { wasInView: boolean; again: boolean; revisited: boolean },
 	) {
-		const target = shownTarget(at);
+		const target = arrive(at, revisited);
 		if (target) {
-			reveal(target);
-		}
-		if (target && (at.view || !revisited)) {
 			target.scrollIntoView();
 		} else if (at.view && !again) {
 			openView(at.view, revisited ? places.get(at.hash) : undefined);
@@ -391,7 +442,7 @@
 			if (at.view && at.name === name) {
 				draw(at);
 				// The #anchor the reader is at may be in what the handler just drew (a reload, before this handler existed).
-				const target = shownTarget(at);
+				const target = shownTarget(at) ?? stateHolder(at);
 				if (target) {
 					reveal(target);
 					target.scrollIntoView();
@@ -411,14 +462,22 @@
 	}
 	addEventListener("hashchange", show);
 	// The link followed is the place the route it leaves returns to. A link to the current hash fires no hashchange, so the folds
-	// its element is in (closed again since) open here; the browser then scrolls to it as it does for any link to the current hash.
+	// its element is in (closed again since) open here; the browser then scrolls to it as it does for any link to the current hash,
+	// but knows no element for a block's state.
 	document.addEventListener("click", (e) => {
 		const link = e.target instanceof Element ? e.target.closest("a[href^='#']") : null;
 		followed = link;
 		const hash = canonical((link?.getAttribute("href") ?? "").slice(1));
-		const target = hash === canonical(location.hash.slice(1)) && shownTarget(shown);
-		if (target) {
-			reveal(target);
+		if (!link || hash !== canonical(location.hash.slice(1))) {
+			return;
+		}
+		const target = shownTarget(shown);
+		const holder = target ?? stateHolder(shown);
+		if (holder) {
+			reveal(holder);
+		}
+		if (!target) {
+			holder?.scrollIntoView();
 		}
 	});
 	show(); // layout only: the right view is visible before the first paint
