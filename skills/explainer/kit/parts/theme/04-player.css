@@ -7,6 +7,12 @@
 	padding-block: var(--space-2) var(--space-3);
 	font-size: var(--size-label);
 }
+/* A lab's Play, Step, speeds and Reset leave its time room on their line. */
+@media (max-width: 40rem) {
+	.player {
+		column-gap: var(--space-2);
+	}
+}
 .player input[type="range"] {
 	flex: 1 1 10rem;
 	inline-size: auto;
@@ -36,15 +42,27 @@
 .player [data-reset] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.6a4.9 4.9 0 1 0 1.4-4'/%3E%3Cpath d='M4.2 1.9v3h3'/%3E%3C/svg%3E");
 }
-/* When only the two directions and count show, read them as one page turn. The DOM and tab order stay Back, Next. */
-.player:has(> [data-go]):not(:has(> :not([hidden], [data-go], output))) {
-	gap: var(--space-1);
+/* When only the two directions and count show, or they and a scrubber, read them as one page turn, the scrubber after it on the
+   same row or on its own: the count never wraps away from the buttons. The DOM and tab order stay Back, Next. */
+.player:has(> [data-go]):not(:has(> :not([hidden], [data-go], output, input[type="range"]))) {
+	column-gap: var(--space-1);
 	--_count-align: center;
 	--_count-width: 6ch;
 	--_next-order: 1;
 }
 .player [data-go="1"] {
 	order: var(--_next-order, 0);
+}
+.player:has(> [data-go]) > input[type="range"] {
+	order: var(--_next-order, 0);
+}
+/* As far from the scrubber as in any row, with the page turn's tighter gap. A margin after Next, not before the scrubber, which
+   starts at the row's edge when it wraps. */
+.player:has(> [data-go]):not(:has(> :not([hidden], [data-go], output, input[type="range"]))):has(
+		> input[type="range"]:not([hidden])
+	)
+	> [data-go="1"] {
+	margin-inline-end: var(--space-2);
 }
 .player [data-go] {
 	--_icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3E%3Cpath d='M10 3.5 5.5 8 10 12.5 M22 3.5 26.5 8 22 12.5' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");

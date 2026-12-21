@@ -17,6 +17,7 @@
 - A look's prose face and scale stay in running text: legends, figure captions, `.fig-side` and `.fig-over` notes, number tags, buttons, tables and Records' cards keep the kit's face and size under `look: book` and `look: quiet`. A Question's explanation and a Stepper's captions are running text and follow the look.
 - The Recommended mark of a comparison Question stays on one line, whatever its translation, and stands under the option's name on a phone.
 - In a comparison Question the chosen row and the row pointed at show in dark, in every look. Table and tree rows show the pointer in dark too, and a chosen answer's dot shows in `look: instrument`.
+- A Stepper with a scrubber keeps Back, the count and Next together on a phone, the scrubber on its own row.
 - A written Question's model answer starts under its summary's text.
 
 ## v0.25.0
