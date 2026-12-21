@@ -60,6 +60,79 @@ test("check warns about a section of more than about 150 bare words and no figur
 	expect(stdout).toContain("bare words per section: 160, 200, 200, 200, 1");
 }, 90_000);
 
+const GROUPED = `# Reading load
+
+## Costs
+
+${words(200)}
+
+### Rent
+
+${words(160)}
+
+### Rent
+
+${words(200)}
+
+### Plotted
+
+${words(200)}
+
+| Option | Cost |
+|---|---|
+| A | 3 |
+
+## Small topics
+
+### First
+
+${words(100)}
+
+### Second
+
+${words(100)}
+
+## Side by side
+
+<div class="beside">
+<div>
+
+### Read here
+
+${words(200)}
+
+### And here
+
+${words(200)}
+
+</div>
+<figure class="fig">
+
+### The parts
+
+| Part | Use |
+|---|---|
+| A | 3 |
+
+</figure>
+</div>
+`;
+
+test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
+	const page = await packedMdx(dir, "grouped", GROUPED);
+	const { stdout } = await runCli(["check", page, "--view", "none"]);
+
+	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both.
+	expect(warned(stdout).map((w) => w.trim().split(" words")[0])).toEqual([
+		'section 1 "Costs", before its first topic, has 200',
+		'section 1 "Costs", topic 2 "Rent" has 200',
+	]);
+	expect(stdout).toContain(", 3 sections\n");
+	expect(stdout).toContain(
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200\n",
+	);
+}, 90_000);
+
 test("check counts a table's words outside a section's prose, and a closed fold's not at all", async () => {
 	const page = await packedMdx(dir, "json", PAGE);
 	const { stdout } = await runCli([
