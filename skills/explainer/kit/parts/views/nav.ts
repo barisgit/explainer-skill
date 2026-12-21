@@ -498,7 +498,8 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	/**
 	 * Where the reader is: the place the address names while it is in sight near the top (a link just followed, which may leave
 	 * the next topic in the top third too) or at the page's end, where it cannot scroll to the top; else, at the end, the last
-	 * place in sight; else the last place whose top has passed a third of the window.
+	 * place in sight; else the last place whose top has passed the reading line: a third of the window down, and nearer its top
+	 * while the page has scrolled less than that, so a first section in sight as the page opens is not reached yet.
 	 */
 	function placeHere(rail: Rail) {
 		const places = rail.entries.flatMap((entry) => [
@@ -509,12 +510,12 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
 		const hash = decode(location.hash.slice(1));
 		const asked = hash ? shown.find((p) => p.element.id === hash) : undefined;
-		if (asked && (atEnd || topOf(asked) < innerHeight / 3)) {
+		if (asked && (atEnd || (scrollY > 0 && topOf(asked) < innerHeight / 3))) {
 			return asked;
 		}
 		return atEnd && scrollY > 0 && shown.length
 			? shown.at(-1)
-			: places.filter((p) => topOf(p) < innerHeight / 3).at(-1);
+			: places.filter((p) => topOf(p) < Math.min(innerHeight / 3, scrollY)).at(-1);
 	}
 
 	/** The link marked current when the spy last ran, so the rail scrolls only when that changes, never against the reader. */

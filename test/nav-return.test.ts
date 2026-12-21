@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { act, inPage, packHtml, scratch } from "./support.ts";
+import { act, inPage, packedMdx, packHtml, scratch, until } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -38,3 +38,31 @@ test("the contents Overview link still leads to the top after following a sectio
 		).toBe("#");
 	});
 });
+
+test("at the top of the page the rail marks the overview, not a first section already in sight (#300)", async () => {
+	const words = "Words in the reading column. ".repeat(200);
+	const output = await packedMdx(
+		dir,
+		"rail-top",
+		`---\nnavigation: sidebar\n---\n\n# Plan\n\nThe lede.\n\n## Cause\n\n${words}\n\n## Cost\n\n${words}\n\n## Risks\n\n${words}\n`,
+	);
+	await inPage(output, async (cdp) => {
+		const current = `[...document.querySelectorAll('.toc [aria-current="location"]')].map((a) => a.textContent).join()`;
+		const first = `document.querySelector("#cause").getBoundingClientRect().top`;
+		expect(await cdp.evaluate<number>(first)).toBeLessThan(900 / 3);
+		expect(await cdp.evaluate(current)).toBe("Overview");
+		// A nudge does not reach the section; its heading near the top of the window does.
+		await cdp.evaluate("scrollTo(0, 20)");
+		await act(cdp, "", "0");
+		expect(await cdp.evaluate(current)).toBe("Overview");
+		await cdp.evaluate(`scrollBy(0, ${first} - 60)`);
+		expect(await until(cdp, `${current} === "Cause"`)).toBe(true);
+		// A link to it marks it, and the top is the overview again although the address still names the section.
+		await cdp.evaluate(`document.querySelector('.toc a[href="#cost"]').click()`);
+		expect(await until(cdp, `${current} === "Cost"`)).toBe(true);
+		await cdp.evaluate(`document.querySelector('.toc a[href="#cause"]').click()`);
+		expect(await until(cdp, `${current} === "Cause"`)).toBe(true);
+		await cdp.evaluate("scrollTo(0, 0)");
+		expect(await until(cdp, `${current} === "Overview"`)).toBe(true);
+	});
+}, 30_000);

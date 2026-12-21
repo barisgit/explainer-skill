@@ -32,6 +32,7 @@
 - `check` counts each `###` topic, and the text before the first, on its own when it warns about long prose without a figure, instead of the whole `##` chapter (#299). In `--json`, `reading.bare` entries name their `place` instead of a `heading`.
 - When a page is wider than the window, `check` names what widens it, the furthest out first: not a clipped table or a table's rows, and also a paragraph with a line that cannot break, which was "unknown" (#57).
 - For a pinned drawing that scrolls sideways in a `.beside` that is already full width, `check` suggests a taller layout instead of the full width (#302).
+- The contents rail marks the overview, not the first section, until the reader reaches that section (#300).
 
 ## v0.25.0
 
