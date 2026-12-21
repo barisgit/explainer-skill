@@ -224,35 +224,40 @@ function nearEnd(s: Scene): number {
 }
 
 /**
- * The d and D dimensions under the wires in the near end's plane, drawn with the pen after the scene so they read over the field
- * lines: each a line with end ticks and its name under it.
+ * The key to d and D in the figure's top right corner, which the field leaves free: the pair end on at a small scale, moving with
+ * the wires, d over the − wire and D under both, each a line with end ticks and its name. Drawn at the wires they lay across the
+ * field lines, which fill the plane round them.
  */
-function dimensions(v: SimView, s: Scene, a: number, z: number, scale: number) {
-	const spans: Array<[string, number, number, number]> = [
-		["d", -a - R, -a + R, -R - 14 / scale],
-		["D", -a, a, -R - 44 / scale],
+function key(v: SimView, a: number) {
+	const d = v.w < 600 ? 12 : 20;
+	const [cx, cy] = [v.w - 12 - ((MAX + 1) * d) / 2, 28 + d];
+	const spans: Array<[string, number, number, number, number]> = [
+		["d", -a - R, -a + R, cy - d / 2 - 8, -11],
+		["D", -a, a, cy + d / 2 + 8, 12],
 	];
 	const style = { color: "--muted", width: 1.25 };
-	for (const [name, x0, x1, y] of spans) {
-		const [p0, p1] = [s.point([x0, y, z]), s.point([x1, y, z])];
+	for (const [name, x0, x1, y, dy] of spans) {
+		const [left, right] = [cx + x0 * d, cx + x1 * d];
 		v.line(
 			[
-				[p0[0], p0[1]],
-				[p1[0], p1[1]],
+				[left, y],
+				[right, y],
 			],
 			style,
 		);
-		for (const [px, py] of [p0, p1]) {
+		for (const x of [left, right]) {
 			v.line(
 				[
-					[px, py - 5],
-					[px, py + 5],
+					[x, y - 3],
+					[x, y + 3],
 				],
 				style,
 			);
 		}
-		v.label(name, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 14, { color: "--muted", size: 14 });
+		v.label(name, (left + right) / 2, y + dy, { color: "--muted" });
 	}
+	v.dot(cx - a * d, cy, { r: d / 2, color: "--info" });
+	v.dot(cx + a * d, cy, { r: d / 2, color: "--accent" });
 }
 
 export function fieldDraw(v: SimView, _state: unknown, p: SimValues) {
@@ -281,7 +286,7 @@ export function fieldDraw(v: SimView, _state: unknown, p: SimValues) {
 	wire(s, a, 1);
 	wire(s, -a, -1);
 	s.flush();
-	dimensions(v, s, a, near, scale);
+	key(v, a);
 	const size = Math.round(Math.min(30, Math.max(14, R * scale * 0.9)));
 	for (const [x, sign] of [
 		[a, "+"],
