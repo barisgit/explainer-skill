@@ -37,9 +37,9 @@ function frame(v: SimView): Frame {
 }
 
 const ux = (f: Frame, u: number) => f.x0 + ((u + WINDOW) / (2 * WINDOW)) * (f.x1 - f.x0);
-/** The terms axis: log10 k from 0 to 3 across the same width, starting right of Play. */
+/** The terms axis: log10 k from 0 to 3 across the same width, starting right of Play and Reset. */
 const kx = (f: Frame, k: number) => {
-	const a = f.x0 + (f.small ? 56 : 96);
+	const a = f.x0 + 96;
 	return a + (Math.log10(k) / TOP) * (f.x1 - a);
 };
 
