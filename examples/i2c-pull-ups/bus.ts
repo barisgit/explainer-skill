@@ -72,6 +72,9 @@ export const mA = (i: number): string => (i * 1e3).toFixed(1);
 export const verdict = (r: number, cb = CB): "slow" | "strong" | "fits" =>
 	riseTime(r, cb) > FAST.tr ? "slow" : sink(r) > FAST.iol ? "strong" : "fits";
 
+/** The last value that needs more than that sink: the end of the strip's hatched bars. */
+const LAST_STRONG = E12.filter((r) => verdict(r) === "strong").at(-1);
+
 /** The largest E12 value that fits Fast-mode on `cb`. */
 export const largestFitting = (cb = CB): number =>
 	E12.filter((r) => verdict(r, cb) === "fits").at(-1) ?? Number.NaN;
@@ -181,8 +184,8 @@ export const stripFrame = (picked: string) => {
 					type: "bar",
 					data: E12.map((v) => ns(riseTime(v))),
 					fill: E12.map((v) => (v === FOUND ? "accent" : verdict(v) === "strong" ? "hatch" : "")),
-					// Names the hatch once, on the first hatched bar.
-					label: E12.map((_, i) => (i === 0 ? `over ${minimumSink}` : "")),
+					// Names the hatch once, on the last hatched bar, so the text runs back over the lower ones, not into the next bar.
+					label: E12.map((v) => (v === LAST_STRONG ? `over ${minimumSink}` : "")),
 				},
 			],
 			marks: [{ y: ns(FAST.tr), label: `400 kHz: ${ns(FAST.tr)} ns` }],

@@ -42,8 +42,9 @@ function frame(v: SimView): Frame {
 	return {
 		x0: small ? 44 : 64,
 		x1: v.w - (small ? 16 : 24),
-		y0: 52,
-		y1: v.h - (small ? 56 : 60),
+		// A phone's limits are named under the readout and its Reset, which reach across them.
+		y0: small ? 90 : 52,
+		y1: v.h - (small ? 32 : 60),
 		small,
 	};
 }
@@ -206,29 +207,49 @@ export function riseDraw(v: SimView, _s: unknown, p: SimValues) {
 	stops(v, f, r);
 	if (r !== FOUND) {
 		line(v, trace(f, FOUND, T0, T1), "--rule-strong", 1.5);
+		// Under its line, short of the 100 kHz limit.
 		const t = 680;
-		text(v, `${ohms(FOUND)} as found`, tx(f, t), vy(f, sda(FOUND, t)) + 16, {
+		text(v, `${ohms(FOUND)} as found`, tx(f, STANDARD_TR) - 8, vy(f, sda(FOUND, t)) + 24, {
 			color: "--muted",
 			size: 12,
-			align: "left",
+			align: "right",
 		});
 	}
 	const tr = riseNs(r);
 	line(v, trace(f, r, T0, T1), "--accent", 1.5);
 	line(v, trace(f, r, 0, tr), "--accent", 3.5);
 	const fate = verdict(r);
-	const words = { slow: "too slow for 400 kHz", strong: "over a pin's 3 mA", fits: "fits 400 kHz" }[
-		fate
-	];
-	const knobX = tx(f, tr);
-	const right = knobX < (f.x0 + f.x1) / 2;
-	// Beside the knob on the side away from the trace: below the line to the right of it, above to the left.
-	text(v, words, knobX + (right ? 20 : -20), vy(f, 0.7) + (right ? 20 : -20), {
+	const spot = fateSpot(v, f, tx(f, tr), FATE[f.small ? "short" : "full"][fate]);
+	text(v, spot.words, spot.x, vy(f, 0.7) + spot.dy, {
+		...FATE_TEXT,
 		color: fate === "fits" ? "--ok" : "--bad",
-		size: 13,
-		weight: 500,
-		align: right ? "left" : "right",
 	});
+}
+
+/** What the knob's words say of a value; a phone's limit is named above its line, so there they are short. */
+const FATE = {
+	full: { slow: "too slow for 400 kHz", strong: "over a pin's 3 mA", fits: "fits 400 kHz" },
+	short: { slow: "too slow", strong: "over 3 mA", fits: "fits" },
+};
+const FATE_TEXT = { size: 13, weight: 500 };
+
+/**
+ * Where the words start, beside the knob on the side away from the trace: above the line to the left of it, or below to the
+ * right. Never across the 400 kHz limit: they start past it where it would cross them.
+ */
+function fateSpot(v: SimView, f: Frame, knobX: number, words: string) {
+	v.ctx.save();
+	v.ctx.font = `${FATE_TEXT.weight} ${FATE_TEXT.size}px ${v.theme.font}`;
+	const width = v.ctx.measureText(words).width;
+	v.ctx.restore();
+	const limit = tx(f, FAST_TR);
+	const left = Math.max(knobX - 20 - width, limit + 8);
+	if (left + width <= knobX + 20) {
+		return { words, x: left, dy: -20 };
+	}
+	const right = knobX + 20;
+	const crossed = right - 8 < limit && limit < right + width + 8;
+	return { words, x: crossed ? limit + 8 : right, dy: 20 };
 }
 
 /** The knob: where SDA reaches 0.7 VDD, a stop per E12 value at its rise time. */
