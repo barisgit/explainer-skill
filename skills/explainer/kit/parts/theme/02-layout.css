@@ -189,8 +189,11 @@ h3 {
 	overflow-clip-margin: 0.375rem;
 }
 .fig > * {
-	padding-inline: var(--pad);
 	margin: 0;
+}
+/* Code, a select and a plain list keep the inset of their own, which holds their text off an edge or their markers inside. */
+.fig > :where(:not(pre, select, :is(ul, ol):not([class]))) {
+	padding-inline: var(--pad);
 }
 .fig > :where(:not(img)) {
 	max-inline-size: none;
