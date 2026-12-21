@@ -211,12 +211,16 @@ test("check names a fix for tiny diagram text, and takes a diagram held at its r
 	const wide = "R1 supply rail 1k @0,0\nR2 rail 0 2k @100,0 v\nP1 port supply IN @-5,0";
 	const wideMermaid = `sequenceDiagram\n${Array.from({ length: 8 }, (_, n) => `  participant P${n} as Report generation service ${n}`).join("\n")}\n  P0->>P7: request`;
 	const beside = (drawing: string) => `<div class="beside"><p>Details</p>${drawing}</div>`;
+	const fullWidth = (drawing: string) =>
+		`<div class="beside" data-width="full"><ul><li>Details</li></ul>${drawing}</div>`;
 	const body = `<div id="hand"><svg viewBox="0 0 1200 100" width="100%"><text x="10" y="50" font-size="14">Hand-built label</text></svg></div>
 <pre class="mermaid" id="held">${sequence}</pre><pre class="mermaid" id="squeezed">${sequence}</pre>
 <pre class="mermaid" id="padded">${padded}</pre>
 ${beside(`<figure><pre class="schematic" id="circuit">${wide}</pre></figure>`)}
 ${beside(`<pre class="mermaid" id="sequence">${wideMermaid}</pre>`)}
 ${beside('<pre class="schematic" id="fitting">R1 nc nc 1k @0,0</pre>')}
+${fullWidth(`<pre class="schematic" id="row">${Array.from({ length: 24 }, (_, n) => `R${n} n${n} n${n + 1} 1k ${n ? `a@R${n - 1}.b 40,0` : "@0,0"}`).join("\n")}\nP1 port n0 IN @-5,0\nP2 port n24 OUT a@R23.b 5,0</pre>`)}
+${fullWidth(`<pre class="mermaid" id="chain">flowchart LR\n${Array.from({ length: 24 }, (_, n) => `  S${n}[Station number ${n}] --> S${n + 1}[Station number ${n + 1}]`).join("\n")}</pre>`)}
 <pre class="schematic" id="full-width">${wide}</pre>`;
 	const input = dir.write(
 		"tiny.html",
@@ -241,8 +245,18 @@ ${beside('<pre class="schematic" id="fitting">R1 nc nc 1k @0,0</pre>')}
 			.split("\n")
 			.filter((line) => line.includes(`scrolls sideways: ${diagram}`));
 		expect(findings).toHaveLength(1);
+		expect(findings[0]).toEndWith(
+			": lay the drawing out again to fit the .beside column, or give it the full width",
+		);
 		expect(result.stdout).toContain(`${findings[0]}\n         at: light desktop\n`);
 	}
+	// A block at full width already gets a layout to try, not the width it has (#302).
+	expect(result.stdout).toMatch(
+		/scrolls sideways: div#chain\.mermaid .*: the \.beside has the full width already, so lay it out taller \(direction TB instead of LR, or parts grouped in subgraphs\), or split it if it cannot fit\n/,
+	);
+	expect(result.stdout).toMatch(
+		/scrolls sideways: div#row\.schematic .*: the \.beside has the full width already, so stack its stages vertically, or split it if it cannot fit\n/,
+	);
 	expect(result.stdout).not.toContain("div#fitting");
 	expect(result.stdout).not.toContain("div#full-width");
 }, 30_000);

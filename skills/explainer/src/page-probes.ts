@@ -65,6 +65,11 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 		const panel = el.matches(".schematic, .mermaid") && el.closest(".beside > :nth-child(2)");
 		return panel && getComputedStyle(panel).position === "sticky";
 	};
+	const narrowerFix = (el) => {
+		if (!el.closest('.beside[data-width="full"]')) return "lay the drawing out again to fit the .beside column, or give it the full width";
+		const taller = el.matches(".schematic") ? "stack its stages vertically" : "lay it out taller (direction TB instead of LR, or parts grouped in subgraphs)";
+		return "the .beside has the full width already, so " + taller + ", or split it if it cannot fit";
+	};
 	const inner = all.filter((el) => scrolls(el) && region(el) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (pinnedDrawing(el) || !wideByDesign(el)));
 	const hides = (el) => { const o = getComputedStyle(el); return (o.overflowX === "hidden" || o.overflowX === "clip") && o.textOverflow !== "ellipsis"; };
 	const cut = all.filter((el) => hides(el) && region(el) && el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1);
@@ -124,7 +129,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 	const repeated = [...ids].filter(([, els]) => els.length > 1).map(([id, els]) => 'the id "' + id + '" is on ' + els.length + " elements (" + els.map(name).join(", ") + "): scripts, label for, #links and --do steps find only the first; give each its own id");
 	return {
 		overflow: document.documentElement.scrollWidth > vw + 1, culprits: bad.slice(0, 4).map(name), warnings, repeated,
-		scrolls: inner.slice(0, 6).map((el) => name(el) + " (content " + el.scrollWidth + "px in " + el.clientWidth + "px)" + (pinnedDrawing(el) ? ": lay the drawing out again to fit the .beside column, or give it the full width" : "")),
+		scrolls: inner.slice(0, 6).map((el) => name(el) + " (content " + el.scrollWidth + "px in " + el.clientWidth + "px)" + (pinnedDrawing(el) ? ": " + narrowerFix(el) : "")),
 	};
 })()`;
 
