@@ -1,6 +1,6 @@
 /**
- * Measures the kit's controls in a packed page with stories/geometry.ts (the rules are there). build/stories.ts runs it on every
- * story at a desktop and a phone width; run alone it draws the guides over a page for a person to look at:
+ * Measures the kit's controls and figures in a packed page with stories/geometry.ts and figure-geometry.ts (the rules are
+ * there). build/stories.ts runs it on every story at a desktop and a phone width; run alone it draws the guides over a page for a person to look at:
  *   bun build/story-geometry.ts <page.html> [--out shot.png] [--clip <css>] [--width 1440] [--dark]
  * prints the findings and, with --out, saves a shot of the page (or of the first match of --clip) with the guides drawn on it.
  */
@@ -10,9 +10,15 @@ import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { type Browser, openBrowser } from "../skills/explainer/src/chrome.ts";
 import { SETTLE_JS } from "../skills/explainer/src/page-js.ts";
 
-const SOURCE = new Bun.Transpiler({ loader: "ts" })
-	.transformSync(readFileSync(join(import.meta.dir, "..", "stories", "geometry.ts"), "utf8"))
-	.replace(/^export /gm, "");
+/** The rules as one script for the page: geometry.ts, then figure-geometry.ts, whose imports are geometry.ts's own functions. */
+const SOURCE = ["geometry.ts", "figure-geometry.ts"]
+	.map((file) =>
+		new Bun.Transpiler({ loader: "ts" })
+			.transformSync(readFileSync(join(import.meta.dir, "..", "stories", file), "utf8"))
+			.replace(/^import [^;]*;$/gm, "")
+			.replace(/^export /gm, ""),
+	)
+	.join("\n");
 
 /** What a rule found: its name, where (story side, scheme, state, element) and what is off. */
 export interface Finding {
@@ -70,7 +76,7 @@ export function measure(
 		await cdp.load(`file://${resolve(file)}`);
 		await cdp.evaluate(`(${SETTLE_JS})`, true);
 		const findings = await cdp.evaluate<Finding[]>(
-			`(() => { ${SOURCE}; return storyGeometry(${out !== undefined}); })()`,
+			`(() => { ${SOURCE}; return [...storyGeometry(${out !== undefined}), ...figureGeometry(${out !== undefined})]; })()`,
 		);
 		if (out) {
 			await shoot(cdp, out, clip);

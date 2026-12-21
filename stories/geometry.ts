@@ -16,7 +16,8 @@
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
              captions' top.
    With draw set, it also draws the guides it measured (green where they hold, red where they do not) over the page, for shots.
-   build/story-geometry.ts strips the exports and evaluates the file in the page, so it stays one module of plain functions. */
+   build/story-geometry.ts strips the exports and evaluates the file in the page, with figure-geometry.ts (what stands in a figure:
+   code, a stage's readout, faded parts), so both stay modules of plain functions. */
 
 export interface Finding {
 	rule: string;
@@ -32,7 +33,7 @@ interface Guide {
 	ok: boolean;
 }
 
-interface Run {
+export interface Run {
 	findings: Finding[];
 	guides: Guide[];
 }
@@ -42,8 +43,8 @@ interface Placed {
 	r: DOMRect;
 }
 
-const TOL = 0.5;
-const STEP = 4;
+export const TOL = 0.5;
+export const STEP = 4;
 const CONTROL = [
 	".btn",
 	".reset",
@@ -70,13 +71,13 @@ const ROWS = [
 	".records > .facets > fieldset",
 ].join(", ");
 
-const px = (n: number) => `${Math.round(n * 10) / 10}`;
+export const px = (n: number) => `${Math.round(n * 10) / 10}`;
 /** The spacing scale's steps in px (--space-1 to --space-12), and 0. */
 const SCALE = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => n * STEP);
-const onScale = (v: number) => SCALE.some((step) => Math.abs(v - step) <= TOL);
-const near = (a: number, b: number) => Math.abs(a - b) <= TOL;
+export const onScale = (v: number) => SCALE.some((step) => Math.abs(v - step) <= TOL);
+export const near = (a: number, b: number) => Math.abs(a - b) <= TOL;
 
-function shown(el: Element): boolean {
+export function shown(el: Element): boolean {
 	const r = el.getBoundingClientRect();
 	return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
 }
@@ -95,16 +96,16 @@ function where(el: Element): string {
 	return [side, scheme, name, `${el.tagName.toLowerCase()}${cls}`].filter(Boolean).join(" / ");
 }
 
-function find(run: Run, rule: string, el: Element, detail: string) {
+export function find(run: Run, rule: string, el: Element, detail: string) {
 	run.findings.push({ rule, where: where(el), detail });
 }
 
-function guide(run: Run, [x1, y1, x2, y2]: [number, number, number, number], ok: boolean) {
+export function guide(run: Run, [x1, y1, x2, y2]: [number, number, number, number], ok: boolean) {
 	run.guides.push({ x1, y1, x2, y2, ok });
 }
 
 /** The box inside an element's border and padding, on the inline axis. */
-function content(el: Element): { left: number; right: number } {
+export function content(el: Element): { left: number; right: number } {
 	const r = el.getBoundingClientRect();
 	const s = getComputedStyle(el);
 	const n = (p: string) => Number.parseFloat(s.getPropertyValue(p)) || 0;
@@ -561,7 +562,7 @@ function labs(run: Run) {
 }
 
 /** Draws the guides over the page, in page coordinates, so a full-page shot carries them. */
-function drawGuides(guides: Guide[]) {
+export function drawGuides(guides: Guide[]) {
 	const ns = "http://www.w3.org/2000/svg";
 	const svg = document.createElementNS(ns, "svg");
 	const { scrollWidth, scrollHeight } = document.documentElement;
