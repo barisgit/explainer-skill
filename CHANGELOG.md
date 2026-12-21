@@ -18,6 +18,7 @@
 - The Recommended mark of a comparison Question stays on one line, whatever its translation, and stands under the option's name on a phone.
 - In a comparison Question the chosen row and the row pointed at show in dark, in every look. Table and tree rows show the pointer in dark too, and a chosen answer's dot shows in `look: instrument`.
 - A Stepper with a scrubber keeps Back, the count and Next together on a phone, the scrubber on its own row.
+- A Records tree row with one number keeps it on the label's line on a phone.
 - A written Question's model answer starts under its summary's text.
 
 ## v0.25.0

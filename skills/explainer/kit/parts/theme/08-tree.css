@@ -123,19 +123,24 @@
 	background: var(--accent-soft);
 }
 /* Phones: a row with two or more numbers gives its label the first line and puts the numbers on the second, in the same columns
-   right-aligned; a single number stays on the label's line. The label spans every column, and the first number starts in its own
-   column, which the label holds on the first line, so the numbers go to the second. */
+   right-aligned; a single number stays on the label's line. Cells kit Records leaves out there (09-records.css) are not counted.
+   The label spans every column, and the first number starts in its own column, which the label holds on the first line, so the
+   numbers go to the second. */
 @media (max-width: 40rem) {
 	.tree :where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row) {
 		row-gap: var(--space-1);
 	}
 	.tree
-		:where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row):has(> :nth-child(3))
+		:where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row):has(
+			> :nth-child(3 of :not(.records .tag))
+		)
 		> :first-child {
 		grid-area: 1 / 2 / 2 / -1;
 	}
 	.tree
-		:where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row):has(> :nth-child(3))
+		:where(summary, .tree > a, details > a, .tree > .tree-head, .tree-row):has(
+			> :nth-child(3 of :not(.records .tag))
+		)
 		> :nth-child(2) {
 		grid-column-start: 3;
 	}
