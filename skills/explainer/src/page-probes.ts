@@ -4,7 +4,13 @@
  * Chrome through them and turns their results into the report.
  */
 import { READABLE_PX } from "./mermaid.ts";
-import { ELEMENT_NAME_JS, PAGE_ROUTES_JS, PAINTS_JS, REGION_VISIBLE_JS } from "./page-js.ts";
+import {
+	ELEMENT_NAME_JS,
+	IN_CLOSED_FOLD_JS,
+	PAGE_ROUTES_JS,
+	PAINTS_JS,
+	REGION_VISIBLE_JS,
+} from "./page-js.ts";
 
 const TINY_TEXT_PX = 9;
 const TALL_FIGURE = 1.5;
@@ -27,6 +33,55 @@ const TINY_TEXT_FIX_JS = `(svg, px) => {
 	return "redraw it in a viewBox about 360 wide with 14-unit text, or keep it at min-width: " + width + "px inside a .scroll block, which scrolls sideways";
 }`;
 
+/**
+ * Page-side function: up to four of `all` that make the page wider than `vw`, the furthest out first, each named. An element does
+ * with its box, or with content that leaves its box (a line that cannot break). One that a box around it cuts or scrolls, that is
+ * fixed to the window, folded away or part of an SVG does not; one inside an element listed already is left out unless it reaches
+ * further. In a grid or a flex row the one child wider than the row stands for those it stretches or pushes out, else the row does.
+ */
+const WIDENERS_JS = `(all, vw) => {
+	const name = ${ELEMENT_NAME_JS};
+	const folded = ${IN_CLOSED_FOLD_JS};
+	const cuts = (el) => {
+		const s = getComputedStyle(el);
+		return s.overflowX !== "visible" || s.contentVisibility !== "visible" || /paint|strict|content/.test(s.contain);
+	};
+	// Up the boxes that hold it: an absolute one skips the static boxes around it, and what body cuts is the window's to scroll.
+	const held = (el) => {
+		for (let p = el; p && p !== document.body;) {
+			const { position } = getComputedStyle(p);
+			if (position === "fixed") return true;
+			p = position === "absolute" ? p.offsetParent : p.parentElement;
+			if (p && p !== document.body && cuts(p)) return true;
+		}
+		return folded(el) || Boolean(el.parentElement.closest("svg"));
+	};
+	const contentEnd = (el, box) => (el.scrollWidth > el.clientWidth && !cuts(el) ? box.left + (el.clientLeft + el.scrollWidth) * (box.width / el.offsetWidth || 1) : 0);
+	const found = [];
+	// Children before their parents, so a parent's content counts only where no child already found reaches as far.
+	for (const el of [...all].reverse()) {
+		const box = el.getBoundingClientRect();
+		const content = contentEnd(el, box);
+		if (Math.max(box.right, content) <= vw + 1 || held(el)) continue;
+		const explained = found.some((f) => el.contains(f.el) && f.reach >= content - 2);
+		const reach = Math.max(box.right, explained ? 0 : content);
+		if (reach > vw + 1) found.unshift({ el, reach, sticksOut: box.right > vw + 1 });
+	}
+	const inRow = (el) => {
+		const s = getComputedStyle(el.parentElement);
+		return getComputedStyle(el).position !== "absolute" && (s.display.endsWith("grid") || (s.display.endsWith("flex") && s.flexDirection.startsWith("row")));
+	};
+	const blame = ({ el, sticksOut }) => {
+		if (!sticksOut) return name(el) + " (its content runs past its box: let it wrap)";
+		const row = el.parentElement;
+		if (!inRow(el) || row.children.length < 2) return name(el);
+		const wider = [...row.children].filter((child) => child.getBoundingClientRect().width > row.clientWidth + 1);
+		return wider.length === 1 ? name(wider[0]) : name(row) + " (its columns do not fit: let them wrap or shrink)";
+	};
+	const listed = found.filter((f) => !found.some((o) => o !== f && o.el.contains(f.el) && o.reach >= f.reach - 2));
+	return [...new Set(listed.sort((a, b) => b.reach - a.reach).map(blame))].slice(0, 4);
+}`;
+
 /** What PAGE_JS returns; check reports `overflow` with its culprits and `repeated` as problems, the rest as warnings. */
 export interface PageReport {
 	overflow: boolean;
@@ -37,8 +92,8 @@ export interface PageReport {
 }
 
 /**
- * Runs in the page for the current viewport (`narrow`: the phone width). `culprits`: elements sticking out of the viewport that no scrolling
- * ancestor contains (only auto/scroll counts: hidden/clip would silently cut the content off). `scrolls`: containers whose content is wider
+ * Runs in the page for the current viewport (`narrow`: the phone width). `culprits`: what makes the page wider than
+ * the viewport (WIDENERS_JS), empty when nothing does. `scrolls`: containers whose content is wider
  * than their box and scrolls sideways (a wide data table, in a box or as its own box, or equation may, as may an SVG its min-width holds wider than the container's
  * content box, such as a diagram at its readable minimum, except in the pinned `.beside` column). `warnings`: content cut off inside an overflow hidden/clip box
  * (ellipsis truncation excepted), oversized pinned drawing columns, portrait pinned drawings filling most of their window, drawings cut off by a scrolly pin,
@@ -51,11 +106,10 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 	const vw = document.documentElement.clientWidth;
 	const name = ${ELEMENT_NAME_JS};
 	const scrolls = (el) => { const o = getComputedStyle(el).overflowX; return o === "auto" || o === "scroll"; };
-	const clipped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (scrolls(p)) return true; return false; };
 	const shown = ${PAINTS_JS};
 	const region = ${REGION_VISIBLE_JS};
 	const all = [...document.body.querySelectorAll("*")];
-	const bad = all.filter((el) => el.getBoundingClientRect().right > vw + 1 && !clipped(el) && getComputedStyle(el).position !== "fixed");
+	const wideners = ${WIDENERS_JS};
 	const contentWidth = (el) => { const s = getComputedStyle(el); return el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
 	const heldWide = (svg, el) => shown(svg) && parseFloat(getComputedStyle(svg).minWidth) > contentWidth(el) + 1;
 	const wideByDesign = (el) => el.matches("table") || [...el.querySelectorAll("table, math")].some((t) => t.getBoundingClientRect().width > el.clientWidth + 1)
@@ -128,7 +182,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 	for (const el of document.querySelectorAll("[id]")) if (el.id) ids.set(el.id, [...(ids.get(el.id) ?? []), el]);
 	const repeated = [...ids].filter(([, els]) => els.length > 1).map(([id, els]) => 'the id "' + id + '" is on ' + els.length + " elements (" + els.map(name).join(", ") + "): scripts, label for, #links and --do steps find only the first; give each its own id");
 	return {
-		overflow: document.documentElement.scrollWidth > vw + 1, culprits: bad.slice(0, 4).map(name), warnings, repeated,
+		overflow: document.documentElement.scrollWidth > vw + 1, culprits: document.documentElement.scrollWidth > vw + 1 ? wideners([document.body, ...all], vw) : [], warnings, repeated,
 		scrolls: inner.slice(0, 6).map((el) => name(el) + " (content " + el.scrollWidth + "px in " + el.clientWidth + "px)" + (pinnedDrawing(el) ? ": " + narrowerFix(el) : "")),
 	};
 })()`;
