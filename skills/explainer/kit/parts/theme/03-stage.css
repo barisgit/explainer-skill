@@ -95,6 +95,24 @@
 	justify-content: center;
 	padding-block: var(--space-3) 0;
 }
+/* With a slider among them they are 04-controls' equal columns, each at most a slider's 24rem: the grid is as wide as its fields
+   (--fields, their count) need and stands centred, so two sliders under a wide canvas are not left at the figure's start. */
+.sim > .controls:has(> .field > input[type="range"]) {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	max-inline-size: calc(var(--fields) * 24rem + (var(--fields) - 1) * var(--space-6));
+	margin-inline: auto;
+}
+/* A Choice (the speeds too) is narrower than a slider's column, so a row holding one is centred by what shows: a plain row, where
+   four fields fit one line. */
+@container (min-width: 62rem) {
+	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg) {
+		display: flex;
+		max-inline-size: none;
+	}
+	.sim > .controls:has(> .field > .seg) > .field:has(> input[type="range"]) {
+		max-inline-size: 24rem;
+	}
+}
 @media print {
 	[data-stage] > :is(.knob, .player, .sim-orbit) {
 		display: none;

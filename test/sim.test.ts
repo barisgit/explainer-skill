@@ -80,6 +80,12 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="pick" label="A free knob that picks a param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={pickKnobs} drag={pickDrag} />
 
+<Sim id="two" label="Two sliders" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", values: [0, 1] }]} draw={slowDraw} />
+
+<Sim id="six" label="Sliders that wrap" params={["a", "b", "c", "d", "e", "f"].map((id) => ({ id, label: id, values: [0, 1] }))} draw={slowDraw} />
+
+<Sim id="mixed" label="A slider and a choice" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", choice: ["on", "off"] }]} draw={slowDraw} />
+
 <Sim id="mirror" label="Two parts on one param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={mirrorKnobs} />
 
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
@@ -249,6 +255,32 @@ test("a free knob is a button over the canvas that a drag and the arrow keys mov
 		touch: ["auto", "none", "none"],
 		name: "Dot",
 	});
+}, 30_000);
+
+test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; ones that wrap keep equal columns and edges", async () => {
+	const { two, six, mixed } = await inPage(output, (cdp) =>
+		cdp.evaluate<
+			Record<"two" | "six" | "mixed", { off: number; boxes: [number, number][] }>
+		>(`(() => {
+			const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; };
+			const read = (id) => {
+				const canvas = document.querySelector("#" + id + " canvas").getBoundingClientRect();
+				const boxes = [...document.querySelectorAll("#" + id + " > .controls > .field")].map(box);
+				const [first, last] = [Math.min(...boxes.map(([x]) => x)), Math.max(...boxes.map(([x, w]) => x + w))];
+				return { off: Math.abs((first + last) / 2 - (canvas.left + canvas.right) / 2), boxes };
+			};
+			return { two: read("two"), six: read("six"), mixed: read("mixed") };
+		})()`),
+	);
+	expect(two.off).toBeLessThanOrEqual(1);
+	expect(two.boxes.map(([, width]) => width)).toEqual([384, 384]);
+	expect(six.off).toBeLessThanOrEqual(1);
+	expect(new Set(six.boxes.map(([, width]) => width)).size).toBe(1);
+	expect(six.boxes[5]?.[0]).toBe(six.boxes[0]?.[0] as number);
+	// The choice keeps its own width, so the row is centred by what shows.
+	expect(mixed.off).toBeLessThanOrEqual(1);
+	expect(mixed.boxes[0]?.[1]).toBe(384);
+	expect(mixed.boxes[1]?.[1]).toBeLessThan(200);
 }, 30_000);
 
 test("a param's knob replaces its control under the figure, from the packed file on, unless the param asks for its control", async () => {

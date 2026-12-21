@@ -185,7 +185,7 @@ export function SimControls({
 	return (
 		<>
 			{(open.length > 0 || speeds) && (
-				<div class="controls">
+				<div class="controls" style={`--fields: ${open.length + (speeds ? 1 : 0)}`}>
 					{open.map(control)}
 					{speeds && (
 						<Choice
