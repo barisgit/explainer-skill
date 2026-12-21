@@ -442,6 +442,23 @@ test("a flowchart too wide for a phone carries a top-down copy with its own ids 
 	expect(copiesOf(SHORT_FLOW)[1]).toStartWith('<svg data-phone id="mm0-phone"');
 });
 
+const GROUP = (id: string, direction: string) =>
+	`  subgraph ${id}\n    direction ${direction}\n    ${id}1[Read the page] --> ${id}2[Check the lock] --> ${id}3[Write the page]\n  end`;
+
+test.each([
+	["LR around TB groups", `flowchart LR\n${GROUP("a", "TB")}\n${GROUP("b", "TB")}\n  a --> b`],
+	["TB around LR groups", `flowchart TB\n${GROUP("a", "LR")}\n${GROUP("b", "LR")}\n  a --> b`],
+	[
+		"a state diagram's LR around a TB composite",
+		"stateDiagram-v2\n  direction LR\n  Idle --> Busy: a job arrives\n  state Busy {\n    direction TB\n    Fetching --> Writing\n    Writing --> Checking\n  }\n  Busy --> Done: every page written",
+	],
+])("the phone copy turns whichever directions make it fit: %s", (_, source) => {
+	const [wide = "", phone = ""] = copiesOf(source);
+	const width = (svg: string) => Number(/viewBox="0 0 ([\d.]+)/.exec(svg)?.[1]);
+	expect(width(wide)).toBeGreaterThan(326);
+	expect(width(phone)).toBeLessThanOrEqual(326);
+});
+
 /** A sequence wider than a phone's column even at 10 px text. */
 const WIDE_SEQUENCE = `sequenceDiagram\n${Array.from({ length: 8 }, (_, i) => `  participant P${i} as Participant ${i}`).join("\n")}\n  P0->>P7: report`;
 

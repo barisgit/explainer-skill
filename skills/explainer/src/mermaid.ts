@@ -290,33 +290,60 @@ function inline(svg: string, id: string): string {
 		);
 }
 
-/** The source laid out across its direction: LR and RL as top-down, TB, TD and BT (and no direction) as left to right. */
-function across(body: string, family: Family): string {
+/** Which directions a layout turns: the diagram's own, its groups' (a `direction` in a subgraph or a composite state), or both. */
+type Turn = "all" | "outer" | "groups";
+
+/** The source with `turn`'s directions across: LR and RL as top-down, TB, TD and BT (and no direction) as left to right. */
+function across(body: string, family: Family, turn: Turn): string {
 	const flip = (dir = "TB") => (dir === "LR" || dir === "RL" ? "TB" : "LR");
+	const depth = (offset: number) =>
+		body.slice(0, offset).split("{").length - body.slice(0, offset).split("}").length;
+	let headed = false;
 	const turned = body.replace(
 		/^(\s*direction\s+)(LR|RL|TB|TD|BT)\b/gm,
-		(_, head: string, dir: string) => `${head}${flip(dir)}`,
+		(line, head: string, dir: string, offset: number) => {
+			const outer = family === "state" && depth(offset) === 0;
+			headed ||= outer;
+			return turn === "all" || (turn === "outer") === outer ? `${head}${flip(dir)}` : line;
+		},
 	);
-	if (family === "flowchart") {
-		return turned.replace(
-			/^((?:flowchart|graph)\b)(?:[ \t]+(LR|RL|TB|TD|BT)\b)?/,
-			(_, head: string, dir?: string) => `${head} ${flip(dir)}`,
-		);
+	if (turn === "groups" || headed) {
+		return turned;
 	}
-	return /^\s*direction\s/m.test(body) ? turned : turned.replace(/^(\S+)/, "$1\n  direction LR");
+	return family === "flowchart"
+		? turned.replace(
+				/^((?:flowchart|graph)\b)(?:[ \t]+(LR|RL|TB|TD|BT)\b)?/,
+				(_, head: string, dir?: string) => `${head} ${flip(dir)}`,
+			)
+		: turned.replace(/^(\S+)/, "$1\n  direction LR");
 }
 
 /**
  * The copy of a flowchart or state diagram that phones show instead (theme.css): the source laid out across its direction, when
  * the diagram is wider than a phone's column, so would shrink its text, and the copy is narrower. Phones then read a
- * left-to-right flow top-down, while wide screens keep the shorter left-to-right layout. Undefined otherwise.
+ * left-to-right flow top-down, while wide screens keep the shorter left-to-right layout. Groups with a direction of their own
+ * may be what makes a layout wide, so those are also laid out with only the outer or only their own directions turned, until one
+ * fits the column, else the narrowest is taken. Undefined when no copy is narrower.
  */
-function phoneLayout(family: Family, svg: string, draw: () => string): string | undefined {
+function phoneLayout(
+	family: Family,
+	body: string,
+	svg: string,
+	draw: (text: string) => string,
+): string | undefined {
 	if (!flows(family) || drawnWidth(svg) <= PHONE_COLUMN_PX) {
 		return undefined;
 	}
-	const turned = draw();
-	return drawnWidth(turned) < drawnWidth(svg) ? turned : undefined;
+	const grouped = across(body, family, "groups") !== body;
+	const turns: Turn[] = grouped ? ["all", "outer", "groups"] : ["all"];
+	let best = svg;
+	for (const turn of turns) {
+		if (drawnWidth(best) > PHONE_COLUMN_PX) {
+			const copy = draw(across(body, family, turn));
+			best = drawnWidth(copy) < drawnWidth(best) ? copy : best;
+		}
+	}
+	return best === svg ? undefined : best;
 }
 
 /**
@@ -371,9 +398,7 @@ function renderOne(source: string, n: number, meta: string): Diagram {
 	if (unknown) {
 		throw new Error(unknown);
 	}
-	const turned = phoneLayout(family, svg, () =>
-		draw(across(body, family), family, `mm${n}-phone`, tags),
-	);
+	const turned = phoneLayout(family, body, svg, (text) => draw(text, family, `mm${n}-phone`, tags));
 	const phone = turned?.replace(/^<svg /, `<svg data-phone ${printAttr(svg)}`);
 	const refs = [svg, phone ?? ""].flatMap((copy) =>
 		[...copy.matchAll(/ data-ref="([^"]*)"/g)].map((m) => m[1] ?? ""),
