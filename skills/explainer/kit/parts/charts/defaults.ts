@@ -84,8 +84,38 @@ window.ChartsDefaults = (() => {
 		});
 	}
 
+	/**
+	 * A treemap's tile colours, written on the series, whose inner tiles take them, and on its first level, whose top tiles do:
+	 * ECharts fills those from the page's palette unless a level names a colour, whatever the series says, and the ink on them is
+	 * only legible on the muted fill. The series' own colours come first; levels where the author set a colour stay as they are, and
+	 * so does an override that touches neither.
+	 */
+	function tileLevels(s: Item, base: Item): Item {
+		if (!["type", "levels", "color", "itemStyle"].some((key) => key in s)) {
+			return {};
+		}
+		const { levels, color } = { ...base, ...s };
+		const list = Array.isArray(levels) ? levels : [];
+		const coloursSet = (level: unknown) =>
+			isObject(level) &&
+			(objectAt(level, "itemStyle").color || (level.color && level.color !== "none"));
+		if (list.some(coloursSet)) {
+			return {};
+		}
+		const fill = objectAt(s, "itemStyle").color ?? objectAt(base, "itemStyle").color;
+		const own = Array.isArray(color) ? color : [fill ?? "var(--sunken)"];
+		return { color: own, levels: [{ ...list[0], color: own }, ...list.slice(1)] };
+	}
+
+	/** A treemap's series with its accent tiles' labels and its top tiles' colour; any other as it is. */
 	const labelled = (s: Item, base: Item = {}): Item =>
-		(s.type ?? base.type) === "treemap" && "data" in s ? { ...s, data: accentLabels(s.data) } : s;
+		(s.type ?? base.type) === "treemap"
+			? {
+					...s,
+					...("data" in s && { data: accentLabels(s.data) }),
+					...tileLevels(s, base),
+				}
+			: s;
 
 	/** Data whose generated labels must be rebuilt rather than merged into a previous draw's labels. */
 	const treemapData = (s: Item, base: unknown) =>

@@ -378,8 +378,9 @@ window.ChartsOption = ({ color, lang, size, text }) => {
 		const values = { ...axis, axisLabel: { ...axis.axisLabel, hideOverlap: true } };
 		// ECharts picks label colours itself (#333 with a white outline), which fails in dark mode: give series labels ink with a halo in the tone under the chart.
 		const label = { label: { color: ink, textBorderColor: under, textBorderWidth: 2 } };
-		// A treemap is plain: every tile one muted fill that ink text passes AA on, told apart by a page-toned border (so dark has no
-		// light seams), no text halo, no breadcrumb or roaming, and a click that does not zoom, which has no way back without them.
+		// A treemap is plain: every tile one muted fill that ink text passes AA on (defaults.ts gives it to the top tiles, which take
+		// their colour from a level), told apart by a page-toned border (so dark has no light seams), no text halo, no breadcrumb or
+		// roaming, and a click that does not zoom, which has no way back without them.
 		// What an author sets on the series or an item wins, as for any series.
 		const tile = { color: ink, textBorderWidth: 0, fontSize };
 		return {
@@ -393,6 +394,8 @@ window.ChartsOption = ({ color, lang, size, text }) => {
 				symbolSize: 6,
 				itemStyle: { borderColor: under, borderWidth: 1.5 },
 			},
+			// Its rings part in the tone under them, as a pie's slices do: ECharts' own white seams glare on a dark page.
+			sunburst: { ...label, itemStyle: { borderColor: under } },
 			grid: { __kitLegendRoom: true, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
 			color: [1, 2, 3, 4, 5, 6].map((i) => token(`c${i}`)),
 			backgroundColor: "transparent",

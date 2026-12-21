@@ -8,6 +8,7 @@
 - Compact vertical Mermaid chains scroll each caption alongside its node when the steps match one-to-one and fit. Other layouts keep their pinned figures.
 - Play, Pause, Reset and Copy icons stay centred even with a translated label inside the button.
 - Tall Mermaid diagrams and schematics in a scrolly Stepper shrink to fit the pinned area down to their readable minimum. If the drawing still needs vertical scrolling inside the pin, `check` warns (#366).
+- A treemap's top tiles take the one muted fill its labels are legible on; they took the series palette. A `color` list, an `itemStyle.color` or a level's colour of yours wins. A sunburst's rings part in the page's tone instead of white.
 
 ## v0.25.0
 

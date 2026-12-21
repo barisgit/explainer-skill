@@ -851,7 +851,7 @@ const TREEMAP = `import { Chart } from "kit";
 
 # Sizes
 
-<Chart label="Sizes" option={{ series: [{ type: "treemap", width: "100%", height: "100%", left: 0, top: 0, data: [{ name: "a", value: 3, children: [{ name: "a1", value: 2, children: [{ name: "a1x", value: 1 }, { name: "a1y", value: 1 }] }, { name: "a2", value: 1 }] }, { name: "b", value: 2, itemStyle: { color: "var(--accent)" } }] }] }} />
+<Chart label="Sizes" option={{ series: [{ type: "treemap", width: "100%", height: "100%", left: 0, top: 0, data: [{ name: "a", value: 3, children: [{ name: "a1", value: 2, children: [{ name: "a1x", value: 1 }, { name: "a1y", value: 1 }] }, { name: "a2", value: 1 }] }, { name: "b", value: 2, itemStyle: { color: "var(--accent)" } }, { name: "c", value: 1 }, { name: "d", value: 1 }] }] }} />
 `;
 
 test("a data-only treemap's labels pass AA on their tiles in both schemes, an accent tile included, and tiles stay apart", async () => {
@@ -882,6 +882,84 @@ ${pageContract({
 })}</script></body></html>`;
 	expect(await packAndRun(dir, "treemap-contrast", page, { widths: [DESKTOP] })).toEqual([]);
 }, 30_000);
+
+test("a treemap's top tiles take the muted fill live as pack drew them, unless the author set a colour", async () => {
+	const output = await packedMdx(dir, "treemap-fills", WITH_CHART);
+	const data = [
+		{ name: "One", value: 3 },
+		{ name: "Two", value: 2 },
+		{ name: "Group", children: [{ name: "Inner", value: 1 }] },
+	];
+	const cases: [string, object, string[]][] = [
+		["plain", {}, ["sunken", "sunken", "sunken"]],
+		[
+			"levels without a colour",
+			{ levels: [{ itemStyle: { gapWidth: 4 } }] },
+			["sunken", "sunken", "sunken"],
+		],
+		[
+			"the series' colours",
+			{ color: ["var(--info-soft)", "var(--ok-soft)"] },
+			["info-soft", "ok-soft", "info-soft"],
+		],
+		[
+			"the series' item colour",
+			{ itemStyle: { color: "var(--info-soft)" } },
+			["info-soft", "info-soft", "info-soft"],
+		],
+		[
+			"a level's colour, on that level's tiles",
+			{ levels: [{}, { itemStyle: { color: "var(--ok-soft)" } }] },
+			["ok-soft", "ok-soft", "sunken"],
+		],
+	];
+	const drawer = pageDrawer("en", []);
+	for (const [name, extra, tokens] of cases) {
+		const option = { series: [{ type: "treemap", data, ...extra }] };
+		const live = await inPage(output, (cdp) =>
+			cdp.evaluate<string[][]>(
+				`(async () => {
+				${MADE}
+				const paper = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+				const colour = (value) => { const probe = document.createElement("i"); probe.style.color = value; document.body.append(probe); paper.fillStyle = getComputedStyle(probe).color; probe.remove(); paper.fillRect(0, 0, 1, 1); return paper.getImageData(0, 0, 1, 1).data.join(" "); };
+				const handle = await made(${JSON.stringify(option)});
+				const fills = () => { const data = handle.chart.getModel().getSeriesByIndex(0).getData(); return ["One", "Two", "Inner"].map((name) => colour(data.getItemVisual(data.indexOfName(name), "style").fill)); };
+				const first = fills();
+				handle.set({ series: [{ data: ${JSON.stringify(data)} }] });
+				return [first, fills(), ${JSON.stringify(tokens)}.map((token) => colour("var(--" + token + ")"))];
+			})()`,
+				true,
+			),
+		);
+		expect([name, live[0], live[1]]).toEqual([name, live[2], live[2]]);
+		const drawn = drawer.chart(option, { classes: ["chart"], id: undefined, height: undefined });
+		for (const token of tokens) {
+			expect([name, drawn?.includes(`fill:var(--${token})`)]).toEqual([name, true]);
+		}
+		expect([name, /fill:var\(--c\d\)/.test(drawn ?? "")]).toEqual([name, false]);
+	}
+}, 60_000);
+
+test("a sunburst's rings part in the tone under them, not ECharts' white", () => {
+	const option = {
+		series: [
+			{
+				type: "sunburst",
+				data: [
+					{ name: "A", value: 2 },
+					{ name: "B", value: 1 },
+				],
+			},
+		],
+	};
+	const drawn = pageDrawer("en", []).chart(option, {
+		classes: ["chart"],
+		id: undefined,
+		height: undefined,
+	});
+	const seams = [...(drawn ?? "").matchAll(/<path[^>]* style="[^"]*stroke:([^;"]+)/g)];
+	expect(new Set(seams.map(([, colour]) => colour))).toEqual(new Set(["var(--under)"]));
+});
 
 test("a treemap's click does not zoom unless the author sets nodeClick", async () => {
 	for (const [name, extra] of [
