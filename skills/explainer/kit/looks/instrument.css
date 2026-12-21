@@ -43,6 +43,8 @@
 	--control-shadow: 0 2px 0 var(--lip), inset 0 1px 0 var(--plate-hi);
 	--control-shadow-selected: 0 2px 0 var(--lip), inset 0 -0.15625rem 0 var(--accent);
 	--control-press-shift: 2px;
+	/* A chosen key's edge is its own shadow line, so an answer's dot and its row's edge take the signal colour. */
+	--choice-mark: var(--accent);
 	--track-size: 0.5rem;
 	--track-base: var(--control-tray);
 	--track-fill: var(--ink);

@@ -1,7 +1,18 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { act, FRAMES, inPage, load, packedMdx, packMdx, scratch, WIDTHS } from "./support.ts";
+import { lookNames } from "../skills/explainer/src/looks.ts";
+import {
+	act,
+	FRAMES,
+	inPage,
+	load,
+	onPixels,
+	packedMdx,
+	packMdx,
+	scratch,
+	WIDTHS,
+} from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -100,6 +111,60 @@ async function chooseAndReply(cdp: Cdp) {
 	};
 }
 
+/** The contrast of a chosen and of a hovered row's tone with an idle row's: below this, on black, the eye finds no row. */
+const ROW_CONTRAST = 1.05;
+/** How far two boxes of one translucent tint may differ, of 255. */
+const ROUNDING = 1;
+
+/** The colour a row's cell draws just inside its bottom end corner, clear of its text and its edge. */
+async function tone(cdp: Cdp, selector: string): Promise<number[]> {
+	const corner = await cdp.evaluate<{ x: number; y: number }>(`(() => {
+		const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+		return { x: Math.round(r.right) - 6, y: Math.round(r.bottom) - 6 };
+	})()`);
+	return onPixels(cdp, { ...corner, width: 2, height: 2 }, "({ data }) => [...data.slice(0, 3)]");
+}
+
+const luminance = (rgb: number[]) =>
+	rgb
+		.map((v) => v / 255)
+		.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+		.reduce((sum, c, i) => sum + c * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+
+function contrast(a: number[], b: number[]) {
+	const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((p, q) => p - q);
+	return (high + 0.05) / (low + 0.05);
+}
+
+/** In both schemes, the 10 kWh row is chosen and the 15 kWh row hovered: each stands out from the 5 kWh row, in every cell alike. */
+async function rowTones(cdp: Cdp) {
+	const head = (value: string) => `tr:has(> th input[value="${value}"]) > th`;
+	for (const scheme of ["light", "dark"]) {
+		await cdp.send("Emulation.setEmulatedMedia", {
+			features: [
+				{ name: "prefers-reduced-motion", value: "reduce" },
+				{ name: "prefers-color-scheme", value: scheme },
+			],
+		});
+		const at = await cdp.evaluate<{ x: number; y: number }>(`(() => {
+			const el = document.querySelector('${cell("15 kWh", 1)}');
+			el.scrollIntoView({ block: "center" });
+			const r = el.getBoundingClientRect();
+			return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+		})()`);
+		await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+		await cdp.evaluate(FRAMES, true);
+		const idle = await tone(cdp, cell("5 kWh", 1));
+		for (const value of ["10 kWh", "15 kWh"]) {
+			const shown = await tone(cdp, cell(value, 1));
+			expect(contrast(shown, idle), `${scheme} ${value}`).toBeGreaterThan(ROW_CONTRAST);
+			const name = await tone(cdp, head(value));
+			const apart = Math.max(...name.map((c, i) => Math.abs(c - (shown[i] ?? 0))));
+			expect(apart, `${scheme} ${value}'s name`).toBeLessThanOrEqual(ROUNDING);
+		}
+	}
+}
+
 describe("Question over table rows", () => {
 	test("each row is one option of one radio group, written in the page before any script, ids name-value", async () => {
 		const output = await packedMdx(dir, "static", page('recommended="5 kWh"'));
@@ -156,22 +221,18 @@ describe("Question over table rows", () => {
 		expect(chosen).toBe("None yet");
 	}, 30_000);
 
-	test("on a phone the chosen row's name, which stays in view as the table scrolls, carries the row's tint", async () => {
-		const output = await packedMdx(dir, "phone-tint", page(""));
-		const tints = await inPage(
-			output,
-			async (cdp) => {
-				await clickOn(cdp, cell("10 kWh", 1));
-				return cdp.evaluate<string[]>(`(() => {
-					const row = document.querySelector("input[value='10 kWh']").closest("tr");
-					return [getComputedStyle(row.querySelector("th")).position, getComputedStyle(row.querySelector("th")).backgroundColor, getComputedStyle(row.querySelector("td")).backgroundColor === "rgba(0, 0, 0, 0)" ? getComputedStyle(row).backgroundColor : getComputedStyle(row.querySelector("td")).backgroundColor];
-				})()`);
-			},
-			WIDTHS[1],
-		);
-		expect(tints[0]).toBe("sticky");
-		expect(tints[1]).toBe(tints[2]);
-	}, 30_000);
+	for (const look of ["neutral", ...lookNames()]) {
+		test(`${look}: the chosen row and the one pointed at show on the page's tone, light and dark, the name cell with its row`, async () => {
+			const output = await packedMdx(
+				dir,
+				`row-tones-${look}`,
+				`${look === "neutral" ? "" : `---\nlook: ${look}\n---\n`}${page('checked="10 kWh"')}`,
+			);
+			for (const viewport of WIDTHS) {
+				await inPage(output, (cdp) => rowTones(cdp), viewport);
+			}
+		}, 60_000);
+	}
 
 	test("on a phone, where a row's name wraps its Recommended mark under it, the radio stays beside the name's first line", async () => {
 		const output = await packedMdx(dir, "phone-radio", page('recommended="10 kWh"'));
@@ -270,12 +331,10 @@ async function ink(cdp: Cdp, selector: string, dot: boolean) {
 		return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) };
 	})()`);
 	// The page fits the window: capturing beyond it would end the forced-colours emulation.
-	const { data } = await cdp.send<{ data: string }>("Page.captureScreenshot", {
-		clip: { ...clip, scale: 1 },
-	});
-	return cdp.evaluate<number>(
-		`new Promise((done) => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 96) n++; done(n); }; img.src = "data:image/png;base64,${data}"; })`,
-		true,
+	return onPixels<number>(
+		cdp,
+		clip,
+		"({ data: d }) => { let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 96) n++; return n; }",
 	);
 }
 

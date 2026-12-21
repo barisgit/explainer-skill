@@ -227,9 +227,9 @@
 :where(.compare) tr[data-state="maybe"] > :first-child {
 	box-shadow: inset 3px 0 0 var(--info);
 }
-/* The pointer's row is tinted; a lit row adds the accent's edge. */
+/* The pointer's row is veiled; a lit row adds the accent's edge. */
 :where(.compare) tbody tr:hover {
-	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+	background: var(--hover-fill);
 }
 .compare tr:is(.is-lit, [data-kit-state][data-state~="now"]) > :first-child {
 	box-shadow: inset 2px 0 var(--accent);
@@ -344,6 +344,9 @@
 		position: sticky;
 		inset-inline-start: 0;
 		background: var(--under);
+	}
+	:where(.compare) tbody tr:hover > th[scope="row"] {
+		background: linear-gradient(var(--hover-fill) 0 0), var(--under);
 	}
 	:where(.compare) :is(.is-lit, [data-kit-state][data-state~="now"]) > th[scope="row"] {
 		background: var(--accent-soft);

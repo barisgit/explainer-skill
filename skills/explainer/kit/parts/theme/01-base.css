@@ -60,7 +60,7 @@
 	--c6: color-mix(in oklab, var(--ink) 86%, var(--bg));
 	/* The accent's three states, for marks: solid (--accent); hollow, its tint (--hollow) inside an accent outline; hatch, grey
 	   lines (--hatch) at 45 degrees every 6 px, which --hatch-fill draws as a background. */
-	--hollow: color-mix(in oklab, var(--accent) 18%, var(--bg));
+	--hollow: color-mix(in srgb, var(--accent) 18%, var(--bg));
 	--hatch: color-mix(in oklab, var(--ink) 60%, var(--bg));
 	--hatch-fill: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
 	/* Three text roles: display (headings have their own scale), text, and label: everything inside a figure or a control, captions, meta lines and navigation. Plot draws its text at the label's 13 px. */

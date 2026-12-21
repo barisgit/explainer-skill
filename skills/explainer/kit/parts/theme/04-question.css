@@ -86,17 +86,26 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recomm
 }
 /* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
    row from a plain click elsewhere on it, leaving the cells' text selectable and their own controls theirs). The input is the
-   dot (or box) itself. The chosen row is tinted and its name bold beside a filled dot, so it never shows by colour alone, on
-   paper too. By structure, so an author's own label or input in a cell keeps its look. */
+   dot (or box) itself. The chosen row takes the chosen state, its edge down the row's start, and its name is bold beside a
+   filled dot, so it never shows by colour alone, on paper too. Tints lie on the tone under the table, since the name cell of a
+   phone stays in view over the cells scrolling under it (below). By structure, so an author's own label or input in a cell
+   keeps its look. */
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) {
 	cursor: pointer;
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):hover {
-	background: color-mix(in oklab, var(--ink) 4%, var(--under));
+	background: linear-gradient(var(--hover-fill) 0 0), var(--under);
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
-	background: color-mix(in oklab, var(--ink) 9%, var(--under));
+	--_edge: var(--choice-mark, var(--control-selected-edge));
+	background: linear-gradient(var(--control-selected) 0 0), var(--under);
 	print-color-adjust: exact;
+}
+fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) > th {
+	background:
+		linear-gradient(var(--_edge) 0 0) 0 / 2px 100% no-repeat,
+		linear-gradient(var(--control-selected) 0 0),
+		var(--under);
 }
 /* The dot sits on the name's first line, where a narrow cell wraps the name or its Recommended mark under it. */
 fieldset[data-reply] .compare tbody > tr > th > label:first-child {
@@ -112,6 +121,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > span {
 	overflow-wrap: anywhere;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:checked) {
+	color: var(--control-on-selected);
 	font-weight: 600;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
@@ -136,11 +146,8 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input[type="
 	border-radius: min(var(--control-radius), 0.3125rem);
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checked {
-	border-color: var(--control-selected-edge);
-	background: radial-gradient(
-		var(--control-field) 0 0.15rem,
-		var(--control-selected-edge) calc(0.15rem + 0.5px)
-	);
+	border-color: var(--_edge);
+	background: radial-gradient(var(--control-field) 0 0.15rem, var(--_edge) calc(0.15rem + 0.5px));
 }
 /* Forced colours drop the fills and shadows that draw a chosen mark: a row's input goes back to the system's own, and an
    option's dot is drawn in system colours the mode keeps. */
@@ -160,7 +167,8 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 }
 /* On a phone the row's name stays in view over the cells scrolling under it (05-data.css), so it takes the row's background,
-   tint included: rows start in the page's ground, which the hover and chosen tints above replace. */
+   tint included: rows start in the page's ground, which the hover and chosen tints above replace. The Recommended mark stands
+   under the name, from its start, and a stacked row's edge runs down the whole row. */
 @media screen and (max-width: 48rem) {
 	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input) {
 		background: var(--under);
@@ -172,6 +180,15 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 		display: block;
 		inline-size: fit-content;
 		margin-inline-start: 0;
+	}
+	fieldset[data-reply]
+		.compare[data-stack]
+		tbody
+		> tr:has(> th > label:first-child > input:checked) {
+		box-shadow: inset 2px 0 var(--_edge);
+		& > th {
+			background: none;
+		}
 	}
 }
 @media (max-width: 40rem) {
@@ -281,7 +298,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg :is(input:checked, input[da
 	box-shadow: inset 0 0 0 1px var(--choice-mark);
 }
 fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
-	background-color: color-mix(in oklab, var(--choice-mark) 10%, var(--under));
+	background-color: color-mix(in srgb, var(--choice-mark) 10%, var(--under));
 }
 /* Written answer (a Question without options): the question, its box and the model answer keep the measure of the text. */
 .written {

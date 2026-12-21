@@ -352,6 +352,21 @@ export function inPage<T>(
 	});
 }
 
+/** What the window shows inside `clip` (page pixels at scale 1), handed as an ImageData to the page function `read`. */
+export async function onPixels<T>(
+	cdp: Cdp,
+	clip: { x: number; y: number; width: number; height: number },
+	read: string,
+): Promise<T> {
+	const { data } = await cdp.send<{ data: string }>("Page.captureScreenshot", {
+		clip: { ...clip, scale: 1 },
+	});
+	return cdp.evaluate<T>(
+		`new Promise((done) => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); done((${read})(g.getImageData(0, 0, c.width, c.height))); }; img.src = "data:image/png;base64,${data}"; })`,
+		true,
+	);
+}
+
 /** The rendered diagram's SVGs: the one wide screens show, then any phone copy; fails the test when the source does not render. */
 export function copiesOf(source: string): string[] {
 	const diagram = renderMermaid(source);
