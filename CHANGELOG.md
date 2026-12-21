@@ -12,6 +12,7 @@
 - `look: instrument` draws its corner marks only on a diagram's screen, which keeps a margin for them; on a chart, plot or Sim they ran through legends and labels. A `.scrolly` has no plate behind its text.
 - A code fence, a plain list and a `<select>` straight in a figure or `Stepper` keep their own inset: code no longer touches its panel's edge, and bullets are no longer cut off.
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
+- A `Readout` put straight in a `Stage` lies over the drawing's top left corner, as a Sim's does; it stood under the drawing.
 
 ## v0.25.0
 
