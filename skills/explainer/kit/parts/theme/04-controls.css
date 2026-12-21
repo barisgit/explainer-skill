@@ -102,6 +102,10 @@
 	grid-column: 1 / -1;
 	justify-self: start;
 }
+/* A caption stands a ring's reach above its field, so a focused one draws its ring on its own edge and clears the caption. */
+.field > :is(select, input:not([type="range"]), textarea):focus-visible {
+	outline-offset: 0;
+}
 /* A slider is as wide as its field; in a row, slider fields share one basis and one cap (about 380 px), so two side by side stay
    equal. */
 .field:where(:has(> input[type="range"])) {

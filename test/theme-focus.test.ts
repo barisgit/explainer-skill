@@ -1,5 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
-import { packAndRun, pageContract, scratch } from "./support.ts";
+import {
+	FRAMES,
+	inPage,
+	onPixels,
+	packAndRun,
+	packedMdx,
+	pageContract,
+	scratch,
+	WIDTHS,
+} from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -28,3 +37,67 @@ ${pageContract({
 })}</script></body></html>`;
 	expect(await packAndRun(dir, "rail-focus", page)).toEqual([]);
 }, 30_000);
+
+/** Focuses the slider from the keyboard and returns the box its ring (what focusing changed on screen) fills, beside the slider's. */
+const RING = `(before) => (after) => {
+	const { width, data } = after;
+	let [top, bottom] = [Infinity, -1];
+	for (let i = 0; i < data.length; i += 4) {
+		if (Math.abs(data[i] - before[i]) + Math.abs(data[i + 1] - before[i + 1]) + Math.abs(data[i + 2] - before[i + 2]) > 96) {
+			const y = Math.floor(i / 4 / width);
+			top = Math.min(top, y);
+			bottom = Math.max(bottom, y + 1);
+		}
+	}
+	return [top, bottom];
+}`;
+
+for (const look of ["neutral", "instrument"]) {
+	test(`${look}: a focused slider's ring clears its caption, and its whole box still takes a click`, async () => {
+		const file = await packedMdx(
+			dir,
+			`slider-ring-${look}`,
+			`${look === "neutral" ? "" : `---\nlook: ${look}\n---\n`}import { Slider } from "kit";\n\n# Payload\n\n<Slider id="payload" label="Payload, gigabytes" min={0} max={100} step={1} value={40} text="40 GB" />\n`,
+		);
+		for (const viewport of WIDTHS) {
+			await inPage(
+				file,
+				async (cdp) => {
+					const box = await cdp.evaluate<{
+						clip: { x: number; y: number; width: number; height: number };
+						caption: number;
+						top: number;
+						bottom: number;
+						hits: boolean;
+					}>(`(() => {
+					const input = document.getElementById("payload");
+					const r = input.getBoundingClientRect(), f = input.closest(".field").getBoundingClientRect();
+					const y = Math.floor(f.top) - 8;
+					return {
+						clip: { x: Math.floor(f.left) - 8, y, width: Math.ceil(f.width) + 16, height: Math.ceil(f.height) + 16 },
+						caption: input.closest(".field").querySelector("span").getBoundingClientRect().bottom - y,
+						top: r.top - y,
+						bottom: r.bottom - y,
+						hits: [r.top + 1, r.bottom - 1].every((at) => document.elementFromPoint(r.left + r.width / 2, at) === input),
+					};
+				})()`);
+					await onPixels(cdp, box.clip, "({ data }) => { window.before = data; }");
+					await cdp.evaluate(
+						`document.getElementById("payload").focus({ focusVisible: true }), ${FRAMES}`,
+						true,
+					);
+					const [top = 0, bottom = 0] = await onPixels<number[]>(
+						cdp,
+						box.clip,
+						`(${RING})(window.before)`,
+					);
+					expect(box.hits).toBe(true);
+					expect(bottom - top).toBeGreaterThan(20);
+					expect(top - box.caption).toBeGreaterThanOrEqual(4);
+					expect(bottom).toBeLessThanOrEqual(box.bottom);
+				},
+				viewport,
+			);
+		}
+	}, 30_000);
+}

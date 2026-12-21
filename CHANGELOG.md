@@ -20,6 +20,7 @@
 - A Stepper with a scrubber keeps Back, the count and Next together on a phone, the scrubber on its own row.
 - A Records tree row with one number keeps it on the label's line on a phone.
 - A written Question's model answer starts under its summary's text.
+- A focused slider's ring goes round its bar and clears the caption; the whole box still takes a click. The rings of a captioned field and a facet clear theirs too.
 
 ## v0.25.0
 

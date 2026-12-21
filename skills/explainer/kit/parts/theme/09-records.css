@@ -94,6 +94,10 @@
 .records > .facets button:hover {
 	--_veil: var(--control-hover);
 }
+/* On its own edge, as a captioned field's ring is. */
+.records > .facets button:focus-visible {
+	outline-offset: 0;
+}
 .records > .facets button[aria-pressed="true"] {
 	border-color: var(--control-selected-edge);
 	background-color: var(--control-selected);
