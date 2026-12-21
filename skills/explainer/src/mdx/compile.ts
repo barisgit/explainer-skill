@@ -44,8 +44,6 @@ export const capitalHeadings = (front: Pick<Frontmatter, "display" | "look">): b
 export interface CompiledMdx {
 	js: string;
 	front: Frontmatter;
-	/** The frontmatter title, else the text of the page's first `#`. */
-	title: string | undefined;
 	/** What pack warns about the page's parts (parts.ts): parts kept as components whose headings make no sections. */
 	warnings: string[];
 }
@@ -498,7 +496,6 @@ export async function compileMdx(
 		sources.add(shownPath(part), text, tree);
 		return tree;
 	};
-	let h1: string | undefined;
 	const warnings: string[] = [];
 	try {
 		const compiled = await compile(
@@ -519,7 +516,7 @@ export async function compileMdx(
 						}
 						displayParagraphs(tree, String(vfile.value));
 						if (page === true) {
-							h1 = structurePage(tree);
+							structurePage(tree);
 						}
 					},
 				],
@@ -532,7 +529,7 @@ export async function compileMdx(
 				],
 			},
 		);
-		return { js: String(compiled.value), front, title: front.title ?? h1, warnings };
+		return { js: String(compiled.value), front, warnings };
 	} catch (e) {
 		if (!isMdxMessage(e)) {
 			throw e;

@@ -1,4 +1,4 @@
-import { unescapeHtml } from "../escape.ts";
+import { onHeadingText } from "./heading-text.ts";
 
 /** The Question a legendless fieldset's marker names, for a message. */
 const MARKER = /<fieldset\b[^>]*\bdata-legend-from-heading="([^"]*)"/g;
@@ -25,25 +25,15 @@ export async function nameFromHeadings(
 	const problems: string[] = [];
 	/** The heading of each open section, innermost last; the first entry is the part of the page outside any section. */
 	const headings: (string | undefined)[] = [undefined];
-	let reading: string | undefined;
 	let named: string | undefined;
-	const out = await new HTMLRewriter()
+	const rewriter = onHeadingText(new HTMLRewriter(), "h2, h3, h4, h5, h6", (text) => {
+		headings[headings.length - 1] = text || undefined;
+	});
+	const out = await rewriter
 		.on("section", {
 			element(el) {
 				headings.push(undefined);
 				el.onEndTag(() => void headings.pop());
-			},
-		})
-		.on("h2, h3, h4, h5, h6", {
-			element(el) {
-				reading = "";
-				el.onEndTag(() => {
-					headings[headings.length - 1] = reading?.trim() || undefined;
-					reading = undefined;
-				});
-			},
-			text(chunk) {
-				reading = reading === undefined ? reading : reading + unescapeHtml(chunk.text);
 			},
 		})
 		.on("fieldset[data-legend-from-heading]", {

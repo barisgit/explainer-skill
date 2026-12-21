@@ -31,10 +31,6 @@ const element = (
 	children,
 });
 
-/** The plain text of a node, as a title. */
-const textOf = (node: Nodes): string =>
-	"value" in node ? node.value : "children" in node ? node.children.map(textOf).join("") : "";
-
 /**
  * The `<section>` a `##` starts. A heading written `<h2 data-nav="Price">The price is 40 €</h2>` starts one too, and its
  * data-nav, the section's short name in the contents rail, moves to the section, where views.js reads it.
@@ -146,19 +142,16 @@ function markUnder(node: Nodes) {
  * Reshapes an MDX page's tree into the page skeleton the theme and views.js expect: the content goes into `<div data-overview>`
  * with the masthead and sections laid out, and each `<View>` written in Markdown gets its sections laid out the same way.
  * Views stay where they are written: pack moves every rendered view after the overview (src/mdx/page.ts), including views a
- * page renders from data. `import`/`export` and frontmatter stay at the top. Returns the text of the page's first `#`, the
- * default title.
+ * page renders from data. `import`/`export` and frontmatter stay at the top.
  */
-export function structurePage(tree: Root): string | undefined {
+export function structurePage(tree: Root) {
 	for (const view of viewsIn(tree)) {
 		view.children = layout(view.children, false);
 	}
 	const content = tree.children.filter(isFlow);
-	const title = content.find((node) => isHeading(node, 1));
 	tree.children = [
 		...tree.children.filter((node) => !isFlow(node)),
 		element("div", { "data-overview": "" }, layout(content, true)),
 	];
 	markUnder(tree);
-	return title && textOf(title);
 }

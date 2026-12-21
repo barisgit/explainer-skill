@@ -12,6 +12,7 @@ import { clientBundle, clientScan, prerender } from "./bundle.ts";
 import { CLIENT_LOAD_FIX, clientLoads } from "./client-loads.ts";
 import { holdsFence } from "./code.ts";
 import { capitalHeadings, compileMdx, type Frontmatter, frontmatterWarnings } from "./compile.ts";
+import { onHeadingText } from "./heading-text.ts";
 import {
 	AFTER_ISLANDS,
 	BEFORE_ISLANDS,
@@ -258,6 +259,19 @@ async function kitScripts(html: string, scan: string, front: Frontmatter) {
 	return { needed, notesOnly };
 }
 
+/** The page's title: the frontmatter's, else the text of its `#` as it rendered, else the file's name. */
+async function pageTitle(front: Frontmatter, html: string, path: string): Promise<string> {
+	let title = front.title;
+	if (title === undefined) {
+		await onHeadingText(new HTMLRewriter(), "[data-overview] > .masthead > h1", (text) => {
+			title ??= text;
+		})
+			.transform(new Response(html))
+			.text();
+	}
+	return title || basename(path, extname(path));
+}
+
 /** The kit's stylesheets a page links, in cascade order: the theme, then what its frontmatter and its markup (`html`, and `scan`, its client code) ask for. */
 function kitStyles(
 	front: Frontmatter,
@@ -343,6 +357,7 @@ export async function mdxPage(
 	const links = [...css].map(
 		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}">`,
 	);
+	const title = await pageTitle(page.front, html, path);
 	const scheme = page.front.scheme ? ` data-scheme="${page.front.scheme}"` : "";
 	const asks =
 		page.front.reply === false ? " data-no-notes" : page.front.reply ? " data-asks-reply" : "";
@@ -354,7 +369,7 @@ export async function mdxPage(
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
 		...replyMeta(page.front, needed),
-		`<title>${escapeHtml(page.title ?? basename(path, extname(path)))}</title>`,
+		`<title>${escapeHtml(title)}</title>`,
 		'<script src="kit:scheme.js"></script>',
 		...kitStyles(page.front, html, scan, needed),
 		...links,

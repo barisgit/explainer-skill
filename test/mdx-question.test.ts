@@ -534,13 +534,15 @@ describe("a Question under the heading that asks it", () => {
 			"heading-legend",
 			`import { Question } from "kit";
 
+export const WAIT = 10;
+
 # Page
 
-## Which fix would you try first?
+## Which fix for the {WAIT} min wait?
 
 <Question name="fix" options={["Second barista", "Steadier orders"]} note />
 
-### How soon?
+### How soon at $\\frac{1}{2}$ load?
 
 <Question name="soon" options={["This week", "Later"]} />
 `,
@@ -562,11 +564,11 @@ describe("a Question under the heading that asks it", () => {
 			};
 		});
 		expect(seen.legends).toBe(0);
-		expect(seen.note).toBe("Note: Which fix would you try first?");
-		expect(seen.groups).toEqual(["Which fix would you try first?", "How soon?"]);
+		expect(seen.note).toBe("Note: Which fix for the 10 min wait?");
+		expect(seen.groups).toEqual(["Which fix for the 10 min wait?", "How soon at 1/2 load?"]);
 		expect(seen.lines).toEqual([
-			"- Which fix would you try first? Second barista",
-			"- How soon? Later",
+			"- Which fix for the 10 min wait? Second barista",
+			"- How soon at 1/2 load? Later",
 		]);
 	}, 30_000);
 
