@@ -247,11 +247,17 @@
 	}
 }
 
-/* Expand all: right-aligned just above the section's first fold, without .expand's +/- suffix. */
+/* Expand all: right-aligned just above the block holding the section's first fold, without .expand's +/- suffix. The space
+   between is set on that block, which may be a fold, a figure or a plain box with no margin of its own. */
 .fold-all {
 	display: flex;
-	margin-block: var(--space-5) calc(-1 * var(--space-4));
+	margin-block: var(--space-5) 0;
 	margin-inline: auto calc(-1 * var(--control-pad));
+}
+@media screen {
+	.expand.fold-all + * {
+		margin-block-start: var(--space-1);
+	}
 }
 .expand.fold-all::after {
 	content: none;
