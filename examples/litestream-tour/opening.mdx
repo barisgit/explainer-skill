@@ -6,7 +6,7 @@ flowchart LR
 	end
 	subgraph lit["Litestream process"]
 		direction TB
-		ctl["CLI and control"]:::info -->|"runs"| cmp["Store: compact"]:::info
+		ctl["CLI<br>and control"]:::info -->|"runs"| cmp["Compact"]:::info
 		cap["Capture"]:::info -.->|"one per DB"| cmp
 		cap -->|"writes L0"| ltx["LTX files"]:::ok
 		ltx -->|"queued"| rep["Replicate"]:::info
