@@ -2,49 +2,47 @@
    storyGeometry after check on every story, at a desktop and a phone width, and fails on any finding. It reads the kit's own
    selectors, never an author's markup, and holds the kit to the alignment rules in AGENTS.md (Design foundation):
      row     controls in one line of a kit row share one height and one centre axis, their gaps steps of the spacing scale,
-             and the line starts at the row's content edge (a ghost button by its text, a toggle by its box);
+             and the line starts at the row's content edge (a ghost button by its text, a toggle by its box); a player's
+             count is never alone on a line;
      field   a field's caption is above its control at its start edge, on the scale; its value at the control's end, on the
-             caption's line;
+             caption's line; a focused control's ring clears the caption (a slider's ring is on its track, which only a shot
+             shows: test/theme-focus.test.ts);
      column  sliders stacked in one container share their start and end;
      nest    a cell in a tray has the tray's corner less its inset, the same inset on both axes;
-     fold    a fold's body starts at its summary's text edge;
+     fold    a fold's body, a bare text too, starts at its summary's text edge; Expand all clears what it stands over;
+     badge   a chip, a mark or a Recommended stays on one line, its text inside its box;
+     code    a fence's text starts and ends inside its panel by a step of the scale, at least 12 px, in a figure as out of one,
+             and its head starts where its lines do;
+     stage   a readout put straight in a stage lies over the drawing, inside its box by the corner's inset;
+     fade    a linked or stepped part inside a faded one fades with it, once;
+     tree    a row that shows one number shows it on its label's line;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
              line box's);
      lab     a Sim lab's transport row, caption and readout start at its canvas's start edge plus the inset the story states (data-inset on a wrapper), and its
              panel (beside it) and readout at the canvas's top plus the inset, so the
              drawing, the row under it and the panel stand on the same edges (the drawn plot's own margin is the author's);
      story   the controls story's own frame: the states drawn side by side in one line share the control's axis and their
-             captions' top.
+             captions' top, and what a state shows clears its caption.
    With draw set, it also draws the guides it measured (green where they hold, red where they do not) over the page, for shots.
-   build/story-geometry.ts strips the exports and evaluates the file in the page, with figure-geometry.ts (what stands in a figure:
-   code, a stage's readout, faded parts), so both stay modules of plain functions. */
+   build/story-geometry.ts bundles this file with its parts (geometry-base.ts, geometry-text.ts, geometry-figures.ts) and evaluates it in the page. */
 
-export interface Finding {
-	rule: string;
-	where: string;
-	detail: string;
-}
+import {
+	content,
+	drawGuides,
+	type Finding,
+	find,
+	guide,
+	near,
+	onScale,
+	type Placed,
+	px,
+	type Run,
+	shown,
+	TOL,
+} from "./geometry-base.ts";
+import { codes, fades, stages } from "./geometry-figures.ts";
+import { badges, expanders, folds, trees } from "./geometry-text.ts";
 
-interface Guide {
-	x1: number;
-	y1: number;
-	x2: number;
-	y2: number;
-	ok: boolean;
-}
-
-export interface Run {
-	findings: Finding[];
-	guides: Guide[];
-}
-
-interface Placed {
-	el: Element;
-	r: DOMRect;
-}
-
-export const TOL = 0.5;
-export const STEP = 4;
 const CONTROL = [
 	".btn",
 	".reset",
@@ -70,50 +68,6 @@ const ROWS = [
 	".reply-buttons",
 	".records > .facets > fieldset",
 ].join(", ");
-
-export const px = (n: number) => `${Math.round(n * 10) / 10}`;
-/** The spacing scale's steps in px (--space-1 to --space-12), and 0. */
-const SCALE = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => n * STEP);
-export const onScale = (v: number) => SCALE.some((step) => Math.abs(v - step) <= TOL);
-export const near = (a: number, b: number) => Math.abs(a - b) <= TOL;
-
-export function shown(el: Element): boolean {
-	const r = el.getBoundingClientRect();
-	return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
-}
-
-/** The element named by the story state, scheme and side it is drawn in, and its own tag and classes. */
-function where(el: Element): string {
-	const state = el.closest(".story-state, .cx-cell, .cx-row, section");
-	const name =
-		state?.querySelector(".story-label, .cx-cap, .cx-row-name, h2")?.textContent?.trim() ?? "";
-	const scheme = el.closest(".story-dark") ? "dark" : el.closest(".story-light") ? "light" : "";
-	const side = el.closest(".cx-side")?.querySelector(".cx-side-name")?.textContent?.trim() ?? "";
-	const cls =
-		typeof el.className === "string" && el.className.trim()
-			? `.${el.className.trim().split(/\s+/).join(".")}`
-			: "";
-	return [side, scheme, name, `${el.tagName.toLowerCase()}${cls}`].filter(Boolean).join(" / ");
-}
-
-export function find(run: Run, rule: string, el: Element, detail: string) {
-	run.findings.push({ rule, where: where(el), detail });
-}
-
-export function guide(run: Run, [x1, y1, x2, y2]: [number, number, number, number], ok: boolean) {
-	run.guides.push({ x1, y1, x2, y2, ok });
-}
-
-/** The box inside an element's border and padding, on the inline axis. */
-export function content(el: Element): { left: number; right: number } {
-	const r = el.getBoundingClientRect();
-	const s = getComputedStyle(el);
-	const n = (p: string) => Number.parseFloat(s.getPropertyValue(p)) || 0;
-	return {
-		left: r.left + n("border-left-width") + n("padding-left"),
-		right: r.right - n("border-right-width") - n("padding-right"),
-	};
-}
 
 /** Where an item visibly starts: a ghost button by its text, a toggle by its box, anything else by its box. */
 function start(item: Element): number {
@@ -242,10 +196,20 @@ function rows(run: Run) {
 		const items = [...row.children].filter(
 			(el) => shown(el) && getComputedStyle(el).position !== "absolute" && !el.matches("legend"),
 		);
-		for (const line of lines(items)) {
+		const placed = lines(items);
+		for (const line of placed) {
 			lineEdge(run, line, content(row).left);
 			lineAxis(run, line);
 			lineGaps(run, line);
+			const [only] = line;
+			if (
+				row.matches(".player") &&
+				placed.length > 1 &&
+				line.length === 1 &&
+				only?.el.matches("output")
+			) {
+				find(run, "row", only.el, "alone on a line of the player");
+			}
 		}
 	}
 }
@@ -281,6 +245,36 @@ function drawn(el: Element): DOMRect {
 	return new DOMRect(r.left + l, r.top, r.width - l - rt, r.height);
 }
 
+/** The least room between a focused control's ring and the caption over it. */
+const RING_CLEAR = 2;
+
+/** A focused control's ring, drawn around its box, leaves its caption room. */
+function ringClears(run: Run, control: Element, caption: Element) {
+	if (!(control instanceof HTMLElement)) {
+		return;
+	}
+	control.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+	const s = getComputedStyle(control);
+	const reach =
+		control.matches(":focus-visible") && s.outlineStyle !== "none"
+			? Number.parseFloat(s.outlineWidth) + Number.parseFloat(s.outlineOffset)
+			: 0;
+	const room = control.getBoundingClientRect().top - reach - caption.getBoundingClientRect().bottom;
+	control.blur();
+	if (room < RING_CLEAR - TOL) {
+		find(run, "field", control, `focus ring ${px(room)} px from its caption`);
+	}
+}
+
+function captions(run: Run) {
+	for (const set of document.querySelectorAll(".records > .facets > fieldset")) {
+		const [legend, button] = [set.querySelector("legend"), set.querySelector("button")];
+		if (legend && button && shown(button)) {
+			ringClears(run, button, legend);
+		}
+	}
+}
+
 function fields(run: Run) {
 	for (const field of document.querySelectorAll(".field")) {
 		const control = controlOf(field);
@@ -301,6 +295,7 @@ function fields(run: Run) {
 			);
 		}
 		fieldValue(run, field, caption, c);
+		ringClears(run, control, caption);
 	}
 }
 
@@ -383,23 +378,6 @@ function nests(run: Run) {
 	}
 }
 
-function folds(run: Run) {
-	for (const details of document.querySelectorAll<HTMLDetailsElement>("details")) {
-		const summary = details.querySelector(":scope > summary");
-		const body = [...details.children].find((el) => el !== summary && shown(el));
-		if (!(summary && body && details.open && shown(summary)) || details.closest(".tree, .rank")) {
-			continue;
-		}
-		const text = content(summary).left;
-		const b = body.getBoundingClientRect();
-		const ok = near(b.left, text);
-		guide(run, [text, summary.getBoundingClientRect().top, text, b.bottom], ok);
-		if (!ok) {
-			find(run, "fold", body, `starts ${px(b.left - text)} px from its summary's text`);
-		}
-	}
-}
-
 const measurer = document.createElement("canvas").getContext("2d");
 
 /** Where a text's capitals are centred: its first line box's baseline less half the font's cap height. */
@@ -455,6 +433,18 @@ function cellParts(cell: Element): [Element | null, Element | null] {
 	];
 }
 
+/** What a cell shows clears its caption by the cell's own gap. */
+function cellClears(run: Run, cell: Element) {
+	const [, cap] = cellParts(cell);
+	const gap = Number.parseFloat(getComputedStyle(cell).rowGap) || 0;
+	for (const el of cap ? cell.querySelectorAll(":scope > .cx-show > *") : []) {
+		const room = (cap as Element).getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+		if (shown(el) && room < gap - TOL) {
+			find(run, "story", el, `${px(room)} px from its caption`);
+		}
+	}
+}
+
 function storyLine(run: Run, line: Placed[]) {
 	const parts = line.map(({ el }) => cellParts(el));
 	const controls = parts.map(([c]) => c).filter((c): c is Element => c !== null && shown(c));
@@ -493,8 +483,12 @@ function storyLine(run: Run, line: Placed[]) {
 
 function story(run: Run) {
 	for (const cells of document.querySelectorAll(".cx-cells")) {
-		for (const line of lines([...cells.children].filter(shown))) {
+		const visible = [...cells.children].filter(shown);
+		for (const line of lines(visible)) {
 			storyLine(run, line);
+		}
+		for (const cell of visible) {
+			cellClears(run, cell);
 		}
 	}
 }
@@ -561,32 +555,6 @@ function labs(run: Run) {
 	}
 }
 
-/** Draws the guides over the page, in page coordinates, so a full-page shot carries them. */
-export function drawGuides(guides: Guide[]) {
-	const ns = "http://www.w3.org/2000/svg";
-	const svg = document.createElementNS(ns, "svg");
-	const { scrollWidth, scrollHeight } = document.documentElement;
-	svg.setAttribute(
-		"style",
-		`position:absolute;left:0;top:0;width:${scrollWidth}px;height:${scrollHeight}px;pointer-events:none;z-index:2147483647`,
-	);
-	for (const g of guides) {
-		const line = document.createElementNS(ns, "line");
-		for (const [name, value] of [
-			["x1", g.x1 + scrollX],
-			["y1", g.y1 + scrollY],
-			["x2", g.x2 + scrollX],
-			["y2", g.y2 + scrollY],
-		] as const) {
-			line.setAttribute(name, String(value));
-		}
-		line.setAttribute("stroke", g.ok ? "#0fa968" : "#ff1f4b");
-		line.setAttribute("stroke-width", g.ok ? "1" : "2");
-		svg.append(line);
-	}
-	document.body.append(svg);
-}
-
 export function storyGeometry(draw: boolean): Finding[] {
 	const run: Run = { findings: [], guides: [] };
 	rows(run);
@@ -594,6 +562,13 @@ export function storyGeometry(draw: boolean): Finding[] {
 	columns(run);
 	nests(run);
 	folds(run);
+	expanders(run);
+	captions(run);
+	badges(run);
+	codes(run);
+	stages(run);
+	fades(run);
+	trees(run);
 	story(run);
 	labs(run);
 	texts(run);

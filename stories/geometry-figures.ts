@@ -1,12 +1,6 @@
-/* Story geometry for what stands in a figure, measured with geometry.ts's helpers in the same page:
-     code    a fence's text starts and ends inside its panel by a step of the scale, at least 12 px, in a figure as out of one,
-             and its head starts where its lines do;
-     stage   a readout put straight in a stage lies over the drawing, inside its box by the corner's inset;
-     fade    a linked or stepped part inside a faded one fades with it, once. */
+/* Story geometry's rules for what stands in a figure (stories/geometry.ts names them): code, a stage's readout, faded parts. */
 import {
 	content,
-	drawGuides,
-	type Finding,
 	find,
 	guide,
 	near,
@@ -16,12 +10,12 @@ import {
 	STEP,
 	shown,
 	TOL,
-} from "./geometry.ts";
+} from "./geometry-base.ts";
 
 /** The least inset a panel keeps between its edge and its text, in px (--space-3). */
 const PANEL_INSET = 3 * STEP;
 
-function codes(run: Run) {
+export function codes(run: Run) {
 	for (const pre of [...document.querySelectorAll("pre")].filter(shown)) {
 		const r = pre.getBoundingClientRect();
 		const c = content(pre);
@@ -48,7 +42,7 @@ function codes(run: Run) {
 	}
 }
 
-function stages(run: Run) {
+export function stages(run: Run) {
 	for (const readout of document.querySelectorAll("[data-stage] > [data-readout]")) {
 		const stage = readout.parentElement;
 		if (!(stage && shown(readout))) {
@@ -70,7 +64,7 @@ function stages(run: Run) {
 	}
 }
 
-function fades(run: Run) {
+export function fades(run: Run) {
 	const parts = "[data-ref], [data-step]";
 	const faded = (el: Element) => Number.parseFloat(getComputedStyle(el).opacity) < 1;
 	for (const el of [...document.querySelectorAll(parts)].filter((p) => shown(p) && faded(p))) {
@@ -84,15 +78,4 @@ function fades(run: Run) {
 			find(run, "fade", el, `at ${own} inside a part at ${over}: it fades twice`);
 		}
 	}
-}
-
-export function figureGeometry(draw: boolean): Finding[] {
-	const run: Run = { findings: [], guides: [] };
-	codes(run);
-	stages(run);
-	fades(run);
-	if (draw) {
-		drawGuides(run.guides);
-	}
-	return run.findings;
 }

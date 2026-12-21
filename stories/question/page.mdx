@@ -33,5 +33,5 @@ export const sizes = [{ size: "Small", cups: 40, price: 12 }, { size: "Medium", 
 	{ name: "Written, model answer shut", show: (s) => why(`shut-${s}`, false) },
 	{ name: "Written, model answer open", show: (s) => why(`open-${s}`, true) },
 	{ name: "Reply question, one chosen", show: (s) => <Question name={`fix-${s}`} legend="Which fix would you try first?" options={{ second: "Second barista", steady: "Steadier orders" }} recommended="second" checked="steady" note /> },
-	{ name: "Rows to choose from, one chosen", show: (s) => <Question name={`size-${s}`} legend="Which size?" rows={sizes} cols={[{ head: "Size", value: "size" }, { head: "Cups a day", value: "cups" }, { head: "Price", value: "price", format: { currency: "EUR" } }]} checked="Medium" /> },
+	{ name: "Rows to choose from, one chosen", show: (s) => <Question name={`size-${s}`} legend="Which size?" rows={sizes} cols={[{ head: "Size", value: "size" }, { head: "Cups a day", value: "cups" }, { head: "Price", value: "price", format: { currency: "EUR" } }]} recommended="Small" checked="Medium" /> },
 ]} />
