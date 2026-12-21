@@ -568,11 +568,20 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	let toc: Rail | null = null;
 	let shownHash: string | null = null;
 
+	/** Builds the rail, if the page has one; without it the sections of a page with Views still get ids, where a search result goes. */
+	function nameSections() {
+		if (overview && names.size && !(tabs || railHost)) {
+			chapters(overview);
+		}
+		return railHost && buildRail(railHost.page, railHost.overview);
+	}
+
 	/** Whether this history entry was shown before (Back, Forward, reload) rather than just made by following a link. */
 	const revisited = () => entryState()[AT_KEY] === locationHash();
 
 	return {
 		revisited,
+		titles: linkLabels,
 		returnsHome(link) {
 			return Boolean(tabs && link && backHrefs.get(link) === link.getAttribute("href"));
 		},
@@ -620,11 +629,11 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 			const hash = key(routeHash);
 			// Shown again with no route change in between: a handler registered late has just drawn the view.
 			const redrawn = hash === shownHash;
-			shownHash = hash;
 			// Built at the first route, which runs after the page's scripts, so the sections and links they write are listed.
-			if (railHost && !toc) {
-				toc = buildRail(railHost.page, railHost.overview);
+			if (shownHash === null) {
+				toc = nameSections();
 			}
+			shownHash = hash;
 			// Recorded first: the new step's label may be the heading the handler just drew.
 			if (view) {
 				drawn.set(view, hash);

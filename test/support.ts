@@ -93,6 +93,7 @@ const KIT_SCRIPTS = [
 	"plot",
 	"tabs",
 	"views",
+	"search",
 	"steps",
 	"scrolly",
 	"code",

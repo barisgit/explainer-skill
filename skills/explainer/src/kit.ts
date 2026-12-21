@@ -180,13 +180,15 @@ export const isKitFile = (path: string): boolean => path.startsWith(KIT_DIR + se
 
 /**
  * The files a text file is made of. A kit file split by concern (a script, or theme.css) keeps its parts in `kit/parts/<name>/`;
- * they come first, in file name order, and the kit file itself last, so a page still includes one file. Any other file is itself.
+ * they come first, in file name order, and the kit file itself last, so a page still includes one file. A script and a stylesheet of
+ * one name (search) share the directory. Any other file is itself.
  */
 export function sourceFiles(path: string): string[] {
 	const partsDir = join(KIT_DIR, "parts", basename(path, extname(path)));
 	const parts =
 		dirname(path) === KIT_DIR && existsSync(partsDir)
 			? readdirSync(partsDir)
+					.filter((part) => extname(part) === extname(path))
 					.sort()
 					.map((part) => join(partsDir, part))
 			: [];

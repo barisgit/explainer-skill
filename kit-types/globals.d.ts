@@ -330,6 +330,10 @@ declare var Plot: {
 };
 declare var Steps: { refresh(el: Element, step?: number): void };
 declare var Views: {
+	/** The names the page's links give the views of one name, by route ("item/a", decoded). */
+	titles(name: string): Map<string, string>;
+	/** Opens what a search result names, an element or a hash, as following a link would: a new history entry, the folds around it open. */
+	go(to: Element | string): void;
 	/** The id of the currently drawn filled record containing `el`, or null outside it. */
 	record(el: Element): string | null;
 	on(name: string, fn: ViewHandler): void;
@@ -397,12 +401,40 @@ declare var ViewsNav: (options: {
 	kitText: KitText<"overview" | "contents" | "breadcrumb">;
 }) => {
 	revisited(): boolean;
+	titles(name: string): Map<string, string>;
 	returnsHome(link: Element | null): boolean;
 	savedHash(): string | null;
 	replace(hash: string): void;
 	show(view: HTMLElement | null, hash: string): void;
 };
 declare var ViewsFolds: (kitText: KitText<"expandAll" | "collapseAll">) => () => void;
+/** A block of the page's text (a paragraph, a table row, a diagram's node) and the text nodes it is made of, each with its offset. */
+interface SearchBlock {
+	el: Element;
+	text: string;
+	nodes: [Text, number][];
+}
+/** Something search finds: where choosing it goes, and what the list shows of it. */
+interface SearchEntry {
+	/** The element to go to, or the hash of a view. */
+	to: Element | string;
+	/** The block the words are in; none for a record the browser draws only when its view opens. */
+	el?: Element;
+	/** The chapter or view it is in, and the heading over it there ("" when that is the chapter's or view's own). */
+	place: string;
+	section: string;
+	text: string;
+	/** Set on a heading: the other name of a chapter or view (its navigation or link text), "" for a heading inside one. */
+	name?: string;
+}
+declare var SearchText: {
+	/** Text as it is compared: lower case, without diacritics, its spaces single. */
+	fold(text: string): string;
+	blocks(root: Element): SearchBlock[];
+	spots(text: string, words: string[]): [number, number][];
+	ranges(block: SearchBlock, words: string[]): Range[];
+	entries(): SearchEntry[];
+};
 declare var ChartsOption: (env: {
 	/** The colour ECharts gets for a CSS colour expression: var(--token), color-mix(...) or light-dark(...). */
 	color: (expression: string) => string;

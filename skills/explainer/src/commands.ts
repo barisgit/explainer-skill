@@ -169,6 +169,7 @@ const FEATURES: Feature[] = [
 	{ name: "integrate", files: [], doc: () => kitHeader("components/integrate.ts") },
 	{ name: "code.css", files: ["code.css", "code.js"], doc: () => kitHeader("code.css") },
 	{ name: "viewer", files: ["viewer.css", "viewer.js"], doc: () => kitHeader("viewer.js") },
+	{ name: "search", files: ["search.css", "search.js"], doc: () => kitHeader("search.js") },
 	{ name: "lab.css", files: ["lab.css"], doc: () => kitHeader("lab.css") },
 	{
 		name: "tree-diagram.css",

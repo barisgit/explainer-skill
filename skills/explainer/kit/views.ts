@@ -269,6 +269,9 @@
 		refreshFolds();
 	}
 
+	/** What a search result names (Views.go), which the route it opens lands on in place of the hash's own element. */
+	let aim: Element | null = null;
+
 	/** Shows the view for the hash, or the overview, and the element a plain #anchor names. Handlers run once routing started. */
 	function show() {
 		// Read before draw() saves this entry's trail, which makes every entry revisited.
@@ -337,8 +340,14 @@
 		const link = followed?.getAttribute("href");
 		const to = link !== undefined && link !== null && key(link.slice(1)) === key(hash.slice(1));
 		const from = to ? followed : document.activeElement;
+		// The reader bar stays in place while the page scrolls, so it says nothing of where the reader was.
 		const own =
-			from instanceof HTMLElement && from !== document.body && inPart(at, from) ? from : null;
+			from instanceof HTMLElement &&
+			from !== document.body &&
+			!from.closest(".reader-bar") &&
+			inPart(at, from)
+				? from
+				: null;
 		return { y: scrollY, from: own, top: own?.getBoundingClientRect().top ?? 0 };
 	}
 
@@ -361,11 +370,11 @@
 	 * anchor's; a block's whose state the hash holds only when a fold had to open for it, since in sight it scrolls to itself.
 	 */
 	function arrive(at: Route, revisited: boolean) {
-		const target = shownTarget(at);
+		const target = aim ?? shownTarget(at);
 		const holder = target ?? stateHolder(at);
 		const opened = holder ? reveal(holder) : false;
 		if (target) {
-			return at.view || !revisited ? target : null;
+			return aim || at.view || !revisited ? target : null;
 		}
 		return opened && !revisited ? holder : null;
 	}
@@ -381,7 +390,9 @@
 	) {
 		const target = arrive(at, revisited);
 		if (target) {
-			target.scrollIntoView();
+			// A line of text found by searching stands with the text around it; a heading starts what is read.
+			const block = aim && !target.matches("section, h1, h2, h3") ? "center" : "start";
+			target.scrollIntoView({ block });
 		} else if (at.view && !again) {
 			openView(at.view, revisited ? places.get(at.hash) : undefined);
 		} else if (!at.view && wasInView) {
@@ -410,7 +421,36 @@
 		return shown.view ? null : OVERVIEW;
 	}
 
+	/** The hash that shows `el`: its static view's route; on the overview its own id, else its section's, unless a view has that name. */
+	function hashFor(el: Element) {
+		const view = el.closest<HTMLElement>("[data-view]");
+		if (view) {
+			return viewHash(view);
+		}
+		const named = el.id ? el : el.closest("section[id]");
+		const id = (named?.id ?? "").replace(/[%?#]/g, encodeURIComponent);
+		return claim(canonical(id)).view
+			? (el.closest<HTMLElement>(CHAPTERS)?.dataset.chapterRoute ?? "")
+			: id;
+	}
+
 	window.Views = {
+		titles: nav.titles,
+		go(to) {
+			const hash = canonical(typeof to === "string" ? to : hashFor(to));
+			const changed = hash !== canonical(location.hash.slice(1));
+			// Written rather than followed, so the page never shows the hash's own place first; Back still has an entry to return to.
+			// The whole address, since a page shown in a srcdoc frame reads a relative one against its parent's.
+			const page = location.href.split("#", 1)[0];
+			history.pushState(null, "", hash ? `${page}#${hash}` : page);
+			aim = typeof to === "string" ? null : to;
+			if (changed) {
+				dispatchEvent(new HashChangeEvent("hashchange"));
+			} else {
+				show();
+			}
+			aim = null;
+		},
 		record(el) {
 			const at = routeOf(el);
 			return at?.view?.hasAttribute("data-fill") ? at.param : null;

@@ -19,6 +19,7 @@ export type KitScript =
 	| "plot.js"
 	| "tabs.js"
 	| "views.js"
+	| "search.js"
 	| "steps.js"
 	| "scrolly.js"
 	| "code.js"
@@ -191,6 +192,7 @@ export const BEFORE_ISLANDS: KitScript[] = ["echarts.js", "charts.js", "plot.js"
 export const AFTER_ISLANDS: KitScript[] = [
 	"tabs.js",
 	"views.js",
+	"search.js",
 	"steps.js",
 	"scrolly.js",
 	"code.js",

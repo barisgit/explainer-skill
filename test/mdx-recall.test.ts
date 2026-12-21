@@ -363,7 +363,7 @@ describe("Terms that lead to a View", () => {
 		expect(html).toContain(
 			'<a class="term" href="#person/a%3Fb" data-term-view="person/a?b">Ana</a>',
 		);
-		expect(kitScriptsIn(output)).toEqual(["views"]);
+		expect(kitScriptsIn(output)).toEqual(["views", "search"]);
 	}, 30_000);
 
 	test("pack fails on a Term leading to no View, in a heading, or naming both a Recall and a View", async () => {

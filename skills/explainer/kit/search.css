@@ -1,0 +1,174 @@
+/* search.css: the search dialog of kit:search.js, near the top of the window so the results grow down from the field. */
+.page-search {
+	--_top: clamp(var(--space-2), 12vh, 7rem);
+	inline-size: min(100% - 2 * var(--space-2), 40rem);
+	max-inline-size: none;
+	/* --search-room is what an on-screen keyboard leaves of the window. */
+	max-block-size: calc(var(--search-room, 100vh) - var(--_top) - var(--space-2));
+	margin: var(--_top) auto 0;
+	padding: 0;
+	overflow: hidden;
+	color: var(--ink);
+	background: var(--bg);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-lg);
+	font: 400 var(--size-label) / 1.4 var(--font);
+}
+.page-search[open] {
+	display: flex;
+	flex-direction: column;
+}
+.page-search::backdrop {
+	background: rgb(0 0 0 / 70%);
+}
+/* The page behind keeps still, and its width where a scrollbar takes room. */
+:root:has(.page-search[open]) {
+	overflow: hidden;
+	scrollbar-gutter: stable;
+}
+.search-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: var(--space-2);
+	padding-inline-start: 0;
+	border-block-end: 1px solid var(--rule);
+}
+/* The one field, without a type so no field style of the kit or a look draws its box: the bar is the box, its line in the focus
+   colour. */
+.search-bar > input {
+	flex: 1;
+	min-block-size: var(--control-md);
+	min-inline-size: 0;
+	padding: 0 var(--space-2) 0 var(--space-4);
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: var(--size-text);
+	outline: none;
+}
+.search-bar:has(> input:focus-visible) {
+	border-block-end-color: var(--accent);
+}
+.search-close {
+	flex: none;
+	min-block-size: var(--control-sm);
+	padding: 0 var(--space-2);
+	border: 0;
+	border-radius: var(--control-radius);
+	background: none;
+	font-weight: 500;
+	cursor: pointer;
+}
+.search-close:hover {
+	background: var(--hover-fill);
+}
+.search-status {
+	flex: none;
+	margin: 0;
+	padding: var(--space-3) var(--space-4) 0;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+.search-status:empty {
+	padding: 0;
+}
+.search-results {
+	min-block-size: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: var(--space-2);
+}
+.search-group + .search-group {
+	margin-block-start: var(--space-3);
+}
+.search-place {
+	margin: 0;
+	padding: var(--space-1) var(--space-2);
+	color: var(--muted);
+	font-weight: 500;
+}
+.search-option {
+	display: grid;
+	align-content: center;
+	min-block-size: var(--control-sm);
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--control-radius);
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.search-option[aria-selected="true"] {
+	background: var(--hover-fill);
+}
+.search-option[data-heading] {
+	font-weight: 600;
+}
+.search-section {
+	color: var(--muted);
+}
+.search-text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+/* The words, in the list and in the page, in the colour of a marker pen: the accent there means a lit part or a note. */
+:root {
+	--_found: light-dark(
+		color-mix(in oklab, var(--warn) 30%, var(--bg)),
+		color-mix(in oklab, var(--warn) 40%, var(--bg))
+	);
+}
+.page-search mark {
+	background: var(--_found);
+	color: inherit;
+}
+@media screen {
+	::highlight(explainer-search) {
+		background-color: var(--_found);
+		color: var(--ink);
+	}
+}
+@media (forced-colors: active) {
+	.search-option[aria-selected="true"] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+}
+@media screen {
+	.reader-bar .reader-search {
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+		min-block-size: var(--control-sm);
+		min-inline-size: var(--control-sm);
+		margin-inline-end: calc(-1 * var(--space-2));
+		padding: 0 var(--space-2);
+		border: 0;
+		border-radius: var(--control-radius);
+		background: none;
+		color: var(--muted);
+		font: inherit;
+		cursor: pointer;
+	}
+	.reader-bar .reader-search:hover {
+		color: var(--ink);
+		background: var(--hover-fill);
+	}
+}
+@media (max-width: 40rem) {
+	.reader-search > span {
+		display: none;
+	}
+}
+@media print {
+	.page-search[open],
+	.page-search::backdrop {
+		display: none;
+	}
+}

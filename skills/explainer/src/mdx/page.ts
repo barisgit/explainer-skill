@@ -240,7 +240,7 @@ const replyMeta = ({ replyTo }: Frontmatter, needed: Set<KitScript>) =>
 
 /**
  * The kit scripts the page needs: for the markup its HTML holds, the markup its client code (`scan`, bundle.ts's clientScan) can
- * write later, reader notes unless disabled, replyTo, and explicit navigation.
+ * write later, reader notes unless disabled, replyTo, explicit navigation, and search where a page has navigation or Views.
  */
 async function kitScripts(html: string, scan: string, front: Frontmatter) {
 	const needed = new Set<KitScript>([
@@ -251,6 +251,14 @@ async function kitScripts(html: string, scan: string, front: Frontmatter) {
 		...(front.navigation === "tabs" ? (["tabs.js", "views.js"] as const) : []),
 		...(front.navigation === "sidebar" ? (["views.js"] as const) : []),
 	]);
+	// The browser's find reaches all of a page without navigation or Views but its folds.
+	if (
+		front.navigation === "tabs" ||
+		front.navigation === "sidebar" ||
+		(await viewNames(html)).size
+	) {
+		needed.add("search.js");
+	}
 	// Default notes alone must not opt unrelated controls into Keep.
 	const notesOnly = front.reply === undefined && !needed.has("keep.js");
 	if (front.reply === undefined) {
@@ -286,6 +294,7 @@ function kitStyles(
 		...(holdsMath(html, scan) ? ["math"] : []),
 		...(needed.has("code.js") ? ["code"] : []),
 		...(needed.has("viewer.js") ? ["viewer"] : []),
+		...(needed.has("search.js") ? ["search"] : []),
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
 		...(holdsLab(html, scan) ? ["lab"] : []),
 		...(holdsTree(html, scan) ? ["tree-diagram"] : []),

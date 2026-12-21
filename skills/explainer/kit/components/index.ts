@@ -4,6 +4,7 @@
    not answers; notes are local by default), reply: true (keep a Reply bar even before the first note), replyTo (the URL
    serve prints; adds Send alongside Copy, never sends automatically), navigation: plain (no contents), sidebar (contents rail) or tabs (parallel sections).
    Omit it for a rail only with two or more View names. Legacy contents: true means sidebar; use just one key.
+   A page with a rail, tabs or Views has a search over all of it, closed folds and other views included (kit search).
    scheme: light or dark (sets the initial choice; else the page follows the system),
    display: condensed (poster capitals for the # and ##: kit display), look: quiet, blueprint, book or instrument (warm paper,
    machines and circuits, mathematics, figures the reader operates), or your own stylesheet beside the page, look: ./look.css (kit looks).
