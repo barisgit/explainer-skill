@@ -8,6 +8,8 @@
 window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }) => {
 	const END_GAP = 6; // px between a line's end and its name
 	const LEADER = 10; // px more for a name moved off its line's end, which a leader ties to it
+	const DOT = 5; // px a stem's dot reaches out from its end, the largest (stems.ts) with its edge
+	const BASE = 2; // px kept between a name beside a stem and the axis the stem stands on
 	const ALONG = 8; // points along a line a name with no room at its end is tried beside
 	// A name takes the room right of the plot when, in the narrowest figure the kit lays out (288 px), it leaves the plot 55% of
 	// it; a longer one goes beside its end or along its line.
@@ -24,9 +26,11 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		const lines = wrap(text, MOST, textWidth);
 		return lines.length <= 2 && Math.max(...lines.map(textWidth)) <= MOST ? lines : [];
 	}
-	/** px a text at a line's end takes on the right of the plot, wrapped. */
-	const room = (name: string, textWidth: (s: unknown) => number) =>
-		across(Math.max(0, ...wrapped(name, textWidth).map(textWidth)));
+	/** px a series' mark reaches past its last point: a stem's dot, nothing for a line. */
+	const reach = (s: PlotSeries) => (s.type === "stem" ? DOT : 0);
+	/** px a text at a series' end takes on the right of the plot, wrapped. */
+	const room = (s: PlotSeries, name: string, textWidth: (s: unknown) => number) =>
+		reach(s) + across(Math.max(0, ...wrapped(name, textWidth).map(textWidth)));
 
 	const finite = (p: number | PlotPoint): p is PlotPoint =>
 		typeof p !== "number" && Number.isFinite(p[0]) && Number.isFinite(p[1]);
@@ -78,14 +82,14 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		});
 	}
 
-	/** A name at y right of its line's end, a leader's length further right with the leader when it was moved off the end. */
-	function classic({ name, at, colour, dash }: PlotEndName, y: number, f: PlotNoteFrame) {
+	/** A name at y right of its mark's end, a leader's length further right with the leader when it was moved off the end. */
+	function classic({ name, at, dot, colour, dash }: PlotEndName, y: number, f: PlotNoteFrame) {
 		const moved = Math.abs(y - at.y) >= 0.5;
-		const x = at.x + END_GAP + (moved ? LEADER : 0);
+		const x = at.x + dot + END_GAP + (moved ? LEADER : 0);
 		const half = step() / 2 - 1; // names spread a step apart keep apart
 		const box = { x0: x, x1: x + f.textWidth(name), y0: y - half, y1: y + half };
 		const style = `--c:${colour}${dash ? `;stroke-dasharray:${dash}` : ""}`;
-		const leader = moved ? svgLine("leader", at.x + 2, x - 3, at.y, y, style) : "";
+		const leader = moved ? svgLine("leader", at.x + dot + 2, x - 3, at.y, y, style) : "";
 		return {
 			box,
 			lines: [name],
@@ -97,30 +101,32 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	/**
 	 * The spots right beside a line's end, in the order they are preferred: above it on the right and on the left, below it on
 	 * the right and on the left, and level with it on the left; each on one line, then as its name and value on two, then wrapped.
-	 * Each is moved inside the frame, so a name near an edge stays over or under its end.
+	 * Each is moved inside the frame, so a name near an edge stays over or under its end; a stem's keeps off its dot and its axis.
 	 */
-	function besideSpots({ name, at }: PlotEndName, f: PlotNoteFrame): PlotSpot[] {
+	function besideSpots({ name, at, dot }: PlotEndName, f: PlotNoteFrame): PlotSpot[] {
 		const cut = name.indexOf(": ");
 		const layouts = [
 			[name],
 			...(cut > 0 ? [[name.slice(0, cut + 1), name.slice(cut + 2)]] : []),
 			wrapped(name, f.textWidth),
 		].filter((lines) => lines.length);
+		const floor = f.B - (dot ? BASE : 0);
 		return layouts.flatMap((lines) => {
 			const w = Math.max(...lines.map(f.textWidth));
 			const h = lines.length * f.line;
 			const spot = (x0: number, y0: number, anchor: PlotSpot["anchor"]): PlotSpot => {
 				const left = Math.min(Math.max(x0, f.L), f.R - w);
-				const top = Math.min(Math.max(y0, f.T), f.B - h);
+				const top = Math.min(Math.max(y0, f.T), floor - h);
 				return { box: { x0: left, x1: left + w, y0: top, y1: top + h }, lines, anchor };
 			};
-			const [above, below] = [at.y - 4 - h, at.y + 4];
+			const [above, below] = [at.y - dot - 4 - h, at.y + dot + 4];
+			const [before, after] = [at.x - dot - w, at.x + dot];
 			return [
-				spot(at.x + 2, above, "start"),
-				spot(at.x - 2 - w, above, "end"),
-				spot(at.x + 4, below, "start"),
-				spot(at.x - 4 - w, below, "end"),
-				spot(at.x - END_GAP - w, at.y - h / 2, "end"),
+				spot(after + 2, above, "start"),
+				spot(before - 2, above, "end"),
+				spot(after + 4, below, "start"),
+				spot(before - 4, below, "end"),
+				spot(before - END_GAP, at.y - h / 2, "end"),
 			];
 		});
 	}
@@ -201,7 +207,7 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	) {
 		const ends = list
 			.map((end) => {
-				const x0 = end.at.x + END_GAP;
+				const x0 = end.at.x + end.dot + END_GAP;
 				return { end, y: end.at.y, x0, x1: x0 + LEADER + f.textWidth(end.name) };
 			})
 			.sort((a, b) => a.y - b.y);
@@ -312,6 +318,7 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 							line: path,
 							shapes,
 							at: { x: last[0], y: last[1] },
+							dot: reach(s),
 							colour: colour(s, i),
 							dash: dash(s, i),
 						},

@@ -190,8 +190,17 @@ window.PlotPlace = ({ wrap }) => {
 			return type === "line"
 				? [points]
 				: type === "stem"
-					? // Keep labels clear of the largest endpoint dot, even when a dense stem draws a smaller one.
-						points.map(([x, y]) => [[x, base] as const, [x, y < base ? y - 5 : y + 5] as const])
+					? // Keep labels clear of the largest endpoint dot, above it and beside it, even when a dense stem draws a smaller one.
+						points.flatMap(([x, y]): PlotPx[][] => [
+							[
+								[x, base],
+								[x, y < base ? y - 5 : y + 5],
+							],
+							[
+								[x - 5, y],
+								[x + 5, y],
+							],
+						])
 					: [];
 		});
 		const markers = (option.marks ?? []).flatMap((m): PlotPx[][] => [

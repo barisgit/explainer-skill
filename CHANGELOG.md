@@ -13,6 +13,7 @@
 - A code fence, a plain list and a `<select>` straight in a figure or `Stepper` keep their own inset: code no longer touches its panel's edge, and bullets are no longer cut off.
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
 - A `Readout` put straight in a `Stage` lies over the drawing's top left corner, as a Sim's does; it stood under the drawing.
+- A stem plot's name keeps clear of its last stem's dot and of the axis.
 
 ## v0.25.0
 

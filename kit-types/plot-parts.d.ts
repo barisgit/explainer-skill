@@ -84,6 +84,8 @@ interface PlotEndName {
 	/** The series' marks a name must be nearer than any other series': a line, or each stem. */
 	shapes: readonly (readonly PlotPx[])[];
 	at: { x: number; y: number };
+	/** px the mark reaches past its end: a stem's dot, 0 for a line. */
+	dot: number;
 	colour: string;
 	dash: string;
 }
@@ -113,8 +115,8 @@ declare var PlotEnds: (
 		option: PlotOption,
 		textWidth: (s: unknown) => number,
 	): { s: PlotSeries; i: number; name: string }[];
-	/** px a name takes right of the plot. */
-	room(name: string, textWidth: (s: unknown) => number): number;
+	/** px a series' name takes right of the plot, past the series' last point. */
+	room(s: PlotSeries, name: string, textWidth: (s: unknown) => number): number;
 	/**
 	 * The texts drawn, spread apart in the frame, clear of the boxes `placed`, which they join, and the series whose name found
 	 * no clear place (crowded).

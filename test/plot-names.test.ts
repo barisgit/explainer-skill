@@ -335,3 +335,44 @@ test("a name reads as its own line's against every line shown, unnamed ones too 
 	const [household] = namesDrawn(svg, ["Household with a heat pump"]);
 	expectOwnName(household as ReturnType<typeof namesDrawn>[number], 0, svg, [326, 288]);
 });
+
+test("a stem series' name keeps off its last stem's dot and the axis the stems stand on, at every width", () => {
+	const dot = 4.5;
+	const text = 13;
+	const tails = { low: 1 / 9, level: 0.6, high: 1.15, below: -0.4 };
+	for (const [tail, last] of Object.entries(tails)) {
+		const option = {
+			series: [
+				{
+					name: "Amplitude",
+					type: "stem",
+					data: [1, 3, 5, 7, 9].map((n) => [n, n === 9 ? last : 1 / n]),
+					label: { digits: 2 },
+				},
+			],
+			x: { min: 0, max: 10 },
+			y: { min: last < 0 ? -1 : 0, max: 1.2 },
+		};
+		for (const [W, H] of [
+			[288, 260],
+			[326, 260],
+			[620, 416],
+			[1054, 416],
+		] as const) {
+			const svg = draw(option, W, H);
+			const name = namesDrawn(svg, ["Amplitude"])[0]?.own[0];
+			const dots = [...svg.matchAll(/<circle class="dot"[^>]* cx="([^"]+)" cy="([^"]+)"/g)];
+			const [x, y] = [Number(dots.at(-1)?.[1]), Number(dots.at(-1)?.[2])];
+			const { x0, x1, y: middle } = name ?? { x0: NaN, x1: NaN, y: NaN };
+			const across = Math.max(x0 - x, x - x1, 0);
+			const down = Math.max(Math.abs(middle - y) - text / 2, 0);
+			const axis = Math.abs(middle - (lines(svg, "stem").at(-1)?.[2] ?? NaN)) - text / 2;
+			expect({ tail, W, dot: Math.hypot(across, down) >= dot + 2, axis: axis >= 2 }).toEqual({
+				tail,
+				W,
+				dot: true,
+				axis: true,
+			});
+		}
+	}
+});

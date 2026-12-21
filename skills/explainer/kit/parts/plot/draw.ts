@@ -262,7 +262,7 @@ window.PlotDraw = ({ lang, size }) => {
 		[xa, ya]: [Axis, Axis],
 		[W, H]: [number, number],
 		textWidth: TextWidth,
-		named: { name: string; x: number }[],
+		named: { s: PlotSeries; name: string; x: number }[],
 		right: number,
 	) {
 		const yLabelWidth = Math.max(
@@ -274,9 +274,9 @@ window.PlotDraw = ({ lang, size }) => {
 		const lastHalf = textWidth(xa.labels.at(-1) ?? "") / 2;
 		const L = Math.ceil(Math.max(PAD + yLabelWidth + GAP + 4, firstHalf + 4));
 		// The right edge leaves each name room past its line's end, which lies `share` of the way across.
-		const reach = named.map(({ name, x }) => {
+		const reach = named.map(({ s, name, x }) => {
 			const share = "lo" in xa ? Math.min(1, (x - xa.lo) / (xa.hi - xa.lo)) : 1;
-			return share > 0 ? L + (W - ends.room(name, textWidth) - L) / share : W;
+			return share > 0 ? L + (W - ends.room(s, name, textWidth) - L) / share : W;
 		});
 		const R = Math.min(W - Math.max(PAD, lastHalf + 4), ...reach);
 		return {
@@ -319,6 +319,7 @@ window.PlotDraw = ({ lang, size }) => {
 			: plotAxes(option, W, H);
 		const { xa, ya } = axes;
 		const named = ends.named(option, textWidth).map(({ s, name }) => ({
+			s,
 			name,
 			x: s.data.filter(finite).at(-1)?.[0] ?? 0,
 		}));
