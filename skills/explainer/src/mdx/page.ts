@@ -22,7 +22,7 @@ import {
 	scriptsInHtml,
 } from "./kit-scripts.ts";
 import { holdsLayout } from "./layouts.ts";
-import { MATH_ELEMENT } from "./math.ts";
+import { holdsMath } from "./math.ts";
 import { nameFromHeadings, recordHeadingProblems } from "./question-heading.ts";
 
 /** Island markers, and the element a rendered View is wrapped in (VIEW_MARKER in kit/components/view.tsx) so pack can move it. */
@@ -269,7 +269,7 @@ function kitStyles(
 		"theme",
 		...(front.navigation === "tabs" ? ["tabs"] : []),
 		...(front.display ? ["display"] : []),
-		...(MATH_ELEMENT.test(html) ? ["math"] : []),
+		...(holdsMath(html, scan) ? ["math"] : []),
 		...(needed.has("code.js") ? ["code"] : []),
 		...(needed.has("viewer.js") ? ["viewer"] : []),
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
@@ -286,7 +286,7 @@ function kitStyles(
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
- * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it holds math, kit:code.css when it or its client code holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, kit:tree-diagram.css when either draws a TreeDiagram, the stylesheets its modules import, the islands' props and client
+ * into the page shell with kit:display.css and its look (in @layer look) when its frontmatter asks for them, kit:math.css when it or its client code holds math, kit:code.css when either holds a code fence, kit:layouts.css when either uses one of its layouts, kit:lab.css when either holds a lab Sim, kit:tree-diagram.css when either draws a TreeDiagram, the stylesheets its modules import, the islands' props and client
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and the author's choice of navigation. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;

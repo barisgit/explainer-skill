@@ -146,3 +146,39 @@ describe("TeX math in an .mdx page", () => {
 		expect(checked.code).toBe(0);
 	}, 60_000);
 });
+
+test.each([
+	["appears after a click", "# Later\n\n<Reveal />\n", "$V_{out}$", true],
+	[
+		"is in a filled record",
+		'# Later\n\n[One](#item/one)\n\n<View name="item" records={[{ id: "one" }]} render={Item} back="Records" />\n',
+		"$V_{out}$",
+		true,
+	],
+	["is missing from the client code too", "# Later\n\n<Reveal />\n", "An output in *volts*", false],
+])(
+	"the math stylesheet comes with a page whose only formula %s (#177)",
+	async (_, body, formula, styled) => {
+		const { result, output } = await packMdx(
+			dir,
+			"later",
+			`import { View } from "kit";\nimport { Item, Reveal } from "./later.tsx";\n\n${body}`,
+			{
+				"formula.mdx": `The output is ${formula}.\n`,
+				"later.tsx": `"use client";
+import { useState } from "preact/hooks";
+import Formula from "./formula.mdx";
+export function Reveal() {
+const [open, setOpen] = useState(false);
+return <div class="math"><button type="button" onClick={() => setOpen(true)}>Show</button>{open ? <Formula /> : null}</div>;
+}
+export const Item = ({ record }: { record: { id: string } }) => <><h1>{record.id}</h1><Formula /></>;
+`,
+			},
+		);
+		expect(result.stderr).toBe("");
+		const html = readFileSync(output, "utf8");
+		expect(html).not.toMatch(/<math[\s>]/);
+		expect(html.includes("font-family: 'Temml'")).toBe(styled);
+	},
+);

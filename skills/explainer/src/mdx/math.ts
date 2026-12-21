@@ -11,11 +11,16 @@ import type { Where } from "./origins.ts";
  * `$...$` (inline) and `$$` on lines of their own (display) into `code.math-inline` and `pre > code.math-display`; this
  * rehype step replaces them. A paragraph that is one `$$...$$` on a single line is made display math before (displayParagraphs). Inline math is a `<math>` in the text; display math is a `<math display="block">` inside a
  * `div.math`, the box that scrolls sideways when the equation is wider than the column. kit:math.css styles both; pack adds
- * it to a page that holds math (MATH_ELEMENT).
+ * it to a page that holds math (holdsMath).
  */
 
-/** Markup that holds MathML: a page with it gets kit:math.css. */
-export const MATH_ELEMENT = /<math[\s>]/;
+/**
+ * Whether a page holds a formula, so it gets kit:math.css: as kit scripts are chosen (kit-scripts.ts), in its prerendered `html` or
+ * in its client code (`scan`), which holds those of an .mdx fragment an island renders later or a filled view's records: the
+ * element as MDX compiles it (`math: "math"`) or as JSX writes it (`jsx("math",`), or markup in a string.
+ */
+export const holdsMath = (html: string, scan: string): boolean =>
+	/<math[\s>]/.test(html) || /\bmath: "math"|\(\s*"math"\s*[,)]|<math[\s>]/.test(scan);
 
 /** The text of a code element: the TeX source remark-math put there. */
 const source = (code: Element) =>
