@@ -37,7 +37,7 @@
 		return el;
 	};
 
-	const dialog = make("dialog", "page-search");
+	const dialog = make("dialog", "page-search", { "data-keep": "off" });
 	const input = make("input", "", {
 		role: "combobox",
 		inputmode: "search",
@@ -319,6 +319,8 @@
 		}
 	});
 	close.onclick = () => dialog.close();
+	// The field keeps the focus, and with it the keys, whatever is pressed in the list.
+	results.onmousedown = (event) => event.preventDefault();
 	// A press that starts and ends outside closes; one dragged out of the field does not.
 	let outside = false;
 	dialog.onpointerdown = (event) => {
@@ -352,7 +354,9 @@
 		"keydown",
 		(event) => {
 			removeEventListener("keydown", onKey);
-			if (event.key.toLowerCase() !== "k" || event.metaKey === event.ctrlKey) {
+			// The key itself where the layout gives it another alphabet's letter.
+			const k = event.key.toLowerCase() === "k" || (event.code === "KeyK" && event.key > "\x7f");
+			if (!k || event.metaKey === event.ctrlKey) {
 				return;
 			}
 			if (event.altKey || event.shiftKey || event.repeat) {

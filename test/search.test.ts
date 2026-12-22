@@ -139,8 +139,8 @@ const DIALOG = `document.querySelector("dialog.page-search")`;
 const FIELD = `${DIALOG}.querySelector("input")`;
 const BUTTON = `document.querySelector(".reader-bar > .reader-search")`;
 
-/** Presses a key as a keyboard does; `modifiers` as DevTools counts them (1 Alt, 2 Ctrl, 4 Meta, 8 Shift). */
-async function press(cdp: Cdp, key: string, modifiers = 0) {
+/** Presses a key as a keyboard does; `modifiers` as DevTools counts them (1 Alt, 2 Ctrl, 4 Meta, 8 Shift), `code` the key's place. */
+async function press(cdp: Cdp, key: string, modifiers = 0, code = "") {
 	const codes: Record<string, number> = {
 		Enter: 13,
 		Escape: 27,
@@ -148,7 +148,7 @@ async function press(cdp: Cdp, key: string, modifiers = 0) {
 		ArrowDown: 40,
 		k: 75,
 	};
-	const event = { key, modifiers, windowsVirtualKeyCode: codes[key] ?? 0 };
+	const event = { key, code, modifiers, windowsVirtualKeyCode: codes[key] ?? 0 };
 	await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
 	await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
@@ -398,6 +398,27 @@ describe("the dialog", () => {
 			// The same keys close it.
 			await press(cdp, "k", 2);
 			expect(await until(cdp, `!${DIALOG}.open`)).toBe(true);
+			// The key itself opens it where it types another alphabet's letter, not where it types another Latin one.
+			await press(cdp, "t", 2, "KeyK");
+			expect(await cdp.evaluate(`${DIALOG}.open`)).toBe(false);
+			await press(cdp, "л", 2, "KeyK");
+			expect(await cdp.evaluate(`${DIALOG}.open`)).toBe(true);
+		});
+	}, 30_000);
+
+	test("a press in the list leaves the keys with the field, and what is typed there is not kept", async () => {
+		await inPage(await handover("tabs"), async (cdp) => {
+			await search(cdp, "ceramic");
+			const at = await cdp.evaluate<{ x: number; y: number }>(
+				`(() => { const { x, y } = ${DIALOG}.querySelector(".search-place").getBoundingClientRect(); return { x: x + 5, y: y + 5 }; })()`,
+			);
+			for (const type of ["mousePressed", "mouseReleased"]) {
+				await cdp.send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+			}
+			expect(await cdp.evaluate(`document.activeElement === ${FIELD}`)).toBe(true);
+			expect(await cdp.evaluate("JSON.stringify(localStorage)")).not.toContain("ceramic");
+			await press(cdp, "Enter");
+			expect(await until(cdp, `${MARKED}.seen`)).toBe(true);
 		});
 	}, 30_000);
 
