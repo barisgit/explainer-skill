@@ -180,6 +180,17 @@ describe("a page is named as its # reads", () => {
 		expect(result.stderr).toBe("");
 		expect(readFileSync(output, "utf8")).toContain(`<title>${title}</title>`);
 	});
+
+	test("the reply names the page as its title does, without a heading's footnote number", async () => {
+		const { output } = await pack(
+			"reply-title",
+			"# Load<br />curve[^1]\n\nText.\n\n[^1]: A source.\n",
+		);
+		const name = await inPage(output, (cdp) =>
+			cdp.evaluate("[document.title, ReplyNotes.markdown().split('\\n')[0]]"),
+		);
+		expect(name).toEqual(["Load curve", 'Reply on "Load curve" (reply-title.out.html)']);
+	}, 30_000);
 });
 
 test("what an Explore shows in another frame brings the kit files it needs", async () => {
