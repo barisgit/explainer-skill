@@ -411,6 +411,7 @@ declare var ViewsNav: (options: {
 	titles(): Map<string, string[]>;
 	returnsHome(link: Element | null): boolean;
 	savedHash(): string | null;
+	overview(): string;
 	replace(hash: string): void;
 	show(view: HTMLElement | null, hash: string): void;
 };

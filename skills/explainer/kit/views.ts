@@ -426,8 +426,8 @@
 
 	/**
 	 * The hash that shows `el`: its static view's route, or its anchor on the overview, else its chapter's. The hash stays, with
-	 * the state it holds, when `el` is in the open view or in the block that state is of; and where `el` has no anchor, since no
-	 * other hash would put the block back as it opened.
+	 * the state it holds, when `el` is in the open view or in the block that state is of; and where `el` has no anchor, since an
+	 * empty hash puts every block back as it opened. From a view that is the hash the overview was left with, as its Back link's.
 	 */
 	function hashFor(el: Element) {
 		const here = canonical(location.hash.slice(1));
@@ -437,7 +437,9 @@
 		}
 		const id = anchorOf(el);
 		const block = shown.view ? null : stateHolder(shown);
-		return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "");
+		return block && (!id || block.contains(el))
+			? here
+			: id || overviewHash(el, "") || (shown.view ? nav.overview() : here);
 	}
 
 	/**

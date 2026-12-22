@@ -181,6 +181,43 @@ A narwhal.
 
 </View>
 `;
+/** Whether the list of STORES shows as a table. */
+const TABLE = `Boolean(document.querySelector("#parts tbody tr"))`;
+/** A text before the first chapter, and a list whose view the hash holds. */
+const STORES = `---
+navigation: sidebar
+---
+import { Records, View } from "kit";
+
+export const parts = {
+	data: [{ id: "a", part: "Coupling", shelf: "Top" }, { id: "b", part: "Impeller", shelf: "Low" }],
+	idField: "id",
+	fields: { id: { label: "Id", kind: "text" }, part: { label: "Part", kind: "text" }, shelf: { label: "Shelf", kind: "text" } },
+	columns: ["part"],
+	groupBy: ["shelf"],
+	views: ["tree", "table"],
+};
+
+# Stores
+
+The lede names the keeper.
+
+## Crane
+
+The crane needs a permit.
+
+## Parts
+
+<Records id="parts" {...parts} />
+
+[Rules](#rules)
+
+<View name="rules">
+
+# Rules
+
+</View>
+`;
 test("a record's heading is found, and named, as the page's headings are", async () => {
 	const half = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
 	const record = `<h1>Ratio ${half}</h1><p>Rent &amp; food</p><h2>In<br>brief</h2>`;
@@ -463,6 +500,25 @@ describe("going to a result", () => {
 			await press(cdp, "Enter");
 			expect(await until(cdp, `document.activeElement.textContent === "South well"`)).toBe(true);
 			expect(await cdp.evaluate("[scrollY, ...went]")).toEqual([0, hash, "#station/s2"]);
+		});
+	}, 30_000);
+
+	test("a text before the first chapter leaves the list as the reader set it, from the overview and from a view", async () => {
+		await inPage(await packedMdx(dir, "stores", STORES), async (cdp) => {
+			await act(cdp, `location.hash = "#parts?view=table"`, "0");
+			expect(await until(cdp, TABLE)).toBe(true);
+			const keeper = async () => {
+				await search(cdp, "keeper");
+				await press(cdp, "Enter");
+				return act(cdp, "", `[${MARKED}.seen, ${TABLE}]`);
+			};
+			await search(cdp, "permit");
+			await press(cdp, "Enter");
+			expect(await cdp.evaluate("location.hash")).toBe("#crane");
+			expect(await keeper()).toEqual([true, true]);
+			await act(cdp, `document.querySelector("a[href='#rules']").click()`, "0");
+			expect(await until(cdp, `document.querySelector("[data-view=rules].active")`)).toBe(true);
+			expect(await keeper()).toEqual([true, true]);
 		});
 	}, 30_000);
 

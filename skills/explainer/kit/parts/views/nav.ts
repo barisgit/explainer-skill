@@ -599,11 +599,10 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 				hash ? `#${hash}` : location.pathname + location.search,
 			);
 			const last = steps.at(-1);
-			if (!last) {
-				overviewHash = locationHash();
-			}
 			if (last) {
 				steps = [...steps.slice(0, -1), atHere(last)];
+			} else {
+				overviewHash = locationHash();
 			}
 			if (own) {
 				try {
@@ -615,6 +614,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 				}
 			}
 		},
+		overview: () => overviewHash,
 		/**
 		 * The hash this history entry showed when it was left, local state included, from the trail saved with it; null for the
 		 * overview or none.
