@@ -1974,7 +1974,8 @@ legend {
 /* Tabs for parallel panels inside one figure, drawn as a choice's cells; not for page navigation (use sections or views). */
 /* Segmented choice: the cells on one tray, the chosen one in the chosen state, the others in muted text that a pointer darkens.
    A wrapped row stays on its one tray. The tray's corner is at most half a one-line control's height, and a cell's is the tray's
-   less its inset, so the corners stay concentric even when the cells wrap. */
+   less its inset, so the corners stay concentric even when the cells wrap. A cell wider than its whole place breaks its text,
+   with the room above and below that one line has in a control's height (--_room, 2px being its edge). */
 :is(.seg, [role="tablist"]) {
 	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
@@ -1996,11 +1997,13 @@ legend {
 	cursor: pointer;
 }
 :is(.seg span, [role="tab"]) {
+	--_room: calc((var(--_h) - 2 * var(--control-inset) - 2px - var(--control-line)) / 2);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	min-block-size: calc(var(--_h) - 2 * var(--control-inset));
-	padding: var(--control-optical) var(--space-3) 0;
+	padding: calc(var(--_room) + var(--control-optical) / 2) var(--space-3)
+		calc(var(--_room) - var(--control-optical) / 2);
 	border: 1px solid transparent;
 	border-radius: max(0px, min(var(--control-radius), var(--_h) / 2) - var(--control-inset));
 	background-color: transparent;
@@ -2008,7 +2011,7 @@ legend {
 	font-size: var(--size-label);
 	font-weight: 500;
 	line-height: var(--control-line);
-	white-space: nowrap;
+	text-align: center;
 	cursor: pointer;
 }
 :is(.seg label:hover span, [role="tab"]:hover) {
@@ -2052,6 +2055,7 @@ legend {
 }
 [role="tab"] {
 	font-family: inherit;
+	white-space: nowrap;
 }
 [role="tabpanel"] {
 	padding-block: var(--space-4);
@@ -9015,7 +9019,8 @@ window.ViewsRail = (nav, toggle) => {
   }
   function anchorOf(el) {
     const id = (el.id || el.closest("section[id]")?.id || "").replace(/[%?#]/g, encodeURIComponent);
-    return claim(canonical(id)).view ? "" : id;
+    const free = claim(canonical(id)).view ? "" : id;
+    return free || el.closest(CHAPTERS)?.dataset.chapterRoute || "";
   }
   function hashFor(el) {
     const here = canonical(location.hash.slice(1));
@@ -9024,8 +9029,11 @@ window.ViewsRail = (nav, toggle) => {
       return view === shown.view ? here : viewHash(view);
     }
     const id = anchorOf(el);
-    const block = shown.view ? null : stateHolder(shown);
-    return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "") || (shown.view ? nav.overview() : here);
+    if (shown.view) {
+      return id || nav.overview() || overviewHash(el, "");
+    }
+    const block = stateHolder(shown);
+    return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "") || here;
   }
   function push(hash) {
     const oldURL = location.href;
