@@ -121,6 +121,9 @@
 	--control-fill: transparent;
 	--control-fill-edge: transparent;
 	--control-tray: var(--control-fill);
+	/* How far a choice's cells stand in from their tray's sides: not at all while the tray is clear, so the chosen cell's frame
+	   starts on the edge the text and the other controls stand on. A look or page that fills the tray sets var(--control-inset). */
+	--control-tray-inset: 0px;
 	--control-edge: var(--rule-strong);
 	--control-field: var(--surface);
 	/* The one strong action (a primary button), in ink so it stays quieter than the figure's accent; and the chosen one of a

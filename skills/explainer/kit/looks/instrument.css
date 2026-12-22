@@ -34,6 +34,7 @@
 	--control-radius: 0.5rem;
 	--control-fill: var(--key);
 	--control-fill-edge: light-dark(rgb(20 22 28 / 0.16), rgb(0 0 0 / 0.55));
+	--control-tray-inset: var(--control-inset);
 	--control-field: var(--screen);
 	--control-strong: light-dark(color-mix(in oklab, var(--ink) 92%, var(--bg)), var(--ink));
 	--control-on-strong: var(--bg);

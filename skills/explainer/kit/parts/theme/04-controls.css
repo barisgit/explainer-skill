@@ -238,7 +238,7 @@ legend {
 	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
 	flex-wrap: wrap;
-	padding: var(--control-inset);
+	padding: var(--control-inset) var(--control-tray-inset);
 	border-radius: min(var(--control-radius), var(--_h) / 2);
 	background: var(--control-tray);
 }
@@ -306,9 +306,13 @@ legend {
 .field:has(> input:disabled) > output {
 	color: var(--muted);
 }
+/* Tabs scroll in their tray, which would cut a focus ring on its edge, so a clear one keeps its padding and hangs it outside. */
 [role="tablist"] {
+	--_hang: calc(var(--control-inset) - var(--control-tray-inset));
 	flex-wrap: nowrap;
-	max-inline-size: 100%;
+	max-inline-size: calc(100% + var(--_hang));
+	margin-inline-start: calc(-1 * var(--_hang));
+	padding-inline: var(--control-inset);
 	overflow-x: auto;
 }
 [role="tab"] {

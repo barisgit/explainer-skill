@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A choice starts on the edge: the chosen cell's frame, and a figure's first tab, now line up with the text and the controls around them, where they stood 4 px in. A look or page that fills the tray with `--control-tray` or `--control-fill` also sets `--control-tray-inset: var(--control-inset)`, so its cells keep clear of the tray's sides.
+
 ## v0.26.0
 
 - A page with several stylesheets now cascades them in the order its imports are written: depth first through the modules, each sheet at its first place. The order used to follow where the files lie on the disk, so such a page may look different when you pack it again: when two sheets set the same property, import the one that should win last.

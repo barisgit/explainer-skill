@@ -68,6 +68,8 @@
    and --shadow-floating (a recall), none in the kit's look. Every control: --control-sm --control-md --control-lg (heights),
    --control-radius, --control-fill --control-tray --control-edge --control-field, --control-strong (the primary),
    --control-selected (the chosen one), --control-shadow, --track-size --track-fill --track-base --track-dark (sliders; --knob-tint on a figure).
+   A choice's tray with a fill of its own (--control-tray, or --control-fill, which it follows) also takes --control-tray-inset:
+   var(--control-inset), so its cells stand in from its sides; clear, as here, they start on the edge.
    --under is the tone under the current block (page, band or popover): give a label halo of your own stroke: var(--under).
    A look (frontmatter look, kit looks) sets the colours and --font-prose, --prose-scale, --font-display, --display-weight,
    --display-case, --display-tracking. data-tone="accent|info|ok|warn|bad" colours a word of the text as its part in a figure.

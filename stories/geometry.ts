@@ -2,13 +2,14 @@
    storyGeometry after check on every story, at a desktop and a phone width, and fails on any finding. It reads the kit's own
    selectors, never an author's markup, and holds the kit to the alignment rules in AGENTS.md (Design foundation):
      row     controls in one line of a kit row share one height and one centre axis, their gaps steps of the spacing scale,
-             and the line starts at the row's content edge (a ghost button by its text, a toggle by its box); a player's
+             and the line starts at the row's content edge (a ghost button by its text, a toggle by its box, a choice on a clear
+             tray by its first cell, whose frame shows when chosen); a player's
              count is never alone on a line;
      field   a field's caption is above its control at its start edge, on the scale; its value at the control's end, on the
              caption's line; a focused control's ring clears the caption (a slider's ring is on its track, which only a shot
              shows: test/theme-focus.test.ts);
      column  sliders stacked in one container share their start and end;
-     nest    a cell in a tray has the tray's corner less its inset, the same inset on both axes;
+     nest    a cell in a tray that shows has the tray's corner less its inset, the same inset on both axes;
      fold    a fold's body, a bare text too, starts at its summary's text edge; Expand all clears what it stands over;
      badge   a chip, a mark or a Recommended stays on one line, its text inside its box;
      code    a fence's text starts and ends inside its panel by a step of the scale, at least 12 px, in a figure as out of one,
@@ -73,13 +74,37 @@ const ROWS = [
 	".records > .facets > fieldset",
 ].join(", ");
 
-/** Where an item visibly starts: a ghost button by its text, a toggle by its box, anything else by its box. */
+/** A choice's tray that draws nothing: no fill, no shadow. */
+function clearTray(el: Element): boolean {
+	const { backgroundColor, boxShadow } = getComputedStyle(el);
+	return (
+		el.matches('.seg, [role="tablist"]') &&
+		backgroundColor === "rgba(0, 0, 0, 0)" &&
+		boxShadow === "none"
+	);
+}
+
+/** The box a control shows, across the line: a choice on a clear tray is its cells, anything else its own box. */
+function frame(el: Element): DOMRect {
+	const r = el.getBoundingClientRect();
+	const cells = clearTray(el)
+		? [...el.querySelectorAll(':scope > label > span, :scope > [role="tab"]')].filter(shown)
+		: [];
+	if (cells.length === 0) {
+		return r;
+	}
+	const boxes = cells.map((cell) => cell.getBoundingClientRect());
+	const left = Math.min(...boxes.map((b) => b.left));
+	return new DOMRect(left, r.top, Math.max(...boxes.map((b) => b.right)) - left, r.height);
+}
+
+/** Where an item visibly starts: a ghost button by its text, a toggle by its box, anything else by its frame. */
 function start(item: Element): number {
 	if (item.matches(".reset, .expand, .back, .player > [data-reset]:not(.compact > *)")) {
 		return content(item).left;
 	}
 	const box = item.matches(".toggle") ? item.querySelector("input") : null;
-	return (box ?? item).getBoundingClientRect().left;
+	return box?.getBoundingClientRect().left ?? frame(item).left;
 }
 
 /** The control an item of a row is: itself, or a field's control. */
@@ -108,9 +133,7 @@ function textMiddle(el: Element): number | null {
 
 /** Items grouped into the lines a wrapping row lays them in (overlapping on the block axis), each in inline order. */
 function lines(items: Element[]): Placed[][] {
-	const sorted = items
-		.map((el) => ({ el, r: el.getBoundingClientRect() }))
-		.sort((a, b) => a.r.top - b.r.top);
+	const sorted = items.map((el) => ({ el, r: frame(el) })).sort((a, b) => a.r.top - b.r.top);
 	const out: Placed[][] = [];
 	let bottom = Number.NEGATIVE_INFINITY;
 	for (const item of sorted) {
@@ -238,9 +261,9 @@ function fieldValue(run: Run, field: Element, caption: Element, c: DOMRect) {
 	}
 }
 
-/** What a control draws: a range's box less its transparent border, which only widens its target. */
+/** What a control draws: a range's box less its transparent border, which only widens its target; else its frame. */
 function drawn(el: Element): DOMRect {
-	const r = el.getBoundingClientRect();
+	const r = frame(el);
 	if (!el.matches('input[type="range"]')) {
 		return r;
 	}
@@ -368,7 +391,9 @@ function nests(run: Run) {
 			const i = inner.getBoundingClientRect();
 			const [top, left] = [i.top - o.top, i.left - o.left];
 			const got = corner(inner, i);
-			const ok = near(top, left) && near(got, Math.max(0, corner(outer, o) - top));
+			// The sides of a clear tray are nobody's to see: the row and field rules place its cells.
+			const ok =
+				(clearTray(outer) || near(top, left)) && near(got, Math.max(0, corner(outer, o) - top));
 			guide(run, [o.left, i.top, i.left + got, i.top], ok);
 			if (!ok) {
 				find(
