@@ -127,6 +127,16 @@ describe("unpack writes all of the files, or none", () => {
 		expect(existsSync(into)).toBe(false);
 	});
 
+	test("a page of more files and folders than any page carries is refused before one is written", async () => {
+		const into = join(mkdtempSync(dir.path("many-")), "in");
+		const many = Array.from({ length: 10_000 }, (_, i) => [`${i}.ts`, ""]);
+		for (const more of [Object.fromEntries(many), { [`${"a/".repeat(100_000)}b.ts`]: "" }]) {
+			const page = crafted(carrying({ "page.mdx": "# Hi\n", ...more }));
+			expect(await refusal(page, "-o", into)).toContain("over 2000, more than a page carries");
+		}
+		expect(existsSync(into)).toBe(false);
+	});
+
 	test("only the one element pack writes is read", async () => {
 		const source = carrying({ "page.mdx": "# Hi\n" });
 		const into = join(mkdtempSync(dir.path("one-")), "in");

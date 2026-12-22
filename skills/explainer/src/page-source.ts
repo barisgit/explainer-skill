@@ -27,6 +27,8 @@ import { VERSION } from "./paths.ts";
 const FORMAT = 1;
 /** The most a page's source may come to, unpacked: a small file can hold far more than a disk does. */
 const MAX_BYTES = 100 * 1024 * 1024;
+/** The most files and folders it may have, which take room and time however little they hold. */
+const MAX_ENTRIES = 2000;
 
 /** What the element holds, as plain JSON: enough to say which kit reads the rest, which is Source as JSON, compressed. */
 interface Envelope {
@@ -70,17 +72,26 @@ const UNSAFE_PART = /^$|^\.|[:\\\p{Cc}\p{Cf}\u2028\u2029]/u;
 /** The longest name the usual file systems take, in bytes. */
 const MAX_NAME = 255;
 
-/** Why these files cannot be a source, to `pack` and `unpack` alike: a path some system would not take, or too many bytes. */
-function filesProblem(files: Map<string, Buffer>): string | undefined {
+/** Why some system would not take `path` as it is. */
+function pathProblem(path: string): string | undefined {
+	const parts = path.split("/");
+	if (parts.some((part) => UNSAFE_PART.test(part))) {
+		return `the path ${quoted(path)} leaves its directory or has a name that starts with a dot or holds a colon, a backslash or an invisible character`;
+	}
+	return parts.some((part) => Buffer.byteLength(part) > MAX_NAME)
+		? `the path ${path.slice(0, 40)}... has a name of over ${MAX_NAME} bytes`
+		: undefined;
+}
+
+/** Why some system would not take these paths together, or why no source has as many. */
+function pathsProblem(paths: Iterable<string>): string | undefined {
 	const taken = new Map<string, string>();
-	for (const path of files.keys()) {
+	for (const path of paths) {
+		const problem = pathProblem(path);
+		if (problem) {
+			return problem;
+		}
 		const parts = path.split("/");
-		if (parts.some((part) => UNSAFE_PART.test(part))) {
-			return `the path ${quoted(path)} leaves its directory or has a name that starts with a dot or holds a colon, a backslash or an invisible character`;
-		}
-		if (parts.some((part) => Buffer.byteLength(part) > MAX_NAME)) {
-			return `the path ${path.slice(0, 40)}... has a name of over ${MAX_NAME} bytes`;
-		}
 		for (const end of parts.keys()) {
 			// A directory's name ends with a slash, so a file and a directory of one name differ too.
 			const name = parts.slice(0, end + 1).join("/") + (end < parts.length - 1 ? "/" : "");
@@ -90,12 +101,23 @@ function filesProblem(files: Map<string, Buffer>): string | undefined {
 				return `${quoted(had)} and ${quoted(name)} cannot both be there on every system`;
 			}
 			taken.set(key, name);
+			if (taken.size > MAX_ENTRIES) {
+				return `its files and folders come to over ${MAX_ENTRIES}, more than a page carries`;
+			}
 		}
 	}
+	return undefined;
+}
+
+/** Why these files cannot be a source, to `pack` and `unpack` alike: their paths, or too many bytes. */
+function filesProblem(files: Map<string, Buffer>): string | undefined {
 	const bytes = [...files.values()].reduce((sum, { length }) => sum + length, 0);
-	return bytes > MAX_BYTES
-		? `its files come to ${megabytes(bytes)}, over the ${megabytes(MAX_BYTES)} a page carries`
-		: undefined;
+	return (
+		pathsProblem(files.keys()) ??
+		(bytes > MAX_BYTES
+			? `its files come to ${megabytes(bytes)}, over the ${megabytes(MAX_BYTES)} a page carries`
+			: undefined)
+	);
 }
 
 /** The files the page holds in base64 data: URIs, by digest: `pack` and `unpack` read them the same way, so a reference is exact. */

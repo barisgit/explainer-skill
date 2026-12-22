@@ -386,6 +386,19 @@ describe("what a page may name, and still carry its source", () => {
 		},
 	);
 
+	test("a page of more files than a source carries packs without it and says so", async () => {
+		const root = mkdtempSync(dir.path("many-"));
+		const names = Array.from({ length: 2001 }, (_, i) => `./n/${i}.ts`);
+		writeTree(root, {
+			"page.mdx": 'import "./all.ts";\n\n# Hi\n',
+			"all.ts": names.map((name) => `import "${name}";\n`).join(""),
+			...Object.fromEntries(names.map((name) => [name, ""])),
+		});
+		const { html, stdout } = await packed(join(root, "page.mdx"));
+		expect(html).not.toContain("explainer-source");
+		expect(stdout).toContain("its files and folders come to over 2000, more than a page carries");
+	});
+
 	test("a module written in the import itself is no file, with the source and without", async () => {
 		const page = dir.write(
 			"virtual/page.mdx",
