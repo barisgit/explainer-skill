@@ -25,7 +25,6 @@
 - A written Question's model answer starts under its summary's text.
 - Expand all clears the figure, caption or box that holds the section's first fold.
 - A focused slider's ring goes round its bar and clears the caption; the whole box still takes a click. The rings of a captioned field and a facet clear theirs too.
-- Code in a figure keeps its inset from the edge of its box.
 - On a phone, a wide flowchart or state diagram whose groups set their own `direction` turns whichever directions make it fit: its own, the groups' or both. Turning both could leave the phone copy twice as wide as the screen.
 - A `Sim`'s figure is as wide as its canvas, so its Play row and caption start where a tall drawing does. Its sliders stand centred under the canvas, at most 24rem each, instead of at the figure's start edge; ones that wrap keep equal columns, with a choice among them too.
 - `<section class="minor">` without a heading starts where the text does, with no empty heading column.
