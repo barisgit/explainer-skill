@@ -29,7 +29,7 @@ const HEADINGS = "h1, h2, h3, h4, h5, h6";
 /** Where an h3 starts no topic: a fold, as in the contents rail, and a figure, whose title it is. */
 const NO_TOPIC = `details, figure, .fig, ${VISUAL}, ${CHROME}`;
 
-/** Blocks that stand side by side: a figure in one is in sight of every topic in it. */
+/** Blocks that stand side by side: a figure in one is in sight of the words in it. */
 const SIDE_BY_SIDE = ".beside, .cols";
 
 /** What one heading covers: a section, or in a section grouped by ### headings one topic, or what stands before the first. */
@@ -73,16 +73,16 @@ export const READING_JS = `(() => {
 		return found.get(opens);
 	};
 	for (const s of document.querySelectorAll("section")) if (s.getClientRects().length && !folded(s)) for (const el of [s, ...topicsOf(s)]) register(el);
+	// Everything in a row with a figure, which the words there have in sight and those before the row have not.
+	const beside = new Set();
 	// A box a pixel wide is no figure; neither is an icon.
 	for (const el of document.querySelectorAll(visual)) {
 		const r = el.getBoundingClientRect();
 		if (r.width >= 48 && r.height >= 32 && getComputedStyle(el).visibility === "visible" && !folded(el)) {
 			const row = el.closest(${JSON.stringify(SIDE_BY_SIDE)});
-			const beside = row ? topicsOf(row.closest("section") ?? row).filter((h) => row.contains(h)) : [];
-			for (const seer of [el, ...(row ? [row] : []), ...beside]) {
-				const part = register(seer);
-				if (part) part.visual = true;
-			}
+			if (row && !beside.has(row)) for (const inRow of [row, ...row.querySelectorAll("*")]) beside.add(inRow);
+			const part = register(el);
+			if (part) part.visual = true;
 		}
 	}
 	const styles = new Map();
@@ -122,6 +122,7 @@ export const READING_JS = `(() => {
 		loadWords += words;
 		firstScreenWords += (words * rects.filter((r) => shows(r, view)).length) / rects.length;
 		const section = register(el);
+		if (section && beside.has(el)) section.visual = true;
 		if (section && !el.closest(bareSkip)) section.words += words;
 	}
 	const parts = [...found].sort(([a], [b]) => (follows(a, b) ? -1 : 1));

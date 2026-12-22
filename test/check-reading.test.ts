@@ -116,20 +116,43 @@ ${words(200)}
 
 </figure>
 </div>
+
+## Wall before a row
+
+${words(200)}
+
+<div class="beside">
+<div>
+
+### Read there
+
+${words(30)}
+
+</div>
+<figure class="fig">
+
+| Part | Use |
+|---|---|
+| B | 4 |
+
+</figure>
+</div>
 `;
 
 test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
 	const page = await packedMdx(dir, "grouped", GROUPED);
 	const { stdout } = await runCli(["check", page, "--view", "none"]);
 
-	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both.
+	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both, and
+	// one beside the topic that follows a wall is not in sight of the wall.
 	expect(warned(stdout).map((w) => w.trim().split(" words")[0])).toEqual([
 		'section 1 "Costs", before its first topic, has 200',
 		'section 1 "Costs", topic 2 "Rent" has 200',
+		'section 4 "Wall before a row", before its first topic, has 200',
 	]);
-	expect(stdout).toContain(", 3 sections\n");
+	expect(stdout).toContain(", 4 sections\n");
 	expect(stdout).toContain(
-		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200\n",
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30\n",
 	);
 }, 90_000);
 
