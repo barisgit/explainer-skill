@@ -222,6 +222,27 @@ ${words(40)}
 
 </div>
 </div>
+
+## Wall before a row in a row
+
+${words(200)}
+
+<div class="cols">
+<div class="cols">
+
+| Part | Use |
+|---|---|
+| F | 8 |
+
+</div>
+<div>
+
+### Read beside the inner row
+
+${words(40)}
+
+</div>
+</div>
 `;
 
 test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
@@ -229,8 +250,8 @@ test("check counts each ### topic, and the text before the first, on its own (#2
 	const { stdout } = await runCli(["check", page, "--view", "none"]);
 
 	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both, and
-	// one beside the topic that follows a wall, on either side of it, is not in sight of the wall, whatever
-	// stands in the row with it: its caption, or a lead before the topic. A topic that starts beside a figure keeps it past the row.
+	// one beside the topic that follows a wall, on either side of it, is not in sight of the wall, whatever stands in the row
+	// with it (its caption, a lead before the topic), nor when it has a row of its own there. A topic that starts beside a figure keeps it past the row.
 	expect(warned(stdout).map((w) => w.trim().split(" words")[0])).toEqual([
 		'section 1 "Costs", before its first topic, has 200',
 		'section 1 "Costs", topic 2 "Rent" has 200',
@@ -238,10 +259,11 @@ test("check counts each ### topic, and the text before the first, on its own (#2
 		'section 5 "Wall before a figure", before its first topic, has 200',
 		'section 7 "Wall before a lead", before its first topic, has 200',
 		'section 8 "Words in a plain box", before its first topic, has 200',
+		'section 9 "Wall before a row in a row", before its first topic, has 200',
 	]);
-	expect(stdout).toContain(", 8 sections\n");
+	expect(stdout).toContain(", 9 sections\n");
 	expect(stdout).toContain(
-		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 205, 240, 200, 40, 203, 200, 200, 40\n",
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 205, 240, 200, 40, 203, 200, 200, 40, 200, 40\n",
 	);
 }, 90_000);
 
