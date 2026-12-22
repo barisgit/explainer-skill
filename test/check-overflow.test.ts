@@ -48,9 +48,9 @@ test("check names the box whose own content makes the page too wide, not the box
 	expect(await culpritsOf(TOKEN)).toBe("body (its content runs past its box: let it wrap)");
 	expect(
 		await culpritsOf(
-			`<p id="kept" style="overflow:hidden">${TOKEN}</p><p>In <code id="key">${TOKEN}</code></p>`,
+			`<p id="kept" style="overflow:hidden">${TOKEN}</p><p class="hint">In <b><code>${TOKEN}</code></b></p>`,
 		),
-	).toBe("code#key");
+	).toBe("b in p.hint");
 }, 30_000);
 
 test("check names the one wide child of a grid or flex row, not what it stretches or pushes out, and the row when none is (#57)", async () => {

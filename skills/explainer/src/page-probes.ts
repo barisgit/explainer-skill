@@ -40,7 +40,12 @@ const TINY_TEXT_FIX_JS = `(svg, px) => {
  * further. In a grid or a flex row the one child wider than the row stands for those it stretches or pushes out, else the row does.
  */
 const WIDENERS_JS = `(all, vw) => {
-	const name = ${ELEMENT_NAME_JS};
+	const tag = ${ELEMENT_NAME_JS};
+	// A bare "a" or "p" is hard to find: it takes the nearest id or class around it.
+	const name = (el) => {
+		const near = el.id || el.classList.length ? null : el.parentElement.closest("[id], [class]");
+		return tag(el) + (near ? " in " + tag(near) : "");
+	};
 	const folded = ${IN_CLOSED_FOLD_JS};
 	const cuts = (el) => {
 		const s = getComputedStyle(el);
