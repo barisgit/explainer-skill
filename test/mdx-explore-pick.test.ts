@@ -617,3 +617,28 @@ test("a strip of long names shows only texts inside its plot, on desktop and pho
 	const checked = await runCli(["check", output, "--quick"]);
 	expect(checked.stdout).toContain("0 problems, 0 warnings");
 }, 60_000);
+
+test("check --do takes the steps kit Explore names for a slider, a choice, a toggle and the strip under a plot (#182)", async () => {
+	const doc = (await runCli(["kit", "Explore"])).stdout.replace(/\s+/g, " ");
+	expect(doc).toContain("set:#m=0.8 moves a slider");
+	expect(doc).toContain(
+		"a choice, in the row or as the strip under a plot, is radios with ids m-0, m-1, ... (click:#m-1 picks the second); click:#m flips a toggle",
+	);
+	const output = await packedMdx(
+		dir,
+		"steps",
+		`import { Explore } from "kit";
+
+# Steps
+
+<Explore label="Bars" controls={[{ id: "m", label: "M", range: [0, 1, 0.2] }, { id: "k", label: "Kind", choice: ["p", "q"] }, { id: "t", label: "On", toggle: true }, { id: "mon", label: "Month", choice: ["Jan", "Feb"], axis: true }]}
+	frame={(...values) => ({ plot: { categories: ["Jan", "Feb"], series: [{ name: "Made", type: "bar", data: [1, 2] }] }, readout: values.join() })} />
+
+<script dangerouslySetInnerHTML={{ __html: 'addEventListener("change", () => setTimeout(() => { if (document.getElementById("mon-1").checked) throw new Error("now " + document.querySelector("[data-readout]").textContent); }, 100));' }} />
+`,
+	);
+	const steps = ["set:#m=0.8", "click:#k-1", "click:#t", "click:#mon-1"];
+	const args = steps.flatMap((step) => ["--do", step]);
+	const { stdout } = await runCli(["check", output, "--quick", ...args]);
+	expect(stdout).toContain("now 0.8,q,true,Feb");
+}, 30_000);

@@ -382,6 +382,48 @@ describe("Explore readout", () => {
 	}, 30_000);
 });
 
+describe("Explore layout", () => {
+	test("the controls, readout, figure, stats and caption share one start edge, in the column, wide, and in a figure centred by its id (#182)", async () => {
+		const figure = (id: string) =>
+			`<Explore id="${id}" label="Bars" controls={[{ id: "c-${id}", label: "Set", choice: ["a", "b"] }]} base={{ caption: "Two sets." }} frame={(c) => ({ readout: "Set " + c, stats: { Total: "3" }, plot: { categories: ["x", "y"], series: [{ name: "Count", type: "bar", data: [1, 2] }] } })} />`;
+		dir.write("centred.css", "#centred { max-inline-size: 20rem; margin-inline: auto; }\n");
+		const { output } = await pack(
+			"edges",
+			`import { Explore } from "kit";
+import "./centred.css";
+
+# Edges
+
+${figure("column")}
+
+<div class="wide">
+
+${figure("stage")}
+
+</div>
+
+${figure("centred")}
+`,
+		);
+		const edges = `["column", "stage", "centred"].map((id) => {
+			const fig = document.getElementById(id);
+			const start = (el) => el.getBoundingClientRect().left;
+			const parts = [".controls", "[data-readout]", ".chart", ".stats", "figcaption"].map((part) => start(fig.querySelector(part)));
+			const box = fig.getBoundingClientRect();
+			const around = fig.parentElement.getBoundingClientRect();
+			return { off: parts.map((x) => Math.round(Math.abs(x - box.left))), aside: Math.round(Math.abs(box.left + box.width / 2 - around.left - around.width / 2)) };
+		})`;
+		for (const viewport of WIDTHS) {
+			const found = await inPage(output, (cdp) => cdp.evaluate<object[]>(edges), viewport);
+			expect(found).toEqual([
+				expect.objectContaining({ off: [0, 0, 0, 0, 0] }),
+				expect.objectContaining({ off: [0, 0, 0, 0, 0] }),
+				{ off: [0, 0, 0, 0, 0], aside: 0 },
+			]);
+		}
+	}, 30_000);
+});
+
 describe("Explore control rows", () => {
 	test("four short toggles stay in one row, in order, on a phone", async () => {
 		const bits = [3, 2, 1, 0]

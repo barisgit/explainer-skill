@@ -38,7 +38,7 @@
 - An Explore's frame can name the controls that do not apply to it: `disabled: kind === "am" ? [] : ["m"]`. They stay in place, dimmed and out of Tab's way, keep their value, and leave the line of chosen values and the reply. With `Controls`, a control is off once no figure uses it. `pack` fails on an id no control has and on a control that would switch itself off (#283).
 - A choice in Explore or Controls takes `[["0.5", "Half"], ["1", "Full"]]` to keep the order you write. For a map that mixes whole-number keys with others, which JavaScript reorders, `pack` prints the pairs to write. A value listed twice now fails (#280).
 - Long names under an Explore's columns no longer run past the plot; the picked name stands whole in the key (#242).
-- `check --do set:` on a disabled control is a problem.
+- `kit Explore` says what `check --do` clicks for each kind of control, the strip under a plot included, and that a figure is centred through its `id`, so its readout and caption move with it (#182). `check --do set:` on a disabled control is a problem.
 - A slider and a toggle in one row no longer make `check` report content cut off on a phone.
 
 ## v0.25.0

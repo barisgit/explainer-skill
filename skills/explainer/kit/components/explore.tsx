@@ -10,7 +10,8 @@
                                  picked column framed and the legend its key (its name and each series' value); a
                                  mouse over a column shows its frame and key until it leaves, and a click picks it
        toggle: true              a switch, off then on; value: true starts it on
-     In check --do: set:#m=0.8 moves a slider; a choice is radios with ids m-0, m-1, ... (click:#m-1 picks the second); click:#m flips a toggle.
+     In check --do: set:#m=0.8 moves a slider; a choice, in the row or as the strip under a plot, is radios with ids m-0, m-1, ...
+     (click:#m-1 picks the second); click:#m flips a toggle.
      frame     (...values) => what the figure shows, given the controls' values in order (a number, a text, true or false), as an
                object of these keys ({ plot }, { chart }, { readout }), never a bare option:
        plot     a Plot option (kit Plot), or chart, a Chart option (kit Chart): (m) => ({ chart: { xAxis: {...}, series: [...] } })
@@ -27,7 +28,8 @@
                 control decide it: pack fails when a control's own value would switch it off
      base      what every frame shares (axes, colours, the caption); a frame's keys merge over it
      label     the figure's accessible name
-     class     more classes on the plot or chart, e.g. "tall"
+     class     more classes on the plot or chart alone, e.g. "tall"
+     id        the figure's own id: to make it narrower or centre it, style #id, so its readout and caption move with it
      height    the plot or chart's height, as in kit Chart: "clamp(16rem, 34vw, 21rem)"
    Where frame runs: exported from a module whose first line is "use client", it ships and runs in the browser on each change
    (base is then JSON); use that for sliders over model curves. Otherwise pack calls it for every combination and the page
