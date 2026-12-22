@@ -883,25 +883,36 @@ ${pageContract({
 	expect(await packAndRun(dir, "treemap-contrast", page, { widths: [DESKTOP] })).toEqual([]);
 }, 30_000);
 
-test("a treemap's top tiles take the muted fill live as pack drew them, unless the author set a colour", async () => {
+const PALETTE = ["var(--info-soft)", "var(--ok-soft)"];
+
+test("a treemap's tiles take the muted fill live as pack drew them, unless the author set a colour or a palette", async () => {
 	const output = await packedMdx(dir, "treemap-fills", WITH_CHART);
 	const data = [
 		{ name: "One", value: 3 },
 		{ name: "Two", value: 2 },
 		{ name: "Group", children: [{ name: "Inner", value: 1 }] },
 	];
-	const cases: [string, object, string[]][] = [
+	const cases: [name: string, series: object, tiles: string[], option?: object][] = [
 		["plain", {}, ["sunken", "sunken", "sunken"]],
+		["the option's palette", {}, ["info-soft", "ok-soft", "info-soft"], { color: PALETTE }],
+		[
+			"a media option's palette",
+			{},
+			["info-soft", "ok-soft", "info-soft"],
+			{ media: [{ query: { minWidth: 0 }, option: { color: PALETTE } }] },
+		],
+		[
+			"the series' colours over the option's",
+			{ color: ["var(--bad-soft)"] },
+			["bad-soft", "bad-soft", "bad-soft"],
+			{ color: PALETTE },
+		],
 		[
 			"levels without a colour",
 			{ levels: [{ itemStyle: { gapWidth: 4 } }] },
 			["sunken", "sunken", "sunken"],
 		],
-		[
-			"the series' colours",
-			{ color: ["var(--info-soft)", "var(--ok-soft)"] },
-			["info-soft", "ok-soft", "info-soft"],
-		],
+		["the series' colours", { color: PALETTE }, ["info-soft", "ok-soft", "info-soft"]],
 		[
 			"the series' item colour",
 			{ itemStyle: { color: "var(--info-soft)" } },
@@ -914,8 +925,8 @@ test("a treemap's top tiles take the muted fill live as pack drew them, unless t
 		],
 	];
 	const drawer = pageDrawer("en", []);
-	for (const [name, extra, tokens] of cases) {
-		const option = { series: [{ type: "treemap", data, ...extra }] };
+	for (const [name, extra, tokens, root = {}] of cases) {
+		const option = { ...root, series: [{ type: "treemap", data, ...extra }] };
 		const live = await inPage(output, (cdp) =>
 			cdp.evaluate<string[][]>(
 				`(async () => {
@@ -933,11 +944,26 @@ test("a treemap's top tiles take the muted fill live as pack drew them, unless t
 		);
 		expect([name, live[0], live[1]]).toEqual([name, live[2], live[2]]);
 		const drawn = drawer.chart(option, { classes: ["chart"], id: undefined, height: undefined });
-		for (const token of tokens) {
-			expect([name, drawn?.includes(`fill:var(--${token})`)]).toEqual([name, true]);
-		}
-		expect([name, /fill:var\(--c\d\)/.test(drawn ?? "")]).toEqual([name, false]);
+		// Each copy fills the page's tone under its tiles, then the tiles in the data's order.
+		const [copy = ""] = (drawn ?? "").split("</svg>");
+		const fills = [...copy.matchAll(/<path[^>]* style="[^"]*fill:var\(--([\w-]+)\)/g)].map(
+			(m) => m[1],
+		);
+		expect([name, fills.filter((fill) => fill !== "bg")]).toEqual([name, tokens]);
 	}
+	const updated = await inPage(output, (cdp) =>
+		cdp.evaluate<string[]>(
+			`(async () => {
+			${MADE}
+			const handle = await made({ color: ["#112233"], series: [{ type: "treemap", data: ${JSON.stringify(data)} }] });
+			handle.set({ color: ["#ee1100", "#2200ff"] });
+			const tiles = handle.chart.getModel().getSeriesByIndex(0).getData();
+			return ["One", "Two", "Inner"].map((name) => tiles.getItemVisual(tiles.indexOfName(name), "style").fill);
+		})()`,
+			true,
+		),
+	);
+	expect(updated).toEqual(["#ee1100", "#2200ff", "#ee1100"]);
 }, 60_000);
 
 test("a sunburst's rings part in the tone under them, not ECharts' white", () => {

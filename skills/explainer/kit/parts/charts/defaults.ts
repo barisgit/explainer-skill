@@ -87,39 +87,42 @@ window.ChartsDefaults = (() => {
 	/**
 	 * A treemap's tile colours, written on the series, whose inner tiles take them, and on its first level, whose top tiles do:
 	 * ECharts fills those from the page's palette unless a level names a colour, whatever the series says, and the ink on them is
-	 * only legible on the muted fill. The series' own colours come first; levels where the author set a colour stay as they are, and
-	 * so does an override that touches neither.
+	 * only legible on the muted fill. The series' own colour comes first, then its palette, then the option's; levels where the
+	 * author set a colour stay as they are, and an override that touches none of these leaves the tiles alone.
 	 */
-	function tileLevels(s: Item, base: Item): Item {
-		if (!["type", "levels", "color", "itemStyle"].some((key) => key in s)) {
+	function tileLevels(s: Item, base: Item, palette: Palette): Item {
+		if (!(palette.own || ["type", "levels", "color", "itemStyle"].some((key) => key in s))) {
 			return {};
 		}
 		const { levels, color } = { ...base, ...s };
+		const fill = objectAt(s, "itemStyle").color ?? objectAt(base, "itemStyle").color;
+		const own = [fill ?? color ?? palette.colours ?? "var(--sunken)"].flat();
 		const list = Array.isArray(levels) ? levels : [];
 		const coloursSet = (level: unknown) =>
 			isObject(level) &&
 			(objectAt(level, "itemStyle").color || (level.color && level.color !== "none"));
-		if (list.some(coloursSet)) {
-			return {};
-		}
-		const fill = objectAt(s, "itemStyle").color ?? objectAt(base, "itemStyle").color;
-		const own = Array.isArray(color) ? color : [fill ?? "var(--sunken)"];
-		return { color: own, levels: [{ ...list[0], color: own }, ...list.slice(1)] };
+		return list.some(coloursSet)
+			? { color: own }
+			: { color: own, levels: [{ ...list[0], color: own }, ...list.slice(1)] };
 	}
 
+	/** The option's palette at its series, and whether the part of the option that holds them (a media option) sets its `own`. */
+	type Palette = { colours: unknown; own: boolean };
+	const isTreemap = (s: unknown, base?: unknown) =>
+		((isObject(s) ? s.type : undefined) ?? (isObject(base) ? base.type : undefined)) === "treemap";
+
 	/** A treemap's series with its accent tiles' labels and its top tiles' colour; any other as it is. */
-	const labelled = (s: Item, base: Item = {}): Item =>
-		(s.type ?? base.type) === "treemap"
+	const labelled = (s: Item, palette: Palette, base: Item = {}): Item =>
+		isTreemap(s, base)
 			? {
 					...s,
 					...("data" in s && { data: accentLabels(s.data) }),
-					...tileLevels(s, base),
+					...tileLevels(s, base, palette),
 				}
 			: s;
 
 	/** Data whose generated labels must be rebuilt rather than merged into a previous draw's labels. */
-	const treemapData = (s: Item, base: unknown) =>
-		(s.type ?? (isObject(base) ? base.type : undefined)) === "treemap" ? s.data : null;
+	const treemapData = (s: Item, base: unknown) => (isTreemap(s, base) ? s.data : null);
 
 	/** `s` with what the kit generated (`extra`) under it: style objects merged key by key, other keys only where `s` has none. */
 	const styled = (s: Item, extra: Item): Item => ({
@@ -216,7 +219,7 @@ window.ChartsDefaults = (() => {
 	}
 
 	/** A list of series with the kit's defaults; `over` is the list it overrides (a media option's over its baseOption's). */
-	function series(list: unknown[], option: Item, sides: Sides, over?: unknown[]) {
+	function series(list: unknown[], option: Item, sides: Sides, palette: Palette, over?: unknown[]) {
 		const at = over ? places(over, list) : [];
 		let added = over?.length ?? 0;
 		return list.map((s, i) => {
@@ -224,14 +227,15 @@ window.ChartsDefaults = (() => {
 				return s;
 			}
 			if (!over) {
-				return marked(styled(labelled(s), generated(s, i)), option, sides.get(i) ?? new Set());
+				const drawn = styled(labelled(s, palette), generated(s, i));
+				return marked(drawn, option, sides.get(i) ?? new Set());
 			}
-			return overridden(s, over[at[i] ?? -1], at[i] ?? added++);
+			return overridden(s, over[at[i] ?? -1], at[i] ?? added++, palette);
 		});
 	}
 
 	/** An override's styling uses its matched base series and palette slot. */
-	function overridden(s: Item, inherited: unknown, slot: number): Item {
+	function overridden(s: Item, inherited: unknown, slot: number, palette: Palette): Item {
 		// An override: the kit's styling where it differs from what the base series gets, solid where a dash goes.
 		const base = isObject(inherited) ? inherited : {};
 		const was = generated(base, slot);
@@ -245,20 +249,26 @@ window.ChartsDefaults = (() => {
 		);
 		const dropped =
 			"lineStyle" in was && !("lineStyle" in now) && !("type" in objectAt(s, "lineStyle"));
-		return styled(labelled(s, base), dropped ? { lineStyle: { type: "solid" } } : now);
+		return styled(labelled(s, palette, base), dropped ? { lineStyle: { type: "solid" } } : now);
 	}
 
 	type Sides = ReadonlyMap<number, ReadonlySet<number>>;
 	const listOf = (value: unknown) =>
 		Array.isArray(value) ? value : isObject(value) ? [value] : undefined;
-	/** A component's series with the defaults, as a list or the one series it was. */
+	/**
+	 * A component's series with the defaults, as a list or the one series it was. One that overrides the palette alone gets an
+	 * empty override for each series, for the treemaps among them to take it.
+	 */
 	function withSeries(component: Item, root: Item, sides: Sides, over?: unknown[]): Item {
-		const list = listOf(component.series);
+		const palette = { colours: component.color ?? root.color, own: "color" in component };
+		const repainted =
+			palette.own && over?.some((s) => isTreemap(s)) ? over.map(() => ({})) : undefined;
+		const list = listOf(component.series) ?? repainted;
 		if (!list) {
 			return component;
 		}
-		const done = series(list, root, sides, over);
-		return { ...component, series: Array.isArray(component.series) ? done : done[0] };
+		const done = series(list, root, sides, palette, over);
+		return { ...component, series: isObject(component.series) ? done[0] : done };
 	}
 
 	const settings = (option: ChartOption): ChartOption =>

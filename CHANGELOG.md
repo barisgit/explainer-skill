@@ -11,7 +11,7 @@
 - Compact vertical Mermaid chains scroll each caption alongside its node when the steps match one-to-one and fit. Other layouts keep their pinned figures.
 - Play, Pause, Reset and Copy icons stay centred even with a translated label inside the button.
 - Tall Mermaid diagrams and schematics in a scrolly Stepper shrink to fit the pinned area down to their readable minimum. If the drawing still needs vertical scrolling inside the pin, `check` warns (#366).
-- A treemap's top tiles take the one muted fill its labels are legible on; they took the series palette. A `color` list, an `itemStyle.color` or a level's colour of yours wins. A sunburst's rings part in the page's tone instead of white.
+- A treemap's top tiles take the one muted fill its labels are legible on; they took the series palette. Your `itemStyle.color`, a level's colour, or a `color` list on the series or the option wins, in that order. A sunburst's rings part in the page's tone instead of white.
 - `look: instrument` draws its corner marks only on a diagram's screen, which keeps a margin for them; on a chart, plot or Sim they ran through legends and labels. A `.scrolly` has no plate behind its text.
 - A code fence, a plain list and a `<select>` straight in a figure or `Stepper` keep their own inset: code no longer touches its panel's edge, and bullets are no longer cut off.
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
