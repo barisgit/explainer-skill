@@ -22,7 +22,10 @@ Exit codes: 0 ok, 1 problems found (pack/unpack/check) or no port (serve), 2 usa
 `;
 }
 
-/** Splits the arguments after the command name into positionals and flags; a flag whose spec shows `<value>` consumes the next argument. */
+/**
+ * Splits the arguments after the command name into the command's one argument and its flags; a flag whose spec shows `<value>`
+ * consumes the next argument.
+ */
 function parseArgs(
 	name: string,
 	command: Command,
@@ -48,8 +51,16 @@ function parseArgs(
 		}
 		flags.set(a, [...(flags.get(a) ?? []), ...(value === undefined ? [] : [value])]);
 	}
-	return { args, flags };
+	return args.length > 1 ? { error: tooMany(name, args, flags) } : { args, flags };
 }
+
+/** What to say when a command, which takes one argument, was given several: often words meant as more steps of one --do. */
+const tooMany = (name: string, args: string[], flags: Map<string, string[]>) =>
+	`${name} takes one argument, not ${args.join(", ")}. ${
+		flags.has("--do")
+			? "Each step needs its own --do: --do click:#a --do click:#b"
+			: `Run: ${CLI} ${name} --help`
+	}`;
 
 const [name, ...rest] = process.argv.slice(2);
 if (!name || name === "--help" || name === "-h" || name === "help") {

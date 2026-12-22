@@ -143,6 +143,18 @@ test("check --do key: types a punctuation character, which shares its code point
 	expect(failures).toEqual([]);
 }, 60_000);
 
+test("check with several steps after one --do is a usage error, not a run of the first alone", async () => {
+	const file = dir.write("steps-usage.html", "<!doctype html><title>Steps</title><h1>Steps</h1>");
+	for (const args of [
+		[file, "--do", "click:#a", "click:#b", "reply"],
+		["--do", "click:#a", "click:#b", file],
+	]) {
+		const result = await runCli(["check", ...args]);
+		expect(result.code).toBe(2);
+		expect(result.stderr).toContain("Each step needs its own --do: --do click:#a --do click:#b");
+	}
+});
+
 test("check --do type: or set: without =<value> is a usage error that shows the form", async () => {
 	const file = dir.write("no-value.html", FORM({}));
 

@@ -46,6 +46,7 @@
 - Long names under an Explore's columns no longer run past the plot; the picked name stands whole in the key (#242).
 - `kit Explore` says what `check --do` clicks for each kind of control, the strip under a plot included, and that a figure is centred through its `id`, so its readout and caption move with it (#182). `check --do set:` on a disabled control is a problem.
 - A slider and a toggle in one row no longer make `check` report content cut off on a phone.
+- `check --do a b` is an error, since each step needs its own `--do`; it ran the first step and dropped the rest. The other commands refuse a second argument too.
 
 ## v0.25.0
 
