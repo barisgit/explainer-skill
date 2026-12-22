@@ -4,7 +4,7 @@ import type { Nodes, Root, RootContent } from "mdast";
 import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 import type { MdxjsEsm } from "mdast-util-mdxjs-esm";
 import { PackError } from "../pack-error.ts";
-import type { FileRead } from "../page-files.ts";
+import { type FileRead, isPath } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { esmOf, importsOf, nodesIn, programOf } from "./esm.ts";
 
@@ -53,12 +53,12 @@ function moved(source: string, from: string, to: string) {
 const sourceKey = (source: string, file: string) =>
 	isRelative(source) ? resolve(dirname(file), source) : source;
 
-/** The relative sources a file's imports and re-exports name. */
-const relativeSources = (tree: Root) =>
+/** The files a file's imports and re-exports name, as written: by a relative path, or by one only this machine has. */
+const fileSources = (tree: Root) =>
 	esmOf(tree)
 		.flatMap((node) => programOf(node)?.body ?? [])
 		.flatMap((s) =>
-			"source" in s && typeof s.source?.value === "string" && isRelative(s.source.value)
+			"source" in s && typeof s.source?.value === "string" && isPath(s.source.value)
 				? [s.source.value]
 				: [],
 		);
@@ -346,7 +346,7 @@ const partImports = (tree: Root, file: string) =>
  */
 async function spliceInto(tree: Root, file: string, chain: string[], splice: Splice) {
 	// Joining rewrites them to the page's directory, or drops them.
-	splice.reads.push(...relativeSources(tree).map((spec) => ({ from: file, spec })));
+	splice.reads.push(...fileSources(tree).map((spec) => ({ from: file, spec })));
 	const parts = partImports(tree, file);
 	const gathered: Gathered = { esm: [], warnings: [], files: new Set(), locals: new Set() };
 	if (!parts.size) {

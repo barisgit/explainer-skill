@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { SKILL_ROOT } from "../skills/explainer/src/paths.ts";
@@ -155,6 +155,16 @@ const WITHOUT: [
 		(root) => ({ "talk/page.mdx": importing(join(root, "n.ts")), "n.ts": N }),
 		{},
 		"another machine would not find",
+	],
+	[
+		"names by an absolute path, in a part, a module the page has by a relative one",
+		(root) => ({
+			"talk/page.mdx": `import Intro from "./parts/intro.mdx";\n${importing("./n.ts")}\n<Intro />\n`,
+			"talk/parts/intro.mdx": importing(join(realpathSync(root), "talk/n.ts")),
+			"talk/n.ts": N,
+		}),
+		{},
+		"intro.mdx names /",
 	],
 	[
 		"names the kit by its path",

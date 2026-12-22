@@ -38,7 +38,7 @@ const isKitFile = (file: string) =>
 const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 /** Whether an import names a file by its path, not a package or the kit. */
-const isPath = (spec: string) => RELATIVE.test(spec) || isElsewhere(spec);
+export const isPath = (spec: string) => RELATIVE.test(spec) || isElsewhere(spec);
 
 /** A path as the page or its CSS writes it (`img/a.png`), written as an import would be (`./img/a.png`). */
 export const pathSpec = (path: string) => (isPath(path) ? path : `./${path}`);
