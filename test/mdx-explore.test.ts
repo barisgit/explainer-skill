@@ -447,6 +447,30 @@ describe("Explore control rows", () => {
 		);
 		expect(new Set(tops).size).toBe(1);
 	}, 30_000);
+
+	test("a toggle that fills its row on a phone stays inside the figure wherever it stands, focused too", async () => {
+		const long = (id: string) =>
+			`{ id: "${id}", label: "Show the output measured over the whole of the year beside it", toggle: true }`;
+		const { output } = await pack(
+			"filled",
+			`import { Explore } from "kit";\n\n# Filled\n\n<Explore id="filled" label="Output" controls={[${long("first")}, { id: "kw", label: "Panels", range: [1, 9, 1], value: 4 }, ${long("last")}]} frame={() => ({ readout: "x" })} />\n`,
+		);
+		const phone = WIDTHS[1] as (typeof WIDTHS)[number];
+		const past = `(() => {
+			const row = document.querySelector("#filled .controls");
+			return { row: row.scrollWidth - row.clientWidth, page: document.documentElement.scrollWidth - innerWidth };
+		})()`;
+		const seen = await inPage(
+			output,
+			async (cdp) => [
+				await cdp.evaluate(past),
+				await act(cdp, `document.getElementById("first").focus({ focusVisible: true })`, past),
+				await act(cdp, `document.getElementById("last").focus({ focusVisible: true })`, past),
+			],
+			phone,
+		);
+		expect(seen).toEqual(Array(3).fill({ row: 0, page: 0 }));
+	}, 30_000);
 });
 
 /** A choice of program that sets a state on each package of a list by its ref, written beside the Explore. */

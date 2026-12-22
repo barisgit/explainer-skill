@@ -325,26 +325,26 @@ legend {
 		color: HighlightText;
 	}
 }
-/* A toggle is a box and its text; its label takes the focus ring, padded into the gap beside it. Off, the box is an edge on the
-   field's fill; on, it is filled (in the series' --swatch, else the accent) with its check cut out. */
+/* A toggle is a box and its text; its label takes the focus ring. Off, the box is an edge on the field's fill; on, it is filled
+   (in the series' --swatch, else the accent) with its check cut out. */
 .toggle {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2);
 	min-block-size: var(--control-md);
-	margin-inline: calc(-1 * var(--space-2));
-	padding-inline: var(--space-2);
 	line-height: var(--control-line);
-	border-radius: var(--control-radius);
 	cursor: pointer;
 }
-/* Its end padding stays inside the row it ends, so a row filled by a slider does not run past its figure. */
-.controls > .toggle:last-child {
-	margin-inline-end: 0;
-}
-.toggle:has(> input:focus-visible) {
+/* The ring stands off the text in the gap beside it, where it is ink, not layout: a toggle that fills its row stays inside its
+   figure, whose clip leaves the ring room. */
+.toggle:has(> input:focus-visible)::after {
+	content: "";
+	position: absolute;
+	inset: var(--space-1) 0;
+	border-radius: calc(var(--control-radius) / 2);
 	outline: var(--ring);
-	outline-offset: calc(var(--ring-offset) - var(--space-1));
+	outline-offset: var(--space-1);
 }
 .toggle input {
 	appearance: none;
