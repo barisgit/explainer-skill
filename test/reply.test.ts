@@ -1,6 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
 import {
+	inPage,
 	packAndRun,
+	packedMdx,
 	packHtml,
 	pageAssertion,
 	pageContract,
@@ -640,9 +642,10 @@ test("the reply lists answers with their notes under them, marks defaults, and f
 - Decision 14: no answer
   Note: only a note
   on two lines
+
 Not answered: Also pick; Decision 13`;
 	const contract = pageContract({
-		"the reply holds the answers, notes under their items, and one line for the rest": `(replyButton().click(), document.querySelector(".reply-md").textContent.split("\\n\\n").find((part) => part.startsWith("Answers")) === ${JSON.stringify(answers)})`,
+		"the reply holds the answers, notes under their items, and one line for the rest": `(replyButton().click(), document.querySelector(".reply-md").textContent.includes(${JSON.stringify(`\n${answers}\n\n_Lines`)}))`,
 	});
 	const failures = await packAndRun(dir, "reply-format", SMALL(`${body}`, contract), {
 		widths: [WIDTHS[0] as Viewport],
@@ -655,3 +658,50 @@ Not answered: Also pick; Decision 13`;
 	});
 	expect(failures).toEqual([]);
 }, 60_000);
+
+/** The Answers part of the reply as it is now, in page script. */
+const ANSWERS = `ReplyNotes.markdown().split("\\n\\n_Lines above")[0].split("\\nAnswers\\n")[1] ?? ""`;
+
+test("a choice or question that starts like Markdown reads the same in the rendered reply", async () => {
+	const texts = [
+		"> 5 ms",
+		"# of users",
+		"- 3 dB",
+		"+ 3 dB",
+		"* any",
+		"1. First",
+		"2) Second",
+		"---",
+		"* * *",
+		"```js",
+		"~~~",
+		"[x] done",
+		"-3 dB",
+		"+5 V",
+		"#users",
+		"1.5 kW",
+		"[0, 5)",
+		"< 1 ms",
+	];
+	const output = await packedMdx(
+		dir,
+		"markers",
+		`import { Question } from "kit";
+
+# Markers
+
+<Question name="many" legend="1. Which hold?" multiple checked={${JSON.stringify(texts.map((_, i) => `o${i}`))}} options={${JSON.stringify(Object.fromEntries(texts.map((text, i) => [`o${i}`, text])))}} />
+`,
+	);
+	await inPage(output, async (cdp) => {
+		const answers = await cdp.evaluate<string>(ANSWERS);
+		const items = [...Bun.markdown.html(answers).matchAll(/<li>([^<]*)/g)].map(([, text]) =>
+			text?.trim().replaceAll("&gt;", ">").replaceAll("&lt;", "<"),
+		);
+		expect(items).toEqual(["1. Which hold? (default)", ...texts]);
+		// Only what Markdown would read as a block is escaped.
+		for (const plain of ["-3 dB", "+5 V", "#users", "1.5 kW", "[0, 5)", "< 1 ms"]) {
+			expect(answers.split("\n")).toContain(`  - ${plain}`);
+		}
+	});
+}, 30_000);

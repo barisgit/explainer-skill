@@ -36,6 +36,7 @@
 - A page's title is the text its `#` shows: `# Peak is {PEAK}` gives "Peak is 42 kW", not "Peak is PEAK", and a formula reads as `V_out=(a+b)/2` rather than TeX. A Question named by its heading, the contents rail and tabs read formulas the same way (#301).
 - A page whose only formula appears after a click or in a filled View's record gets the math stylesheet and font (#177).
 - A reply lists several choices one under another, so a comma in a choice's label no longer looks like the next choice. One choice stays on its question's line. In the JSON answers and the `reply` event, several choices are one label a line in `value` instead of comma-separated (#180).
+- In a reply, a choice or question that starts like Markdown (`> 5 ms`, `1. First`) reads the same once rendered. An empty line stands before "Not answered", which rendered into the last answer or its note.
 - `check` counts each `###` topic, and the text before the first, on its own when it warns about long prose without a figure, instead of the whole `##` chapter (#299). In `--json`, `reading.bare` entries name their `place` instead of a `heading`.
 - When a page is wider than the window, `check` names what widens it, the furthest out first: not a clipped table or a table's rows, and also a paragraph with a line that cannot break, which was "unknown" (#57).
 - For a pinned drawing that scrolls sideways in a `.beside` that is already full width, `check` suggests a taller layout instead of the full width, and for a sequence diagram fewer participants or shorter texts (#302).
