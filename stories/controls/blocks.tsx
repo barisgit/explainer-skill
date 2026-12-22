@@ -311,21 +311,24 @@ export const choice = (s: string) => (
 			</Cell>
 		</Row>
 		<Row name="The plot strip under a plot's columns (.plot-strip)">
-			<Cell name="Q2 chosen, Q3 hover, Q4 focus">
-				<div class="plot-strip cx-strip">
-					{["Q1", "Q2", "Q3", "Q4"].map((text, i) => (
-						<label data-force={i === 2 ? "hover" : undefined}>
-							<input
-								type="radio"
-								name={`strip-${s}`}
-								checked={i === 1}
-								data-force={i === 3 ? "focus" : undefined}
-							/>
-							<span class="full">{text}</span>
-						</label>
-					))}
-				</div>
-			</Cell>
+			{[false, true].map((disabled) => (
+				<Cell name={disabled ? "Disabled" : "Q2 chosen, Q3 hover, Q4 focus"}>
+					<div class="plot-strip cx-strip">
+						{["Q1", "Q2", "Q3", "Q4"].map((text, i) => (
+							<label data-force={i === 2 && !disabled ? "hover" : undefined}>
+								<input
+									type="radio"
+									name={`strip-${disabled ? "off" : "on"}-${s}`}
+									checked={i === 1}
+									disabled={disabled}
+									data-force={i === 3 && !disabled ? "focus" : undefined}
+								/>
+								<span class="full">{text}</span>
+							</label>
+						))}
+					</div>
+				</Cell>
+			))}
 		</Row>
 	</>
 );

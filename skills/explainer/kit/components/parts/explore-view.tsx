@@ -19,6 +19,7 @@ import {
 	newControlSet,
 	sharedControls,
 	useControlSet,
+	useUnused,
 } from "./shared-controls.ts";
 
 export type { ExploreControl };
@@ -32,6 +33,8 @@ export interface ExploreFrame {
 	caption?: ComponentChildren;
 	/** A state name per data-ref of the page's own parts, which kit:link.js writes as their data-state; undefined is none. */
 	states?: Record<string, string | undefined>;
+	/** The ids of the controls that do not apply to this frame. */
+	disabled?: readonly string[];
 }
 
 /** A control's value as the frame function gets it: a range's number, a choice's text, a toggle's true or false. */
@@ -96,14 +99,16 @@ function declaration(
 		: undefined;
 }
 
-/** The control's markup; `set` takes the index of the value the reader chose. */
+/** The control's markup, natively disabled when it does not apply; `set` takes the index of the value the reader chose. */
 function Control({
 	control,
 	value,
+	disabled,
 	set,
 }: {
 	control: ExploreControl;
 	value: number;
+	disabled: boolean;
 	set: (value: number) => void;
 }) {
 	const { id, label } = control;
@@ -118,6 +123,7 @@ function Control({
 				step={step}
 				value={(min + value * step).toFixed(digits)}
 				text={texts[value] ?? ""}
+				disabled={disabled}
 				onInput={(v) => {
 					const i = Math.round((v - min) / step);
 					set(Math.min(Math.max(i, 0), texts.length - 1));
@@ -133,6 +139,7 @@ function Control({
 				texts={control.choice}
 				values={control.values}
 				value={value}
+				disabled={disabled}
 				onChange={set}
 			/>
 		);
@@ -143,6 +150,7 @@ function Control({
 				type="checkbox"
 				id={id}
 				checked={value === 1}
+				disabled={disabled}
 				onChange={(e) => set(e.currentTarget.checked ? 1 : 0)}
 			/>
 			<span>{label}</span>
@@ -151,17 +159,19 @@ function Control({
 }
 
 /**
- * The controls' row; `set` takes the control's index and the index of the value the reader chose. A control `elsewhere` (an
- * axis choice its plot shows under its columns) is left out, and so is a row left with none.
+ * The controls' row, those whose id is in `off` disabled; `set` takes the control's index and the index of the value the reader
+ * chose. A control `elsewhere` (an axis choice its plot shows under its columns) is left out, and so is a row left with none.
  */
 export function ControlRow({
 	controls,
 	values,
+	off,
 	set,
 	elsewhere,
 }: {
 	controls: ExploreControl[];
 	values: number[];
+	off: readonly string[];
 	set: (c: number, value: number) => void;
 	elsewhere?: number;
 }) {
@@ -172,7 +182,12 @@ export function ControlRow({
 		<div class="controls">
 			{controls.map((control, c) =>
 				c === elsewhere ? null : (
-					<Control control={control} value={values[c] ?? 0} set={(v) => set(c, v)} />
+					<Control
+						control={control}
+						value={values[c] ?? 0}
+						disabled={off.includes(control.id)}
+						set={(v) => set(c, v)}
+					/>
 				),
 			)}
 		</div>
@@ -191,12 +206,14 @@ export interface ExplorePick {
 
 /**
  * A plot whose categories an axis choice picks: the choice's value as its `pick`, and what lets the reader pick on it. Where the
- * Explore shows its own controls the choice is a strip under the columns, which takes the place of their names.
+ * Explore shows its own controls the choice is a strip under the columns, which takes the place of their names. A choice that
+ * does not apply (`unused`) picks no column (-1, which keeps the key's room, so the plot stays where it is).
  */
 function picked(
 	plot: PlotOption,
 	controls: ExploreControl[],
 	values: number[],
+	unused: readonly string[],
 	choose: (c: number, value: number) => void,
 	shows: boolean,
 ): { plot: PlotOption; pick?: ExplorePick } {
@@ -205,14 +222,22 @@ function picked(
 	if (!(control && "choice" in control)) {
 		return { plot };
 	}
+	const at = values[c] ?? 0;
+	const disabled = unused.includes(control.id);
 	const strip = shows && {
 		id: control.id,
 		label: control.label,
 		texts: control.choice,
 		values: control.values,
+		at,
+		disabled,
 	};
 	return {
-		plot: { ...plot, pick: values[c] ?? 0, ...(strip && { x: { ...plot.x, labels: false } }) },
+		plot: {
+			...plot,
+			pick: disabled ? -1 : at,
+			...(strip && { x: { ...plot.x, labels: false } }),
+		},
 		pick: { choose: (i) => choose(c, i), ...(strip && { strip }) },
 	};
 }
@@ -231,12 +256,40 @@ function useFrame(data: ExploreData, controls: ExploreControl[], values: number[
 }
 
 /**
- * What the chosen values say, in control order: a choice's or range's text, a toggle's label while it is on. A range's text
- * follows its label, since a number alone says nothing. When that leaves nothing (every control a toggle, all off), the line
- * says each is `off`.
+ * The ids `disabled` names, less any control whose own move switched it off: it stays on from then, so the reader can go back.
+ * Pack refuses such a frame, but of a frame function with many combinations it sees a sample.
  */
-function chosenTexts(controls: ExploreControl[], values: number[], off: string): string[] {
+function useReversible(
+	controls: ExploreControl[],
+	values: number[],
+	disabled: readonly string[],
+): readonly string[] {
+	const [seen] = useState(() => ({ values, disabled, kept: new Set<string>() }));
+	const [moved, ...others] = controls.filter((_, c) => values[c] !== seen.values[c]);
+	if (moved && !others.length && disabled.includes(moved.id) && !seen.disabled.includes(moved.id)) {
+		seen.kept.add(moved.id);
+	}
+	seen.values = values;
+	seen.disabled = disabled;
+	return disabled.filter((id) => !seen.kept.has(id));
+}
+
+/**
+ * What the chosen values say, in control order, those of `unused` controls left out: a choice's or range's text, a toggle's label
+ * while it is on. A range's text follows its label, since a number alone says nothing. When that leaves nothing (every control a
+ * toggle, all off), the line says each is `off`.
+ */
+function chosenTexts(
+	controls: ExploreControl[],
+	values: number[],
+	unused: readonly string[],
+	off: string,
+): string[] {
+	const applies = ({ id }: ExploreControl) => !unused.includes(id);
 	const texts = controls.flatMap((control, c) => {
+		if (!applies(control)) {
+			return [];
+		}
 		const value = values[c] ?? 0;
 		if ("range" in control) {
 			return [`${control.label} ${control.range.texts[value]}`];
@@ -246,7 +299,7 @@ function chosenTexts(controls: ExploreControl[], values: number[], off: string):
 		}
 		return value === 1 ? [control.label] : [];
 	});
-	return texts.length > 0 ? texts : controls.map(({ label }) => `${label} ${off}`);
+	return texts.length > 0 ? texts : controls.filter(applies).map(({ label }) => `${label} ${off}`);
 }
 
 /**
@@ -258,16 +311,18 @@ function ControlsState({
 	use,
 	controls,
 	values,
+	unused,
 	off,
 	under,
 }: {
 	use: string;
 	controls: ExploreControl[];
 	values: number[];
+	unused: readonly string[];
 	off: string;
 	under: boolean;
 }) {
-	const texts = chosenTexts(controls, values, off);
+	const texts = chosenTexts(controls, values, unused, off);
 	return (
 		<p class="controls-state" data-under={under ? "" : undefined}>
 			<a href={`#${anchorOf(use)}`}>
@@ -296,7 +351,7 @@ function useControls(data: ExploreData) {
 		return shared;
 	});
 	const [values, choose] = useControlSet(set);
-	return { controls: set.controls, values, choose, shows: !("use" in data) };
+	return { set, values, choose, shows: !("use" in data) };
 }
 
 /**
@@ -310,12 +365,16 @@ export function ExploreView({
 	data: ExploreData;
 	figure?: (option: PlotOption | ChartOption, pick?: ExplorePick) => JSX.Element;
 }) {
-	const { controls, values, choose, shows } = useControls(data);
+	const { set, values, choose, shows } = useControls(data);
+	const { controls } = set;
 	const frame = useFrame(data, controls, values);
+	const unused = useReversible(controls, values, frame.disabled ?? []);
+	// Its own controls follow this frame; a Controls' are off once no figure uses them.
+	useUnused(shows ? undefined : set, unused);
 	// Precomputed texts are HTML pack rendered; a frame function's are text or JSX.
 	const content = (text: ComponentChildren) =>
 		"frame" in data ? { children: text } : { dangerouslySetInnerHTML: { __html: String(text) } };
-	const shown = frame.plot && picked(frame.plot, controls, values, choose, shows);
+	const shown = frame.plot && picked(frame.plot, controls, values, unused, choose, shows);
 	const option = shown?.plot ?? frame.chart;
 	return (
 		<figure class="fig" id={data.id} data-ref-states={declaration(data.stated, frame.states)}>
@@ -324,6 +383,7 @@ export function ExploreView({
 					use={data.use}
 					controls={controls}
 					values={values}
+					unused={unused}
 					off={data.off}
 					under={data.under === true}
 				/>
@@ -332,6 +392,7 @@ export function ExploreView({
 				<ControlRow
 					controls={controls}
 					values={values}
+					off={unused}
 					set={choose}
 					{...(shown?.pick?.strip && { elsewhere: axisOf(controls) })}
 				/>

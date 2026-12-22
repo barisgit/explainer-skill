@@ -16,6 +16,7 @@
    "(default)", and every one with nothing chosen and no note is left out of the list and named in one line, "Not answered: a; b".
    An option whose label holds an element with data-recommended is the page's recommendation: an answer that is it is marked
    "(recommended)". With two or more questions (fieldset hosts) the bar says how many the reader answered.
+   A disabled control (one an Explore's frame says does not apply) is left out.
    Notes come from selected text and clicks on [data-ref] parts
    (kit link refs, Mermaid node ids); Enter on a focused ref opens its note. Refs in the text are made focusable and marked
    is-annotatable (a faint underline), also those rendered later. An aria-label names a note target explicitly; otherwise a tree
@@ -249,7 +250,8 @@
 					host.querySelector("legend")?.textContent ||
 					"",
 			);
-			return groups.map((cs, i) => {
+			const applying = groups.filter((cs) => cs.some((c) => !c.disabled));
+			return applying.map((cs, i) => {
 				// The note belongs to the first group, the one a host with a note field has.
 				const note = i === 0 && noteField ? noteField : undefined;
 				const value = groupValue(cs);

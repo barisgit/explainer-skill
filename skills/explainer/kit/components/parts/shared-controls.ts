@@ -4,7 +4,7 @@
  * island is in one bundle, so the islands of a place (place.ts) reach the same sets; Controls' island declares its set as it
  * renders, before the islands after it in the place.
  */
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { ExploreControl } from "./control.ts";
 import type { Place } from "./place.ts";
 
@@ -14,6 +14,9 @@ export interface ControlSet {
 	start: number[];
 	values: number[];
 	listeners: Set<() => void>;
+	/** What each figure following a Controls says does not apply to it now (its frame's `disabled`), and what no figure uses. */
+	unused: Map<object, readonly string[]>;
+	off: readonly string[];
 }
 
 /** A set starting on `start`: an Explore's own controls, or the set a Controls declares. */
@@ -22,6 +25,8 @@ export const newControlSet = (controls: ExploreControl[], start: number[]): Cont
 	start,
 	values: start,
 	listeners: new Set(),
+	unused: new Map(),
+	off: [],
 });
 
 /** `values` with index `c` replaced by `value`. */
@@ -61,12 +66,43 @@ export function useDeclaredControls(
 	return set;
 }
 
-/** The indices chosen in `set` and the function that chooses one, re-rendering the island on a change. */
-export function useControlSet(set: ControlSet): [number[], (c: number, value: number) => void] {
+/** Notes what `figure` does not use now (undefined: it left the page); a control is off once every figure leaves it unused. */
+function tell(set: ControlSet, figure: object, unused: readonly string[] | undefined) {
+	if (unused) {
+		set.unused.set(figure, unused);
+	} else {
+		set.unused.delete(figure);
+	}
+	const [first = [], ...rest] = set.unused.values();
+	const off = first.filter((id) => rest.every((ids) => ids.includes(id)));
+	if (off.join() !== set.off.join()) {
+		set.off = off;
+		for (const listener of set.listeners) {
+			listener();
+		}
+	}
+}
+
+/** Tells `set` which of its controls the calling figure does not use now, before the browser paints; no set, nothing to tell. */
+export function useUnused(set: ControlSet | undefined, unused: readonly string[]) {
+	const [figure] = useState(() => ({}));
+	useLayoutEffect(() => set && tell(set, figure, unused));
+	useLayoutEffect(() => () => set && tell(set, figure, undefined), [set, figure]);
+}
+
+/** The indices chosen in `set`, the function that chooses one, and the controls off now, re-rendering the island on a change. */
+export function useControlSet(
+	set: ControlSet,
+): [number[], (c: number, value: number) => void, readonly string[]] {
 	const [values, setValues] = useState(set.values);
-	// A choice made after this render and before the effect (keep restoring inputs as the page loads) is picked up here.
-	useEffect(() => {
-		const follow = () => setValues(set.values);
+	const [off, setOff] = useState(set.off);
+	// A choice made after this render and before the effect (keep restoring inputs as the page loads) is picked up here. A layout
+	// effect, so a Controls listens before the figures after it say what they do not use.
+	useLayoutEffect(() => {
+		const follow = () => {
+			setValues(set.values);
+			setOff(set.off);
+		};
 		set.listeners.add(follow);
 		follow();
 		return () => {
@@ -81,5 +117,6 @@ export function useControlSet(set: ControlSet): [number[], (c: number, value: nu
 				listener();
 			}
 		},
+		off,
 	];
 }

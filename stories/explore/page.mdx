@@ -4,7 +4,7 @@ title: Explore
 import { Explore } from "kit";
 import { Story } from "../story.tsx";
 import "../story.css";
-import { forecast, MONTHS, month, panels, plan } from "./frames.ts";
+import { carrier, forecast, MONTHS, month, panels, plan, year } from "./frames.ts";
 
 # Explore
 
@@ -13,4 +13,6 @@ import { forecast, MONTHS, month, panels, plan } from "./frames.ts";
 	{ name: "A choice, with stats", show: (s) => <Explore label="Cost share by plan" controls={[{ id: `plan-${s}`, label: "Plan", choice: { basic: "Basic", plus: "Plus", pro: "Pro" }, value: "plus" }]} frame={plan} /> },
 	{ name: "A toggle", show: (s) => <Explore label="Measured output and the forecast" controls={[{ id: `fc-${s}`, label: "Forecast", toggle: true }]} frame={forecast} /> },
 	{ name: "An axis choice: the columns pick", show: (s) => <Explore label="Energy made and used per month" controls={[{ id: `month-${s}`, label: "Month", choice: MONTHS, value: "Apr", axis: true }]} frame={month} /> },
+	{ name: "Controls that do not apply: the index and the envelope are for a carrier that is sent", show: (s) => <Explore label="Power sent" controls={[{ id: `kind-${s}`, label: "Carrier", choice: { sent: "Sent", left: "Left out" }, value: "left" }, { id: `env-${s}`, label: "Envelope", toggle: true, value: true }, { id: `index-${s}`, label: "Modulation index", range: [0, 1, 0.1], value: 0.6 }]} frame={carrier(s)} /> },
+	{ name: "An axis choice that does not apply", show: (s) => <Explore label="Energy made and used in the half year" controls={[{ id: `look-${s}`, label: "Look at", choice: ["One month", "The half year"], value: "The half year" }, { id: `mon-${s}`, label: "Month", choice: MONTHS, value: "Apr", axis: true }]} frame={year(s)} /> },
 ]} />

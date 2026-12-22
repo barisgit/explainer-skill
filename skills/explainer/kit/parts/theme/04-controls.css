@@ -289,9 +289,19 @@ legend {
 	outline: var(--ring);
 	outline-offset: var(--ring-offset);
 }
+/* A control that does not apply keeps its value in sight: its texts stay legible in muted, without a veil or the accent. */
 .seg input:disabled + span {
-	opacity: var(--control-disabled);
+	--_veil: transparent;
+	color: var(--muted);
 	cursor: not-allowed;
+}
+.seg input:disabled:where(:checked) + span {
+	border-color: var(--rule-strong);
+	background-color: transparent;
+	box-shadow: none;
+}
+.field:has(> input:disabled) > output {
+	color: var(--muted);
 }
 [role="tablist"] {
 	flex-wrap: nowrap;
@@ -327,6 +337,10 @@ legend {
 	line-height: var(--control-line);
 	border-radius: var(--control-radius);
 	cursor: pointer;
+}
+/* Its end padding stays inside the row it ends, so a row filled by a slider does not run past its figure. */
+.controls > .toggle:last-child {
+	margin-inline-end: 0;
 }
 .toggle:has(> input:focus-visible) {
 	outline: var(--ring);
@@ -366,9 +380,12 @@ legend {
 }
 .toggle input:disabled {
 	opacity: var(--control-disabled);
+}
+.toggle:has(> input:disabled),
+.toggle input:disabled {
 	cursor: not-allowed;
 }
-.toggle input:not(:checked) + span {
+.toggle input:is(:disabled, :not(:checked)) + span {
 	color: var(--muted);
 }
 @media (forced-colors: active) {

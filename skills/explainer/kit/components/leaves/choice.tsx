@@ -4,6 +4,7 @@
      values    the radios' value attributes, one per text
      value     the index chosen
      bare      the switch alone, named by aria-label, without the field and its visible label
+     disabled  true dims it and keeps its value: it does not apply now
      onChange  (index) => void; a function, so only inside a "use client" component */
 
 export interface ChoiceProps {
@@ -13,10 +14,20 @@ export interface ChoiceProps {
 	values?: (string | number)[];
 	value: number;
 	bare?: boolean;
+	disabled?: boolean;
 	onChange?: (index: number) => void;
 }
 
-export function Choice({ id, label, texts, values, value, bare = false, onChange }: ChoiceProps) {
+export function Choice({
+	id,
+	label,
+	texts,
+	values,
+	value,
+	bare = false,
+	disabled = false,
+	onChange,
+}: ChoiceProps) {
 	const seg = (
 		<div class="seg" role="radiogroup" aria-label={label}>
 			{texts.map((text, i) => (
@@ -27,6 +38,7 @@ export function Choice({ id, label, texts, values, value, bare = false, onChange
 						id={`${id}-${i}`}
 						value={values?.[i]}
 						checked={i === value}
+						disabled={disabled}
 						onChange={onChange && (() => onChange(i))}
 					/>
 					<span>{text}</span>

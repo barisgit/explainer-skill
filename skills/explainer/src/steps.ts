@@ -341,6 +341,7 @@ const SET_JS = `
 	if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) return "a " + el.type + " is ticked with click:";
 	const proto = [HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement].find((kind) => el instanceof kind)?.prototype;
 	if (!proto) return el.tagName.toLowerCase() + " is not an input, select or textarea";
+	if (el.disabled) return (${ELEMENT_NAME_JS})(el) + " is disabled, so a reader cannot set it";
 	const options = el instanceof HTMLSelectElement ? [...el.options].map((o) => o.value) : [];
 	if (options.length && !options.includes(value)) return "no option has the value " + JSON.stringify(value) + " (" + options.join(", ") + ")";
 	el.scrollIntoView({ block: "center" });

@@ -35,8 +35,11 @@
 - A page with a contents rail, tabs or Views gets search: Cmd+K, Ctrl+K or Search in the reader bar finds words in headings, text, diagram labels, closed folds, other tabs, other views and records, offline, whatever their case and accents, and goes to the one chosen with the words marked. There is nothing to write; a page's own Cmd+K handler and a text field in use keep the key. Translate its texts with `kit labels` (`kit search`, #289).
 - A link to something inside a closed fold opens the fold and scrolls to it, also in another view or tab, and also when it only sets a Records block's filters (`#plan?f.owner=South`) (#243).
 - The contents rail marks the overview, not the first section, until the reader reaches that section (#300).
+- An Explore's frame can name the controls that do not apply to it: `disabled: kind === "am" ? [] : ["m"]`. They stay in place, dimmed and out of Tab's way, keep their value, and leave the line of chosen values and the reply. With `Controls`, a control is off once no figure uses it. `pack` fails on an id no control has and on a control that would switch itself off (#283).
 - A choice in Explore or Controls takes `[["0.5", "Half"], ["1", "Full"]]` to keep the order you write. For a map that mixes whole-number keys with others, which JavaScript reorders, `pack` prints the pairs to write. A value listed twice now fails (#280).
 - Long names under an Explore's columns no longer run past the plot; the picked name stands whole in the key (#242).
+- `check --do set:` on a disabled control is a problem.
+- A slider and a toggle in one row no longer make `check` report content cut off on a phone.
 
 ## v0.25.0
 

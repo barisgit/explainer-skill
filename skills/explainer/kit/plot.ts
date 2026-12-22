@@ -36,7 +36,7 @@
               { digits: 1, unit: "kHz" }, { percent: true }, { currency: "EUR", compact: true }, or a function (v) => text.
        legend true shows the legend in place of the names on the marks, false hides both
        pick   a bar plot's picked category, by index: its bars framed in ink, and the legend is its key, the category's name over
-              each named series' value there, as tall as the tallest category's key
+              each named series' value there, as tall as the tallest category's key; -1 picks none and keeps the key's room
      picker  { choose(i), strip }: a click on a bar plot's category i calls choose(i); strip, an element under the plot (a row of
              controls, one per category), is padded to line up with the categories, and its radios are described by their values.
              A mouse over a category or its strip label frames it and makes the key its, at once, until it leaves; only a click picks
@@ -306,11 +306,16 @@
 		const inset = Number.parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
 		strip.style.marginInline = `${at.start - inset}px ${W - at.end - inset}px`;
 		const inputs = [...strip.querySelectorAll("input")];
-		fitTexts(strip, (at.end - at.start) / at.count, option.pick ?? -1, textWidth);
+		// A choice that does not apply picks no column, but its strip still shows the place it keeps.
+		const picked = picks(option) ? (option.pick ?? -1) : inputs.findIndex((input) => input.checked);
+		fitTexts(strip, (at.end - at.start) / at.count, picked, textWidth);
 		for (const [i, input] of inputs.entries()) {
 			input.setAttribute("aria-description", keyText(option, i));
 		}
 	}
+
+	/** Whether the reader can pick a column now: not while pick is -1, the choice that picks them not applying. */
+	const picks = (option: PlotOption) => (option.pick ?? 0) >= 0;
 
 	/**
 	 * Makes a click on a category of the plot's area pick it, and a mouse over one or its strip label preview it, until `signal`
@@ -324,11 +329,10 @@
 		{ preview, signal }: { preview: (i: number | undefined) => void; signal: AbortSignal },
 	) {
 		previewable(area, picker.strip, option, textWidth, { preview, signal });
-		area.classList.add("pick");
 		area.addEventListener(
 			"click",
 			(event) => {
-				const i = categoryAt(event, area, option(), textWidth);
+				const i = picks(option()) ? categoryAt(event, area, option(), textWidth) : undefined;
 				if (i !== undefined) {
 					picker.choose(i);
 				}
@@ -360,7 +364,7 @@
 				"pointermove",
 				(event) => {
 					if (event.pointerType !== "touch") {
-						preview(at(event));
+						preview(picks(option()) ? at(event) : undefined);
 					}
 				},
 				{ signal },
@@ -553,6 +557,7 @@
 			svg.innerHTML = render(preview.look(shown), W, H, textWidth, on(), option, from);
 			drawn = true;
 			pointed.show();
+			area.classList.toggle("pick", Boolean(picker) && picks(option));
 			picker?.strip && lineUp(picker.strip, option, W, H, textWidth);
 		}
 

@@ -8,6 +8,10 @@ export interface PickStripSpec {
 	label: string;
 	texts: string[];
 	values: string[];
+	/** The index chosen. */
+	at: number;
+	/** The choice does not apply to the frame: its places keep naming the columns, and none can be picked. */
+	disabled: boolean;
 }
 
 /**
@@ -17,13 +21,11 @@ export interface PickStripSpec {
  */
 export function PickStrip({
 	box,
-	strip: { id, label, texts, values },
-	at,
+	strip: { id, label, texts, values, at, disabled },
 	choose,
 }: {
 	box: RefObject<HTMLDivElement>;
 	strip: PickStripSpec;
-	at: number;
 	choose: (i: number) => void;
 }) {
 	const shorts = shortTexts(texts);
@@ -38,6 +40,7 @@ export function PickStrip({
 						value={values[i]}
 						aria-label={text}
 						checked={i === at}
+						disabled={disabled}
 						onChange={() => choose(i)}
 					/>
 					<span class="full">{text}</span>

@@ -4,8 +4,9 @@
  * component). Sim reads its ranges with rangeControl, so a slider writes its number the same way in both.
  */
 import { packWarning } from "./drawn.ts";
-import type { ExploreControl } from "./explore-view.tsx";
+import { type ExploreControl, valueCount } from "./explore-view.tsx";
 import { numberText } from "./format.ts";
+import { withValue } from "./shared-controls.ts";
 
 /** A choice's values in order: texts that are their own values, [value, text] pairs, or a map of value to text. */
 export type ExploreChoices =
@@ -146,4 +147,105 @@ export function parseControls(
 		);
 	}
 	return { controls: made.map((m) => m.control), start: made.map((m) => m.start) };
+}
+
+/** A frame pack looked at: how the author calls it, the index of each control's value, and the controls it says do not apply. */
+export interface DisabledFrame {
+	call: string;
+	at: number[];
+	disabled: unknown;
+}
+
+/** The most frames looked at to find a control its own value switches off, for each control some frame disables. */
+const LINE_LIMIT = 1024;
+
+/** The controls a frame disables, checked: a list of ids the Explore follows, leaving the reader at least one. */
+function disabledIds(
+	ids: string[],
+	{ call, disabled = [] }: DisabledFrame,
+	fail: (message: string) => never,
+): readonly string[] {
+	if (!Array.isArray(disabled)) {
+		return fail(`${call}.disabled is not a list of control ids: return disabled: ["${ids[0]}"]`);
+	}
+	const unknown = disabled.find((id) => !ids.includes(id));
+	if (unknown !== undefined) {
+		fail(
+			`${call}.disabled names ${JSON.stringify(unknown)}, but the controls are ${ids.map((id) => `"${id}"`).join(", ")}`,
+		);
+	}
+	if (ids.every((id) => disabled.includes(id))) {
+		fail(
+			`${call} disables every control, so the reader could not leave it: keep the one that brings the others back`,
+		);
+	}
+	return disabled;
+}
+
+/**
+ * Fails for a control the reader could never use: every frame they can come to from `start`, moving only controls that apply
+ * there, disables it, though another frame does not (two controls that switch each other off, both on at the start). `frames`
+ * hold every combination.
+ */
+export function checkWayBack(
+	controls: ExploreControl[],
+	frames: DisabledFrame[],
+	start: number[],
+	fail: (message: string) => never,
+) {
+	const offAt = new Map(frames.map(({ at, disabled }) => [at.join(), disabled as string[]]));
+	const reached = new Map([[start.join(), start]]);
+	for (const [key, at] of reached) {
+		for (const [c, control] of controls.entries()) {
+			const moves = offAt.get(key)?.includes(control.id) ? 0 : valueCount(control);
+			for (let v = 0; v < moves; v++) {
+				const next = withValue(at, c, v);
+				reached.set(next.join(), next);
+			}
+		}
+	}
+	const offIn = (keys: Iterable<string>, id: string) =>
+		[...keys].every((key) => offAt.get(key)?.includes(id));
+	const lost = controls.find(({ id }) => offIn(reached.keys(), id) && !offIn(offAt.keys(), id));
+	if (lost) {
+		fail(
+			`starts with "${lost.id}" disabled and no control that brings it back: start the others on values whose frame has it on`,
+		);
+	}
+}
+
+/**
+ * Checks what `frames` disable. A control may be switched off by another's value, never by its own, or the reader could not
+ * switch it back: along each line of frames that differ in that control alone, all disable it or none does. Where `frames` are
+ * a sample, `look` gives more of a line, up to evenly spaced values with both ends (LINE_LIMIT).
+ */
+export function checkDisabled(
+	controls: ExploreControl[],
+	frames: DisabledFrame[],
+	look: (at: number[]) => DisabledFrame,
+	fail: (message: string) => never,
+) {
+	const ids = controls.map(({ id }) => id);
+	const named = new Set(frames.flatMap((frame) => disabledIds(ids, frame, fail)));
+	for (const [c, control] of controls.entries()) {
+		if (!named.has(control.id)) {
+			continue;
+		}
+		const lines = Map.groupBy(frames, ({ at }) => withValue(at, c, 0).join());
+		const last = valueCount(control) - 1;
+		const steps = Math.min(last, Math.max(2, Math.floor(LINE_LIMIT / lines.size)));
+		const values = Array.from({ length: steps + 1 }, (_, i) => Math.round((i * last) / steps));
+		for (const line of lines.values()) {
+			const [{ at }] = line as [DisabledFrame];
+			const along =
+				line.length > last ? line : [...line, ...values.map((v) => look(withValue(at, c, v)))];
+			const has = (frame: DisabledFrame) => disabledIds(ids, frame, fail).includes(control.id);
+			const [off, on] = [along.find(has), along.find((frame) => !has(frame))];
+			if (off && on) {
+				fail(
+					`${off.call} disables "${control.id}" but ${on.call} does not, so its own value would switch it off with no way back: disable a control by another one's value`,
+				);
+			}
+		}
+	}
 }

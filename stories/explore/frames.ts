@@ -82,3 +82,33 @@ export function month(m: string) {
 		},
 	};
 }
+
+/** Two controls that apply to one kind of carrier: disabled for the other, whose power they do not change. */
+export const carrier = (scheme: string) => (kind: string, envelope: boolean, index: number) => {
+	const sidebands = kind === "sent" ? round(50 * index ** 2) : 50;
+	return {
+		plot: {
+			categories: ["Carrier", "Sidebands"],
+			series: [{ name: "Power", type: "bar", data: [kind === "sent" ? 100 : 0, sidebands] }],
+			y: { min: 0, max: 120, name: "W" },
+		},
+		readout:
+			kind === "sent" && envelope
+				? `Envelope from ${round(1 - index)} to ${round(1 + index)}`
+				: "No envelope to follow",
+		disabled: kind === "sent" ? [] : [`index-${scheme}`, `env-${scheme}`],
+	};
+};
+
+/** The month picks a column only while one month is looked at. */
+export const year = (scheme: string) => (look: string, name: string) => {
+	const at = MONTHS.indexOf(name);
+	const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+	return look === "One month"
+		? { ...month(name), readout: `${MADE[at]} MWh made, ${USED[at]} MWh used` }
+		: {
+				...month(name),
+				readout: `${sum(MADE)} MWh made, ${sum(USED)} MWh used in the half year`,
+				disabled: [`mon-${scheme}`],
+			};
+};

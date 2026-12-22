@@ -329,6 +329,20 @@
 	color: var(--control-on-selected);
 	print-color-adjust: exact;
 }
+/* A strip whose choice does not apply still names the columns, so its texts keep their tone; no column is framed, so the place it
+   keeps is an outline. */
+.plot-strip label:has(input:disabled) {
+	--_veil: transparent;
+	color: var(--muted);
+}
+.plot-strip label:has(input:disabled:checked) {
+	border-color: var(--rule-strong);
+	background-color: transparent;
+	box-shadow: none;
+}
+.plot-strip :is(label, input):is(:disabled, :has(:disabled)) {
+	cursor: not-allowed;
+}
 /* No bolder weight when chosen: plot.js keeps the picked text inside the plot by its width at the strip's weight. */
 .plot-strip label:has(input:focus-visible) {
 	outline: var(--ring);

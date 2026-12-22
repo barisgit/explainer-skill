@@ -14,10 +14,10 @@ export function Controls({
 	start: number[];
 }) {
 	const set = useDeclaredControls(usePlace(), id, controls, start);
-	const [values, choose] = useControlSet(set);
+	const [values, choose, off] = useControlSet(set);
 	return (
 		<div class="fig" id={anchorOf(id)}>
-			<ControlRow controls={controls} values={values} set={choose} />
+			<ControlRow controls={controls} values={values} off={off} set={choose} />
 		</div>
 	);
 }

@@ -25,9 +25,7 @@ function Figure({
 				{...(data.class ? { class: data.class } : {})}
 				{...(data.height ? { height: data.height } : {})}
 			/>
-			{pick?.strip && (
-				<PickStrip box={strip} strip={pick.strip} at={option.pick ?? 0} choose={pick.choose} />
-			)}
+			{pick?.strip && <PickStrip box={strip} strip={pick.strip} choose={pick.choose} />}
 		</>
 	);
 }

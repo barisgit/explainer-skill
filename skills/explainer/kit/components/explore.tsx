@@ -22,6 +22,9 @@
                 data-state on each, and the page's CSS styles the names: [data-state="never"] { opacity: 0.4; }; add a word
                 for screen readers when colour carries the meaning. A ref the frame leaves out (or gives undefined) has no
                 state. pack writes the starting frame's states into the file and fails on a ref no element has
+       disabled  ids of the controls that do not apply here: disabled: kind === "am" ? [] : ["m"]. Each stays in place, dimmed, keeps
+                its value for when it applies again, and leaves the line of chosen values and the reader's reply. Let another
+                control decide it: pack fails when a control's own value would switch it off
      base      what every frame shares (axes, colours, the caption); a frame's keys merge over it
      label     the figure's accessible name
      class     more classes on the plot or chart, e.g. "tall"
@@ -38,7 +41,8 @@
    Controls: one set of controls for figures in different sections. Write <Controls id="usage" controls={[...]} /> once, where the
    reader should find it, then <Explore use="usage" label="..." frame={daily} /> after it, in any section, in place of controls.
    Every such Explore follows the same choices, takes the other props as usual (a "use client" frame, base, height, a readout or
-   stats alone) and shows a line of the chosen values that links back to the controls, except right under them. Put a Controls
+   stats alone) and shows a line of the chosen values that links back to the controls, except right under them. A control is dimmed
+   there when every figure's frame disables it; a figure that never reads one can say so with base={{ disabled: ["m"] }}. Put a Controls
    and its Explores in one place: the page outside the Views, or one View, or one record of a filled View. frame gets all
    the set's values in the order written, so list first the ones most figures read: (period, host) => ... may leave later ones
    out. Each precomputed Explore carries its own frames (100 KB): add a control for what changes the
@@ -52,7 +56,13 @@ import { isClientExport, notJson } from "../islands/props.ts";
 import { Controls as ControlsIsland } from "./parts/controls-island.tsx";
 import { diagnoseFrame, placeOf, validateChart, validatePlot } from "./parts/drawn.ts";
 import { Explore as ExploreChart } from "./parts/explore-chart.tsx";
-import { type ExploreControlProps, parseControls } from "./parts/explore-controls.ts";
+import {
+	checkDisabled,
+	checkWayBack,
+	type DisabledFrame,
+	type ExploreControlProps,
+	parseControls,
+} from "./parts/explore-controls.ts";
 import { Explore as ExplorePlot } from "./parts/explore-plot.tsx";
 import { Explore as ExploreText } from "./parts/explore-text.tsx";
 import {
@@ -108,6 +118,7 @@ interface Shown {
 	stats?: Record<string, string>;
 	caption?: string;
 	states?: Record<string, string>;
+	disabled?: string[];
 }
 
 /** The English texts the component adds, by kitLabels key; `kit labels` lists them with the kit scripts' own. */
@@ -119,7 +130,7 @@ const LABELS = {
 const kitText = (key: keyof typeof LABELS) =>
 	(typeof kitLabels === "undefined" ? undefined : kitLabels?.[key]) || LABELS[key];
 
-const FRAME_KEYS = new Set(["plot", "chart", "readout", "stats", "caption", "states"]);
+const FRAME_KEYS = new Set(["plot", "chart", "readout", "stats", "caption", "states", "disabled"]);
 /** The most precomputed frames may take in the page; past it, the browser computing them is the better trade. */
 const PRECOMPUTED_LIMIT = 100_000;
 
@@ -188,6 +199,10 @@ function diagnoseOthers(
 	}
 }
 
+/** The controls' values at the indices `at`. */
+const valuesAt = (controls: ExploreControl[], at: number[]) =>
+	controls.map((control, c) => valueAt(control, at[c] ?? 0));
+
 /** frame's result for `values`, checked, with the call written as the author would (`frame(0.5)`) for messages. */
 function called(frame: FrameFunction, values: ExploreValue[]): [string, ExploreFrame] {
 	const call = `frame(${values.map((v) => JSON.stringify(v)).join(", ")})`;
@@ -199,13 +214,13 @@ function called(frame: FrameFunction, values: ExploreValue[]): [string, ExploreF
 	}
 	if (!isRecord(result)) {
 		return fail(
-			`${call} returned no frame: return { plot, chart, readout, stats, caption, states }`,
+			`${call} returned no frame: return { plot, chart, readout, stats, caption, states, disabled }`,
 		);
 	}
 	const unknown = Object.keys(result).find((key) => !FRAME_KEYS.has(key));
 	if (unknown) {
 		fail(
-			`${call} returned "${unknown}": a frame holds plot, chart, readout, stats, caption or states`,
+			`${call} returned "${unknown}": a frame holds plot, chart, readout, stats, caption, states or disabled`,
 		);
 	}
 	if (result.plot && result.chart) {
@@ -233,6 +248,34 @@ function checkStates(call: string, states: unknown) {
 				`${call}.states.${ref} is ${JSON.stringify(state)}: a state is one word the page's CSS styles ([data-state="hit"]), or undefined for none`,
 			);
 		}
+	}
+}
+
+/** `frame` (`call`), base merged in, its figure's option and its states checked. */
+function checkFrame(call: string, frame: ExploreFrame): ExploreFrame {
+	if (frame.chart) {
+		validateChart(frame.chart);
+	}
+	if (frame.plot) {
+		try {
+			validatePlot(frame.plot);
+		} catch (e) {
+			fail(`${call}: ${e instanceof Error ? e.message : String(e)}`);
+		}
+	}
+	if (frame.states !== undefined) {
+		checkStates(call, frame.states);
+	}
+	return frame;
+}
+
+/** Fails for a base JSON cannot carry to a frame computed in the browser. */
+function checkBase(base: ExploreFrame) {
+	const problem = notJson(base, "base")?.path;
+	if (problem) {
+		fail(
+			`${problem} is not JSON: with frame computed in the browser, base reaches it as JSON; return the rest from frame`,
+		);
 	}
 }
 
@@ -284,6 +327,9 @@ function shownFrame([call, frame]: [string, ExploreFrame], kind: "plot" | "chart
 	if (states.length) {
 		shown.states = Object.fromEntries(states);
 	}
+	if (frame.disabled?.length) {
+		shown.disabled = [...frame.disabled];
+	}
 	return shown;
 }
 
@@ -329,6 +375,9 @@ function fillGaps(frames: Shown[]) {
 		}
 		if (frame.stats === undefined && frames.some((f) => f.stats !== undefined)) {
 			frame.stats = {};
+		}
+		if (frame.disabled === undefined && frames.some((f) => f.disabled !== undefined)) {
+			frame.disabled = [];
 		}
 	}
 }
@@ -425,6 +474,30 @@ function followed({ controls, use }: ExploreControls, place: Place) {
 	return set;
 }
 
+/** Checks which controls the frames of `combos` disable; a set of Controls (not `owned`) is off only where every figure says so. */
+function checkApplying(
+	controls: ExploreControl[],
+	start: number[],
+	combos: number[][],
+	frames: [string, ExploreFrame][],
+	frame: FrameFunction,
+	base: ExploreFrame,
+	owned: boolean,
+) {
+	const disabledIn = ([call, f]: [string, ExploreFrame], at: number[]): DisabledFrame => ({
+		call,
+		at,
+		disabled: withBase(base, f).disabled,
+	});
+	const disabled = frames.map((result, i) => disabledIn(result, combos[i] ?? start));
+	const look = (at: number[]) => disabledIn(called(frame, valuesAt(controls, at)), at);
+	checkDisabled(controls, disabled, look, fail);
+	const every = controls.reduce((n, control) => n * valueCount(control), 1) === combos.length;
+	if (every && owned && disabled.some((f) => f.disabled !== undefined)) {
+		checkWayBack(controls, disabled, start, fail);
+	}
+}
+
 /**
  * Checks all precomputed frames or a bounded sample of client frames (in the browser, only the starting values),
  * and renders the island for the figure they draw: with the frame function when a client module exports it, else with the
@@ -450,30 +523,15 @@ export function Explore({
 	const live = isClientExport(frame) || typeof document !== "undefined";
 	const fn = frame as FrameFunction;
 	const combos = typeof document === "undefined" ? [...combinations(shown, start, live)] : [start];
-	const frames = Array.from(combos, (combo) =>
-		called(
-			fn,
-			combo.map((i, c) => valueAt(shown[c] as ExploreControl, i)),
-		),
-	);
-	const merged = frames.map(([call, f]): [string, ExploreFrame] => {
-		const result = withBase(base, f);
-		if (result.chart) {
-			validateChart(result.chart);
-		}
-		if (result.plot) {
-			try {
-				validatePlot(result.plot);
-			} catch (e) {
-				fail(`${call}: ${e instanceof Error ? e.message : String(e)}`);
-			}
-		}
-		if (result.states !== undefined) {
-			checkStates(call, result.states);
-		}
-		return [call, result];
-	});
+	const frames = Array.from(combos, (combo) => called(fn, valuesAt(shown, combo)));
+	const merged = frames.map(([call, f]): [string, ExploreFrame] => [
+		call,
+		checkFrame(call, withBase(base, f)),
+	]);
 	checkAxis(shown, merged);
+	if (typeof document === "undefined") {
+		checkApplying(shown, start, combos, frames, fn, base, own.use === undefined);
+	}
 	// pack draws the start frame, which says what it warns of itself.
 	const others = merged.filter((_, i) => combos[i]?.join() !== start.join());
 	diagnoseOthers(others, extra, id, height);
@@ -482,11 +540,8 @@ export function Explore({
 	if (kind && !label) {
 		fail(`needs a label: the accessible name of its ${kind}`);
 	}
-	const baseProblem = live ? notJson(base, "base")?.path : undefined;
-	if (baseProblem) {
-		fail(
-			`${baseProblem} is not JSON: with frame computed in the browser, base reaches it as JSON; return the rest from frame`,
-		);
+	if (live) {
+		checkBase(base);
 	}
 	const data: ExploreData = {
 		...(own.use === undefined
