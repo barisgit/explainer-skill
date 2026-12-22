@@ -197,6 +197,28 @@ navigation: tabs
 	});
 }, 30000);
 
+test("Back to an earlier chapter keeps the scroll the browser restored before the chapter showed", async () => {
+	const long = "Rain fell.\n\n".repeat(120);
+	const source = `---\nnavigation: tabs\n---\n# Rainfall\n\n## Weekly\n\n${long}\n\n## Monthly\n\n${long}`;
+	const file = await packedMdx(dir, "swap", source);
+	await inPage(file, async (c) => {
+		const chapter = `document.querySelector(".chapter-tabs [aria-selected=true]").textContent`;
+		await c.evaluate(
+			`location.hash = document.querySelectorAll("[data-chapter-route]")[1].dataset.chapterRoute`,
+		);
+		expect(await until(c, `${chapter} === "Monthly"`)).toBe(true);
+		// The browser may draw the later chapter at the restored scroll before it tells the page of the new hash.
+		const frames =
+			"new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
+		await c.evaluate(
+			`history.replaceState(null, "", location.pathname), scrollTo(0, 700), ${frames}`,
+			true,
+		);
+		await c.evaluate(`dispatchEvent(new HashChangeEvent("hashchange")), ${frames}`, true);
+		expect(await c.evaluate(`[${chapter}, scrollY]`)).toEqual(["Weekly", 700]);
+	});
+}, 30000);
+
 test("shared Records keeps its facet and the selected chapter across reload and View returns", async () => {
 	const file = await packedMdx(
 		dir,

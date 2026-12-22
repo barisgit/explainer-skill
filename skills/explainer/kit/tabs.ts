@@ -77,16 +77,18 @@ window.ViewsTabs = (chapters, label, anchorId) => {
 	}
 	return (anchor) => {
 		const target = document.getElementById(anchor);
-		const here = pairs.find((p) => p.section.contains(target) || p.button === target) ?? first;
+		const here = pairs.find((p) => p.section.contains(target) || p.button === target) ?? pairs[0];
+		if (!here) {
+			return;
+		}
 		for (const { button, section } of pairs) {
 			const selected = section === here.section;
 			section.toggleAttribute("data-chapter-away", !selected);
 			button.setAttribute("aria-selected", String(selected));
 			button.tabIndex = selected ? 0 : -1;
-			if (selected) {
-				bringIntoSight(button, section);
-			}
 		}
+		// Measured once the swap is whole: with both chapters shown, the browser would hold the reader's place in the one that goes.
+		bringIntoSight(here.button, here.section);
 		requested = undefined;
 	};
 };
