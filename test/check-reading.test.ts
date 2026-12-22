@@ -137,6 +137,27 @@ ${words(30)}
 
 </figure>
 </div>
+
+## Wall before a figure
+
+${words(200)}
+
+<div class="cols">
+<figure class="fig">
+
+| Part | Use |
+|---|---|
+| C | 5 |
+
+</figure>
+<div>
+
+### Read after it
+
+${words(40)}
+
+</div>
+</div>
 `;
 
 test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
@@ -144,15 +165,16 @@ test("check counts each ### topic, and the text before the first, on its own (#2
 	const { stdout } = await runCli(["check", page, "--view", "none"]);
 
 	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both, and
-	// one beside the topic that follows a wall is not in sight of the wall.
+	// one beside the topic that follows a wall, on either side of it, is not in sight of the wall.
 	expect(warned(stdout).map((w) => w.trim().split(" words")[0])).toEqual([
 		'section 1 "Costs", before its first topic, has 200',
 		'section 1 "Costs", topic 2 "Rent" has 200',
 		'section 4 "Wall before a row", before its first topic, has 200',
+		'section 5 "Wall before a figure", before its first topic, has 200',
 	]);
-	expect(stdout).toContain(", 4 sections\n");
+	expect(stdout).toContain(", 5 sections\n");
 	expect(stdout).toContain(
-		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30\n",
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 200, 40\n",
 	);
 }, 90_000);
 
