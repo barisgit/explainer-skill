@@ -29,7 +29,7 @@ Several agents share one copy in `~/.agents/skills/explainer` and the others get
 **Install with Caplet**
 
 ```sh
-caplet add github:barisgit/explainer-skill --pin v0.26.0 --scope user
+caplet add github:barisgit/explainer-skill --pin v0.26.1 --scope user
 ```
 
 Caplet needs a ref for GitHub sources. `main` follows the latest commit on each `caplet update`; pin a release tag instead to hold a version.

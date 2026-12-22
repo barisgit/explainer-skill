@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.1
 
 - A choice starts on the edge: the chosen cell's frame, and a figure's first tab, now line up with the text and the controls around them, where they stood 4 px in. Their focus ring is drawn inside the cell, where no figure or scrolling box cuts it. A look or page that fills the tray with `--control-tray` or `--control-fill` also sets `--control-tray-inset: var(--control-inset)`, so its cells keep clear of the tray's sides.
 - When the text of one cell of a choice breaks, the others on its line grow as tall. Tabs and a choice straight in a figure keep its `--pad`.
