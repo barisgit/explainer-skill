@@ -23,7 +23,7 @@
 - A Stepper with a scrubber keeps Back, the count and Next together on a phone, the scrubber on its own row.
 - A Records tree row with one number keeps it on the label's line on a phone.
 - A written Question's model answer starts under its summary's text.
-- Expand all clears the figure, caption or box that holds the section's first fold.
+- Expand all clears the figure, caption or box that holds the section's first fold. Folds in the same section as a Records block get their own, above the first of them, instead of a second one in the Records' toolbar.
 - A focused slider's ring goes round its bar and clears the caption; the whole box still takes a click. The rings of a captioned field and a facet clear theirs too.
 - On a phone, a wide flowchart or state diagram whose groups set their own `direction` turns whichever directions make it fit: its own, the groups' or both. Turning both could leave the phone copy twice as wide as the screen.
 - A `Sim`'s figure is as wide as its canvas, so its Play row and caption start where a tall drawing does. Its sliders stand centred under the canvas, at most 24rem each, instead of at the figure's start edge; ones that wrap keep equal columns, with a choice among them too.

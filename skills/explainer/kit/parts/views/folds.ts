@@ -46,11 +46,12 @@ window.ViewsFolds = (kitText) => {
 		return button;
 	}
 
-	/** The section's own .toolbar ahead of `fold`, if any: the records' controls, which Expand all joins. */
+	/** The section's own .toolbar ahead of `fold`, if any: hand-written records' controls, which Expand all joins. Records has its own. */
 	function toolbarBefore(fold: HTMLElement, section: HTMLElement) {
 		return [...section.querySelectorAll<HTMLElement>(".toolbar")].find(
 			(bar) =>
 				bar.closest("section") === section &&
+				!bar.closest("[data-records]") &&
 				Boolean(bar.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING),
 		);
 	}

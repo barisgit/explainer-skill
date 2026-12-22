@@ -288,6 +288,22 @@ test("a block inside a View keeps the view and its own state in one hash, throug
 	});
 }, 30_000);
 
+test("the records' Expand all stays one, and the plain folds after them get their own above them", async () => {
+	const source = NESTED.replace(
+		/ \/>\n\n<\/View>\n$/,
+		" />\n\n<details><summary>Shifts</summary>Early.</details>\n\n<details><summary>Leave</summary>None.</details>\n\n</View>\n",
+	);
+	const output = await packedMdx(dir, "beside-folds", source);
+	const seen = await inPage(`${output}#team`, (cdp) =>
+		act(
+			cdp,
+			"",
+			`[document.querySelectorAll("#crew .fold-all").length, document.querySelectorAll(".view.active .fold-all").length, document.querySelector(".view.active details:not(#crew *)").previousElementSibling?.className]`,
+		),
+	);
+	expect(seen).toEqual([1, 2, "expand fold-all"]);
+}, 30_000);
+
 test("a tree column with an incomplete sum makes room for + ?, so the widest sum stays on one line", async () => {
 	const output = await packedMdx(
 		dir,
