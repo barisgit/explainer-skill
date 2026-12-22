@@ -261,6 +261,27 @@ test("control selection claims stateful and escaped view routes like discovery",
 	});
 }, 30_000);
 
+test("a link to an anchor inside a static view leads to that view, in a filled one to nothing known", async () => {
+	const file = dir.write(
+		"anchors.html",
+		`<!doctype html><a href="#pump">Pump</a><a href="#north">North</a><a href="#record">Record</a><a href="#intro">Intro</a>
+		<h2 id="intro">Intro</h2>
+		<section data-view="cooling" hidden><h2 id="pump">Pump</h2></section>
+		<section data-view="gate/n?1" hidden><h2 id="north">North</h2></section>
+		<section data-view="part" data-fill hidden><h2 id="record">Record</h2></section>
+		<section data-view="unlinked" hidden></section>`,
+	);
+	await withPage(async (cdp) => {
+		const page = new CheckedPage(cdp, `file://${file}`);
+		await page.start();
+		await page.open();
+		expect(await cdp.evaluate(DISCOVER_JS)).toEqual({
+			hashes: ["#gate/n%3F1", "#cooling"],
+			templates: ["part", "unlinked"],
+		});
+	});
+}, 30_000);
+
 test("a Question over table rows is sampled by its first row not chosen", async () => {
 	const row = (value: string, checked = "") =>
 		`<tr><th scope="row"><label><input type="radio" name="size" id="size-${value}"${checked}>${value}</label></th></tr>`;

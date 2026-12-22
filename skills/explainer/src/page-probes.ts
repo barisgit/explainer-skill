@@ -263,20 +263,22 @@ export const FIRST_SCREEN_JS = `(() => {
 
 /**
  * Runs in the page: every drill-down hash the page links to ("#repo/mobile") or declares (static views, data-view="a/b"), in
- * document order, one per route (the part before the first ?, decoded, as views.js compares routes); view templates nothing
- * links to.
+ * document order, one per route (the part before the first ?, decoded, as views.js compares routes), a link to an anchor in a
+ * static view counting as one to the view, which views.js opens for it; view templates nothing links to.
  */
 export const DISCOVER_JS = `(() => {
 	const names = new Set([...document.querySelectorAll("[data-view]")].map((v) => v.dataset.view));
 	const route = (${PAGE_ROUTES_JS})();
-	const byRoute = new Map([...names].filter((n) => n.includes("/")).map((n) => {
-		const hash = n.replace(/\\?/g, '%3F');
-		return [route(hash).key, '#' + hash];
-	}));
-	for (const a of document.querySelectorAll('a[href^="#"]')) {
-		const h = a.getAttribute("href").slice(1);
+	const hashOf = (view) => view.replace(/\\?/g, '%3F');
+	const byRoute = new Map([...names].filter((n) => n.includes("/")).map((n) => [route(hashOf(n)).key, '#' + hashOf(n)]));
+	const claim = (h) => {
 		const {key, name} = route(h);
 		if (name && !byRoute.has(key)) byRoute.set(key, "#" + h);
+		return name ? undefined : document.getElementById(key)?.closest("[data-view]:not([data-fill])");
+	};
+	for (const a of document.querySelectorAll('a[href^="#"]')) {
+		const holder = claim(a.getAttribute("href").slice(1));
+		if (holder) claim(hashOf(holder.dataset.view));
 	}
 	const reached = (n) => [...byRoute.keys()].some((r) => r === n || r.startsWith(n + "/"));
 	// The selected chapter is already checked as the overview. The rest are deep links like Views.
