@@ -83,8 +83,14 @@ const attributeValue = (value: string) =>
  * The `<math>` element Temml renders for `tex`, as an MDX JSX element: its own attributes as attributes and its content as
  * inner HTML, so the markup reaches the page exactly as Temml wrote it. `wrap: "none"` keeps an expression in one piece: Temml
  * would otherwise split it into rows that Chromium wraps at line ends. A TeX error fails the pack at the formula's line.
+ * One `named` with its heading also carries its source, for a title that cannot say it in one line (heading-text.ts).
  */
-function mathElement(tex: string, display: boolean, where: string): MdxJsxTextElementHast {
+function mathElement(
+	tex: string,
+	display: boolean,
+	where: string,
+	named = false,
+): MdxJsxTextElementHast {
 	let markup: string;
 	try {
 		markup = temml.renderToString(tex, { displayMode: display, wrap: "none", throwOnError: true });
@@ -108,6 +114,7 @@ function mathElement(tex: string, display: boolean, where: string): MdxJsxTextEl
 					value: attributeValue(value),
 				}),
 			),
+			...(named ? [{ type: "mdxJsxAttribute", name: "data-tex", value: tex } as const] : []),
 			innerHtml(inner),
 		],
 		children: [],
@@ -158,11 +165,19 @@ const displayBox = (tex: string, where: string): Element => ({
 	children: [mathElement(tex, true, where)],
 });
 
+/** Whether `node` is a heading, written in Markdown or as JSX. */
+const isHeading = (node: HastRoot | RootContent) =>
+	/^h[1-6]$/.test(("tagName" in node ? node.tagName : "name" in node && node.name) || "");
+
 /** The rehype step for one page file (`at` names a node's file, line and column): every math code element becomes MathML. */
 export function mathToMathml(at: Where) {
 	const where = (node: Element) => at(node.position?.start, true);
 	/** The MathML for a math code element (a display one is its `pre`), or undefined for any other node. */
-	const rendered = (node: RootContent, markdown: string): ElementContent | undefined => {
+	const rendered = (
+		node: RootContent,
+		markdown: string,
+		named: boolean,
+	): ElementContent | undefined => {
 		if (node.type !== "element") {
 			return undefined;
 		}
@@ -177,20 +192,21 @@ export function mathToMathml(at: Where) {
 		if (amounts) {
 			throw new PackError(`${where(node)}: ${amounts}`);
 		}
-		return mathElement(source(node), false, where(node));
+		return mathElement(source(node), false, where(node), named);
 	};
 	// Sections and views are MDX JSX elements (structure.ts), so the walk enters every node with children, not only elements.
-	const visit = (parent: HastRoot | RootContent, markdown: string) => {
+	const visit = (parent: HastRoot | RootContent, markdown: string, inHeading = false) => {
 		if (!("children" in parent)) {
 			return;
 		}
+		const named = inHeading || isHeading(parent);
 		parent.children.forEach((child, i) => {
-			const math = rendered(child, markdown);
+			const math = rendered(child, markdown, named);
 			if (math) {
 				parent.children[i] =
 					math.type === "mdxJsxTextElement" ? withPunctuation(math, parent.children[i + 1]) : math;
 			} else {
-				visit(child, markdown);
+				visit(child, markdown, named);
 			}
 		});
 	};

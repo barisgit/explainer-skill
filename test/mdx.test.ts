@@ -82,23 +82,6 @@ describe("an .mdx page packs to one prerendered file", () => {
 		expect(html).not.toMatch(/<script src=[^>]*><\/script>/);
 	});
 
-	test.each([
-		["{PEAK} at `noon`, {PEAK.length > 9 ? null : <em>once</em>}", "42 kW at noon, once"],
-		["A &amp; <br /> B[^1]", "A &amp; B"],
-		[
-			"$V_{out}=\\frac{V_1+V_2}{2}$ and $f=\\frac{1}{2\\pi RC}$",
-			"V_out=(V_1+V_2)/2 and f=1/(2πRC)",
-		],
-		["$mc^2$, $e^{-t}$, $\\sqrt{x+1}$, $5\\,\\text{V}$", "mc^2, e^(−t), √(x+1), 5 V"],
-	])("the title is the text the # renders, on one line: %s (#301)", async (heading, title) => {
-		const { result, output } = await pack(
-			"title",
-			`export const PEAK = "42 kW";\n\n# ${heading}\n\nText.\n\n[^1]: A source.\n`,
-		);
-		expect(result.stderr).toBe("");
-		expect(readFileSync(output, "utf8")).toContain(`<title>${title}</title>`);
-	});
-
 	test("check finds no problems in light and dark, before and after a click on the island", async () => {
 		const { output } = await pack("checked", PAGE);
 		const checked = await runCli([
@@ -168,6 +151,35 @@ export function Marked() {
 		);
 		expect(values).toEqual(["", "", ""]);
 	}, 30_000);
+});
+
+describe("a page is named as its # reads", () => {
+	test.each([
+		["{PEAK} at `noon`, {PEAK.length > 9 ? null : <em>once</em>}", "42 kW at noon, once"],
+		["A &amp; <br /> B[^1]", "A &amp; B"],
+		[
+			"$V_{out}=\\frac{V_1+V_2}{2}$ and $f=\\frac{1}{2\\pi RC}$",
+			"V_out=(V_1+V_2)/2 and f=1/(2πRC)",
+		],
+		["$mc^2$, $e^{-t}$, $\\sqrt{x+1}$, $5\\,\\text{V}$", "mc^2, e^(−t), √(x+1), 5 V"],
+		// What a line would misstate stays TeX: no layout for it, or two terms that would run together.
+		[
+			"$\\binom{n}{k}$, $\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}$, *$\\overline{AB} < 1$*",
+			"\\binom{n}{k}, \\begin{pmatrix}1&amp;2\\\\3&amp;4\\end{pmatrix}, \\overline{AB} &lt; 1",
+		],
+		[
+			"$\\frac{1}{2}mv^2$, $V_{in}I_{in}$, $\\sqrt{2}x$, $1\\frac{1}{2}$, $\\frac{a}{b}/c$, $2\\sqrt{2}$",
+			"\\frac{1}{2}mv^2, V_{in}I_{in}, \\sqrt{2}x, 1\\frac{1}{2}, \\frac{a}{b}/c, 2√2",
+		],
+		["<math><mfrac> <mi>a</mi> <mi>b</mi> </mfrac></math> by hand", "a/b by hand"],
+	])("the title is the text the # renders, on one line: %s (#301)", async (heading, title) => {
+		const { result, output } = await pack(
+			"title",
+			`export const PEAK = "42 kW";\n\n# ${heading}\n\nText.\n\n[^1]: A source.\n`,
+		);
+		expect(result.stderr).toBe("");
+		expect(readFileSync(output, "utf8")).toContain(`<title>${title}</title>`);
+	});
 });
 
 test("what an Explore shows in another frame brings the kit files it needs", async () => {
