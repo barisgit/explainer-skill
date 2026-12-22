@@ -30,3 +30,26 @@ export function placeNamed(name: string): Place {
 
 /** The place a component renders in: the one a View or record provided, else the page's. */
 export const usePlace = (): Place => useContext(PlaceContext) ?? placeNamed("");
+
+/** What waits for the end of the render in progress. */
+let waiting: (() => void)[] = [];
+
+/** Runs `check` once all of what pack renders now (the page, or one record) has rendered. */
+export const afterRender = (check: () => void): void => {
+	waiting.push(check);
+};
+
+/** What `draw` renders, the page or a record, once the checks that waited for its end have passed. */
+export function rendered<T>(draw: () => T): T {
+	const outer = waiting;
+	waiting = [];
+	try {
+		const drawn = draw();
+		for (const check of waiting) {
+			check();
+		}
+		return drawn;
+	} finally {
+		waiting = outer;
+	}
+}

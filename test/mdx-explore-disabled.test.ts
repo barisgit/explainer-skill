@@ -258,6 +258,109 @@ describe("shared controls a figure does not use (#283)", () => {
 	}, 30_000);
 });
 
+/** Packs a page of `body` under a shared set of a choice, kind, and toggles a and b, both on; returns its exit code and message. */
+async function sharedPack(name: string, body: string, kind = "AM") {
+	const { result, output } = await packMdx(
+		dir,
+		name,
+		`import { Controls, Explore } from "kit";
+
+# Set
+
+<Controls id="set" controls={[{ id: "kind", label: "Kind", choice: ["AM", "DSB"], value: "${kind}" }, { id: "a", label: "Solar", toggle: true, value: true }, { id: "b", label: "Wind", toggle: true, value: true }]} />
+
+${body}
+`,
+	);
+	return { output, says: [result.code, result.stderr.trim()] };
+}
+
+/** An Explore that follows the shared set, whose frame disables `disabled`, an expression over kind, a and b. */
+const follower = (id: string, disabled: string) =>
+	`<Explore id="${id}" use="set" frame={(kind, a, b) => ({ readout: "${id} " + kind, disabled: ${disabled} })} />`;
+
+describe("a shared set is judged by what every figure that follows it disables", () => {
+	const BOTH_OFF = `[...(b ? ["a"] : []), ...(a ? ["b"] : [])]`;
+	const ALL_IN_DSB = `kind === "DSB" ? ["kind", "a", "b"] : []`;
+	const by = `<Controls id="set">, by what all its figures disable:`;
+
+	test("controls that stay dead, a combination with none left and one its own value switches off fail the pack when every figure says so", async () => {
+		const { says: dead } = await sharedPack("dead", follower("one", BOTH_OFF));
+		expect(dead).toEqual([
+			1,
+			expect.stringContaining(`${by} starts with "a" disabled and no control that brings it back`),
+		]);
+		const { says: none } = await sharedPack(
+			"none",
+			`${follower("one", ALL_IN_DSB)}\n\n${follower("two", ALL_IN_DSB)}`,
+		);
+		expect(none).toEqual([
+			1,
+			expect.stringContaining(`${by} frame("DSB", false, false) disables every control`),
+		]);
+		const { says: itself } = await sharedPack(
+			"self",
+			`${follower("one", `a ? ["a", "b"] : []`)}\n\n${follower("two", `["a"]`)}`,
+		);
+		expect(itself).toEqual([
+			1,
+			expect.stringContaining(
+				`${by} frame("AM", true, false) disables "a" but frame("AM", false, false) does not`,
+			),
+		]);
+	}, 30_000);
+
+	test("another figure that uses a control keeps it on, and a figure none applies to shows no line of values", async () => {
+		const { says, output } = await sharedPack(
+			"kept",
+			`${follower("one", ALL_IN_DSB)}\n\n${follower("two", BOTH_OFF)}\n\n${follower("three", `["b"]`)}`,
+			"DSB",
+		);
+		expect(says[0]).toBe(0);
+		await inPage(output, async (cdp) => {
+			const state = `({ off: ["kind-0", "a", "b"].filter((id) => document.getElementById(id).disabled), lines: ["one", "two", "three"].map((id) => document.querySelector("#" + id + " .controls-state")?.textContent ?? "") })`;
+			expect(await cdp.evaluate(state)).toEqual({
+				off: ["b"],
+				lines: ["", "DSB", "DSB Solar"],
+			});
+			expect(await act(cdp, pick(0), state)).toEqual({
+				off: [],
+				lines: ["AM Solar Wind", "AM", "AM Solar"],
+			});
+		});
+	}, 30_000);
+
+	test("a record of a filled View is judged on its own, naming the record", async () => {
+		const { result } = await packMdx(
+			dir,
+			"record",
+			`import { View } from "kit";
+import { Item } from "./item.tsx";
+
+# Records
+
+<View name="item" param="id" records={[{ id: "p1", on: false }, { id: "p2", on: true }]} render={Item} />
+`,
+			{
+				"item.tsx": `"use client";
+import { Controls, Explore } from "kit";
+export const Item = ({ record }: { record: { id: string; on: boolean } }) => (
+	<>
+		<h1>Item</h1>
+		<Controls id="set" controls={[{ id: "a", label: "Solar", toggle: true, value: true }, { id: "b", label: "Wind", toggle: true, value: record.on }, { id: "c", label: "Night", toggle: true }]} />
+		<Explore use="set" frame={(a: boolean, b: boolean) => ({ readout: "x", disabled: [...(b ? ["a"] : []), ...(a ? ["b"] : [])] })} />
+	</>
+);
+`,
+			},
+		);
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(
+			`threw for #item/p2: ${by} starts with "a" disabled and no control that brings it back`,
+		);
+	}, 30_000);
+});
+
 test("an axis choice that does not apply picks no column, by click or hover, and leaves the plot where it was (#283)", async () => {
 	const output = await packedMdx(
 		dir,

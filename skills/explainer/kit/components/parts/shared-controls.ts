@@ -66,6 +66,10 @@ export function useDeclaredControls(
 	return set;
 }
 
+/** The ids every one of `lists` holds: a set's control is off where all the figures that follow it say so. */
+export const inAll = ([first = [], ...rest]: readonly (readonly string[])[]): readonly string[] =>
+	first.filter((id) => rest.every((ids) => ids.includes(id)));
+
 /** Notes what `figure` does not use now (undefined: it left the page); a control is off once every figure leaves it unused. */
 function tell(set: ControlSet, figure: object, unused: readonly string[] | undefined) {
 	if (unused) {
@@ -73,8 +77,7 @@ function tell(set: ControlSet, figure: object, unused: readonly string[] | undef
 	} else {
 		set.unused.delete(figure);
 	}
-	const [first = [], ...rest] = set.unused.values();
-	const off = first.filter((id) => rest.every((ids) => ids.includes(id)));
+	const off = inAll([...set.unused.values()]);
 	if (off.join() !== set.off.join()) {
 		set.off = off;
 		for (const listener of set.listeners) {

@@ -305,7 +305,7 @@ function chosenTexts(
 /**
  * The line that tells a figure following a Controls what it shows, and links to the controls to change it. Spaces separate the
  * values, so a screen reader reads them as a list; the theme writes the dots. A figure right under its Controls (`under`)
- * shows it in print only.
+ * shows it in print only, and one no control applies to now shows none.
  */
 function ControlsState({
 	use,
@@ -323,6 +323,9 @@ function ControlsState({
 	under: boolean;
 }) {
 	const texts = chosenTexts(controls, values, unused, off);
+	if (!texts.length) {
+		return null;
+	}
 	return (
 		<p class="controls-state" data-under={under ? "" : undefined}>
 			<a href={`#${anchorOf(use)}`}>

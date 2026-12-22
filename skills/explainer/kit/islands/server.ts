@@ -16,7 +16,7 @@ import {
 } from "preact";
 import { useContext } from "preact/hooks";
 import { renderToString } from "preact-render-to-string";
-import { type Place, PlaceContext } from "../components/parts/place.ts";
+import { type Place, PlaceContext, rendered } from "../components/parts/place.ts";
 import {
 	type DrawRecord,
 	type Fillable,
@@ -210,7 +210,7 @@ function drawEach(
 		for (const [param, record] of Object.entries(records)) {
 			let html: string;
 			try {
-				html = renderToString(h(FilledRecord, { render, record, back }));
+				html = rendered(() => renderToString(h(FilledRecord, { render, record, back })));
 			} catch (e) {
 				throw new IslandError(
 					`<View name="${view}" render={${label}}> threw for #${view}/${param}: ${e instanceof Error ? e.message : String(e)}`,
@@ -382,7 +382,7 @@ export function renderPage(Content: ComponentType): { html: string; islands: Isl
 	islands = [];
 	rendering = "the page";
 	slotOf = undefined;
-	const html = renderToString(h(Content, {})).replace(
+	const html = rendered(() => renderToString(h(Content, {}))).replace(
 		MARKERS,
 		(_, close: string, kind: string, n: string | undefined) =>
 			close ? `<!--/${kind}-->` : `<!--${kind}:${n}-->`,

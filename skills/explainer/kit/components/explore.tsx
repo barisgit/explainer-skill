@@ -44,8 +44,8 @@
    reader should find it, then <Explore use="usage" label="..." frame={daily} /> after it, in any section, in place of controls.
    Every such Explore follows the same choices, takes the other props as usual (a "use client" frame, base, height, a readout or
    stats alone) and shows a line of the chosen values that links back to the controls, except right under them. A control is dimmed
-   there when every figure's frame disables it; a figure that never reads one can say so with base={{ disabled: ["m"] }}. Put a Controls
-   and its Explores in one place: the page outside the Views, or one View, or one record of a filled View. frame gets all
+   there when every figure's frame disables it, which is also how pack looks for dead ends; a figure that never reads one can say
+   so with base={{ disabled: ["m"] }}. Put a Controls and its Explores in one place: the page outside the Views, or one View, or one record of a filled View. frame gets all
    the set's values in the order written, so list first the ones most figures read: (period, host) => ... may leave later ones
    out. Each precomputed Explore carries its own frames (100 KB): add a control for what changes the
    figures, not for what one figure shows; a slider of many steps among others suits a "use client" frame. A frame that turns
@@ -59,9 +59,10 @@ import { Controls as ControlsIsland } from "./parts/controls-island.tsx";
 import { diagnoseFrame, placeOf, validateChart, validatePlot } from "./parts/drawn.ts";
 import { Explore as ExploreChart } from "./parts/explore-chart.tsx";
 import {
-	checkDisabled,
-	checkWayBack,
-	type DisabledFrame,
+	callAt,
+	checkApplying,
+	checkShared,
+	disabledIds,
 	type ExploreControlProps,
 	parseControls,
 } from "./parts/explore-controls.ts";
@@ -201,16 +202,16 @@ function diagnoseOthers(
 	}
 }
 
-/** The controls' values at the indices `at`. */
-const valuesAt = (controls: ExploreControl[], at: number[]) =>
-	controls.map((control, c) => valueAt(control, at[c] ?? 0));
-
-/** frame's result for `values`, checked, with the call written as the author would (`frame(0.5)`) for messages. */
-function called(frame: FrameFunction, values: ExploreValue[]): [string, ExploreFrame] {
-	const call = `frame(${values.map((v) => JSON.stringify(v)).join(", ")})`;
+/** frame's result for the controls' values at the indices `at`, checked, with the call (`frame(0.5)`) for messages. */
+function called(
+	frame: FrameFunction,
+	controls: ExploreControl[],
+	at: number[],
+): [string, ExploreFrame] {
+	const call = callAt(controls, at);
 	let result: unknown;
 	try {
-		result = frame(...values);
+		result = frame(...controls.map((control, c) => valueAt(control, at[c] ?? 0)));
 	} catch (e) {
 		return fail(`${call} threw: ${e instanceof Error ? e.message : String(e)}`);
 	}
@@ -476,27 +477,25 @@ function followed({ controls, use }: ExploreControls, place: Place) {
 	return set;
 }
 
-/** Checks which controls the frames of `combos` disable; a set of Controls (not `owned`) is off only where every figure says so. */
-function checkApplying(
-	controls: ExploreControl[],
-	start: number[],
+/**
+ * Checks what a figure's frames disable, `frames` being those of `combos` and `look` giving any other: at once for its own
+ * controls, with every figure that follows the same Controls for the set `use` names.
+ */
+function checkDisabled(
+	use: string | undefined,
+	{ controls, start }: { controls: ExploreControl[]; start: number[] },
 	combos: number[][],
 	frames: [string, ExploreFrame][],
-	frame: FrameFunction,
-	base: ExploreFrame,
-	owned: boolean,
+	look: (at: number[]) => [string, ExploreFrame],
 ) {
-	const disabledIn = ([call, f]: [string, ExploreFrame], at: number[]): DisabledFrame => ({
-		call,
-		at,
-		disabled: withBase(base, f).disabled,
-	});
-	const disabled = frames.map((result, i) => disabledIn(result, combos[i] ?? start));
-	const look = (at: number[]) => disabledIn(called(frame, valuesAt(controls, at)), at);
-	checkDisabled(controls, disabled, look, fail);
-	const every = controls.reduce((n, control) => n * valueCount(control), 1) === combos.length;
-	if (every && owned && disabled.some((f) => f.disabled !== undefined)) {
-		checkWayBack(controls, disabled, start, fail);
+	const ids = ([call, { disabled }]: [string, ExploreFrame]) =>
+		disabledIds(controls, call, disabled, fail);
+	const known = new Map(frames.map((frame, i) => [combos[i]?.join(), ids(frame)]));
+	const figure = { combos, off: (at: number[]) => known.get(at.join()) ?? ids(look(at)) };
+	if (use === undefined) {
+		checkApplying(controls, start, figure, fail);
+	} else {
+		checkShared(use, controls, start, figure);
 	}
 }
 
@@ -521,18 +520,22 @@ export function Explore({
 	}
 	refuseChildren("<Explore>", children);
 	const place = usePlace();
-	const { controls: shown, start } = followed(own, place);
+	const set = followed(own, place);
+	const { controls: shown, start } = set;
 	const live = isClientExport(frame) || typeof document !== "undefined";
 	const fn = frame as FrameFunction;
 	const combos = typeof document === "undefined" ? [...combinations(shown, start, live)] : [start];
-	const frames = Array.from(combos, (combo) => called(fn, valuesAt(shown, combo)));
-	const merged = frames.map(([call, f]): [string, ExploreFrame] => [
+	const look = (at: number[]): [string, ExploreFrame] => {
+		const [call, f] = called(fn, shown, at);
+		return [call, withBase(base, f)];
+	};
+	const merged = Array.from(combos, look).map(([call, f]): [string, ExploreFrame] => [
 		call,
-		checkFrame(call, withBase(base, f)),
+		checkFrame(call, f),
 	]);
 	checkAxis(shown, merged);
 	if (typeof document === "undefined") {
-		checkApplying(shown, start, combos, frames, fn, base, own.use === undefined);
+		checkDisabled(own.use, set, combos, merged, look);
 	}
 	// pack draws the start frame, which says what it warns of itself.
 	const others = merged.filter((_, i) => combos[i]?.join() !== start.join());
