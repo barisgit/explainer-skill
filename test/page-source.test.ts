@@ -197,7 +197,7 @@ const WITHOUT: [
 		"names a type by a file: URL",
 		(root) => ({
 			"talk/page.mdx": importing("./n.ts"),
-			"talk/n.ts": `import type { T } from "file://${root}/t.ts";\n${N}`,
+			"talk/n.ts": `import type { T } from\n\t"file://${root}/t.ts";\n${N}`,
 		}),
 		{},
 		"another machine would not find",
@@ -312,12 +312,16 @@ describe("the source keeps the layout the page's references need", () => {
 			// After a byte order mark, and after a brace: a parser finds an import wherever one may stand.
 			"tide.ts": `\ufeffimport type { Tide } from "./types";
 export function sea() {} import { type Port } from "./port.js";
+import type { Pier } from // the harbour's
+	"./harbour's.mjs";
 // import type { Old } from "./old.ts";
-const tide: Tide & { port: Port } = { high: 4, port: "Example" };
+const pier: Pier /* from */ = 1;
+const tide: Tide & { port: Port } = { high: 3 + pier, port: "Example" };
 export const height = tide.high;
 `,
+			"harbour's.d.mts": "export type Pier = number;\n",
 			"types.ts": `export interface Tide {
-	high: import(
+	high: import(/* SI */
 		"./units"
 	).Metres;
 }
@@ -413,6 +417,30 @@ describe("what a page may name, and still carry its source", () => {
 		expect((await packed(page, "--no-source")).html).toContain("<h1>42</h1>");
 		const { html } = await packed(page);
 		expect(Object.keys(sourceOf(html).files)).toEqual(["page.mdx"]);
+	});
+
+	test("what the bundler adds of its own, for a decorator or a Node module in client code, is no file", async () => {
+		const page = dir.write(
+			"helped/page.mdx",
+			'import { height } from "./tide.ts";\nimport { Name } from "./name.tsx";\n\n# {height}\n\n<Name />\n',
+		);
+		dir.write(
+			"helped/name.tsx",
+			'"use client";\nimport { basename } from "node:path";\nexport const Name = () => <p>{basename("tides/high")}</p>;\n',
+		);
+		dir.write(
+			"helped/tide.ts",
+			`const kept = (tide: typeof Tide, _: ClassDecoratorContext) => tide;
+@kept
+class Tide {
+	accessor high = 4;
+}
+export const height = new Tide().high;
+`,
+		);
+		const { html } = await packed(page);
+		expect(html).toContain("<h1>4</h1>");
+		expect(Object.keys(sourceOf(html).files)).toEqual(["name.tsx", "page.mdx", "tide.ts"]);
 	});
 
 	test("the source's id is pack's own", async () => {

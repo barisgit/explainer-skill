@@ -164,31 +164,34 @@ function located(log: BuildMessage | ResolveMessage): string {
 	return at ? `${shownPath(at.file)}:${at.line}:${at.column}: ${log.message}` : log.message;
 }
 
+type MetafileImport = BuildMetafile["inputs"][string]["imports"][number];
+
 /** One import in a build's modules: the file it is in, how it is written there and the file it reaches. */
 type ModuleImport = Required<FileRead>;
 
 /**
  * Every import between the files of a build, each file's in the order it writes them, from Bun's own record of the build (its
  * paths are relative to the working directory). A client module's own code counts as the module, and the wrapper the prerender
- * puts in its place does not. A module written in the import itself (`data:`) is no file.
+ * puts in its place does not. A module written in the import itself (`data:`) is no file, nor is one of Bun's own: its helpers
+ * (`bun:wrap`) and what stands in for Node's modules in the browser.
  */
 function moduleImports(inputs: BuildMetafile["inputs"]): ModuleImport[] {
 	const file = (path: string) =>
 		path.startsWith(SOURCE)
 			? path.slice(SOURCE.length).replace(/\?source$/, "")
 			: resolve(process.cwd(), path);
+	const isFile = ({ path, original, external }: MetafileImport) =>
+		!external && !original?.startsWith("data:") && !/^(?:bun|node):/.test(path);
 	const isWrapper = ({ imports }: { imports: { path: string }[] }) =>
 		imports.some(({ path }) => path.startsWith(SOURCE));
 	return Object.entries(inputs)
 		.filter(([, input]) => !isWrapper(input))
 		.flatMap(([from, { imports }]) =>
-			imports
-				.filter(({ external, original }) => !external && !original?.startsWith("data:"))
-				.map(({ path, original }) => ({
-					from: file(from),
-					spec: original ?? path,
-					to: file(path),
-				})),
+			imports.filter(isFile).map(({ path, original }) => ({
+				from: file(from),
+				spec: original ?? path,
+				to: file(path),
+			})),
 		);
 }
 

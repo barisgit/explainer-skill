@@ -46,6 +46,7 @@ export const pathSpec = (path: string) => (isPath(path) ? path : `./${path}`);
 /** What an import may leave out, in the order the bundler tries it, and in the order a typechecker does for types alone. */
 const ENDINGS = ["", ".tsx", ".jsx", ".mts", ".ts", ".mjs", ".js", ".cts", ".cjs", ".json"];
 const TYPE_ENDINGS = [".ts", ".tsx", ".d.ts", "", ".js", ".jsx"];
+const SCRIPT_SOURCES = [".ts", ".tsx", ".mts", ".cts", ".d.ts", ".d.mts", ".d.cts"];
 const SCRIPT_ENDING = /\.[cm]?jsx?$/;
 
 /** The files `path` may name, likeliest first: itself, with its ending left out, a script by what it compiles to (`a.js` for a.ts), or a directory's index. */
@@ -54,17 +55,21 @@ function candidates(path: string, types: boolean): string[] {
 	return [
 		...endings.map((ending) => path + ending),
 		...(SCRIPT_ENDING.test(path)
-			? [".ts", ".tsx", ".mts", ".cts", ".d.ts"].map((ending) =>
-					path.replace(SCRIPT_ENDING, ending),
-				)
+			? SCRIPT_SOURCES.map((ending) => path.replace(SCRIPT_ENDING, ending))
 			: []),
 		...endings.map((ending) => posix.join(path, `index${ending}`)),
 	];
 }
 
 const TYPESCRIPT = /\.[cm]?tsx?$/;
+/** Spaces, line ends and comments, which may stand anywhere between the parts of an import. */
+const GAP = /(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*/.source;
+const TEXT = /(?:"[^"\n]+"|'[^'\n]+')/.source;
 /** What may be an import: `from` or `import`, then a string, or one that is the whole first argument (`import("./a.ts")`). */
-const NAMED = /(?<=\b(?:from|import))[ \t]*(?:["']([^"'\n]+)["']|\(\s*["']([^"'\n]+)["']\s*[,)])/g;
+const NAMED = new RegExp(
+	`(?<=\\b(?:from|import))${GAP}(?:\\(${GAP}(?=${TEXT}${GAP}[,)]))?(${TEXT})`,
+	"g",
+);
 
 /** A reference with the file it is in, and whether only types are read through it. */
 type Read = FileRead & { from: string; types: boolean };
@@ -86,7 +91,7 @@ function importsIn(file: string, known: Set<string>): string[] {
 		}
 	};
 	return [...code.matchAll(NAMED)]
-		.map(({ index, 1: plain, 2: called }) => ({ index, spec: plain ?? called ?? "" }))
+		.map(({ index, 1: text = "" }) => ({ index, spec: text.slice(1, -1) }))
 		.filter(
 			({ index, spec }) =>
 				isPath(spec) &&
