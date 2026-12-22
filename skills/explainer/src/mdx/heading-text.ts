@@ -96,10 +96,12 @@ export function onHeadingText(
 }
 
 const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
+/** What the text of a heading's elements misreads. */
+const SPECIAL = ["math", "br", "[data-footnote-ref]"];
 
 /**
- * The page's HTML with its text on each heading that holds a formula or a footnote number (data-plain), for the browser to name
- * the heading in the navigation and in search, where the text of its elements would read "at H1+H22 m1".
+ * The page's HTML with its text on each heading that holds a formula, a line break or a footnote number (data-plain), for
+ * whatever names the heading (the navigation, search, a reply), where the text of its elements would read "at H1+H22 m1".
  */
 export async function plainHeadings(html: string): Promise<string> {
 	const texts: (string | undefined)[] = [];
@@ -108,7 +110,7 @@ export async function plainHeadings(html: string): Promise<string> {
 		texts.push(special ? text : undefined);
 		special = false;
 	})
-		.on(HEADINGS.flatMap((h) => [`${h} math`, `${h} [data-footnote-ref]`]).join(), {
+		.on(HEADINGS.flatMap((h) => SPECIAL.map((el) => `${h} ${el}`)).join(), {
 			element() {
 				special = true;
 			},

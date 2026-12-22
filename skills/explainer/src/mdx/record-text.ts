@@ -1,6 +1,7 @@
 import { unescapeHtml } from "../escape.ts";
 import { runKitPart } from "../kit.ts";
 import type { PlacedRecord } from "../ref-states.ts";
+import { plainHeadings } from "./heading-text.ts";
 
 /** A block of a record: its level as a heading, 0 for none. */
 interface Block {
@@ -71,13 +72,29 @@ function linesOf(html: string, { SKIP, BLOCKS, PART, CELLS, clean, join }: Searc
 	return join(pieces).map(({ el, text }) => (el.level ? [clean(text), el.level] : [clean(text)]));
 }
 
+/** A record's HTML with the one line that names each heading (data-plain) as the heading's text, as search reads the page's. */
+const plainRecord = async (html: string) =>
+	new HTMLRewriter()
+		.on("[data-plain]", {
+			element(el) {
+				el.setInnerContent(unescapeHtml(el.getAttribute("data-plain") ?? ""));
+			},
+		})
+		.transform(new Response(await plainHeadings(html)))
+		.text();
+
 /**
  * What search finds in the records of the Views the browser fills, by the hash that opens each: the page holds them only as
  * data, whose values may be an answer, an id or an image, so their texts are read from what the View's render drew of them.
  */
-export function recordTexts(records: PlacedRecord[]) {
+export async function recordTexts(records: PlacedRecord[]) {
 	const rules = runKitPart("search/text.ts", "SearchText") as SearchText;
 	return Object.fromEntries(
-		records.map(({ place, record }) => [place.slice(1), linesOf(record, rules)]),
+		await Promise.all(
+			records.map(async ({ place, record }) => [
+				place.slice(1),
+				linesOf(await plainRecord(record), rules),
+			]),
+		),
 	);
 }

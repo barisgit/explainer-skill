@@ -114,12 +114,10 @@
 	/** Text that will sit inside the Markdown's own "..." quotes. */
 	const quoted = (s: string) => clean(s).replaceAll('"', "'");
 	const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
-	/** The page's name; pack writes a formula, line break or footnote of the heading in <title> as a line reads, its own text does not. */
+	/** The page's name: its heading, in one line as pack writes it (data-plain) where the text of its elements would misread. */
 	const title = () => {
 		const h1 = document.querySelector("h1");
-		return quoted(
-			(!h1?.querySelector("math, br, [data-footnote-ref]") && h1?.textContent) || document.title,
-		);
+		return quoted(h1?.dataset.plain || h1?.textContent || document.title);
 	};
 	function h<K extends keyof HTMLElementTagNameMap>(
 		tag: K,

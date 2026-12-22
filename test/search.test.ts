@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import { recordTexts } from "../skills/explainer/src/mdx/record-text.ts";
 import { act, inPage, kitScriptsIn, packedMdx, scratch, until } from "./support.ts";
 
 const dir = scratch();
@@ -146,6 +147,8 @@ const NAMES = `import { View } from "kit";
 
 The pump doesn’t start, a “cold” one at −5 V.
 
+<div id="explainer-search">How to look things up.</div>
+
 The CO₂ ﬁnal over 40 m², Straße, Łódź, Đakovo.
 
 ${"巡检记录".repeat(60)}轴承温度${"通知工程师".repeat(60)}
@@ -178,6 +181,14 @@ A narwhal.
 
 </View>
 `;
+test("a record's heading is found, and named, as the page's headings are", async () => {
+	const half = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
+	const record = `<h1>Ratio ${half}</h1><p>Rent &amp; food</p><h2>In<br>brief</h2>`;
+	expect(await recordTexts([{ place: "#unit/n1", record }])).toEqual({
+		"unit/n1": [["Ratio a/b", 1], ["Rent & food"], ["In brief", 2]],
+	});
+});
+
 const packed = new Map<string, Promise<string>>();
 /** The page, packed once per navigation. */
 function handover(navigation: string) {

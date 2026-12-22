@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { runStep } from "../skills/explainer/src/steps.ts";
 import { withTestPage } from "./browser.ts";
-import { load, packedMdx, scratch, until, WIDTHS } from "./support.ts";
+import { inPage, load, packedMdx, scratch, until, WIDTHS } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -646,5 +646,18 @@ test("a highlight in a Question's row or option opens its note and keeps the ans
 				"(document.querySelector('.reply-bar .primary').click(), [document.querySelector('.reply-note-pop'), [...document.querySelectorAll('.reply-dialog textarea')].map(t => t.value)])",
 			),
 		).toEqual([null, ["Draft"]]);
+	});
+}, 30_000);
+
+test("a note names its section in one line, a formula and a line break included, as the rail does", async () => {
+	const file = await packedMdx(
+		dir,
+		"note-place",
+		`# Lock\n\n## Lift $\\frac{a}{b}$<br/>today\n\n<p id="passage">${PASSAGE}</p>\n`,
+	);
+	await inPage(file, async (cdp) => {
+		await select(cdp, "#passage", "middle");
+		await saveNote(cdp, "Which one?");
+		expect(await cdp.evaluate("ReplyNotes.markdown()")).toContain("§ Lift a/b today");
 	});
 }, 30_000);

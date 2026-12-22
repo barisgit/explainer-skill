@@ -418,7 +418,7 @@ export async function mdxPage(
 		"<body>",
 		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${hoistViews(html, shownPath(path))}</main>`,
 		...(islands.length ? [dataScript("explainer-islands", islandData(islands, modules))] : []),
-		...(records.length ? [dataScript("explainer-search", recordTexts(records))] : []),
+		...(records.length ? [dataScript("explainer-search", await recordTexts(records))] : []),
 		...(page.front.labels
 			? [`<script>var kitLabels = ${scriptJson(page.front.labels)};</script>`]
 			: []),

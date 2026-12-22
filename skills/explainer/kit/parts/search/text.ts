@@ -108,7 +108,7 @@
 		level: number;
 	}
 
-	/** A heading that holds a formula or a footnote mark has its text in one line from pack (data-plain). */
+	/** A heading that holds a formula, a line break or a footnote mark has its text in one line from pack (data-plain). */
 	const plain = (el: Element) => el.getAttribute("data-plain");
 
 	const linesOf = (root: Element): Line[] =>
@@ -165,7 +165,7 @@
 	/** Every View by its route: the static ones as the page holds them, the records of the others as pack wrote them. */
 	function views(): [string, Line[]][] {
 		const records: Record<string, RecordLine[]> = JSON.parse(
-			document.getElementById("explainer-search")?.textContent ?? "{}",
+			document.querySelector("script#explainer-search")?.textContent ?? "{}",
 		);
 		return [
 			...[...document.querySelectorAll<HTMLElement>("[data-view]:not([data-fill])")].map(

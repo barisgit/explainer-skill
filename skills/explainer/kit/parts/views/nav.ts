@@ -356,7 +356,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		return el.id;
 	}
 
-	/** A heading's text, as pack writes it in one line (data-plain) where it holds a formula or a footnote mark. */
+	/** A heading's text, as pack writes it in one line (data-plain) where it holds a formula, a line break or a footnote mark. */
 	const textOf = (el?: HTMLElement | null) => clean(el?.dataset.plain ?? el?.textContent);
 
 	/** A heading's rail label: its data-nav, else its text. */

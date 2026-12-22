@@ -38,9 +38,9 @@ window.ReplyNotes = ({
 		if (label) {
 			return { kind: "figure", name: quoted(label) };
 		}
-		const heading = el.closest("[data-view], section")?.querySelector("h1, h2");
+		const heading = el.closest("[data-view], section")?.querySelector<HTMLElement>("h1, h2");
 		if (heading) {
-			return { kind: "section", name: quoted(heading.textContent ?? "") };
+			return { kind: "section", name: quoted(heading.dataset.plain ?? heading.textContent ?? "") };
 		}
 		const caption = figure?.querySelector("figcaption");
 		return caption
