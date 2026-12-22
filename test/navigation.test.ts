@@ -104,6 +104,23 @@ test("tabs share anchors with the sidebar, keep answers across views and print e
 	});
 }, 30000);
 
+test("a chapter with a formula or a footnote is named in one line, as the page's title is", async () => {
+	for (const navigation of ["sidebar", "tabs"]) {
+		const file = await packedMdx(
+			dir,
+			`plain-${navigation}`,
+			`---\nnavigation: ${navigation}\n---\n\n# Lock\n\n## Lift $\\frac{a+b}{2}$[^1]\n\nText.\n\n## Drain & "fill"\n\nText.\n\n[^1]: The mean.\n`,
+		);
+		await inPage(file, async (c) => {
+			expect(
+				await c.evaluate(
+					`[...document.querySelectorAll(".toc li:not(:first-child) > a, [role=tab]")].map((el) => el.textContent)`,
+				),
+			).toEqual(["Lift (a+b)/2", 'Drain & "fill"']);
+		});
+	}
+}, 30000);
+
 test("invalid navigation and conflicting author settings tell the author what to change", async () => {
 	for (const [config, message] of [
 		["navigation: auto", "navigation must be plain, sidebar or tabs"],

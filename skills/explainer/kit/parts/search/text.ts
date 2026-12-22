@@ -108,10 +108,13 @@
 		level: number;
 	}
 
+	/** A heading that holds a formula or a footnote mark has its text in one line from pack (data-plain). */
+	const plain = (el: Element) => el.getAttribute("data-plain");
+
 	const linesOf = (root: Element): Line[] =>
 		blocks(root).map(({ el, text }) => ({
 			to: el,
-			text: clean(text),
+			text: clean(plain(el) ?? text),
 			level: Number(/^H([1-6])$/.exec(el.tagName)?.[1] ?? 0),
 		}));
 
@@ -145,7 +148,7 @@
 			[...root.querySelectorAll(":scope > section")].flatMap((section) => {
 				const heading = section.querySelector(":scope > h2");
 				const nav = clean(section.getAttribute("data-nav") ?? heading?.getAttribute("data-nav"));
-				const name = heading && (nav || clean(blocks(heading)[0]?.text));
+				const name = heading && (nav || clean(plain(heading) ?? blocks(heading)[0]?.text));
 				return name ? [[section, { place: { name, others: [] }, heading }]] : [];
 			}),
 		);

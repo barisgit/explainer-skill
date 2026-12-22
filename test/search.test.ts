@@ -142,7 +142,7 @@ export function Station({ record: { id, name, remarks, photo } }: Props) {
 /** Names and signs a reader types otherwise than the page prints them. */
 const NAMES = `import { View } from "kit";
 
-# Lock[^1]
+# Lock at $\\frac{H_1+H_2}{2}$ m[^1]
 
 The pump doesn’t start, a “cold” one at −5 V.
 
@@ -319,8 +319,11 @@ describe("what it finds", () => {
 		});
 	}, 30_000);
 
-	test("a view by every link to it, and two views of one heading apart", async () => {
+	test("the page by its title, a view by every link to it, and two views of one heading apart", async () => {
 		await inPage(await packedMdx(dir, "names", NAMES), async (cdp) => {
+			const title = await cdp.evaluate<string>("document.title");
+			expect(title).toBe("Lock at (H_1+H_2)/2 m");
+			expect(await search(cdp, "lock")).toEqual([`${title} > ${title}`]);
 			expect(await search(cdp, "narwhal")).toEqual(["A shape > A narwhal."]);
 			expect((await search(cdp, "gearbox"))[0]).toBe("Drive > Drive");
 			expect(await search(cdp, "data sheet")).toEqual([

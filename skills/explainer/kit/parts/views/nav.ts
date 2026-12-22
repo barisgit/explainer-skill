@@ -147,7 +147,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	function label(hash: string, known: Labels = linkLabels(linksTo(nameOf(hash)))) {
 		return (
 			known.get(hash)?.[0] ||
-			clean(viewDrawnFor(hash)?.querySelector("h1, h2")?.textContent) ||
+			textOf(viewDrawnFor(hash)?.querySelector<HTMLElement>("h1, h2")) ||
 			hash.split("/").slice(1).join("/")
 		);
 	}
@@ -356,9 +356,11 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		return el.id;
 	}
 
+	/** A heading's text, as pack writes it in one line (data-plain) where it holds a formula or a footnote mark. */
+	const textOf = (el?: HTMLElement | null) => clean(el?.dataset.plain ?? el?.textContent);
+
 	/** A heading's rail label: its data-nav, else its text. */
-	const navText = (heading: HTMLElement) =>
-		clean(heading.dataset.nav) || clean(heading.textContent);
+	const navText = (heading: HTMLElement) => clean(heading.dataset.nav) || textOf(heading);
 
 	/**
 	 * The section's topics: the h3s it holds (what a ### writes there, beside a figure too), each with a link to it; not those

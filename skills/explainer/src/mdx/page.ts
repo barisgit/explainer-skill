@@ -13,7 +13,7 @@ import { clientBundle, clientScan, prerender } from "./bundle.ts";
 import { CLIENT_LOAD_FIX, clientLoads } from "./client-loads.ts";
 import { holdsFence } from "./code.ts";
 import { capitalHeadings, compileMdx, type Frontmatter, frontmatterWarnings } from "./compile.ts";
-import { onHeadingText } from "./heading-text.ts";
+import { onHeadingText, plainHeadings } from "./heading-text.ts";
 import {
 	AFTER_ISLANDS,
 	BEFORE_ISLANDS,
@@ -369,7 +369,7 @@ export async function mdxPage(
 	if (clashes.length) {
 		throw new PackError(clashes.map((clash) => `${shownPath(path)}: ${clash}`).join("\n"));
 	}
-	const html = await drawDiagrams(named.html);
+	const html = await plainHeadings(await drawDiagrams(named.html));
 	const islands = prerendered.islands;
 	const records = filledRecords(islands);
 	// The client modules the islands are from, and those whose exported functions their props hold.

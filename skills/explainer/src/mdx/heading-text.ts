@@ -1,4 +1,4 @@
-import { unescapeHtml } from "../escape.ts";
+import { escapeHtml, unescapeHtml } from "../escape.ts";
 
 /** Marks left in a formula until all of it is read: after a script, round a fraction (after a root), and in what no line can say. */
 const [END, OPEN, CLOSE, UNSAID] = ["\uE000", "\uE001", "\uE002", "\uE003"];
@@ -93,4 +93,37 @@ export function onHeadingText(
 			},
 		})
 		.on("math *", { element: (el) => gather(el, inLine(el)) });
+}
+
+const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
+
+/**
+ * The page's HTML with its text on each heading that holds a formula or a footnote number (data-plain), for the browser to name
+ * the heading in the navigation and in search, where the text of its elements would read "at H1+H22 m1".
+ */
+export async function plainHeadings(html: string): Promise<string> {
+	const texts: (string | undefined)[] = [];
+	let special = false;
+	await onHeadingText(new HTMLRewriter(), HEADINGS.join(), (text) => {
+		texts.push(special ? text : undefined);
+		special = false;
+	})
+		.on(HEADINGS.flatMap((h) => [`${h} math`, `${h} [data-footnote-ref]`]).join(), {
+			element() {
+				special = true;
+			},
+		})
+		.transform(new Response(html))
+		.text();
+	return new HTMLRewriter()
+		.on(HEADINGS.join(), {
+			element(el) {
+				const text = texts.shift();
+				if (text !== undefined) {
+					el.setAttribute("data-plain", escapeHtml(text));
+				}
+			},
+		})
+		.transform(new Response(html))
+		.text();
 }
