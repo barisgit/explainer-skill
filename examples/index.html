@@ -609,6 +609,13 @@ h3 {
 	}
 }
 
+/* --pad as a length where the kit computes with it, since a page may write 0 without a unit, which calc() refuses. --pad itself
+   stays plain: outside a figure it has no value, and its fallback counts. */
+@property --_pad {
+	syntax: "<length-percentage>";
+	inherits: false;
+	initial-value: 0px;
+}
 /* Figure: the visual and its caption, set straight on the page and aligned with the text, with no fill or frame: its controls sit
    right above what they act on. --pad is the inset of its children (none by default), --under the tone they sit on. A figure the
    reader operates (an input, select, tabs or a stepper inside), or one marked .panel, keeps its sections and floats to itself and
@@ -1982,13 +1989,15 @@ legend {
 	--_h: var(--control-h, var(--control-md));
 	display: inline-flex;
 	flex-wrap: wrap;
+	align-content: start;
 	padding: var(--control-inset) var(--control-tray-inset);
 	border-radius: min(var(--control-radius), var(--_h) / 2);
 	background: var(--control-tray);
 }
 .seg label {
 	position: relative;
-	display: block;
+	/* Its cell fills it, so the cells of one line are as tall as the one whose text breaks. */
+	display: grid;
 }
 .seg input {
 	position: absolute;
@@ -2032,9 +2041,11 @@ legend {
 	/* Printers drop backgrounds by default; the fill is what marks the choice, so it prints. */
 	print-color-adjust: exact;
 }
-.seg input:focus-visible + span {
+/* A cell stands on the edge of its place, which may scroll or clip: tabs in their tray, a figure, a .beside. So its focus ring is
+   drawn inside it, --ring-offset clear of the chosen cell's 1px edge, which has the ring's colour. */
+:is(.seg input:focus-visible + span, [role="tab"]:focus-visible) {
 	outline: var(--ring);
-	outline-offset: var(--ring-offset);
+	outline-offset: calc(-2 * var(--ring-offset) - 1px);
 }
 /* A control that does not apply keeps its value in sight: its texts stay legible in muted, without a veil or the accent. */
 .seg input:disabled + span {
@@ -2050,14 +2061,18 @@ legend {
 .field:has(> input:disabled) > output {
 	color: var(--muted);
 }
-/* Tabs scroll in their tray, which would cut a focus ring on its edge, so a clear one keeps its padding and hangs it outside. */
 [role="tablist"] {
-	--_hang: calc(var(--control-inset) - var(--control-tray-inset));
 	flex-wrap: nowrap;
-	max-inline-size: calc(100% + var(--_hang));
-	margin-inline-start: calc(-1 * var(--_hang));
-	padding-inline: var(--control-inset);
+	max-inline-size: 100%;
 	overflow-x: auto;
+}
+/* Straight in a figure, a choice and tabs keep its inset outside their tray, whose padding is their own. */
+.fig > :is(.seg, [role="tablist"]) {
+	margin-inline: var(--pad);
+}
+.fig > [role="tablist"] {
+	--_pad: var(--pad);
+	max-inline-size: calc(100% - 2 * var(--_pad));
 }
 [role="tab"] {
 	font-family: inherit;
@@ -2803,6 +2818,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	fieldset:is([data-reply], .self-check):not(.answer) > .seg {
 		display: flex;
 		flex-direction: column;
+		align-content: stretch;
 	}
 }
 /* A Question's note fills the choices' column. By attribute, so a page's own .note stays its own. */
