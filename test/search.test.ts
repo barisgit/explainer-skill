@@ -111,6 +111,21 @@ export function Station({ record }: { record: { name: string; remarks: string } 
 }
 `,
 };
+/** Signs a reader types otherwise than the page prints them. */
+const NAMES = `---
+navigation: sidebar
+---
+
+# Lock at $\\frac{H_1+H_2}{2}$ m[^1]
+
+The pump doesn’t start, a “cold” one at −5 V.
+
+The CO₂ ﬁnal over 40 m², Straße, Łódź, Đakovo.
+
+${"巡检记录".repeat(60)}轴承温度${"通知工程师".repeat(60)}
+
+[^1]: The mean of two levels.
+`;
 const packed = new Map<string, Promise<string>>();
 /** The page, packed once per navigation. */
 function handover(navigation: string) {
@@ -151,6 +166,9 @@ const search = (cdp: Cdp, query: string) =>
 			option.querySelector(".search-text").textContent.trim(),
 		].filter(Boolean).join(" > "));
 	})()`);
+
+/** What the list marks in the texts found. */
+const FOUND = `[...${DIALOG}.querySelectorAll(".search-text mark")].map((mark) => mark.textContent)`;
 
 /** What the page marks, and whether the first of it is in the window, clear of the reader bar. */
 const MARKED = `(() => {
@@ -227,6 +245,25 @@ describe("what it finds", () => {
 				"North well > North well",
 				"Power > North well n1",
 			]);
+		});
+	}, 30_000);
+
+	test("signs and letters as a keyboard types them, in an excerpt that holds them", async () => {
+		await inPage(await packedMdx(dir, "names", NAMES), async (cdp) => {
+			for (const [query, found] of [
+				["doesn't", ["doesn’t"]],
+				['"cold"', ["“cold”"]],
+				["-5", ["−5"]],
+				["co2", ["CO₂"]],
+				["final", ["ﬁnal"]],
+				["40 m2", ["40", "m²"]],
+				["strasse", ["Straße"]],
+				["lodz dakovo", ["Łódź", "Đakovo"]],
+				["轴承", ["轴承"]],
+			] as const) {
+				await search(cdp, query);
+				expect([query, await cdp.evaluate(FOUND)]).toEqual([query, found]);
+			}
 		});
 	}, 30_000);
 

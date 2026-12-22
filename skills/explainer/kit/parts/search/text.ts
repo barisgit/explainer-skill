@@ -1,7 +1,8 @@
 /* search text: what kit:search.js searches and how it matches, not referenced from pages: pack joins it in front of search.js.
    blocks(root) reads the page as a reader does, a paragraph, table row, code line or diagram node at a time; entries() are those
    of the overview and every View with where each stands, and the records of the Views the browser fills, from the data the page
-   carries. spots() and ranges() find words in a text or a block whatever their case and diacritics. */
+   carries. spots() and ranges() find words in a text or a block whatever their case, diacritics
+   and typographic signs. */
 {
 	/** Not the page's own text (navigation, the values of controls, texts for screen readers), a copy of what is there already,
 	 *  or an answer the reader has yet to open. A Chart's and a Plot's texts are redrawn with them. */
@@ -18,14 +19,36 @@
 			? NodeFilter.FILTER_REJECT
 			: NodeFilter.FILTER_ACCEPT;
 
+	/** What a keyboard types for signs a page prints and for letters that do not decompose. */
+	const TYPED = {
+		"'": "‘’‚′´",
+		'"': "“”„″«»",
+		"-": "‐‑‒–—−",
+		ae: "æ",
+		d: "đð",
+		h: "ħ",
+		i: "ı",
+		l: "ł",
+		o: "ø",
+		oe: "œ",
+		ss: "ß",
+		th: "þ",
+		σ: "ς",
+	};
+	const PRINTED = new Map(
+		Object.entries(TYPED).flatMap(([typed, signs]) => [...signs].map((sign) => [sign, typed])),
+	);
+	const SIGNS = new RegExp(`[${[...PRINTED.keys()].join("")}]`, "g");
+	/** White space to make one space of, which most spaces are already. */
+	const SPACES = /[^\S ]\s*| \s+/g;
 	const fold = (text: string) =>
 		text
 			.toLowerCase()
-			.normalize("NFD")
+			.replace(SIGNS, (sign) => PRINTED.get(sign) ?? sign)
+			.normalize("NFKD")
 			.replace(/[\p{M}\p{Cf}]/gu, "")
-			.replaceAll("ς", "σ")
-			.replace(/\s+/g, " ");
-	const clean = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+			.replace(SPACES, " ");
+	const clean = (text: string | null | undefined) => (text ?? "").replace(SPACES, " ").trim();
 
 	/** The blocks of text in `root`, itself included, in document order; a block's own text leaves out the blocks inside it. */
 	function blocks(root: Element): SearchBlock[] {
@@ -152,9 +175,12 @@
 		const from: number[] = [];
 		let at = 0;
 		for (const char of text) {
-			const plain = folded.endsWith(" ") ? fold(char).trimStart() : fold(char);
-			from.push(...Array.from({ length: plain.length }, () => at));
-			folded += plain;
+			const typed = char > " " && char < "\x7f" ? char.toLowerCase() : fold(char);
+			const next = folded.endsWith(" ") ? typed.trimStart() : typed;
+			for (let i = 0; i < next.length; i++) {
+				from.push(at);
+			}
+			folded += next;
 			at += char.length;
 		}
 		return { folded, from: [...from, at] };
@@ -166,11 +192,12 @@
 		const inside = Array.from({ length: text.length + 1 }, () => false);
 		for (const word of words) {
 			for (let k = folded.indexOf(word); k >= 0; k = folded.indexOf(word, k + word.length)) {
+				let end = k + word.length;
 				// The end is where the next character starts, so a mark over the last letter is in it.
-				const next = from
-					.slice(k + word.length)
-					.find((at) => at > (from[k + word.length - 1] ?? 0));
-				inside.fill(true, from[k], next ?? text.length);
+				while (from[end] === from[end - 1]) {
+					end++;
+				}
+				inside.fill(true, from[k], from[end]);
 			}
 		}
 		return inside.flatMap((on, start): [number, number][] =>

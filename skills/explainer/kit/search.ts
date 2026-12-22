@@ -1,7 +1,7 @@
 /* search: finds words anywhere in a page with a contents rail, tabs or Views, where the browser's find misses other tabs and other
    views, and in some browsers closed folds. pack includes it for such a page; there is nothing to write. Cmd+K or Ctrl+K, or
-   Search in the reader bar, opens it. Every word typed must be found, in any order, in a text or the headings over it, whatever its case and diacritics;
-   headings and view names come first. Choosing a result goes there as a link would (Back returns), opens the folds around it and
+   Search in the reader bar, opens it. Every word typed must be found, in any order, in a text or the headings over it, whatever its case, diacritics
+   and typographic signs; headings and view names come first. Choosing a result goes there as a link would (Back returns), opens the folds around it and
    marks the words until the reader's next click or key.
    The page has the first say on the key: a handler of its own that calls preventDefault() or stops the event keeps it, and so
    does a text field the reader is typing in.
@@ -100,11 +100,23 @@
 		return [...parts, full.slice(at)];
 	}
 
-	/** A long text from a little before its first match, cut between words. */
+	/** Where the first of the words stands in a text, read a stretch at a time, since a record may hold a book. */
+	function firstMatch(full: string) {
+		for (let at = 0; at < full.length; at += EXCERPT) {
+			const stretch = full.slice(at, at + 2 * EXCERPT);
+			const folded = fold(stretch);
+			if (words.some((word) => folded.includes(word))) {
+				return at + (spots(stretch, words)[0]?.[0] ?? 0);
+			}
+		}
+		return 0;
+	}
+
+	/** A long text from a little before its first match, cut between words where it has spaces. */
 	function excerpt(full: string) {
-		const first = spots(full, words)[0]?.[0] ?? 0;
-		const start = first > BEFORE ? full.indexOf(" ", first - BEFORE) + 1 : 0;
-		const from = Math.min(start, first);
+		const first = firstMatch(full);
+		const space = full.indexOf(" ", first - BEFORE) + 1;
+		const from = first <= BEFORE ? 0 : space && space <= first ? space : first - BEFORE;
 		const cut = full.lastIndexOf(" ", from + EXCERPT);
 		const to = full.length <= from + EXCERPT ? full.length : cut > first ? cut : from + EXCERPT;
 		return `${from ? "… " : ""}${full.slice(from, to)}${to < full.length ? " …" : ""}`;
