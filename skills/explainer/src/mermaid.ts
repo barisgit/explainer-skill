@@ -10,6 +10,7 @@ import {
 	type Family,
 	familyOf,
 	flows,
+	openBlocks,
 	peleMessage,
 	sourceProblem,
 	stripPreamble,
@@ -296,13 +297,11 @@ type Turn = "all" | "outer" | "groups";
 /** The source with `turn`'s directions across: LR and RL as top-down, TB, TD and BT (and no direction) as left to right. */
 function across(body: string, family: Family, turn: Turn): string {
 	const flip = (dir = "TB") => (dir === "LR" || dir === "RL" ? "TB" : "LR");
-	const depth = (offset: number) =>
-		body.slice(0, offset).split("{").length - body.slice(0, offset).split("}").length;
 	let headed = false;
 	const turned = body.replace(
 		/^(\s*direction\s+)(LR|RL|TB|TD|BT)\b/gm,
 		(line, head: string, dir: string, offset: number) => {
-			const outer = family === "state" && depth(offset) === 0;
+			const outer = family === "state" && openBlocks(family, body.slice(0, offset)) === 0;
 			headed ||= outer;
 			return turn === "all" || (turn === "outer") === outer ? `${head}${flip(dir)}` : line;
 		},

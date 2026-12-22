@@ -449,8 +449,8 @@ test.each([
 	["LR around TB groups", `flowchart LR\n${GROUP("a", "TB")}\n${GROUP("b", "TB")}\n  a --> b`],
 	["TB around LR groups", `flowchart TB\n${GROUP("a", "LR")}\n${GROUP("b", "LR")}\n  a --> b`],
 	[
-		"a state diagram's LR around a TB composite",
-		"stateDiagram-v2\n  direction LR\n  Idle --> Busy: a job arrives\n  state Busy {\n    direction TB\n    Fetching --> Writing\n    Writing --> Checking\n  }\n  Busy --> Done: every page written",
+		"a state diagram's LR around a TB composite, a brace in a label",
+		"stateDiagram-v2\n  direction LR\n  Idle --> Busy: a job } arrives\n  state Busy {\n    direction TB\n    Fetching --> Writing\n    Writing --> Checking\n  }\n  Busy --> Done: every page written",
 	],
 ])("the phone copy turns whichever directions make it fit: %s", (_, source) => {
 	const [wide = "", phone = ""] = copiesOf(source);

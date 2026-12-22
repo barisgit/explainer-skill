@@ -147,24 +147,34 @@ const closes = (family: Family, closer: string, line: string) =>
 	line === closer ||
 	(closer === "}" && line.endsWith("}") && !line.includes("{") && !LABELLED[family]?.test(line));
 
-/** The first block problem: a closer with no block open, else the innermost block never closed. */
-function blockProblem(family: Family, statements: string[]): string | undefined {
+/** The blocks still open after the statements, each as the line that opens it, or the first closer with no block open. */
+function blocksIn(family: Family, statements: string[]): { open: string[]; stray?: string } {
 	const blocks = BLOCKS[family];
-	if (!blocks) {
-		return undefined;
-	}
 	const open: string[] = [];
-	for (const line of statements) {
-		if (closes(family, blocks.closer, line)) {
+	for (const line of blocks ? statements : []) {
+		if (blocks && closes(family, blocks.closer, line)) {
 			if (!open.pop()) {
-				return `"${line}" closes no block; remove it, or open the block it ends`;
+				return { open, stray: line };
 			}
-		} else if (blocks.opens.test(line)) {
+		} else if (blocks?.opens.test(line)) {
 			open.push(line);
 		}
 	}
+	return { open };
+}
+
+/** How many blocks (composite states, subgraphs) are open at the end of `text`, a diagram's source up to some line. */
+export const openBlocks = (family: Family, text: string): number =>
+	blocksIn(family, statementsOf(family, text)).open.length;
+
+/** The first block problem: a closer with no block open, else the innermost block never closed. */
+function blockProblem(family: Family, statements: string[]): string | undefined {
+	const { open, stray } = blocksIn(family, statements);
+	if (stray !== undefined) {
+		return `"${stray}" closes no block; remove it, or open the block it ends`;
+	}
 	const unclosed = open.at(-1);
-	return unclosed && `"${unclosed}" is never closed: end it with "${blocks.closer}"`;
+	return unclosed && `"${unclosed}" is never closed: end it with "${BLOCKS[family]?.closer}"`;
 }
 
 /** The first statement pele would draw wrong, or a block left open or closed twice, as its message. */
