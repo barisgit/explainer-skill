@@ -69,6 +69,9 @@ const megabytes = (bytes: number) => `${Math.ceil(bytes / 1024 / 1024)} MB`;
  * reads a drive or a directory in them), or a control or invisible character, which would hide what a name says.
  */
 const UNSAFE_PART = /^$|^\.|[:\\\p{Cc}\p{Cf}\u2028\u2029]/u;
+/** A name Windows does not take: a device's (`NUL`, `aux.txt`), one that ends in a dot or a space, which it drops, or a character it keeps. */
+const NOT_ON_WINDOWS =
+	/^(?:con|prn|aux|nul|(?:com|lpt)[1-9\u00b9\u00b2\u00b3]|con(?:in|out)\$) *(?:\.|$)|[. ]$|[<>"|?*]/i;
 /** The longest name the usual file systems take, in bytes. */
 const MAX_NAME = 255;
 
@@ -77,6 +80,9 @@ function pathProblem(path: string): string | undefined {
 	const parts = path.split("/");
 	if (parts.some((part) => UNSAFE_PART.test(part))) {
 		return `the path ${quoted(path)} leaves its directory or has a name that starts with a dot or holds a colon, a backslash or an invisible character`;
+	}
+	if (parts.some((part) => NOT_ON_WINDOWS.test(part))) {
+		return `the path ${quoted(path)} has a name Windows does not take: a device's (con, aux), one that ends in a dot or a space, or one with any of <>"|?*`;
 	}
 	return parts.some((part) => Buffer.byteLength(part) > MAX_NAME)
 		? `the path ${path.slice(0, 40)}... has a name of over ${MAX_NAME} bytes`

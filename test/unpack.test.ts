@@ -67,6 +67,16 @@ describe("unpack trusts nothing a page says", () => {
 		"sub/.claude/settings.json",
 		"\u200c.git/config",
 		"",
+		// Names Windows gives to devices, cuts short or does not take.
+		"CON",
+		"sub/nul.tar.gz",
+		"Aux.ts",
+		"com\u00b9.txt",
+		"lpt9 .txt",
+		"conout$",
+		"name.",
+		"sub /a.ts",
+		...'<>"|?*'.split("").map((char) => `a${char}b.ts`),
 		// One file, or a file and a directory of one name, on a system that folds case or composes accents.
 		"PAGE.mdx",
 		"caf\u00e9.ts",
@@ -207,7 +217,9 @@ describe("unpack reads what pack wrote, or says why not", () => {
 	});
 
 	test("it says what to look over and how to pack the page again, whatever its names are", async () => {
-		const page = crafted(carrying({ "a $(b) 'c'.mdx": "# Hi\n" }));
+		const page = crafted(
+			carrying({ "a $(b) 'c'.mdx": "# Hi\n", "console/null.aux.ts": "", "com10.ts": "" }),
+		);
 		const into = join(mkdtempSync(dir.path("says-")), "source");
 		const { stdout } = await runCli(["unpack", page, "-o", into]);
 		expect(stdout).toContain("look over the files before you pack them: pack runs their code");

@@ -213,6 +213,12 @@ const WITHOUT: [
 		"are one file under two names",
 	],
 	[
+		"names a file that Windows cannot hold",
+		() => ({ "talk/page.mdx": importing("./aux.ts"), "talk/aux.ts": N }),
+		{},
+		'the path "aux.ts" has a name Windows does not take',
+	],
+	[
 		"reaches a hidden file by another name",
 		() => ({ "talk/page.mdx": importing("./n.ts"), "talk/.env.ts": N }),
 		{ "talk/n.ts": ".env.ts" },
