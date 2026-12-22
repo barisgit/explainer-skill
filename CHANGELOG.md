@@ -50,6 +50,7 @@
 - A choice in Explore or Controls takes `[["0.5", "Half"], ["1", "Full"]]` to keep the order you write. For a map that mixes whole-number keys with others, which JavaScript reorders, `pack` prints the pairs to write. A value listed twice now fails (#280).
 - Long names under an Explore's columns no longer run past the plot, and the picked column's box is as wide as its name, which stands whole in the key too (#242).
 - `kit Explore` says what `check --do` clicks for each kind of control, the strip under a plot included, and that a figure is centred through its `id`, so its readout and caption move with it (#182). `check --do set:` on a disabled control is a problem.
+- A choice in Explore or Controls takes `[["0.5", "Half"], ["1", "Full"]]` to keep the order you write. For a map that mixes whole-number keys with others, which JavaScript reorders, `pack` prints the pairs to write. A value listed twice and one that is no text, such as `[1, 2, 3]`, now fail (#280).
 - Long names under an Explore's columns no longer run past the plot; the picked name stands whole in the key (#242).
 - `kit Explore` says what `check --do` clicks for each kind of control, the strip under a plot included, and that a figure is centred through its `id`, so its readout and caption move with it (#182). `check --do` with `click:` or `set:` on a disabled control is a problem, also when its fieldset disables it.
 - A slider and a toggle in one row no longer make `check` report content cut off on a phone.

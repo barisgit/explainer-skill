@@ -529,6 +529,16 @@ describe("Explore choices", () => {
 			1,
 			expect.stringContaining('choice has [1,"Full"]: write each as ["value", "Label"]'),
 		]);
+		expect(await failure("numbers", choice("[1, 2, 3]"))).toEqual([
+			1,
+			expect.stringContaining(
+				'control "o": choice has 1: write each as ["value", "Label"], or as a text ("1") that is both',
+			),
+		]);
+		expect(await failure("labels", choice("{ half: 0.5, full: 1 }"))).toEqual([
+			1,
+			expect.stringContaining('choice has ["half",0.5]: write each as ["value", "Label"]'),
+		]);
 		expect(await failure("twice", choice(`[["0.5", "Half"], ["0.5", "Full"]]`))).toEqual([
 			1,
 			expect.stringContaining('control "o": choice has the value "0.5" twice'),

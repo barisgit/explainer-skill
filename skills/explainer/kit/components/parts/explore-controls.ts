@@ -67,27 +67,27 @@ function choiceOf(
 	id: string,
 	choice: ExploreChoices,
 ): [string, string][] {
+	const list = Array.isArray(choice) ? choice : Object.entries(choice);
+	const isText = (part: unknown) => typeof part === "string";
+	const bad = list.findIndex(
+		(item) => !isText(item) && !(Array.isArray(item) && item.length === 2 && item.every(isText)),
+	);
+	if (bad >= 0) {
+		fail(
+			`control "${id}": choice has ${JSON.stringify(list[bad])}: write each as ["value", "Label"], or as a text ("1") that is both`,
+		);
+	}
+	const pairs = list.map((item) => (Array.isArray(item) ? item : [item, item]) as [string, string]);
 	if (!Array.isArray(choice)) {
-		const entries = Object.entries(choice as Readonly<Record<string, string>>);
 		const [whole, others] = [true, false].map((is) =>
-			entries.filter(([key]) => isWhole(key) === is).map(([key]) => `"${key}"`),
+			pairs.filter(([key]) => isWhole(key) === is).map(([key]) => `"${key}"`),
 		) as [string[], string[]];
 		if (whole.length && others.length) {
 			packWarning(
 				`Explore control "${id}": choice puts ${whole.join(", ")} before ${others.join(", ")} whatever order you write them in, since JavaScript moves an object's whole-number keys to the front. Write pairs to set the order: choice: [["value", "Label"], ...]`,
 			);
 		}
-		return entries;
 	}
-	const list = choice as readonly (string | readonly unknown[])[];
-	const bad = list.find(
-		(item) =>
-			Array.isArray(item) && !(item.length === 2 && item.every((part) => typeof part === "string")),
-	);
-	if (bad) {
-		fail(`control "${id}": choice has ${JSON.stringify(bad)}: write each as ["value", "Label"]`);
-	}
-	const pairs = list.map((item) => (Array.isArray(item) ? item : [item, item]) as [string, string]);
 	const repeated = pairs.find(([value], i) => pairs.findIndex(([other]) => other === value) < i);
 	if (repeated) {
 		fail(`control "${id}": choice has the value ${JSON.stringify(repeated[0])} twice`);
