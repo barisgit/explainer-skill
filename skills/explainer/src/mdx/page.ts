@@ -233,6 +233,25 @@ const islandData = (islands: Island[], modules: string[]): IslandData[] =>
 	}));
 
 /**
+ * The markup a page carries, for choosing its kit files: its prerendered `html`, and what its islands' props hold as text, which
+ * the browser puts in the page later (the other frames of an Explore that pack computed).
+ */
+function carriedMarkup(html: string, islands: Island[]): string {
+	const markup = [html];
+	const walk = (value: unknown) => {
+		if (typeof value === "string" && value.includes("<")) {
+			markup.push(value);
+		} else if (value !== null && typeof value === "object") {
+			Object.values(value).forEach(walk);
+		}
+	};
+	islands.forEach(({ props }) => {
+		walk(props);
+	});
+	return markup.join("\n");
+}
+
+/**
  * The endpoint slot (protocol.ts) of a page that carries reply.js: the meta Send reads, naming the frontmatter replyTo or empty,
  * which a server fills when it serves the page.
  */
@@ -240,8 +259,9 @@ const replyMeta = ({ replyTo }: Frontmatter, needed: Set<KitScript>) =>
 	needed.has("reply.js") ? [endpointMeta(replyTo ?? "")] : [];
 
 /**
- * The kit scripts the page needs: for the markup its HTML holds, the markup its client code (`scan`, bundle.ts's clientScan) can
- * write later, reader notes unless disabled, replyTo, explicit navigation, and search where a page has navigation or Views.
+ * The kit scripts the page needs: for the markup it carries (`html`, carriedMarkup's), the markup its client code (`scan`,
+ * bundle.ts's clientScan) can write later, reader notes unless disabled, replyTo, explicit navigation, and search where a page
+ * has navigation or Views.
  */
 async function kitScripts(html: string, scan: string, front: Frontmatter) {
 	const needed = new Set<KitScript>([
@@ -281,7 +301,7 @@ async function pageTitle(front: Frontmatter, html: string, path: string): Promis
 	return title || basename(path, extname(path));
 }
 
-/** The kit's stylesheets a page links, in cascade order: the theme, then what its frontmatter and its markup (`html`, and `scan`, its client code) ask for. */
+/** The kit's stylesheets a page links, in cascade order: the theme, then what its frontmatter and its markup (as for kitScripts) ask for. */
 function kitStyles(
 	front: Frontmatter,
 	html: string,
@@ -364,7 +384,8 @@ export async function mdxPage(
 	if (repeated.length) {
 		throw new PackError(repeated.map((problem) => `- ${problem}`).join("\n"));
 	}
-	const { needed, notesOnly } = await kitScripts(html, scan, page.front);
+	const carried = carriedMarkup(html, islands);
+	const { needed, notesOnly } = await kitScripts(carried, scan, page.front);
 	const kit = (names: KitScript[]) =>
 		names.filter((name) => needed.has(name)).map((name) => `<script src="kit:${name}"></script>`);
 	const dir = dirname(path);
@@ -386,7 +407,7 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(title)}</title>`,
 		'<script src="kit:scheme.js"></script>',
-		...kitStyles(page.front, html, scan, needed),
+		...kitStyles(page.front, carried, scan, needed),
 		...links,
 		"</head>",
 		"<body>",

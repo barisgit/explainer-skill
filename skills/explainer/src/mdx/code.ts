@@ -14,8 +14,8 @@ import type { Where } from "./origins.ts";
  */
 
 /**
- * Whether a page holds a fence, so it gets kit:code.css and code.js: as kit scripts are chosen (kit-scripts.ts), in its prerendered `html` or
- * in its client code (`scan`), which holds the fences of an .mdx fragment an island renders later or a filled view's records.
+ * Whether a page holds a fence, so it gets kit:code.css and code.js: as kit scripts are chosen (kit-scripts.ts), in its `html` or in its
+ * client code (`scan`), which holds the fences of an .mdx fragment an island renders later or a filled view's records.
  */
 export const holdsFence = (html: string, scan: string): boolean =>
 	/<span class="code-line[" ]/.test(html) || /["'`]code-line[\s"'`]/.test(scan);

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { act, inPage, packMdx, runCli, scratch } from "./support.ts";
+import { act, inPage, kitScriptsIn, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -168,6 +168,31 @@ export function Marked() {
 		);
 		expect(values).toEqual(["", "", ""]);
 	}, 30_000);
+});
+
+test("what an Explore shows in another frame brings the kit files it needs", async () => {
+	const page = (later: string) =>
+		`import { Explore } from "kit";\nimport Later from "./later.mdx";\n\n# Later\n\n<Explore controls={[{ id: "on", label: "Show it", toggle: true }]} frame={(on) => ({ readout: on ? ${later} : "nothing" })} />\n`;
+	const later = {
+		"later.mdx":
+			'The ratio is $\\frac{a}{b}$.\n\n```js\nrun();\n```\n\n<details><summary>More</summary><b data-ref="run">Run</b></details>\n',
+	};
+	const packed = async (name: string, shown: string) => {
+		const output = await packedMdx(dir, name, page(shown), later);
+		const css = readFileSync(output, "utf8");
+		return [
+			...kitScriptsIn(output).filter((script) => /code|views|link/.test(script)),
+			...["font-family: 'Temml'", ".code-line {"].filter((rule) => css.includes(rule)),
+		];
+	};
+	expect(await packed("frame", "<Later />")).toEqual([
+		"views",
+		"code",
+		"link",
+		"font-family: 'Temml'",
+		".code-line {",
+	]);
+	expect(await packed("plain-frame", '"it"')).toEqual([]);
 });
 
 describe("pack fails on page source that would not work in the browser", () => {

@@ -1,6 +1,6 @@
 /**
- * Which kit scripts an .mdx page needs, from one table of the markup each script reads. A page needs a script when its
- * prerendered HTML holds that markup, or when its client code can write it later: the code is searched for the same markup as
+ * Which kit scripts an .mdx page needs, from one table of the markup each script reads. A page needs a script when it carries
+ * that markup (page.ts, carriedMarkup), or when its client code can write it later: the code is searched for the same markup as
  * it appears in compiled JSX and DOM calls (`"data-reply"`, `dataset.reply`, `Charts.make`). The kit components are markup
  * generators, so their code holds the markers too and needs no list of its own; a new attribute a kit script reads needs a row.
  * Question and Records are the exceptions: which markup they write depends on their props (a self-check, chosen or written,

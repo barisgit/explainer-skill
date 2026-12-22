@@ -15,12 +15,14 @@ import type { Where } from "./origins.ts";
  */
 
 /**
- * Whether a page holds a formula, so it gets kit:math.css: as kit scripts are chosen (kit-scripts.ts), in its prerendered `html` or
- * in its client code (`scan`), which holds those of an .mdx fragment an island renders later or a filled view's records: the
- * element as MDX compiles it (`math: "math"`) or as JSX writes it (`jsx("math",`), or markup in a string.
+ * Whether a page holds a formula, so it gets kit:math.css: as kit scripts are chosen (kit-scripts.ts), in its `html` or in its
+ * client code (`scan`), which holds those of an .mdx fragment an island renders later or a filled view's records: the element as
+ * MDX compiles it (`_components.math`), as JSX or h() makes it, or markup in a string. The bundle has Preact's own short names
+ * for jsx and h (`d("math", {`, `de("math", null`), so a call is told by its shape: a bare name, the tag, then props or null.
  */
 export const holdsMath = (html: string, scan: string): boolean =>
-	/<math[\s>]/.test(html) || /\bmath: "math"|\(\s*"math"\s*[,)]|<math[\s>]/.test(scan);
+	/<math[\s>]/.test(html) ||
+	/\b_components\.math\b|(?<![\w$.])[\w$]+\("math",\s*(?:\{|null\b)|<math[\s>]/.test(scan);
 
 /** The text of a code element: the TeX source remark-math put there. */
 const source = (code: Element) =>

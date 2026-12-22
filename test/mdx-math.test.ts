@@ -155,6 +155,13 @@ test.each([
 		"$V_{out}$",
 		true,
 	],
+	[
+		"is written as an element in client code",
+		'import { Hand } from "./hand.tsx";\n\n# Later\n\n<Hand />\n',
+		"An output in *volts*",
+		true,
+	],
+	// Reveal's subjects name math as text, which is no formula.
 	["is missing from the client code too", "# Later\n\n<Reveal />\n", "An output in *volts*", false],
 ])(
 	"the math stylesheet comes with a page whose only formula %s (#177)",
@@ -165,12 +172,22 @@ test.each([
 			`import { View } from "kit";\nimport { Item, Reveal } from "./later.tsx";\n\n${body}`,
 			{
 				"formula.mdx": `The output is ${formula}.\n`,
+				"hand.tsx": `"use client";
+import { h } from "preact";
+import { useState } from "preact/hooks";
+export function Hand() {
+const [open, setOpen] = useState(false);
+return <button type="button" onClick={() => setOpen(true)}>{open ? h("math", null, h("mi", null, "x")) : "Show"}</button>;
+}
+`,
 				"later.tsx": `"use client";
 import { useState } from "preact/hooks";
 import Formula from "./formula.mdx";
+const SUBJECTS = { math: "math", physics: "physics" };
 export function Reveal() {
 const [open, setOpen] = useState(false);
-return <div class="math"><button type="button" onClick={() => setOpen(true)}>Show</button>{open ? <Formula /> : null}</div>;
+const [subject] = useState("math");
+return <div class="math" title={Object.keys(SUBJECTS).includes("math") ? SUBJECTS.math : subject}><button type="button" onClick={() => setOpen(true)}>Show</button>{open ? <Formula /> : null}</div>;
 }
 export const Item = ({ record }: { record: { id: string } }) => <><h1>{record.id}</h1><Formula /></>;
 `,

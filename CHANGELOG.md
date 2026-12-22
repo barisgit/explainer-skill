@@ -32,7 +32,7 @@
 - A part (`<Part />`) that imports a folder by `.` or `..` alone reads its own folder; it read the page's.
 - An image with `width` and `height` keeps its ratio when its column is narrower, wherever it stands: outside a figure it was squashed sideways.
 - A page's title is the text its `#` shows: `# Peak is {PEAK}` gives "Peak is 42 kW", not "Peak is PEAK", and a formula reads as `V_out=(a+b)/2` rather than TeX. A Question named by its heading reads formulas the same way (#301).
-- A page whose only formula appears after a click or in a filled View's record gets the math stylesheet and font (#177).
+- A page whose only formula appears after a click, in another frame of an Explore or in a filled View's record gets the math stylesheet and font (#177). The other frames bring what else they need too, such as the code styles.
 - A reply lists several choices one under another, so a comma in a choice's label no longer looks like the next choice. One choice stays on its question's line. In the JSON answers and the `reply` event, several choices are one label a line in `value` instead of comma-separated (#180).
 - `check` counts each `###` topic, and the text before the first, on its own when it warns about long prose without a figure, instead of the whole `##` chapter (#299). In `--json`, `reading.bare` entries name their `place` instead of a `heading`.
 - When a page is wider than the window, `check` names what widens it, the furthest out first: not a clipped table or a table's rows, and also a paragraph with a line that cannot break, which was "unknown" (#57).
