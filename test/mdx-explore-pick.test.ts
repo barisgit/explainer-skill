@@ -687,6 +687,32 @@ test("one long name in a strip hides only the labels it would touch", async () =
 	expect(await shownOf("long-last", sizes, 3, WIDTHS[1])).toEqual([0, 3, 6]);
 }, 60_000);
 
+test("in right-to-left text a strip's labels stand under their own columns, which the plot never mirrors", async () => {
+	const page = longStrip(["Alpha", "Beta", "Gamma", "Delta"]);
+	const output = await packedMdx(
+		dir,
+		"rtl-strip",
+		page.replace(/<Explore.*\/>/, '<div dir="rtl">\n\n$&\n\n</div>'),
+	);
+	const off = await inPage(output, async (cdp) => {
+		const seen: number[] = [];
+		for (const i of [0, 1, 2, 3]) {
+			seen.push(
+				await act<number>(
+					cdp,
+					`document.getElementById("s-${i}").click()`,
+					`(() => {
+						const [label, column] = ["label:has(input:checked)", "svg rect.picked"].map((sel) => document.querySelector("#long " + sel).getBoundingClientRect());
+						return Math.round(Math.abs(label.x + label.width / 2 - column.x - column.width / 2));
+					})()`,
+				),
+			);
+		}
+		return seen;
+	});
+	expect(off).toEqual([0, 0, 0, 0]);
+}, 30_000);
+
 test("check --do takes the steps kit Explore names for a slider, a choice, a toggle and the strip under a plot (#182)", async () => {
 	const doc = (await runCli(["kit", "Explore"])).stdout.replace(/\s+/g, " ");
 	expect(doc).toContain("set:#m=0.8 moves a slider");
