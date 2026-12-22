@@ -280,6 +280,8 @@
 .plot-legend .key-head {
 	padding: var(--space-2) 0;
 	font-weight: 600;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 .plot-area.pick {
 	cursor: pointer;
@@ -342,7 +344,8 @@
 .plot-strip.short label.thin::after {
 	content: none;
 }
-/* The picked label is always shown: plot.js moves its text in from the plot's edge and, past the plot's width, cuts it short. */
+/* A label shown stays inside the plot, the picked one always shown: plot.js moves its text in from the plot's edge and, past the
+   plot's width, cuts it short. */
 .plot-strip label.bound > .full,
 .plot-strip label.bound::after {
 	max-inline-size: var(--room);

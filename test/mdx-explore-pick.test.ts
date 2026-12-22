@@ -1,6 +1,16 @@
 import { afterAll, expect, test } from "bun:test";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { act, FRAMES, inPage, load, packedMdx, packMdx, scratch, WIDTHS } from "./support.ts";
+import {
+	act,
+	FRAMES,
+	inPage,
+	load,
+	packedMdx,
+	packMdx,
+	runCli,
+	scratch,
+	WIDTHS,
+} from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -514,22 +524,52 @@ test("pack draws a picked plot only where its key has the room of its tallest ca
 	expect([drawn("short"), drawn("long")]).toEqual([true, false]);
 });
 
-/** Page expression: where the picked strip label's text lies, as [left, right] px, beside the plot's own [left, right]. */
-const PICKED_TEXT = `(() => {
+/** Page expression: where each strip label shown has its text, as [left, right] px, and the plot's own [left, right]. */
+const SHOWN_TEXTS = `(() => {
 	const strip = document.querySelector("#long .plot-strip");
-	const label = strip.querySelector("label:has(input:checked)");
-	const full = label.querySelector(".full");
-	const shown = getComputedStyle(full).display !== "none" ? full : null;
-	const style = shown ? getComputedStyle(shown) : getComputedStyle(label, "::after");
-	const box = label.getBoundingClientRect();
-	const shift = Number.parseFloat(style.translate) || 0;
-	const width = shown ? shown.getBoundingClientRect().width : Number.parseFloat(style.width);
-	const centre = shown ? null : box.left + box.width / 2 + shift;
-	const [left, right] = shown ? [shown.getBoundingClientRect().left, shown.getBoundingClientRect().right] : [centre - width / 2, centre + width / 2];
 	const area = strip.getBoundingClientRect();
 	const s = getComputedStyle(strip);
-	return { text: [left, right], plot: [area.left + Number.parseFloat(s.paddingLeft), area.right - Number.parseFloat(s.paddingRight)], overflow: style.textOverflow };
+	const texts = [...strip.querySelectorAll("label")].flatMap((label) => {
+		const full = label.querySelector(".full");
+		const whole = getComputedStyle(full).display !== "none";
+		const style = whole ? getComputedStyle(full) : getComputedStyle(label, "::after");
+		if (!whole && ["none", "normal"].includes(style.content)) return [];
+		const box = label.getBoundingClientRect();
+		const width = whole ? full.getBoundingClientRect().width : Number.parseFloat(style.width);
+		const centre = box.left + box.width / 2 + (Number.parseFloat(style.translate) || 0);
+		const input = label.querySelector("input");
+		return [{ at: [centre - width / 2, centre + width / 2], overflow: style.textOverflow, picked: input.checked, name: input.getAttribute("aria-label") }];
+	});
+	return { texts, plot: [area.left + Number.parseFloat(s.paddingLeft), area.right - Number.parseFloat(s.paddingRight)], key: document.querySelector("#long .key-head").textContent };
 })()`;
+
+interface ShownTexts {
+	texts: { at: [number, number]; overflow: string; picked: boolean; name: string }[];
+	plot: [number, number];
+	key: string;
+}
+
+/** Expects every text shown inside the plot and clear of the next; returns the picked one and the plot's span. */
+function expectInside({ texts, plot }: ShownTexts) {
+	for (const [i, { at }] of texts.entries()) {
+		expect(at[0]).toBeGreaterThanOrEqual(plot[0] - 1);
+		expect(at[1]).toBeLessThanOrEqual(plot[1] + 1);
+		expect(at[0]).toBeGreaterThan(texts[i - 1]?.at[1] ?? Number.NEGATIVE_INFINITY);
+	}
+	const picked = texts.find((text) => text.picked);
+	if (!picked) {
+		throw new Error("the picked label shows no text");
+	}
+	return { ...picked, plot };
+}
+
+/** A page with a strip of `names`, the first picked. */
+const longStrip = (names: string[]) => `import { Explore } from "kit";
+
+# Long
+
+<Explore id="long" label="Scenarios" controls={[{ id: "s", label: "Scenario", choice: ${JSON.stringify(names)}, value: "${names[0]}", axis: true }]} frame={() => ({ plot: { categories: ${JSON.stringify(names)}, series: [{ name: "Cost", type: "bar", data: ${JSON.stringify(names.map((_, i) => i + 1))} }] } })} />
+`;
 
 test("a picked strip label too wide for its column stays inside the plot, cut short with an ellipsis only past the plot's width", async () => {
 	const names = [
@@ -537,31 +577,43 @@ test("a picked strip label too wide for its column stays inside the plot, cut sh
 		...Array.from({ length: 13 }, (_, i) => `c${i + 2}`),
 		"Scenario2024LongUnbrokenIdentifier",
 	];
-	const output = await packedMdx(
-		dir,
-		"long-strip",
-		`import { Explore } from "kit";
-
-# Long
-
-<Explore id="long" label="Scenarios" controls={[{ id: "s", label: "Scenario", choice: ${JSON.stringify(names)}, value: "${names[0]}", axis: true }]} frame={() => ({ plot: { categories: ${JSON.stringify(names)}, series: [{ type: "bar", data: ${JSON.stringify(names.map((_, i) => i + 1))} }] } })} />
-`,
-	);
-	type Placed = { text: [number, number]; plot: [number, number]; overflow: string };
+	const output = await packedMdx(dir, "long-strip", longStrip(names));
 	const [first, last] = await inPage(
 		output,
 		async (cdp) => [
-			await cdp.evaluate<Placed>(PICKED_TEXT),
-			await act<Placed>(cdp, `document.getElementById("s-14").click()`, PICKED_TEXT),
+			expectInside(await cdp.evaluate<ShownTexts>(SHOWN_TEXTS)),
+			expectInside(
+				await act<ShownTexts>(cdp, `document.getElementById("s-14").click()`, SHOWN_TEXTS),
+			),
 		],
 		WIDTHS[1],
 	);
-	for (const { text, plot } of [first, last]) {
-		expect(text[0]).toBeGreaterThanOrEqual(plot[0] - 1);
-		expect(text[1]).toBeLessThanOrEqual(plot[1] + 1);
-	}
 	// The first is wider than the plot: it fills it, cut short; the last fits whole, moved in from the plot's edge.
 	expect(first.overflow).toBe("ellipsis");
-	expect(first.text[1] - first.text[0]).toBeGreaterThan(first.plot[1] - first.plot[0] - 2);
-	expect(last.text[1]).toBeGreaterThan(last.plot[1] - 2);
+	expect(first.at[1] - first.at[0]).toBeGreaterThan(first.plot[1] - first.plot[0] - 2);
+	expect(last.at[1]).toBeGreaterThan(last.plot[1] - 2);
 }, 30_000);
+
+test("a strip of long names shows only texts inside its plot, on desktop and phone, each name whole in the key and to a screen reader (#242)", async () => {
+	const names = Array.from({ length: 15 }, (_, i) => `Scenario${2010 + i}LongUnbrokenIdentifier`);
+	const output = await packedMdx(dir, "long-names", longStrip(names));
+	for (const viewport of WIDTHS) {
+		await inPage(
+			output,
+			async (cdp) => {
+				for (const i of [0, 7, 14]) {
+					const shown = await act<ShownTexts>(
+						cdp,
+						`document.getElementById("s-${i}").click()`,
+						SHOWN_TEXTS,
+					);
+					const { name } = expectInside(shown);
+					expect([name, shown.key]).toEqual([names[i] as string, names[i] as string]);
+				}
+			},
+			viewport,
+		);
+	}
+	const checked = await runCli(["check", output, "--quick"]);
+	expect(checked.stdout).toContain("0 problems, 0 warnings");
+}, 60_000);

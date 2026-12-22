@@ -36,6 +36,7 @@
 - A link to something inside a closed fold opens the fold and scrolls to it, also in another view or tab, and also when it only sets a Records block's filters (`#plan?f.owner=South`) (#243).
 - The contents rail marks the overview, not the first section, until the reader reaches that section (#300).
 - A choice in Explore or Controls takes `[["0.5", "Half"], ["1", "Full"]]` to keep the order you write. For a map that mixes whole-number keys with others, which JavaScript reorders, `pack` prints the pairs to write. A value listed twice now fails (#280).
+- Long names under an Explore's columns no longer run past the plot; the picked name stands whole in the key (#242).
 
 ## v0.25.0
 

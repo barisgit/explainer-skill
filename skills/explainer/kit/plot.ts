@@ -238,32 +238,55 @@
 		timer.id = requestAnimationFrame(step);
 	}
 
-	/**
-	 * Keeps the picked label's text inside the plot's span `at`, each label `band` px wide: moved in from an edge, and cut short
-	 * with an ellipsis when wider than the plot (theme.css, .bound). `width` measures a label's text as shown.
-	 */
-	function bound(
-		labels: HTMLElement[],
-		picked: number,
-		band: number,
-		{ start, end }: { start: number; end: number },
-		width: (label: HTMLElement) => number,
-	) {
-		const room = end - start;
-		for (const [i, label] of labels.entries()) {
-			label.classList.toggle("bound", i === picked);
-			if (i !== picked) {
-				label.style.removeProperty("--shift");
-				label.style.removeProperty("--room");
-				continue;
+	/** The centre of a strip label's text `width` px wide over column `i` of `count`, each `band` px, moved in from the plot's edge. */
+	function centreOf(i: number, width: number, band: number, count: number) {
+		const [room, half] = [count * band, Math.min(width, count * band) / 2];
+		return Math.min(Math.max((i + 0.5) * band, half), room - half);
+	}
+
+	/** Every nth label shown so that texts as wide as `widest`, kept inside the plot, stay 8 px apart. */
+	function everyNth(widest: number, band: number, count: number) {
+		const clear = (every: number) => {
+			for (let i = every; i < count; i += every) {
+				const [before, here] = [i - every, i].map((at) => centreOf(at, widest, band, count));
+				if ((here ?? 0) - (before ?? 0) < Math.min(widest, count * band) + 8) {
+					return false;
+				}
 			}
-			const centre = (i + 0.5) * band;
-			const half = Math.min(width(label), room) / 2;
-			label.style.setProperty(
-				"--shift",
-				`${Math.min(Math.max(centre, half), room - half) - centre}px`,
-			);
-			label.style.setProperty("--room", `${room}px`);
+			return true;
+		};
+		let every = 1;
+		while (every < count && !clear(every)) {
+			every++;
+		}
+		return every;
+	}
+
+	/**
+	 * What a strip's labels, each over a column `band` px wide, show of their texts: each its short form where the texts are wider
+	 * than the columns, and where even those touch every nth, its radio kept, and the picked one's always, in place of the
+	 * neighbours it would touch. A text wider than its column moves in from the plot's edge, and one wider than the plot is cut
+	 * short (theme.css, .bound); its radio and the plot's key keep it whole.
+	 */
+	function fitTexts(strip: HTMLElement, band: number, picked: number, textWidth: Measure) {
+		const labels = [...strip.querySelectorAll<HTMLElement>("[data-full]")];
+		const widthsOf = (key: "full" | "short") => labels.map((l) => textWidth(l.dataset[key]));
+		const short = Math.max(...widthsOf("full")) > band - 8;
+		const widths = widthsOf(short ? "short" : "full");
+		const every = short ? everyNth(Math.max(...widths), band, labels.length) : 1;
+		const width = (i: number) => widths[i] ?? 0;
+		const centre = (i: number) => centreOf(i, width(i), band, labels.length);
+		const yields = (i: number) =>
+			picked >= 0 &&
+			(Math.abs(i - picked) < every ||
+				Math.abs(centre(i) - centre(picked)) < (width(i) + width(picked)) / 2 + 8);
+		strip.classList.toggle("short", short);
+		for (const [i, label] of labels.entries()) {
+			const thin = i !== picked && (i % every !== 0 || yields(i));
+			label.classList.toggle("thin", thin);
+			label.classList.toggle("bound", !thin);
+			label.style.setProperty("--shift", `${centre(i) - (i + 0.5) * band}px`);
+			label.style.setProperty("--room", `${labels.length * band}px`);
 		}
 	}
 
@@ -282,25 +305,9 @@
 		// The strip is a tray with its cells inset in it: its edges stand that inset outside the first and last bands.
 		const inset = Number.parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
 		strip.style.marginInline = `${at.start - inset}px ${W - at.end - inset}px`;
-		const band = (at.end - at.start) / at.count;
-		const labels = [...strip.querySelectorAll<HTMLElement>("[data-full]")];
-		const widest = (key: "full" | "short") =>
-			Math.max(...labels.map((label) => textWidth(label.dataset[key])));
-		// Too narrow for the texts: each by its short form, and where even those touch, every nth, its radio kept, and the
-		// picked one's always, in place of the neighbours it would touch.
-		const short = widest("full") > band - 8;
-		let every = 1;
-		while (short && widest("short") > every * band - 8 && every < labels.length) {
-			every++;
-		}
-		const picked = option.pick ?? -1;
-		strip.classList.toggle("short", short);
-		for (const [i, label] of labels.entries()) {
-			const near = i !== picked && Math.abs(i - picked) < every;
-			label.classList.toggle("thin", i !== picked && (i % every !== 0 || near));
-		}
-		bound(labels, picked, band, at, (label) => textWidth(label.dataset[short ? "short" : "full"]));
-		for (const [i, input] of strip.querySelectorAll("input").entries()) {
+		const inputs = [...strip.querySelectorAll("input")];
+		fitTexts(strip, (at.end - at.start) / at.count, option.pick ?? -1, textWidth);
+		for (const [i, input] of inputs.entries()) {
 			input.setAttribute("aria-description", keyText(option, i));
 		}
 	}
@@ -546,9 +553,7 @@
 			svg.innerHTML = render(preview.look(shown), W, H, textWidth, on(), option, from);
 			drawn = true;
 			pointed.show();
-			if (picker?.strip) {
-				lineUp(picker.strip, option, W, H, textWidth);
-			}
+			picker?.strip && lineUp(picker.strip, option, W, H, textWidth);
 		}
 
 		picker &&
