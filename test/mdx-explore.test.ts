@@ -421,6 +421,79 @@ const STATES = (frame: string, inside = "") => `import { Explore } from "kit";
 </ul>
 `;
 
+describe("Explore choices", () => {
+	const choice = (value: string) =>
+		`<Explore controls={[{ id: "o", label: "Scale", choice: ${value}, value: "0.5" }]} frame={(o) => ({ readout: o })} />`;
+
+	test("pairs of value and text keep their order, in an Explore and in Controls (#280)", async () => {
+		const { html } = await pack(
+			"pairs",
+			`import { Controls, Explore } from "kit";
+
+# Pairs
+
+<Explore controls={[{ id: "own", label: "Scale", choice: [["0.5", "Half"], ["1", "Full"], ["10", "Ten"]], value: "1" }]} frame={(v) => ({ readout: v + " times" })} />
+
+<Controls id="set" controls={[{ id: "shared", label: "Scale", choice: [["b", "Second"], ["2", "Two"], ["1", "One"]] }]} />
+
+<Explore use="set" frame={(v) => ({ readout: "shared " + v })} />
+`,
+		);
+		const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+		const radios = (name: string) =>
+			[
+				...main.matchAll(
+					new RegExp(`name="${name}"[^>]* value="([^"]*)"[^>]*>\\s*<span[^>]*>([^<]*)`, "g"),
+				),
+			].map(([, value, text]) => [value, text]);
+		expect(radios("own")).toEqual([
+			["0.5", "Half"],
+			["1", "Full"],
+			["10", "Ten"],
+		]);
+		expect(radios("shared")).toEqual([
+			["b", "Second"],
+			["2", "Two"],
+			["1", "One"],
+		]);
+		expect(main).toContain("1 times");
+		expect(main).toContain("shared b");
+	}, 30_000);
+
+	test("a map with whole-number keys among others warns with the pairs to write, and no other map does (#280)", async () => {
+		const warned = async (name: string, value: string) => {
+			const { result } = await packMdx(
+				dir,
+				name,
+				`import { Explore } from "kit";\n\n# Map\n\n${choice(value)}\n`,
+			);
+			expect(result.code).toBe(0);
+			return result.stdout;
+		};
+		expect(await warned("mixed", `{ "0.5": "Half", "1": "Full", "2": "Double" }`)).toContain(
+			'Explore control "o": choice puts "1", "2" before "0.5" whatever order you write them in',
+		);
+		expect(await warned("texts", `{ "0.5": "Half", one: "Full", "01": "Double" }`)).not.toContain(
+			"warning",
+		);
+	}, 30_000);
+
+	test("a pair of another shape and a value written twice fail the pack", async () => {
+		expect(await failure("one", choice(`[["0.5"], ["1", "Full"]]`))).toEqual([
+			1,
+			expect.stringContaining('control "o": choice has ["0.5"]: write each as ["value", "Label"]'),
+		]);
+		expect(await failure("number", choice(`[["0.5", "Half"], [1, "Full"]]`))).toEqual([
+			1,
+			expect.stringContaining('choice has [1,"Full"]: write each as ["value", "Label"]'),
+		]);
+		expect(await failure("twice", choice(`[["0.5", "Half"], ["0.5", "Full"]]`))).toEqual([
+			1,
+			expect.stringContaining('control "o": choice has the value "0.5" twice'),
+		]);
+	}, 30_000);
+});
+
 describe("Explore states", () => {
 	test("a frame's states reach the page's own parts by ref, written into the file for the starting choice", async () => {
 		const frame = `(p) => ({ states: { numpy: "imports", torch: p === "gpu" ? "imports" : undefined } })`;

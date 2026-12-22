@@ -3,7 +3,8 @@
      frame={envelope} />
      controls  one or more, each with a label and an id (its value is kept across reloads; a choice's id is also its radio name, so use one different from a Question's name):
        range: [min, max, step]   a slider; value is where it starts (default min), format writes its readout ({ digits: 2 }, { unit: "%" })
-       choice: ["LC", "SC"]      one of the texts, as a segmented switch ({ lc: "With carrier", ... } gives frame "lc");
+       choice: ["LC", "SC"]      one of the texts, as a segmented switch; for a value apart from its text, [["0.5", "Half"], ["1", "Full"]]
+                                 in the order to show, or { lc: "With carrier", ... } (gives frame "lc");
                                  value is the one it starts on (default the first); axis: true makes it the plot's
                                  columns: one choice per category, a strip under them in place of their labels, the
                                  picked column framed and the legend its key (its name and each series' value); a

@@ -533,7 +533,7 @@ export function pageDrawer(lang: string, stylesheets: Iterable<string>) {
 	const warnings = new Set<string>();
 	/** What leads each warning: an Explore frame's call while diagnose draws it, else nothing. */
 	let lead = "";
-	const warn = (warning: string) => warnings.add(lead + warning);
+	const warn = (warning: string | undefined) => warning && warnings.add(lead + warning);
 	/** The lines a plot's markers' labels take on top in each copy, laid out as plot.js lays them out at the copy's width. */
 	const markRows = (option: Option, place: Place) => {
 		const heights = heightsOf(place);
@@ -542,10 +542,7 @@ export function pageDrawer(lang: string, stylesheets: Iterable<string>) {
 		);
 	};
 	const drawChart = orNothing((option: Option, place: Place) => {
-		const unnamed = unnamedLines(chartsOption, option);
-		if (unnamed) {
-			warn(unnamed);
-		}
+		warn(unnamedLines(chartsOption, option));
 		const heights = heightsOf(place, titled(option));
 		const colours = chartColours(option, loadEcharts().ownColors);
 		if (!(heights && colours)) {
@@ -600,6 +597,7 @@ export function pageDrawer(lang: string, stylesheets: Iterable<string>) {
 	});
 	return {
 		validateChart,
+		warn,
 		warnings: () => [...warnings],
 		// Counting rows runs the page's formatters, as drawing does: one that needs the browser leaves the plot to plot.js, which
 		// sets the rows it draws.
@@ -626,10 +624,7 @@ export function pageDrawer(lang: string, stylesheets: Iterable<string>) {
 		diagnose(call: string, figure: { chart?: Option; plot?: Option }, place: Place) {
 			lead = `${call}: `;
 			try {
-				const unnamed = figure.chart && unnamedLines(chartsOption, figure.chart);
-				if (unnamed) {
-					warn(unnamed);
-				}
+				warn(figure.chart && unnamedLines(chartsOption, figure.chart));
 				if (figure.plot) {
 					drawPlot(figure.plot, place);
 				}

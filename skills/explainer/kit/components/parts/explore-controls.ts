@@ -3,14 +3,21 @@
  * texts and values, and the index of the value it starts on. Runs in pack (and in the browser for an Explore inside a client
  * component). Sim reads its ranges with rangeControl, so a slider writes its number the same way in both.
  */
+import { packWarning } from "./drawn.ts";
 import type { ExploreControl } from "./explore-view.tsx";
 import { numberText } from "./format.ts";
+
+/** A choice's values in order: texts that are their own values, [value, text] pairs, or a map of value to text. */
+export type ExploreChoices =
+	| readonly string[]
+	| readonly (readonly [value: string, text: string])[]
+	| Readonly<Record<string, string>>;
 
 /** One control as the page writes it. */
 export type ExploreControlProps = { id: string; label: string } & (
 	| { range: readonly [number, number, number]; value?: number; format?: NumberFormat }
 	| {
-			choice: readonly string[] | Readonly<Record<string, string>>;
+			choice: ExploreChoices;
 			value?: string;
 			axis?: boolean;
 	  }
@@ -46,6 +53,46 @@ export function rangeControl(
 	return { min, step, digits, texts };
 }
 
+/** A key JavaScript puts before an object's others, in ascending order, whatever order it was written in: a whole number. */
+const isWhole = (key: string) => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 2 ** 32 - 1;
+
+/**
+ * A choice's values and texts, in the order the page gives them. A map with whole-number keys among others has lost that order
+ * before the kit sees it, so pack says how to keep it.
+ */
+function choiceOf(
+	fail: (message: string) => never,
+	id: string,
+	choice: ExploreChoices,
+): [string, string][] {
+	if (!Array.isArray(choice)) {
+		const entries = Object.entries(choice as Readonly<Record<string, string>>);
+		const [whole, others] = [true, false].map((is) =>
+			entries.filter(([key]) => isWhole(key) === is).map(([key]) => `"${key}"`),
+		) as [string[], string[]];
+		if (whole.length && others.length) {
+			packWarning(
+				`Explore control "${id}": choice puts ${whole.join(", ")} before ${others.join(", ")} whatever order you write them in, since JavaScript moves an object's whole-number keys to the front. Write pairs to set the order: choice: [["value", "Label"], ...]`,
+			);
+		}
+		return entries;
+	}
+	const list = choice as readonly (string | readonly unknown[])[];
+	const bad = list.find(
+		(item) =>
+			Array.isArray(item) && !(item.length === 2 && item.every((part) => typeof part === "string")),
+	);
+	if (bad) {
+		fail(`control "${id}": choice has ${JSON.stringify(bad)}: write each as ["value", "Label"]`);
+	}
+	const pairs = list.map((item) => (Array.isArray(item) ? item : [item, item]) as [string, string]);
+	const repeated = pairs.find(([value], i) => pairs.findIndex(([other]) => other === value) < i);
+	if (repeated) {
+		fail(`control "${id}": choice has the value ${JSON.stringify(repeated[0])} twice`);
+	}
+	return pairs;
+}
+
 /** The control as the island gets it, and the index of the value it starts on; `fail` throws the page's error for a message. */
 function control(
 	fail: (message: string) => never,
@@ -69,9 +116,8 @@ function control(
 		};
 	}
 	if ("choice" in spec) {
-		const [values, texts] = Array.isArray(spec.choice)
-			? [[...spec.choice], [...spec.choice]]
-			: [Object.keys(spec.choice), Object.values(spec.choice)];
+		const pairs = choiceOf(fail, id, spec.choice);
+		const [values, texts] = [pairs.map(([value]) => value), pairs.map(([, text]) => text)];
 		const start = spec.value === undefined ? 0 : values.indexOf(spec.value);
 		if (values.length < 2 || start < 0) {
 			return fail(`control "${id}": choice needs two or more values, and value one of them`);

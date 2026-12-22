@@ -23,6 +23,8 @@ export interface Drawer {
 	plot(option: PlotOption, place: Place, label: string): string;
 	/** Says what drawing a figure pack does not draw (an Explore's other frames) would warn of, each warning led by `call`. */
 	diagnose(call: string, figure: { chart?: ChartOption; plot?: PlotOption }, place: Place): void;
+	/** Says something else about the page to its author, as one of pack's warnings. */
+	warn(warning: string): void;
 	/** The lines a plot's markers' labels take on top as pack draws it: the same in every copy, or the widest copy's. */
 	plotMarkLines(option: PlotOption, place: Place): number;
 }
@@ -51,6 +53,11 @@ export function diagnoseFrame(
 	place: Place,
 ): void {
 	drawer?.diagnose(call, figure, place);
+}
+
+/** Adds a component's own warning to what pack says about the page. No-op in the browser. */
+export function packWarning(warning: string): void {
+	drawer?.warn(warning);
 }
 
 /**
