@@ -1,21 +1,22 @@
 import { afterAll, expect, test } from "bun:test";
 import { PAGE_JS, type PageReport } from "../skills/explainer/src/page-probes.ts";
-import { inPage, runCli, scratch } from "./support.ts";
+import { DESKTOP, inPage, runCli, scratch, type Viewport } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
 
-const write = (body: string) =>
+const write = (body: string, direction = "ltr") =>
 	dir.write(
 		"wide.html",
-		`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><h1>Wide</h1>${body}</body></html>`,
+		`<!doctype html><html dir="${direction}"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><h1>Wide</h1>${body}</body></html>`,
 	);
-/** The culprits check names at the phone width for a page whose body is `body`. */
-const culpritsOf = (body: string) =>
+const PHONE: Viewport = { width: 390, height: 844, mobile: true };
+/** The culprits check names, at the phone width unless `viewport` says otherwise, for a page whose body is `body`. */
+const culpritsOf = (body: string, { direction = "ltr", viewport = PHONE } = {}) =>
 	inPage(
-		write(body),
+		write(body, direction),
 		async (cdp) => (await cdp.evaluate<PageReport>(PAGE_JS(true))).culprits.join(", "),
-		{ width: 390, height: 844, mobile: true },
+		viewport,
 	);
 const wideTable = (id: string, width: number) =>
 	`<table id="${id}"><tr><td><div style="width:${width}px">wide</div></td></tr></table>`;
@@ -66,10 +67,72 @@ test("check names the one wide child of a grid or flex row, not what it stretche
 	).toBe("div#wide");
 	expect(await culpritsOf(row("flex", `${box("wide", 600)}<p>pushed</p>`))).toBe("div#wide");
 	const tooMany = "div#row (its columns do not fit: let them wrap or shrink)";
-	expect(
-		await culpritsOf(row("grid", `<p>stretched</p>${wideTable("wide", 600)}<p>stretched</p>`)),
-	).toBe(tooMany);
 	expect(await culpritsOf(row("flex", [1, 2, 3].map((n) => box(`b${n}`, 200)).join("")))).toBe(
 		tooMany,
 	);
+	// A stack (a grid of one column) stretches its paragraphs to the table; a column of a fixed width is the row's own.
+	const stack = `<p>${"stretched ".repeat(80)}</p>${wideTable("wide", 600)}<p>stretched</p>`;
+	expect(await culpritsOf(row("grid", stack))).toBe("table#wide");
+	expect(await culpritsOf(row("grid", `${stack}${wideTable("wider", 700)}`))).toBe("table#wider");
+	expect(await culpritsOf(row("grid;grid-template-columns:auto auto", stack))).toBe("table#wide");
+	expect(
+		await culpritsOf(row("grid;grid-template-columns:600px", "<p>stretched</p><p>stretched</p>")),
+	).toBe(tooMany);
 }, 30_000);
+
+test("check leaves the grids it measures as they were (#57)", async () => {
+	const file = write(
+		`<style>div { display: grid }</style><div style="gap: 4px"><p>stretched</p>${wideTable("a", 600)}</div><div><p>stretched</p>${wideTable("b", 500)}</div>`,
+	);
+	const seen = await inPage(
+		file,
+		async (cdp) => {
+			const { culprits } = await cdp.evaluate<PageReport>(PAGE_JS(true));
+			return [
+				culprits,
+				await cdp.evaluate(
+					`[...document.querySelectorAll("div")].map((el) => el.getAttribute("style"))`,
+				),
+			];
+		},
+		PHONE,
+	);
+	expect(seen).toEqual([
+		["table#a", "table#b"],
+		["gap: 4px", "width:600px", null, "width:500px"],
+	]);
+}, 30_000);
+
+test("on a right-to-left page check names what reaches too far to the left", async () => {
+	const direction = "rtl";
+	const wide = '<div id="wide" style="width:1800px">wide</div>';
+	expect(await culpritsOf(wide, { direction })).toBe("div#wide");
+	expect(await culpritsOf(wide, { direction, viewport: DESKTOP })).toBe("div#wide");
+	expect(await culpritsOf(`<p>text</p>${wideTable("table", 900)}`, { direction })).toBe(
+		"table#table",
+	);
+	expect(await culpritsOf(`<p id="token">${TOKEN}</p>`, { direction })).toBe(
+		"p#token (its content runs past its box: let it wrap)",
+	);
+	// What runs off the side a page starts on makes no page wider.
+	const off = (flow: string) => `<p id="off" dir="${flow}">${TOKEN}</p>`;
+	expect(await culpritsOf(`${off("ltr")}${wide}`, { direction })).toBe("div#wide");
+	expect(await culpritsOf(`${off("rtl")}${wideTable("near", 500)}`)).toBe("table#near");
+}, 30_000);
+
+test("naming what widens a page of 20,000 elements, all too wide, takes a moment, not check's 20 s for an answer", async () => {
+	const file = write(
+		`${'<p style="width:500px;margin:0">x</p>'.repeat(14_000)}${'<div style="display:grid"><p>x</p><p style="width:500px;margin:0">x</p></div>'.repeat(2000)}`,
+	);
+	const [culprits, ms] = await inPage(
+		file,
+		(cdp) =>
+			cdp.evaluate<[string[], number]>(
+				`(() => { const start = performance.now(); const { culprits } = ${PAGE_JS(true)}; return [culprits, performance.now() - start]; })()`,
+			),
+		PHONE,
+	);
+	expect(culprits).toEqual(["p"]);
+	// About 0.1 s; it was 5 s when each element was compared with every other found.
+	expect(ms).toBeLessThan(2000);
+}, 60_000);

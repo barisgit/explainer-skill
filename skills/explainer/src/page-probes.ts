@@ -35,9 +35,11 @@ const TINY_TEXT_FIX_JS = `(svg, px) => {
 
 /**
  * Page-side function: up to four of `all` that make the page wider than `vw`, the furthest out first, each named. An element does
- * with its box, or with content that leaves its box (a line that cannot break). One that a box around it cuts or scrolls, that is
- * fixed to the window, folded away or part of an SVG does not; one inside an element listed already is left out unless it reaches
- * further. In a grid or a flex row the one child wider than the row stands for those it stretches or pushes out, else the row does.
+ * with its box, or with content that leaves its box (a line that cannot break), on the side the window scrolls to: the left on a
+ * right-to-left page. One that a box around it cuts or scrolls, that is fixed to the window, folded away or part of an SVG does
+ * not; one inside an element listed already is left out unless it reaches further. In a grid or a flex row the one child wider
+ * than the row stands for those it stretches or pushes out, else the row does. Each element is measured once and what is found
+ * inside it is handed up, so the time grows with the page's size, not its square.
  */
 const WIDENERS_JS = `(all, vw) => {
 	const tag = ${ELEMENT_NAME_JS};
@@ -61,30 +63,78 @@ const WIDENERS_JS = `(all, vw) => {
 		}
 		return folded(el) || Boolean(el.parentElement.closest("svg"));
 	};
-	const contentEnd = (el, box) => (el.scrollWidth > el.clientWidth && !cuts(el) ? box.left + (el.clientLeft + el.scrollWidth) * (box.width / el.offsetWidth || 1) : 0);
+	const rtl = (el) => getComputedStyle(el).direction === "rtl";
+	const mirrored = rtl(document.body);
+	// How far from the side the page starts on, wherever the window is scrolled to.
+	const reachOf = (left, right) => (mirrored ? vw - left - scrollX : right + scrollX);
+	// Content leaves its box at the end of the box's own direction; past the page's start no reader can scroll to it.
+	const contentReach = (el, box) => {
+		if (el.scrollWidth <= el.clientWidth || cuts(el) || rtl(el) !== mirrored) return 0;
+		const scale = box.width / el.offsetWidth || 1;
+		const start = box.left + el.clientLeft * scale;
+		return reachOf(start + (el.clientWidth - el.scrollWidth) * scale, start + el.scrollWidth * scale);
+	};
 	const found = [];
+	// The furthest reach found inside an element so far.
+	const inside = new Map();
 	// Children before their parents, so a parent's content counts only where no child already found reaches as far.
 	for (const el of [...all].reverse()) {
 		const box = el.getBoundingClientRect();
-		const content = contentEnd(el, box);
-		if (Math.max(box.right, content) <= vw + 1 || held(el)) continue;
-		const explained = found.some((f) => el.contains(f.el) && f.reach >= content - 2);
-		const reach = Math.max(box.right, explained ? 0 : content);
-		if (reach > vw + 1) found.unshift({ el, reach, sticksOut: box.right > vw + 1 });
+		const own = reachOf(box.left, box.right);
+		const content = contentReach(el, box);
+		let within = inside.get(el) ?? 0;
+		if (Math.max(own, content) > vw + 1 && !held(el)) {
+			const reach = Math.max(own, within >= content - 2 ? 0 : content);
+			if (reach > vw + 1) {
+				found.push({ el, reach, sticksOut: own > vw + 1 });
+				within = Math.max(within, reach);
+			}
+		}
+		if (within > (inside.get(el.parentElement) ?? 0)) inside.set(el.parentElement, within);
 	}
+	// Found from the page's end: reversed, equal reaches keep the page's order.
+	const reaches = new Map(found.map(({ el, reach }) => [el, reach]));
+	const nested = ({ el, reach }) => {
+		for (let p = el.parentElement; p; p = p.parentElement) if (reaches.get(p) >= reach - 2) return true;
+		return false;
+	};
+	const listed = found.reverse().filter((f) => !nested(f)).sort((a, b) => b.reach - a.reach);
 	const inRow = (el) => {
 		const s = getComputedStyle(el.parentElement);
-		return getComputedStyle(el).position !== "absolute" && (s.display.endsWith("grid") || (s.display.endsWith("flex") && s.flexDirection.startsWith("row")));
+		return el.parentElement.children.length > 1 && getComputedStyle(el).position !== "absolute" && (s.display.endsWith("grid") || (s.display.endsWith("flex") && s.flexDirection.startsWith("row")));
 	};
+	// Each row's children that are wider than it.
+	const rows = new Map();
+	for (const { el, sticksOut } of listed) {
+		const row = el.parentElement;
+		if (sticksOut && !rows.has(row) && inRow(el)) rows.set(row, [...row.children].filter((child) => child.getBoundingClientRect().width > row.clientWidth + 1));
+	}
+	// A grid stretches its children to the widest. The widest itself stays too wide when the columns may shrink: tried on all grids at once.
+	const grids = [...rows].filter(([row, wider]) => wider.length > 1 && getComputedStyle(row).display.endsWith("grid")).map(([row, wider]) => ({
+		row, wider, room: row.clientWidth, written: row.getAttribute("style"), columns: getComputedStyle(row).gridTemplateColumns.match(/[\\d.]+px/g)?.length ?? 1,
+	}));
+	for (const { row, columns } of grids) row.style.setProperty("grid-template-columns", "repeat(" + columns + ", minmax(0, 1fr))", "important");
+	for (const { row, wider, room, columns } of grids) {
+		const still = wider.map((el) => ({ el, width: Math.max(el.getBoundingClientRect().width, cuts(el) ? 0 : el.scrollWidth) }))
+			.filter(({ width }) => width > room + 1).sort((a, b) => b.width - a.width).map(({ el }) => el);
+		rows.set(row, columns === 1 ? still.slice(0, 1) : still);
+	}
+	for (const { row, written } of grids) {
+		row.setAttribute("style", written ?? "");
+		if (written === null) row.removeAttribute("style");
+	}
 	const blame = ({ el, sticksOut }) => {
 		if (!sticksOut) return name(el) + " (its content runs past its box: let it wrap)";
-		const row = el.parentElement;
-		if (!inRow(el) || row.children.length < 2) return name(el);
-		const wider = [...row.children].filter((child) => child.getBoundingClientRect().width > row.clientWidth + 1);
-		return wider.length === 1 ? name(wider[0]) : name(row) + " (its columns do not fit: let them wrap or shrink)";
+		if (!inRow(el)) return name(el);
+		const wider = rows.get(el.parentElement);
+		return wider.length === 1 ? name(wider[0]) : name(el.parentElement) + " (its columns do not fit: let them wrap or shrink)";
 	};
-	const listed = found.filter((f) => !found.some((o) => o !== f && o.el.contains(f.el) && o.reach >= f.reach - 2));
-	return [...new Set(listed.sort((a, b) => b.reach - a.reach).map(blame))].slice(0, 4);
+	const names = new Set();
+	for (const f of listed) {
+		if (names.size === 4) break;
+		names.add(blame(f));
+	}
+	return [...names];
 }`;
 
 /** What PAGE_JS returns; check reports `overflow` with its culprits and `repeated` as problems, the rest as warnings. */
