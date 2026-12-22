@@ -1,7 +1,7 @@
 import { join, relative } from "node:path";
 
 /** The kit's version: CHANGELOG.md's newest release, with `-dev` while it lists changes since (`test/kit.test.ts` ties the two). */
-export const VERSION = "0.25.0-dev";
+export const VERSION = "0.26.0";
 
 /** The installed skill directory (the parent of `src/`); everything the CLI reads at run time lives below it. */
 export const SKILL_ROOT = join(import.meta.dir, "..");

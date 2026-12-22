@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.0
 
 - A page with several stylesheets now cascades them in the order its imports are written: depth first through the modules, each sheet at its first place. The order used to follow where the files lie on the disk, so such a page may look different when you pack it again: when two sheets set the same property, import the one that should win last.
 - `--version` prints the kit's version: the last release's, with `-dev` when the kit has changed since (#12).

@@ -219,6 +219,6 @@ Each change lives on its own branch in its own worktree (a Superset workspace, o
 Before 1.0, a release that changes what an author writes or gets bumps the minor version, a fix the patch.
 
 1. Rename the CHANGELOG's `## Unreleased` to the version, set `VERSION` in `skills/explainer/src/paths.ts` to it (between releases it is the last release with `-dev`: `test/kit.test.ts` wants `-dev` exactly while `## Unreleased` has entries, so the first entry after a release puts it back), and update the pinned tag in the README's Caplet example.
-2. After kit changes, repack and `check` the examples, then `bun run media` on a machine whose ffmpeg has libwebp_anim (Homebrew's lacks it; Debian's has it). Commit regenerated cards and clips when the pages or recording scenes changed.
+2. Repack the examples, whose files name the kit's version, and `check` them. After kit changes also run `bun run media` on a machine whose ffmpeg has libwebp_anim (Homebrew's lacks it; Debian's has it). Commit regenerated cards and clips when the pages or recording scenes changed.
 3. Push, and once CI on that commit passed, tag it (`git tag -a vX.Y.Z -m vX.Y.Z`) and publish `gh release create vX.Y.Z --verify-tag --notes-file` with that version's CHANGELOG section.
 4. Run `bun run verify:install` when `skills/explainer/` changed shape (see Installing).
