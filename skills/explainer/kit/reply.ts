@@ -16,7 +16,8 @@
    "(default)", and every one with nothing chosen and no note is left out of the list and named in one line, "Not answered: a; b".
    An option whose label holds an element with data-recommended is the page's recommendation: an answer that is it is marked
    "(recommended)". With two or more questions (fieldset hosts) the bar says how many the reader answered.
-   A disabled control (one an Explore's frame says does not apply) is left out.
+   A disabled control (one an Explore's frame says does not apply) is left out, but not the reader's words: a text typed in it
+   stays, and a note on it stands under its question with "no answer".
    Notes come from selected text and clicks on [data-ref] parts
    (kit link refs, Mermaid node ids); Enter on a focused ref opens its note. Refs in the text are made focusable and marked
    is-annotatable (a faint underline), also those rendered later. An aria-label names a note target explicitly; otherwise a tree
@@ -239,6 +240,24 @@
 			: {};
 	}
 
+	/** Whether `c` holds words the reader typed, which the reply keeps even when `c` is disabled. */
+	const isWritten = (c: ReplyControl) =>
+		/^(text|search|email|url|tel)/.test(c.type) && keep.touched(c) && c.value.trim() !== "";
+	/** Whether a group answers: a disabled one (an Explore's frame says it does not apply) does not. */
+	const applies = (cs: Group) => cs.some((c) => !c.matches(":disabled") || isWritten(c));
+
+	/** What a group answers with the note on it; where it does not apply, the note alone. */
+	function answerOf(cs: Group, note: ReplyControl | undefined) {
+		const value = applies(cs) ? groupValue(cs) : null;
+		return {
+			value,
+			several: cs[0].type !== "textarea" && Boolean(value?.includes("\n")),
+			note: note?.value.trim() ?? "",
+			touched: cs.some(keep.touched) || (note !== undefined && keep.touched(note)),
+			...(applies(cs) && recommendation(cs)),
+		};
+	}
+
 	function answers(): Entry[] {
 		return [...document.querySelectorAll<HTMLElement>("[data-reply]")].flatMap((host) => {
 			const own = controlOf(host);
@@ -252,23 +271,17 @@
 					host.querySelector("legend")?.textContent ||
 					"",
 			);
-			const applying = groups.filter((cs) => cs.some((c) => !c.disabled));
-			return applying.map((cs, i) => {
+			return groups.flatMap((cs, i) => {
 				// The note belongs to the first group, the one a host with a note field has.
-				const note = i === 0 && noteField ? noteField : undefined;
-				const value = groupValue(cs);
-				return {
-					label:
-						groups.length === 1
-							? name || unitLabel(cs[0])
-							: [name, unitLabel(cs[0])].filter(Boolean).join(" › "),
-					value,
-					several: cs[0].type !== "textarea" && Boolean(value?.includes("\n")),
-					note: note?.value.trim() ?? "",
-					touched: cs.some(keep.touched) || (note !== undefined && keep.touched(note)),
-					...recommendation(cs),
-					host,
-				};
+				const answer = answerOf(cs, i === 0 ? noteField : undefined);
+				if (!(applies(cs) || answer.note)) {
+					return [];
+				}
+				const label =
+					groups.length === 1
+						? name || unitLabel(cs[0])
+						: [name, unitLabel(cs[0])].filter(Boolean).join(" › ");
+				return { label, ...answer, host };
 			});
 		});
 	}

@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import {
+	act,
 	inPage,
 	packAndRun,
 	packedMdx,
@@ -661,6 +662,48 @@ Not answered: Also pick; Decision 13`;
 
 /** The Answers part of the reply as it is now, in page script. */
 const ANSWERS = `ReplyNotes.markdown().split("\\n\\n_Lines above")[0].split("\\nAnswers\\n")[1] ?? ""`;
+
+test("what the reader wrote reaches the reply under its own question when the controls there are disabled", async () => {
+	const output = await packedMdx(
+		dir,
+		"disabled",
+		`# Plan
+
+<fieldset data-reply="Plan"><label><input type="radio" name="plan" checked disabled /><span data-recommended>Keep it</span></label><label><input type="radio" name="plan" disabled /><span>Change it</span></label><textarea data-note id="plan-note" aria-label="Note"></textarea></fieldset>
+
+<fieldset data-reply="Panel"><label class="field"><span>Index</span><input type="range" id="index" disabled /></label><label class="field"><span>Kind</span><input type="number" id="kind" value="3" /></label><textarea data-note id="panel-note" aria-label="Note"></textarea></fieldset>
+
+<fieldset data-reply="Off" disabled><label><input type="checkbox" name="off" checked /><span>One</span></label></fieldset>
+
+<fieldset data-reply="Why" id="why"><textarea id="why-text" aria-label="Why"></textarea></fieldset>
+`,
+	);
+	await inPage(output, async (cdp) => {
+		const write = (id: string, text: string) =>
+			`(() => { const el = document.getElementById("${id}"); el.value = "${text}"; el.dispatchEvent(new Event("input", { bubbles: true })); })()`;
+		expect(await cdp.evaluate<string>(ANSWERS)).toBe(
+			"- Panel › Kind: 3 (default)\n\nNot answered: Why",
+		);
+		await cdp.evaluate(write("plan-note", "ask before this renews"));
+		await cdp.evaluate(write("panel-note", "the index is wrong"));
+		await cdp.evaluate(write("why-text", "it costs less"));
+		expect(
+			await act(cdp, `document.getElementById("why").disabled = true`, ANSWERS),
+		).toBe(`- Plan: no answer
+  Note: ask before this renews
+- Panel › Index: no answer
+  Note: the index is wrong
+- Panel › Kind: 3 (default)
+- Why: it costs less`);
+		const { reply } = JSON.parse(await cdp.evaluate<string>("ReplyNotes.body()"));
+		expect(reply.answers).toEqual([
+			{ label: "Plan", value: null, note: "ask before this renews", touched: true },
+			{ label: "Panel › Index", value: null, note: "the index is wrong", touched: true },
+			{ label: "Panel › Kind", value: "3", note: "", touched: false },
+			{ label: "Why", value: "it costs less", note: "", touched: true },
+		]);
+	});
+}, 30_000);
 
 test("a choice or question that starts like Markdown reads the same in the rendered reply", async () => {
 	const texts = [
