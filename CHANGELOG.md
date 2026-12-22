@@ -29,6 +29,7 @@
 - On a phone, a wide flowchart or state diagram whose groups set their own `direction` turns whichever directions make it fit: its own, the groups' or both. Turning both could leave the phone copy twice as wide as the screen.
 - Sliders under a wide `Sim` stand centred under its canvas, at most 24rem each, instead of at the figure's start edge. Ones that wrap keep equal columns.
 - `<section class="minor">` without a heading starts where the text does, with no empty heading column.
+- A `.wide` block, a Sim or a Records table keeps the column's edges where it would gain under 5rem a side, as beside the contents rail in a 1440 px window. There it stood 40 px left of its own heading.
 - An image with `width` and `height` keeps its ratio when its column is narrower, wherever it stands: outside a figure it was squashed sideways.
 - A page's title is the text its `#` shows: `# Peak is {PEAK}` gives "Peak is 42 kW", not "Peak is PEAK", and a formula reads as `V_out=(a+b)/2` rather than TeX. A Question named by its heading reads formulas the same way (#301).
 - A page whose only formula appears after a click or in a filled View's record gets the math stylesheet and font (#177).

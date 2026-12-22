@@ -35,7 +35,7 @@
 		column-gap: 2.5rem;
 		align-items: start;
 		margin-block: 2.5rem;
-		margin-inline-end: calc(-1 * var(--wide-reach, (min(44rem, 50vw - var(--gutter)) - 50%)));
+		margin-inline-end: calc(-1 * var(--wide-reach));
 	}
 	.scrolly > [data-stepper] > * {
 		grid-column: 2;

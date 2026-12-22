@@ -218,8 +218,8 @@ test("a page with one kind of view has no rail", async () => {
 	expect(await packAndRun(dir, "single", page)).toEqual([]);
 }, 30_000);
 
-/** 1024 leaves the page box no margin beside the rail, 1440 a little, 1920 room for 88rem; then a phone. */
-const RAIL_WIDTHS = [1024, 1440, 1920, 390].map((width) => ({
+/** 1024 leaves the page box no margin beside the rail, 1440 under 5rem, 1600 a little more, 1920 room for 88rem; then a phone. */
+const RAIL_WIDTHS = [1024, 1440, 1600, 1920, 390].map((width) => ({
 	width,
 	height: 900,
 	mobile: width < 600,
@@ -250,9 +250,10 @@ ${pageContract({
 	".beside's text starts with the column and its figure ends with .wide": `Math.abs(start(one("beside-text")) - start(one("records"))) < 1 && Math.abs(end(one("beside-figure")) - end(one("wide"))) < 1`,
 	"the rail shows beside the column on a wide screen": `innerWidth < 1024 || railShown()`,
 	".wide grows as far to one side of the column as to the other": `Math.abs(growth()[0] - growth()[1]) < 1`,
-	"where the page box has a margin, .wide grows into it": `innerWidth < 1440 || growth()[0] > 39`,
+	"where the page box has 5rem of margin or more, .wide grows into it": `innerWidth < 1600 || growth()[0] > 79`,
+	"with less room it keeps the column's edges": `innerWidth >= 1600 || Math.abs(growth()[0]) < 1`,
 	"with room on both sides, .wide is 88rem": `innerWidth < 1900 || Math.abs(box("wide").width - 88 * 16) < 1`,
-	"short of that, .wide stops at the rail's 2.5rem gap and never comes closer": `innerWidth < 1024 || (railGap() > 39 && (innerWidth >= 1900 || railGap() < 41))`,
+	"short of that, .wide stops at the rail's 2.5rem gap and never comes closer": `innerWidth < 1024 || (railGap() > 39 && (innerWidth !== 1600 || railGap() < 41))`,
 	".wide stays inside the window's 2rem gutter": `innerWidth < 1024 || (box("wide").left >= 31 && box("wide").right <= innerWidth - 31)`,
 	"on a phone, .wide is the column": `innerWidth >= 1024 || Math.abs(growth()[0]) + Math.abs(growth()[1]) < 1`,
 	"Expand all over .wide ends with it": `Math.abs(end(document.querySelector(".fold-all")) - end(document.getElementById("wide"))) < 1`,

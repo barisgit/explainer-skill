@@ -110,7 +110,7 @@
 }
 
 /* Contents rail. From 64rem it is fixed in the page's left margin and the page grows by the rail, so the reading column keeps
-   its width, and it moves out into the window's margin by as much as .wide grows (--wide-reach), or as a full block does
+   its width, and it moves out into the window's margin by as much as .wide can grow (--wide-room), or as a full block does
    (--full-reach); below that it is a closed disclosure at the top of the page. Transparent, so a .band's tone runs under it, and
    set in quiet labels. */
 .toc ol {
@@ -202,14 +202,14 @@
 @media (min-width: 64rem) {
 	/* How far a block grows to each side of the column beside the rail, with the same growth on both sides: the page box is
 	   centred. A full block grows by the page box's margin less the window's gutter, so its edges are the gutter on the right and
-	   the rail's gap on the left (the rail's width and gap are the page box's padding). A .wide block grows by the same up to
+	   the rail's gap on the left (the rail's width and gap are the page box's padding). A .wide block has the same room up to
 	   11rem, so a 66rem column grows to 88rem as without the rail. The rail moves out into its margin by as much, so its gap to
-	   the block stays the 2.5rem it keeps from the column. The margin is that of the page box below, with 50vw for half its 100%;
+	   the block is the 2.5rem it keeps from the column. The margin is that of the page box below, with 50vw for half its 100%;
 	   a classic scrollbar's width, which vw also counts, stays within the gutter. */
 	.has-toc {
 		--full-reach: max(0px, 50vw - min(50vw - var(--gutter), 40.5rem) - var(--gutter));
-		--wide-reach: min(var(--full-reach), 11rem);
-		--rail-reach: var(--wide-reach);
+		--wide-room: min(var(--full-reach), 11rem);
+		--rail-reach: var(--wide-room);
 	}
 	/* A page with a data-width="full" block moves the rail out as far as that block reaches: to the window's gutter. */
 	.has-toc:has([data-width="full"]) {
@@ -231,19 +231,6 @@
 	}
 	.toc-toggle {
 		display: none;
-	}
-	/* .wide stays centred on the column; Expand all over it ends with it. */
-	.has-toc .wide {
-		margin-inline: calc(-1 * var(--wide-reach));
-	}
-	.has-toc .fold-all:has(+ .wide) {
-		margin-inline-end: calc(-1 * var(--wide-reach));
-	}
-	.has-toc .wide[data-width="full"] {
-		margin-inline: calc(-1 * var(--full-reach));
-	}
-	.has-toc .fold-all:has(+ .wide[data-width="full"]) {
-		margin-inline-end: calc(-1 * var(--full-reach));
 	}
 }
 

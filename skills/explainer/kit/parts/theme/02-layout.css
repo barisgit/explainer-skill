@@ -152,19 +152,27 @@ h3 {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 	gap: var(--space-4) var(--space-6);
 }
+/* How far a block can reach past each side of the reading column: --full-reach to the window's gutter, --wide-room to 88rem within
+   it (beside the contents rail, kit:views.js sets both). Their 50% is half the column where they are used. --wide-reach is what a
+   .wide block takes: all its room, or none when that is under 5rem, where it would look out of line rather than wide. */
+:root {
+	--full-reach: calc(50vw - var(--gutter) - 50%);
+	--wide-room: max(0px, min(44rem, 50vw - var(--gutter)) - 50%);
+	--wide-reach: clamp(0px, (var(--wide-room) - 5rem) * 999, var(--wide-room));
+}
 /* Wider than the reading column on big screens, for tables and side-by-side panels; full column width on phones. Expand all just
    above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start. */
 .wide,
 .fig.wide,
 .fold-all:has(+ .wide) {
-	margin-inline: calc(50% - min(44rem, 50vw - var(--gutter)));
+	margin-inline: calc(-1 * var(--wide-reach));
 }
 /* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. A .fig takes either on
    itself as well as from a wrapper: the qualified selector outranks the figure's own margin. */
 .wide[data-width="full"],
 .fig.wide[data-width="full"],
 .fold-all:has(+ .wide[data-width="full"]) {
-	margin-inline: calc(50% - (50vw - var(--gutter)));
+	margin-inline: calc(-1 * var(--full-reach));
 }
 /* Inside a box narrower than the column (a two-up's cell, the text beside a figure, a figure's own parts) .wide has no column to
    reach past, so it stays in its box: a Sim, which is always .fig.wide, can sit in a .cols cell. */
@@ -298,14 +306,13 @@ figure:not([class]) > img {
 	max-inline-size: 100%;
 }
 @media screen and (min-width: 56rem) {
-	/* .wide's end margin: beside the contents rail --wide-reach (kit:views.js), else the reach to 88rem within the gutters. */
 	.beside {
 		grid-template-columns: minmax(min(100%, 20rem), 2fr) minmax(0, 3fr);
-		margin-inline-end: calc(-1 * var(--wide-reach, (min(44rem, 50vw - var(--gutter)) - 50%)));
+		margin-inline-end: calc(-1 * var(--wide-reach));
 	}
 	.beside[data-width="full"] {
 		--beside-list-min: 20rem;
-		margin-inline: calc(-1 * var(--full-reach, (50vw - var(--gutter) - 50%)));
+		margin-inline: calc(-1 * var(--full-reach));
 	}
 	/* Give the drawing only the width it can use at the pinned height. Keep 20rem for the list; if the drawing
 	   cannot fit either axis at its readable minimum, let it scroll instead of shrinking the labels further. */

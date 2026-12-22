@@ -223,18 +223,17 @@
 	   column) whose readable minimum is wider than the column takes up to .wide's measure, centred on the column, rather than
 	   scrolling: the block reaches as far as .wide (its padding keeps the content box the column, so a diagram that fits is sized
 	   as before), and only a drawing past its min-width there scrolls. --_over is the column, or far beyond it as soon as the
-	   readable minimum is wider. Beside the contents rail .wide grows by --wide-reach. */
+	   readable minimum is wider. It takes the room even where a .wide block leaves it. */
 	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
 		> :is(.mermaid, .schematic) {
-		--_reach: var(--wide-reach, max(0px, min(44rem, 50vw - var(--gutter)) - 50%));
-		margin-inline: calc(-1 * var(--_reach));
-		padding-inline: var(--_reach);
+		margin-inline: calc(-1 * var(--wide-room));
+		padding-inline: var(--wide-room);
 	}
 	:is([data-overview], .view, :is([data-overview], .view) > section:not(.minor))
 		> :is(.mermaid, .schematic)
 		> svg {
 		--_over: calc(100% + (max(var(--mermaid-min, 0px), var(--schematic-min, 0px)) - 100%) * 1000);
-		--_width: max(100%, min(100% + 2 * var(--_reach), var(--_diagram-max), var(--_over)));
+		--_width: max(100%, min(100% + 2 * var(--wide-room), var(--_diagram-max), var(--_over)));
 		width: var(--_width);
 		margin-inline: min(0px, (100% - var(--_width)) / 2);
 	}
