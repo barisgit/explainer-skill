@@ -158,6 +158,27 @@ ${words(40)}
 
 </div>
 </div>
+
+## Words beside a figure
+
+<div class="cols">
+<div>
+
+${words(200)}
+
+### Read below them
+
+${words(40)}
+
+</div>
+<figure class="fig">
+
+| Part | Use |
+|---|---|
+| D | 6 |
+
+</figure>
+</div>
 `;
 
 test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
@@ -172,9 +193,9 @@ test("check counts each ### topic, and the text before the first, on its own (#2
 		'section 4 "Wall before a row", before its first topic, has 200',
 		'section 5 "Wall before a figure", before its first topic, has 200',
 	]);
-	expect(stdout).toContain(", 5 sections\n");
+	expect(stdout).toContain(", 6 sections\n");
 	expect(stdout).toContain(
-		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 200, 40\n",
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 200, 40, 200, 40\n",
 	);
 }, 90_000);
 

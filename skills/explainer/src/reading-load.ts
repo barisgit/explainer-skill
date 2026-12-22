@@ -125,8 +125,11 @@ export const READING_JS = `(() => {
 		loadWords += words;
 		firstScreenWords += (words * rects.filter((r) => shows(r, view)).length) / rects.length;
 		const section = register(el);
-		if (section && beside.has(el) && !before(section, rowOf(el))) section.visual = true;
-		if (section && !el.closest(bareSkip)) section.words += words;
+		if (!section) continue;
+		const bare = !el.closest(bareSkip);
+		// Prose in the row stands beside the figure; the figure's own words say nothing of a part that ends before its topic.
+		if (beside.has(el) && (bare || !before(section, rowOf(el)))) section.visual = true;
+		if (bare) section.words += words;
 	}
 	const parts = [...found].sort(([a], [b]) => (follows(a, b) ? -1 : 1));
 	const sections = [...new Set(parts.map(([, { section }]) => section))];
