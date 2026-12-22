@@ -211,6 +211,10 @@ img,
 svg {
 	max-inline-size: 100%;
 }
+/* An image with both sizes written keeps their ratio in a column narrower than it. */
+img:where([width][height]) {
+	block-size: auto;
+}
 /* Code keeps to the type roles in its own face: in a line it takes the size of the text around it, and a block of code is set
    at the label's size, as a figure's text is. */
 code,

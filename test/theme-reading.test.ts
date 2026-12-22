@@ -79,6 +79,8 @@ Because.
 <figcaption>A caption.</figcaption>
 </figure>
 
+<div><img id="bare" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAMAAAAsPuSGAAAAA1BMVEV+fn7/FHDDAAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC" alt="A wide scan" width="3000" height="1000" /></div>
+
 ---
 
 ## Before the band
@@ -165,6 +167,8 @@ test("explicit chapter dividers, fold measure, phone tables and plain figures", 
 			// Beside the text, a small table is as wide as its content.
 			narrowTable: phone || ab.getBoundingClientRect().width < 250,
 			noSideways: document.documentElement.scrollWidth <= innerWidth && table.parentElement.scrollWidth <= table.parentElement.clientWidth,
+			// In a column narrower than the image, its height follows its width.
+			bareImage: (({ width, height }) => width < 3000 && Math.abs(width / height - 3) < 0.05)(document.getElementById("bare").getBoundingClientRect()),
 			figure: Math.abs(figure.getBoundingClientRect().left - first.getBoundingClientRect().left) < 1 && style(figure.querySelector("figcaption")).fontSize === "13px",
 		};
 	})()`),
@@ -183,6 +187,7 @@ test("explicit chapter dividers, fold measure, phone tables and plain figures", 
 		headingShows: true,
 		narrowTable: true,
 		noSideways: true,
+		bareImage: true,
 		figure: true,
 	};
 	for (const viewport of WIDTHS) {
