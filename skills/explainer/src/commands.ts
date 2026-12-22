@@ -511,7 +511,7 @@ export const COMMANDS: Record<string, Command> = {
 			"check artifact.html --do 'type:#search=heat pump' --do 'set:select[name=unit]=kWh'",
 			"check artifact.html --quick --do shot:section@all",
 			"check artifact.html --do click:#choice --do reply --json",
-			"check artifact.html --do shot:#chart --do 'click:[role=tab]@1' --do shot:#chart",
+			"check artifact.html --do shot:#chart --do 'click:.fig [role=tab]@1' --do shot:#chart",
 			"check artifact.html --do click:'#line [data-play]' --do wait:500 --do shot:#line --do wait:500 --do shot:#line",
 			"check artifact.html --view option/block-sort",
 			"check artifact.html --view all",
