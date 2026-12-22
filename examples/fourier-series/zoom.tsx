@@ -30,7 +30,8 @@ function frame(v: SimView): Frame {
 	const x0 = small ? 18 : 40;
 	const x1 = v.w - (small ? 40 : 64);
 	const top = 40;
-	const axis = v.h - 40;
+	// On the centre line of Play and Reset: 28 px up with a mouse, 30 px on a touch screen.
+	const axis = v.h - 29;
 	const bottom = axis - (small ? 46 : 56);
 	const ky = (bottom - top) / 3;
 	return { x0, x1, y0: top + 1.5 * ky, ky, axis, small };
@@ -109,7 +110,7 @@ function terms(v: SimView, f: Frame) {
 			],
 			"--rule-strong",
 		);
-		text(v, String(k), kx(f, k), f.axis + 26, { color: "--muted", size: 12, align: "center" });
+		text(v, String(k), kx(f, k), f.axis + 24, { color: "--muted", size: 12, align: "center" });
 	}
 	text(v, "terms", kx(f, 1), f.axis - 16, { color: "--muted", size: 12 });
 }
