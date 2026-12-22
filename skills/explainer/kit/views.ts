@@ -418,16 +418,21 @@
 		return shown.view ? null : OVERVIEW;
 	}
 
-	/** The id an element of the overview is found by: its own, else its section's; "" when there is none or a view has that name. */
+	/**
+	 * The hash an element of the overview is found by: its id, else its section's, else (there is none, or a view has that name)
+	 * its chapter's route; "" for one outside them all.
+	 */
 	function anchorOf(el: Element) {
 		const id = (el.id || el.closest("section[id]")?.id || "").replace(/[%?#]/g, encodeURIComponent);
-		return claim(canonical(id)).view ? "" : id;
+		const free = claim(canonical(id)).view ? "" : id;
+		return free || el.closest<HTMLElement>(CHAPTERS)?.dataset.chapterRoute || "";
 	}
 
 	/**
-	 * The hash that shows `el`: its static view's route, or its anchor on the overview, else its chapter's. The hash stays, with
-	 * the state it holds, when `el` is in the open view or in the block that state is of; and where `el` has no anchor, since an
-	 * empty hash puts every block back as it opened. From a view that is the hash the overview was left with, as its Back link's.
+	 * The hash that shows `el`: its static view's route, or its anchor on the overview. The hash stays, with the state it holds,
+	 * when `el` is in the open view or in the block that state is of; and where `el` has no anchor, since an empty hash puts
+	 * every block back as it opened. From a view, what no chapter holds (a text before the first, or above the
+	 * tabs) shows with the hash the overview was left with, as its Back link's.
 	 */
 	function hashFor(el: Element) {
 		const here = canonical(location.hash.slice(1));
@@ -436,10 +441,11 @@
 			return view === shown.view ? here : viewHash(view);
 		}
 		const id = anchorOf(el);
-		const block = shown.view ? null : stateHolder(shown);
-		return block && (!id || block.contains(el))
-			? here
-			: id || overviewHash(el, "") || (shown.view ? nav.overview() : here);
+		if (shown.view) {
+			return id || nav.overview() || overviewHash(el, "");
+		}
+		const block = stateHolder(shown);
+		return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "") || here;
 	}
 
 	/**

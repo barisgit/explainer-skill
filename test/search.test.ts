@@ -422,6 +422,28 @@ async function visit(cdp: Cdp, { query, words, shows, focus }: Place) {
 	expect([query, await cdp.evaluate(`String([scrollY, ${shown}])`)]).toEqual([query, before]);
 }
 
+test("a text above the tabs, gone to from a view, keeps the tab and the list the reader left, also after a reload", async () => {
+	const page = await packedMdx(dir, "stores-tabs", STORES.replace("sidebar", "tabs"));
+	for (const reload of [false, true]) {
+		await inPage(page, async (cdp) => {
+			await act(cdp, `location.hash = "#parts?view=table"`, "0");
+			expect(await until(cdp, TABLE)).toBe(true);
+			await act(cdp, `document.querySelector("a[href='#rules']").click()`, "0");
+			expect(await until(cdp, `document.querySelector("[data-view=rules].active")`)).toBe(true);
+			if (reload) {
+				await cdp.load();
+			}
+			await search(cdp, "keeper");
+			await press(cdp, "Enter");
+			expect(await act(cdp, "", `[${MARKED}.seen, location.hash, ${TABLE}]`)).toEqual([
+				true,
+				"#parts?view=table",
+				true,
+			]);
+		});
+	}
+}, 30_000);
+
 describe("going to a result", () => {
 	const PLACES: Place[] = [
 		{ query: "ceramic bearing", words: ["ceramic", "bearing"], shows: "Pumps", focus: "P" },
