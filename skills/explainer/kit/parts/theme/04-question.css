@@ -195,6 +195,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	fieldset:is([data-reply], .self-check):not(.answer) > .seg {
 		display: flex;
 		flex-direction: column;
+		align-content: stretch;
 	}
 }
 /* A Question's note fills the choices' column. By attribute, so a page's own .note stays its own. */

@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { inPage, packAndRun, pageContract, runCli, scratch, WIDTHS } from "./support.ts";
+import {
+	DESKTOP,
+	inPage,
+	packAndRun,
+	packHtml,
+	pageContract,
+	runCli,
+	scratch,
+	WIDTHS,
+} from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -91,4 +100,93 @@ test("plain figures leave only hairlines in a split and keep prose spacing (#320
 			prose: ["32px", "32px"],
 		});
 	}
+}, 30_000);
+
+const seg = (id: string, texts: string[]) =>
+	`<div class="seg" role="radiogroup" id="${id}">${texts.map((text, i) => `<label><input type="radio" name="${id}"${i === 0 ? " checked" : ""}><span>${text}</span></label>`).join("")}</div>`;
+const tabs = (id: string, texts: string[], style = "") =>
+	`<div role="tablist" id="${id}">${texts.map((text, i) => `<button type="button" role="tab" aria-selected="${i === 0}"${style && ` style="${style}"`}>${text}</button>`).join("")}</div>`;
+const BOX = `const box = (css) => { const r = document.querySelector(css).getBoundingClientRect(); return { left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10, height: r.height }; };`;
+
+test("tabs stand on both edges of their place, in a figure's inset and a filled tray too, and scroll only when they do not fit", async () => {
+	const file = dir.path("tabs.html");
+	const { error } = await packHtml(
+		dir.write(
+			"tabs.src.html",
+			`${HEAD}<figure class="fig"><div class="controls">${tabs("row", ["One", "Two"])}<button class="btn" id="next">Next</button></div><div id="line" style="display:flex;justify-content:flex-end">${tabs("end", ["One", "Two"])}</div><div id="place" style="inline-size:300px;overflow:auto">${tabs("fits", ["One", "Two"], "flex:none;inline-size:148px")}${tabs("wide", ["One", "Two"], "flex:none;inline-size:200px")}</div><div style="display:inline-block">${tabs("shrunk", ["One", "Two"])}</div></figure><figure class="fig panel" style="--pad:1rem"><p id="text">Text</p>${tabs("inset", ["One", "Two"])}<br>${seg("cells", ["One", "Two"])}</figure><figure class="fig" style="--control-tray:var(--sunken);--control-tray-inset:8px">${tabs("tray", ["One", "Two"])}<br>${seg("filled", ["One", "Two"])}</figure><figure class="fig" id="none" style="--pad:0">${tabs("bare", ["One", "Two"], "flex:none;inline-size:900px")}</figure></main></body></html>`,
+		),
+		file,
+	);
+	expect(error).toBe("");
+	const read = await inPage(
+		file,
+		(cdp) =>
+			cdp.evaluate(`(() => { ${BOX}
+			const past = (id) => { const el = document.getElementById(id); return el.scrollWidth - el.clientWidth; };
+			const text = box("#text").left + parseFloat(getComputedStyle(document.querySelector("#text")).paddingInlineStart);
+			return {
+				gap: box("#next").left - box("#row > :last-child").right,
+				end: box("#line").right - box("#end > :last-child").right,
+				scrolls: { fits: past("fits"), shrunk: past("shrunk"), wide: past("wide") > 0, place: past("place") },
+				inset: [box("#inset > *").left - text, box("#cells span").left - text],
+				bare: { scrolls: past("bare") > 0, past: box("#bare").right - box("#none").right },
+				trays: [box("#tray").left - box("#filled").left, box("#tray > *").left - box("#filled span").left],
+			};
+		})()`),
+		DESKTOP,
+	);
+	expect(read).toEqual({
+		gap: 24,
+		end: 0,
+		scrolls: { fits: 0, shrunk: 0, wide: true, place: 0 },
+		inset: [0, 0],
+		bare: { scrolls: true, past: 0 },
+		trays: [0, 0],
+	});
+}, 30_000);
+
+test("a question's answers fill the column on a phone, each on its own line", async () => {
+	const file = dir.path("answers.html");
+	const { error } = await packHtml(
+		dir.write(
+			"answers.src.html",
+			`${HEAD}<fieldset data-reply="plan"><legend>Which plan?</legend>${seg("answers", ["One", "Two, with more words"])}</fieldset></main></body></html>`,
+		),
+		file,
+	);
+	expect(error).toBe("");
+	const { cells, column } = await inPage(
+		file,
+		(cdp) =>
+			cdp.evaluate<{ cells: number[]; column: number }>(`(() => { ${BOX}
+			const width = (css) => box(css).right - box(css).left;
+			return { cells: [1, 2].map((n) => width("#answers label:nth-child(" + n + ") > span")), column: width("fieldset") };
+		})()`),
+		WIDTHS[1],
+	);
+	expect(cells).toEqual([column, column]);
+}, 30_000);
+
+test("a choice's cells on one line are as tall as the tallest, and keep their height in a row that stretches them", async () => {
+	const file = dir.path("cells.html");
+	const { error } = await packHtml(
+		dir.write(
+			"cells.src.html",
+			`${HEAD}<div class="toolbar">${seg("line", ["Grouped tree overview", "Table", "Board"])}</div><div style="display:flex">${seg("beside", ["One", "Two"])}<p>${"Words beside the choice. ".repeat(20)}</p></div></main></body></html>`,
+		),
+		file,
+	);
+	expect(error).toBe("");
+	const { line, beside } = await inPage(
+		file,
+		(cdp) =>
+			cdp.evaluate<{ line: number[]; beside: number[] }>(`(() => {
+			const heights = (id) => [...document.querySelectorAll("#" + id + " span")].map((cell) => cell.getBoundingClientRect().height);
+			return { line: heights("line"), beside: heights("beside") };
+		})()`),
+		WIDTHS[1],
+	);
+	expect(line[0]).toBeGreaterThan(40);
+	expect(line).toEqual(Array(3).fill(line[0]));
+	expect(beside).toEqual([32, 32]);
 }, 30_000);

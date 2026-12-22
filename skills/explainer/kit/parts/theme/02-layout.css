@@ -227,6 +227,13 @@ h3 {
 	}
 }
 
+/* --pad as a length where the kit computes with it, since a page may write 0 without a unit, which calc() refuses. --pad itself
+   stays plain: outside a figure it has no value, and its fallback counts. */
+@property --_pad {
+	syntax: "<length-percentage>";
+	inherits: false;
+	initial-value: 0px;
+}
 /* Figure: the visual and its caption, set straight on the page and aligned with the text, with no fill or frame: its controls sit
    right above what they act on. --pad is the inset of its children (none by default), --under the tone they sit on. A figure the
    reader operates (an input, select, tabs or a stepper inside), or one marked .panel, keeps its sections and floats to itself and

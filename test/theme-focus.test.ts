@@ -101,3 +101,50 @@ for (const look of ["neutral", "instrument"]) {
 		}
 	}, 30_000);
 }
+
+test("a choice's cell and a tab draw their focus ring inside, so nothing that scrolls or clips around them cuts it", async () => {
+	const file = await packedMdx(
+		dir,
+		"cell-ring",
+		`import { Choice, Stepper } from "kit";
+
+export const Tabs = ({ n = 2 }) => <div role="tablist">{Array.from({ length: n }, (_, i) => <button type="button" role="tab">Temperature {i}</button>)}</div>;
+export const Pick = ({ id }) => <><Choice id={id} label="Time" texts={["Morning", "Evening"]} value={0} /><Tabs /></>;
+
+# Rings
+
+<Tabs n={14} />
+
+<figure class="fig"><Pick id="figure" /><p>Text</p></figure>
+
+<div class="beside">
+<div>Text</div>
+<div><Pick id="beside" /></div>
+</div>
+
+<div class="scrolly">
+<Stepper captions={["One", "Two"]}><div><Pick id="pinned" /></div></Stepper>
+</div>
+
+<div class="scroll"><Pick id="scroll" /></div>
+`,
+	);
+	const cut = await inPage(file, (cdp) =>
+		cdp.evaluate<string[]>(`(() => {
+			const cut = [];
+			for (const control of document.querySelectorAll(".seg input, [role=tab]:is(:first-child, :last-child)")) {
+				control.focus({ focusVisible: true });
+				control.scrollIntoView({ block: "nearest", inline: "nearest" });
+				const cell = control.matches("input") ? control.nextElementSibling : control, style = getComputedStyle(cell);
+				const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset), box = cell.getBoundingClientRect();
+				if (style.outlineStyle !== "solid") cut.push("no ring on " + cell.textContent);
+				for (let up = cell.parentElement; up; up = up.parentElement) {
+					const r = up.getBoundingClientRect();
+					if (getComputedStyle(up).overflowX !== "visible" && (box.left - reach < r.left - 0.5 || box.right + reach > r.right + 0.5)) cut.push(cell.textContent + " in " + (up.className || up.role));
+				}
+			}
+			return cut;
+		})()`),
+	);
+	expect(cut).toEqual([]);
+}, 30_000);
