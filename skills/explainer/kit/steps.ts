@@ -298,6 +298,26 @@
 			});
 		}
 
+		/**
+		 * Goes to the step `el` is in, unless the current one shows it as its own: the one whose caption holds it, else the first by
+		 * which every part and ref around it has appeared. One outside the stepper that shows already changes nothing.
+		 */
+		reveal(el: Element) {
+			const parts = this.parts.filter((part) => part.el.contains(el)).map(({ steps }) => steps);
+			const refs = [...this.refSteps]
+				.filter(([ref]) => el.closest(`[data-ref~="${CSS.escape(ref)}"]`))
+				.map(([, steps]) => steps);
+			const around = [...parts, ...refs];
+			const first = Math.max(0, ...around.map((steps) => Math.min(...steps)));
+			const own = around.some((steps) => steps.includes(this.step)) || !this.root.contains(el);
+			const caption = this.captions.findIndex((li) => li.contains(el)) + 1;
+			const step = caption || (own && first <= this.step ? 0 : first);
+			if (this.wired && step) {
+				this.stop();
+				this.show(step);
+			}
+		}
+
 		/** Re-reads captions and parts; returns the captions list element, if any. */
 		readContent() {
 			this.parts = [...this.root.querySelectorAll<Part>("[data-step]")].map((el) => ({
@@ -414,6 +434,11 @@
 				throw new Error("Steps.refresh needs an element with data-stepper");
 			}
 			stepper.refresh(step);
+		},
+		reveal(el) {
+			for (const stepper of all) {
+				stepper.reveal(el);
+			}
 		},
 	};
 })();

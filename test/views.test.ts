@@ -463,3 +463,44 @@ for (const navigation of ["plain", "tabs"]) {
 		}
 	}, 30_000);
 }
+
+const STEPPED = `---
+navigation: sidebar
+---
+import { Stepper } from "kit";
+
+# Pump
+
+## Bleeding
+
+[the bleed](#bleed), [the valve](#valve), [the pump](#pump), [the drain](#drain)
+
+${"Words in the reading column. ".repeat(250)}
+
+<Stepper start={1} captions={["Start.", "Bleed.", "Close.", <span id="drain">Drain.</span>]} refs={["", "", "valve"]}>
+<p id="pump" data-step="1 3">The pump.</p>
+<p id="bleed" data-step="2">The bleed.</p>
+<p id="valve" data-ref="valve">The valve.</p>
+</Stepper>
+`;
+
+test("a link into a stepper goes to the step that shows its target, and stays on a step that has it", async () => {
+	await inPage(await packedMdx(dir, "stepped", STEPPED), async (cdp) => {
+		const at = `[document.querySelector("[data-stepper] output").textContent, document.activeElement.id]`;
+		for (const [id, count] of [
+			["bleed", "2 / 4"],
+			["valve", "3 / 4"],
+			["pump", "3 / 4"],
+			["drain", "4 / 4"],
+			["pump", "1 / 4"],
+		] as const) {
+			await act(cdp, `document.querySelector('a[href="#${id}"]').click()`, "0");
+			expect(await cdp.evaluate(at)).toEqual([count, id]);
+			expect(
+				await cdp.evaluate(
+					`document.getElementById("${id}").getBoundingClientRect().bottom <= innerHeight`,
+				),
+			).toBe(true);
+		}
+	});
+}, 30_000);

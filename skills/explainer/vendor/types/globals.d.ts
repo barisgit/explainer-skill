@@ -328,7 +328,11 @@ declare var Plot: {
 		picker?: PlotPicker,
 	): { set(patch: PlotOption): void; dispose(): void };
 };
-declare var Steps: { refresh(el: Element, step?: number): void };
+declare var Steps: {
+	refresh(el: Element, step?: number): void;
+	/** Goes to the step `el` is in, in each stepper with a caption that holds it, a part around it or a ref on it. */
+	reveal(el: Element): void;
+};
 declare var Views: {
 	/** The names the page's links give the views of one name, by route ("item/a", decoded). */
 	titles(name: string): Map<string, string>;
@@ -406,6 +410,12 @@ declare var ViewsNav: (options: {
 	savedHash(): string | null;
 	replace(hash: string): void;
 	show(view: HTMLElement | null, hash: string): void;
+};
+declare var ViewsPlace: {
+	reveal(el: Element): boolean;
+	bring(el: Element, find?: () => Range | undefined): void;
+	focusOn(el: Element): void;
+	goTo(el: Element, find?: () => Range | undefined): void;
 };
 declare var ViewsFolds: (kitText: KitText<"expandAll" | "collapseAll">) => () => void;
 /** A block of the page's text (a paragraph, a table row, a diagram's node) and the text nodes it is made of, each with its offset. */
