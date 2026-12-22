@@ -27,7 +27,7 @@
 - A focused slider's ring goes round its bar and clears the caption; the whole box still takes a click. The rings of a captioned field and a facet clear theirs too.
 - Code in a figure keeps its inset from the edge of its box.
 - On a phone, a wide flowchart or state diagram whose groups set their own `direction` turns whichever directions make it fit: its own, the groups' or both. Turning both could leave the phone copy twice as wide as the screen.
-- Sliders under a wide `Sim` stand centred under its canvas, at most 24rem each, instead of at the figure's start edge. Ones that wrap keep equal columns.
+- A `Sim`'s figure is as wide as its canvas, so its Play row and caption start where a tall drawing does. Its sliders stand centred under the canvas, at most 24rem each, instead of at the figure's start edge; ones that wrap keep equal columns.
 - `<section class="minor">` without a heading starts where the text does, with no empty heading column.
 - A `.wide` block, a Sim or a Records table keeps the column's edges where it would gain under 5rem a side, as beside the contents rail in a 1440 px window. There it stood 40 px left of its own heading.
 - A part (`<Part />`) that imports a folder by `.` or `..` alone reads its own folder; it read the page's.

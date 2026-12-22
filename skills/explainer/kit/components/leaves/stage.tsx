@@ -180,8 +180,9 @@ function onPointers(
 	};
 }
 
-/** The box's ratio (one, or the desktop's and the phone's) that 03-stage.css applies, narrowing the box to fit the screen. */
-function ratioStyle(aspect: StageProps["aspect"]): string | undefined {
+/** The box's ratio (one, or the desktop's and the phone's) that 03-stage.css applies, narrowing the box to fit the screen: a
+    Stage's, and a Sim's figure round it. */
+export function ratioStyle(aspect: StageProps["aspect"]): string | undefined {
 	if (aspect === undefined) {
 		return undefined;
 	}

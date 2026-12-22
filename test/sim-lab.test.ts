@@ -40,7 +40,7 @@ import { labInit, labStep, labDraw, labReadout, labTrace, midTrace, sumInit, sum
 		{ id: "b", label: "B", group: "Second", range: [0, 10, 1], value: 7 },
 	]} />
 
-<Sim lab id="mid" label="A lab clock that opens at 2" init={labInit} step={labStep} draw={labDraw} trace={midTrace} still={2} />
+<Sim lab id="mid" label="A lab clock that opens at 2" init={labInit} step={labStep} draw={labDraw} trace={midTrace} still={2} aspect={1}>A square lab.</Sim>
 
 <Sim lab id="sum" label="A sum without time" init={sumInit} draw={sumDraw} readout={sumReadout}
 	presets={[{ label: "Ten", values: { a: 6 } }]}
@@ -183,6 +183,25 @@ test("a lab that opens mid-run traces the run that led to its still frame, once"
 	expect((seen as { times: number }).times).toBeGreaterThan(90);
 	expect((seen as { times: number }).times).toBeLessThan(120);
 });
+
+test("a lab the screen's height narrows keeps its row and caption to the canvas's edges, beside the panel or over it", async () => {
+	for (const width of [1440, 800]) {
+		const edges = await inPage(
+			lab,
+			(cdp) =>
+				cdp.evaluate<number[][]>(
+					`["canvas", ".player", "figcaption"].map((part) => {
+						const r = document.querySelector("#mid " + part).getBoundingClientRect();
+						return [r.left, r.right];
+					})`,
+				),
+			{ width, height: 600, mobile: false },
+		);
+		const [left = Number.NaN, right = Number.NaN] = edges[0] ?? [];
+		expect(edges).toEqual(Array.from({ length: 3 }, () => [left, right]));
+		expect(right - left).toBeCloseTo(304, 0);
+	}
+}, 30_000);
 
 test("a lab without time redraws and re-reads as a param or preset changes, with no Reset or restart", async () => {
 	const sum = `[document.querySelector("#sum .sim-readouts dd").textContent, globalThis.drawnSum]`;

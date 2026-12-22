@@ -169,23 +169,25 @@ h3 {
 	--wide-reach: clamp(0px, (var(--wide-room) - 5rem) * 999, var(--wide-room));
 }
 /* Wider than the reading column on big screens, for tables and side-by-side panels; full column width on phones. Expand all just
-   above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start. */
+   above a .wide block (kit:views.js) takes its margins, so it ends where the block does; the navigation part keeps its start.
+   --_side is that margin, which a Sim narrowed with its canvas adds to (the stage part). */
 .wide,
 .fig.wide,
 .fold-all:has(+ .wide) {
-	margin-inline: calc(-1 * var(--wide-reach));
+	--_side: calc(-1 * var(--wide-reach));
+	margin-inline: var(--_side);
 }
 /* data-width="full" (Records width: "full"): a .wide block from gutter to gutter, centred on the column. A .fig takes either on
    itself as well as from a wrapper: the qualified selector outranks the figure's own margin. */
 .wide[data-width="full"],
 .fig.wide[data-width="full"],
 .fold-all:has(+ .wide[data-width="full"]) {
-	margin-inline: calc(-1 * var(--full-reach));
+	--_side: calc(-1 * var(--full-reach));
 }
 /* Inside a box narrower than the column (a two-up's cell, the text beside a figure, a figure's own parts) .wide has no column to
    reach past, so it stays in its box: a Sim, which is always .fig.wide, can sit in a .cols cell. */
 :is(.cols, .beside, .fig) :is(.wide, .wide[data-width="full"]) {
-	margin-inline: 0;
+	--_side: 0px;
 }
 /* Band: the one stretch where the reader acts or decides, in the sunken tone from window edge to edge. The content keeps the column;
    the shadow carries the tone sideways and the clip keeps it to the band's height, so nothing scrolls sideways. */

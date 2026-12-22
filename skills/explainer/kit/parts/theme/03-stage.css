@@ -11,17 +11,23 @@
 	max-block-size: 60svh;
 }
 /* No ratio makes it taller than 60% of the screen, which leaves its controls in sight: a tall drawing narrows its box
-   instead, centred, so the drawing keeps its shape. */
-[data-stage][style*="--aspect"] {
+   instead, centred, so the drawing keeps its shape. A Sim narrows as a whole, so its row, controls and caption keep to the
+   canvas's edges (a lab's figure column does the same: lab.css). */
+:is([data-stage], .sim)[style*="--aspect"] {
 	--_ratio: var(--aspect);
+}
+[data-stage][style*="--aspect"] {
 	max-inline-size: calc(60svh * var(--_ratio));
 	margin-inline: auto;
+}
+.fig.wide.sim[style*="--aspect"]:not([data-lab]) {
+	margin-inline: max(var(--_side), 50% - 30svh * var(--_ratio));
 }
 [data-stage][style*="--aspect"] > canvas {
 	aspect-ratio: var(--_ratio);
 }
 @media (max-width: 40rem) {
-	[data-stage][style*="--aspect"] {
+	:is([data-stage], .sim)[style*="--aspect"] {
 		--_ratio: var(--aspect-narrow);
 	}
 }

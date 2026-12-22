@@ -4,11 +4,14 @@
    quiet structure on the page's own tone: space and hairlines, no box or tint. Printed, it keeps the readouts, the trace and
    every param's value, without the controls. */
 /* The figure and its transport row share the 60% of the screen a plain Sim's figure takes (its Play sits inside it), so
-   Play stays in sight with the drawing. */
+   Play stays in sight with the drawing. The figure's column takes the width its ratio fills at that height (as a Stage narrows
+   itself), centred, so its row and caption, and the panel under it, keep to the canvas's edges. */
 .sim[data-lab] {
 	--lab-h: calc(60svh - 3.5rem);
+	--_figure: minmax(0, calc(var(--lab-h) * var(--_ratio, 99)));
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
+	grid-template-columns: var(--_figure);
+	justify-content: center;
 	align-items: start;
 }
 .sim-panel {
@@ -27,16 +30,11 @@
 .sim[data-lab] > .sim-panel {
 	order: 1;
 }
-/* The figure takes the width its ratio fills at that height (as a Stage narrows itself), the panel up to 19rem, and the two
-   are centred together, so a tall drawing leaves no band between them. */
+/* The panel beside it takes up to 19rem, and the two are centred together, so a tall drawing leaves no band between them. */
 @media (min-width: 56rem) {
 	.sim[data-lab] {
-		grid-template-columns: minmax(0, calc(var(--lab-h) * var(--lab-aspect, 99))) minmax(
-				15rem,
-				19rem
-			);
+		grid-template-columns: var(--_figure) minmax(15rem, 19rem);
 		grid-template-rows: auto auto 1fr;
-		justify-content: center;
 		column-gap: clamp(var(--space-8), 3vw, var(--space-12));
 	}
 	.sim[data-lab] > * {

@@ -6,7 +6,13 @@ import type { ComponentChildren, Ref } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Choice } from "../leaves/choice.tsx";
 import { leafText } from "../leaves/labels.ts";
-import { reducedMotion, Stage, type StageHandle, type StageProps } from "../leaves/stage.tsx";
+import {
+	ratioStyle,
+	reducedMotion,
+	Stage,
+	type StageHandle,
+	type StageProps,
+} from "../leaves/stage.tsx";
 import { speedText, Transport, type TransportProps } from "../leaves/transport.tsx";
 import type { SimInset } from "./sim-knobs.ts";
 import {
@@ -359,6 +365,21 @@ function speedSwitch(id: string, speeds: number[] | undefined, clock: LabClock) 
 	);
 }
 
+/** What a Sim's figure carries, in a lab or not: its ratio, which sizes it with its canvas (03-stage.css, lab.css), and `styles`. */
+export function figureAttrs(
+	{ id, orbit }: { id: string; orbit?: unknown },
+	{ aspect }: StageProps,
+	styles: (string | number | undefined)[] = [],
+) {
+	const style = [ratioStyle(aspect), ...styles].filter(Boolean).join(";");
+	return {
+		class: "fig wide sim",
+		id,
+		"data-orbit": orbit ? "" : undefined,
+		style: style || undefined,
+	};
+}
+
 /** The lab's figure: the Stage (with what lies over it), the Transport under it, then the panel and the caption. */
 export function labFigure<S>({
 	sim,
@@ -377,29 +398,16 @@ export function labFigure<S>({
 		firstReadout?: SimReadout | undefined;
 	};
 }) {
-	const { id, orbit, presets, speeds, lab, children, inset } = sim.props;
+	const { id, presets, speeds, lab, children, inset } = sim.props;
+	const insets = [
+		inset?.left && `--sim-inset-x:${inset.left}px`,
+		inset?.top && `--sim-inset-y:${inset.top}px`,
+	];
 	const { frame, choose } = labActions(sim, clock);
 	const { timed } = clock;
 	const parts = { current: sim.lab };
-	// lab.css sizes the figure's column from its ratio, as the Stage narrows itself to 60% of the screen's height.
-	const ratio = Array.isArray(stage.aspect) ? stage.aspect[0] : stage.aspect;
 	return (
-		<figure
-			ref={figure}
-			class="fig wide sim"
-			id={id}
-			data-lab=""
-			data-orbit={orbit ? "" : undefined}
-			style={
-				[
-					ratio && `--lab-aspect:${ratio}`,
-					inset?.left && `--sim-inset-x:${inset.left}px`,
-					inset?.top && `--sim-inset-y:${inset.top}px`,
-				]
-					.filter(Boolean)
-					.join(";") || undefined
-			}
-		>
+		<figure ref={figure} {...figureAttrs(sim.props, stage, insets)} data-lab="">
 			<Stage {...stage}>{overlays}</Stage>
 			{(timed || clock.changed) && (
 				<Transport

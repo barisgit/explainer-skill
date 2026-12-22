@@ -339,9 +339,13 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 40rem) {
 	.fig:is(.sim, [data-stepper], :has(> .controls)) {
 		--pad: 0.5rem;
-		margin-inline: calc(-0.5 * var(--gutter));
+		--_side: calc(-0.5 * var(--gutter));
 		padding: var(--space-2) var(--space-2) var(--space-2);
 		border-radius: 1rem;
+	}
+	/* A Sim takes the same margin, or the wider one that narrows it with its canvas. */
+	.fig:is([data-stepper], :has(> .controls)):not(.sim) {
+		margin-inline: var(--_side);
 	}
 	.fig[data-stepper] > .mermaid,
 	.fig[data-stepper] > .schematic,

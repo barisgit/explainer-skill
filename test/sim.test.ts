@@ -92,7 +92,7 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="orbit" label="A turning view" draw={orbitDraw} orbit={{ yaw: 10, pitch: 20 }} />
 
-<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", values: [0, 1], control: false }]} draw={penDraw} handles={toneKnobs} aspect={0.5} />
+<Sim id="pen" label="A tall drawing in the pen" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", values: [0, 1], control: false }, { id: "i", label: "I", values: [0, 1] }]} draw={penDraw} handles={toneKnobs} aspect={0.5}>A tall drawing.</Sim>
 `,
 		{ "clock.tsx": CLOCK },
 	);
@@ -276,7 +276,7 @@ test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; 
 	expect(two.boxes.map(([, width]) => width)).toEqual([384, 384]);
 	expect(six.off).toBeLessThanOrEqual(1);
 	expect(new Set(six.boxes.map(([, width]) => width)).size).toBe(1);
-	expect(six.boxes[5]?.[0]).toBe(six.boxes[0]?.[0] as number);
+	expect(six.boxes[4]?.[0]).toBe(six.boxes[0]?.[0] as number);
 	// The choice keeps its own width, so the row is centred by what shows.
 	expect(mixed.off).toBeLessThanOrEqual(1);
 	expect(mixed.boxes[0]?.[1]).toBe(384);
@@ -643,7 +643,7 @@ test("a running Sim's Stage sizes its bitmap again when the pixel density change
 	expect(seen).toEqual({ before: 1, after: 2 });
 }, 30_000);
 
-test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio narrows the box to fit the screen", async () => {
+test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio narrows the whole figure to fit the screen", async () => {
 	const seen = await inPage(output, async (cdp) => {
 		await cdp.evaluate(`document.getElementById("pen").scrollIntoView()`);
 		await cdp.evaluate(later("0", 200), true);
@@ -653,14 +653,19 @@ test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio na
 			labelWidth: number;
 			tint: string;
 			box: { w: number; h: number; left: number; column: number; screen: number };
+			under: [number, number][];
 		}>(`(() => {
 			const stage = document.querySelector("#pen [data-stage]");
 			const r = stage.getBoundingClientRect();
-			const column = stage.parentElement.getBoundingClientRect();
+			const column = document.querySelector("main").getBoundingClientRect();
 			return {
 				pixel: window.penPixel, accent: window.accent, labelWidth: window.labelWidth,
 				tint: document.querySelector("#pen .knob").style.getPropertyValue("--knob-tint"),
 				box: { w: r.width, h: r.height, left: r.left - column.left, column: column.width, screen: innerHeight },
+				under: [...document.querySelectorAll("#pen > .controls, #pen > figcaption")].map((el) => {
+					const u = el.getBoundingClientRect();
+					return [u.left - r.left, u.right - r.right];
+				}),
 			};
 		})()`);
 	});
@@ -671,6 +676,11 @@ test("the view's pen draws in tokens, a knob takes its tone, and a tall ratio na
 	expect(Math.abs(seen.box.h - seen.box.screen * 0.6)).toBeLessThan(2);
 	expect(Math.abs(seen.box.w - seen.box.h * 0.5)).toBeLessThan(2);
 	expect(Math.abs(seen.box.left - (seen.box.column - seen.box.w) / 2)).toBeLessThan(2);
+	// What stands under it keeps to its edges.
+	expect(seen.under).toEqual([
+		[0, 0],
+		[0, 0],
+	]);
 }, 30_000);
 
 test("a colour token the page does not define warns once, by name, and check reports it", async () => {

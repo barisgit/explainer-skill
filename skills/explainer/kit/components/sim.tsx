@@ -133,6 +133,7 @@ import {
 	spotsOf,
 } from "./parts/sim-knobs.ts";
 import {
+	figureAttrs,
 	type LabParts,
 	labFigure,
 	type SimPreset,
@@ -607,15 +608,14 @@ function plainFigure<S>(f: {
 	controls: Omit<Parameters<typeof SimControls>[0], "id" | "speeds">;
 }) {
 	const { props, player } = f;
-	const { id } = props;
 	return (
-		<figure ref={f.figure} class="fig wide sim" id={id} data-orbit={props.orbit ? "" : undefined}>
+		<figure ref={f.figure} {...figureAttrs(props, f.stage)}>
 			<Stage {...f.stage}>
 				{f.overlays}
 				{player && !player.scrubber && <Transport compact {...player} />}
 			</Stage>
 			{player?.scrubber && <Transport {...player} />}
-			<SimControls id={id} {...f.controls} speeds={player ? props.speeds : undefined} />
+			<SimControls id={props.id} {...f.controls} speeds={player ? props.speeds : undefined} />
 			{props.children && <figcaption>{props.children}</figcaption>}
 		</figure>
 	);
