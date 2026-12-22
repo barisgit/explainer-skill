@@ -1,6 +1,6 @@
-/* search: finds words anywhere in a page with a contents rail, tabs or Views, where the browser's find misses closed folds, other
-   tabs and other views. pack includes it for such a page; there is nothing to write. Cmd+K or Ctrl+K, or Search in the reader bar,
-   opens it. Every word typed must be found, in any order, in a text or the headings over it, whatever its case and diacritics;
+/* search: finds words anywhere in a page with a contents rail, tabs or Views, where the browser's find misses other tabs and other
+   views, and in some browsers closed folds. pack includes it for such a page; there is nothing to write. Cmd+K or Ctrl+K, or
+   Search in the reader bar, opens it. Every word typed must be found, in any order, in a text or the headings over it, whatever its case and diacritics;
    headings and view names come first. Choosing a result goes there as a link would (Back returns), opens the folds around it and
    marks the words until the reader's next click or key.
    The page has the first say on the key: a handler of its own that calls preventDefault() or stops the event keeps it, and so

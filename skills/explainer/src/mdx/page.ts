@@ -252,7 +252,7 @@ async function kitScripts(html: string, scan: string, front: Frontmatter) {
 		...(front.navigation === "tabs" ? (["tabs.js", "views.js"] as const) : []),
 		...(front.navigation === "sidebar" ? (["views.js"] as const) : []),
 	]);
-	// The browser's find reaches all of a page without navigation or Views but its folds.
+	// The browser's find reaches all of a page without navigation or Views, but in some browsers its closed folds.
 	if (
 		front.navigation === "tabs" ||
 		front.navigation === "sidebar" ||
