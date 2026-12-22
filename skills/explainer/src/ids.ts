@@ -67,10 +67,16 @@ export async function idUses(html: string): Promise<Map<string, IdUse[]>> {
 }
 
 /**
- * The line for the author about one repeated id: the id, each element with the heading it follows, and what to change. A
- * Question's option ids are its name and value, so a repeated id on a named input says so.
+ * The line for the author about one id: the source's own, or a repeated one with each element, the heading it follows, and what
+ * to change; none for an id in order. A Question's option ids are its name and value, so a repeated id on a named input says so.
  */
-function idProblem(id: string, uses: IdUse[]): string {
+function idProblem(id: string, uses: IdUse[]): string | undefined {
+	if (id === SOURCE_ID) {
+		return `the id "${SOURCE_ID}" is for the source pack puts in the page: give your element another id`;
+	}
+	if (uses.length < 2) {
+		return undefined;
+	}
 	const where = uses.map(({ tag, under }) => (under ? `${tag} under "${under}"` : tag));
 	const question = uses.some(({ tag }) => /^<input [^>]*name="/.test(tag))
 		? " (a Question's option ids are its name and value, so give each Question its own name)"
@@ -80,22 +86,14 @@ function idProblem(id: string, uses: IdUse[]): string {
 
 /** One line per id on more than one element of `html`, a page without its source, and one when it uses the source's own id. */
 export async function idProblems(html: string): Promise<string[]> {
-	const uses = await idUses(html);
-	const repeated = [...uses].filter(([, found]) => found.length > 1);
-	return [
-		...(uses.has(SOURCE_ID)
-			? [
-					`the id "${SOURCE_ID}" is for the source pack puts in the page: give your element another id`,
-				]
-			: []),
-		...repeated.map(([id, found]) => idProblem(id, found)),
-	];
+	return [...(await idUses(html))].flatMap(([id, uses]) => idProblem(id, uses) ?? []);
 }
 
 /**
  * One line per id that `record`, the markup a filled View draws for `place` (`#item/t1`), puts on more than one element of the
  * page while it is open: twice in itself, or once more beside an element of `page` (idUses of the page, which always holds
- * them). Records show one at a time, so one record's ids are never compared with another's.
+ * them); and one when it uses the source's own id. Records show one at a time, so one record's ids are never compared with
+ * another's.
  */
 export async function recordIdProblems(
 	page: Map<string, IdUse[]>,
@@ -103,7 +101,7 @@ export async function recordIdProblems(
 	place: string,
 ): Promise<string[]> {
 	return [...(await idUses(record))].flatMap(([id, uses]) => {
-		const all = [...(page.get(id) ?? []), ...uses];
-		return all.length > 1 ? [`${place}: ${idProblem(id, all)}`] : [];
+		const problem = idProblem(id, [...(page.get(id) ?? []), ...uses]);
+		return problem ? [`${place}: ${problem}`] : [];
 	});
 }

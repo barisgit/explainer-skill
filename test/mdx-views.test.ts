@@ -44,8 +44,9 @@ export function Boom({ record }: { record: { id: string } }) {
 	return <h1>{record.id}</h1>;
 }
 
-/** Records with ids of their own twice, and with the id of the filled view's section, which the page always holds. */
+/** Records with ids of their own twice, with pack's own, and with the filled view's section's, which the page always holds. */
 export function Twice({ record }: { record: { id: string } }) {
+	if (record.id === "source") return <><h1>{record.id}</h1><div id="explainer-source" /></>;
 	return record.id === "own"
 		? <><h1>{record.id}</h1><input id="duplicate" aria-label="Note" /><div id="duplicate" /></>
 		: <><h1>{record.id}</h1><div id="items" /></>;
@@ -256,7 +257,10 @@ describe("a filled view in pack and check", () => {
 				["same-id", "records={[{ id: 1 }, { id: '1' }]} render={Item}"],
 				["throws", "records={[{ id: 'ok' }, { id: 'bad' }]} render={Boom}"],
 				["static", "records={items} render={(p) => <h1>{p.record.name}</h1>}"],
-				["ids", 'id="items" records={[{ id: "own" }, { id: "page" }]} render={Twice}'],
+				[
+					"ids",
+					'id="items" records={[{ id: "own" }, { id: "source" }, { id: "page" }]} render={Twice}',
+				],
 				["nested", "records={[{ id: 'a' }]} render={Nested}"],
 				["legendless", "records={[{ id: 'a' }]} render={Ask}"],
 			].map(async ([name, props]) => {
@@ -274,7 +278,7 @@ describe("a filled view in pack and check", () => {
 			'1 <View name="item" records>: two records have the id "1"',
 			'1 <View name="item" render={Boom}> threw for #item/bad: no such task',
 			'1 <View name="item" render>: render must be a component from a module whose first line is "use client", since it draws in the browser',
-			'1 - #item/own: the id "duplicate" is on 2 elements: <input> under "own", <div> under "own". A script, a label\'s for, a #link and a check --do step find only the first: give each its own id\n- #item/page: the id "items" is on 2 elements: <section class="view"> under "Method", <div> under "page". A script, a label\'s for, a #link and a check --do step find only the first: give each its own id',
+			'1 - #item/own: the id "duplicate" is on 2 elements: <input> under "own", <div> under "own". A script, a label\'s for, a #link and a check --do step find only the first: give each its own id\n- #item/source: the id "explainer-source" is for the source pack puts in the page: give your element another id\n- #item/page: the id "items" is on 2 elements: <section class="view"> under "Method", <div> under "page". A script, a label\'s for, a #link and a check --do step find only the first: give each its own id',
 			'1 <View name="item" render={Nested}> draws a View for #item/a, but a View belongs to the page: put it in the page and link to it from the record',
 			'1 - #item/a: <Question name="q"> has no legend, and a record is drawn in the browser where no heading can be found: write legend="..."',
 		]);
