@@ -14,7 +14,7 @@
      From 56rem the captions become the text, one short paragraph a step, beside the figure, and the step follows the block
      through the window, the first step as it comes into view, the last as it leaves or the page ends; the player hides, and the
      arrow keys (stepper focused) scroll to theirs. A long walkthrough: <div class="scrolly pinned"> stands the captions about
-     half a window apart beside the pinned figure, the caption crossing the middle of the window being the step. A phone and
+     half a window apart beside the pinned figure, the caption crossing 60% of the window's height being the step. A phone and
      print get the plain Stepper with its controls.
      In a compact vertical Mermaid chain with one node ref per caption, each caption scrolls beside its node when they fit.
      Otherwise only the first child pins. Wrap a before/after pair in one div so neither scrolls over the other.

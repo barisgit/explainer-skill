@@ -61,11 +61,11 @@
                knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
      drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param;
                CSS pixels in the w x h canvas, so your units are x / w * width (the width your draw maps to w):
-                 export const probeDrag = (s: Probe, id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
+                 export const probeDrag = (s: Probe, _id: string, to: SimPoint) => { s.x = to.x; };       // moves the state
                  export const loadDrag = (_s: Line, _id: string, to: SimPoint) => ({ load: to.y / 40 }); // the nearest load
      orbit     { yaw, pitch, zoom? } in degrees: dragging the canvas (a phone: sideways) turns view.camera, which kit scene
                draws with, its fit never larger than at this camera (view.authored); this camera is the still frame and print's.
-               pointer ({ kind, x, y, w, h }) => redraw? takes the canvas's raw presses instead (one of the two)
+               pointer (state, { kind, x, y, w, h }, p) => redraw? takes the canvas's raw presses instead (one of the two)
    params    optional: sliders and switches under the figure, each { id, label, value? } and one of range: [min, max, step]
              (format: { digits, unit }), values: [...] and texts?: [...] (a list: a log scale, a few loads), or choice: ["A", "B"]
    still     the time it opens at (default 0), also the frame print and reduced motion show until Play: pick the moment that tells

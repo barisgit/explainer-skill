@@ -1,11 +1,11 @@
 /* Transport: the controls that move through time (div.player): Back, Play or Pause, Next, speeds, Reset, a scrubber, a count.
    Each shows only when given. Stepper renders it for kit steps.js to wire; Sim drives it itself.
    <Transport play={{ playing, onToggle: () => setPlaying((p) => !p) }} reset={{ onClick: restart }}
-     speeds={<Choice bare id="line-speed" label="Speed" texts={RATES.map(speedText)} value={RATES.indexOf(speed)} onChange={(i) => setSpeed(RATES[i])} />} />
+     speeds={<Choice bare id="line-speed" label="Speed" texts={["¼×", "1×", "2×"]} value={RATES.indexOf(speed)} onChange={(i) => setSpeed(RATES[i] ?? 1)} />} />
      back, next    { onClick?, disabled? }: buttons with data-go="-1" and data-go="1" (check --do click:'[data-go="1"]')
      play          { playing, onToggle? }: a button with data-play, aria-pressed while playing; the primary action when shown
      frame         { onClick?, disabled? }: an icon button with data-frame after Play: one frame on (kit Sim's lab)
-     speeds        a rate switch you render, placed after Next: a bare Choice, its texts from speedText (¼×, 1×, 2×)
+     speeds        a rate switch you render, placed after Next: a bare Choice with texts such as ¼×, 1×, 2×
      reset         { onClick?, disabled? }: an icon to start again
      scrubber      { min, max?, value?, step?, label?, onInput?, elRef? }: a range, data-keep="off" (time is not kept across
                    reloads); defaults to whole steps named Step. Sim uses step: "any" and the translated Time label

@@ -3,10 +3,11 @@ export const SCHEMATIC_DOC = `\`\`\`schematic fences hold a circuit as a netlist
 pack places the parts, wires the nets with a grid router and draws one SVG that follows light and dark. The wiring is the netlist, so the drawing cannot disagree with the circuit.
 
   title Common-emitter amplifier
-  Q1 c b e BC547 @0,0
+  Q1 c b gnd BC547 @0,0
   R_C vcc c 4.7k b@Q1.c 0,-1 v
   R1 vcc b 47k a@R_C.a -8,0 v
   C1 in b 10 µF b@Q1.b -8,0
+  IN port in a@C1.a -1,0
 
 Line:  NAME [kind] NODES... [VALUE...] [PLACE] [h|v|r90|r180|r270|flip]
   NAME      R1, Q1, C_E: a unique name; _ and {...} set subscripts in labels (V_{CC}). Its first letter is its kind, as in SPICE (R C L D V I Q M, U or X for an IC), or write a kind after it.

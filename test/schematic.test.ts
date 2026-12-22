@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SCHEMATIC_DOC } from "../skills/explainer/src/schematic/doc.ts";
 import { renderSchematic } from "../skills/explainer/src/schematic/index.ts";
 import { rivalOf } from "../skills/explainer/src/schematic/labels.ts";
 import { parseNetlist } from "../skills/explainer/src/schematic/netlist.ts";
@@ -33,6 +34,12 @@ test("the three acceptance circuits draw with no problems, and the regulator rea
 	expect(stats.bends).toBeLessThanOrEqual(9);
 	expect(stats.crossings).toBe(0);
 	expect(renderSchematic(twoStage).stats.crossings).toBe(0);
+});
+
+test("the circuit `kit schematic` prints as its example draws with no problems", () => {
+	const [, example = ""] = SCHEMATIC_DOC.split("\n\n");
+	expect(example).toContain("title ");
+	expect(renderSchematic(example.replace(/^ {2}/gm, "")).problems).toEqual([]);
 });
 
 test("a part is placed by an offset from a pin of another, whichever line comes first", () => {

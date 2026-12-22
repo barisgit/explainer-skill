@@ -108,7 +108,7 @@ If Claude Code still has the old user plugin after a Caplet update, run `claude 
 
 ## What readers can do
 
-Expand a diagram or chart to inspect it, wrap or copy a code listing, or select a passage to leave a local note. Sending requires a configured destination and an explicit click.
+Expand a diagram or chart to inspect it, wrap or copy a code listing, or select a passage to leave a local note. Sending requires a destination (the CLI's `serve`, or a `replyTo` URL in the frontmatter) and an explicit click.
 
 Use a slider to change a graph, step through a diagram or follow a code change from prose to diff. A page can be one continuous explanation, a guide with a sidebar, or a few chapters with tabs.
 
@@ -141,9 +141,11 @@ flowchart TD
 | `Chart` | ECharts in the page theme: treemap, sankey, heatmap, zoom, click-to-drill; about 0.4 MB compressed, only on pages that use it |
 | `Explore`, `Controls` | A slider, choice or toggle over a plot, chart, readout or the page's own parts; `axis: true` makes a choice the plot's columns; one set of controls can drive figures in several sections |
 | `Stepper` | Back, Next, a count and arrow keys over HTML, hand-built SVG or Mermaid parts; scrubber from five steps by default; opt-in Play |
+| `Sim` | A live canvas figure with knobs to drag, sliders under it and Play when it moves in time |
 | `View` | Drill-down views inside the one file, with Back, breadcrumbs, previous and next, and a contents rail |
 | `Records` | One collection as a grouped tree, sortable table or board, with search, facets, subtotals and an answer per row |
 | `Question` | Choices, the rows of a comparison table, a self-check or a written answer, with a recommendation and a note; answers join the reply |
+| `Recall`, `Term` | A reminder of a term that opens under it, inside the sentence |
 | `Table` | A fixed comparison computed from data; a Markdown table gets the same look |
 | ```` ```mermaid ```` | Flowchart, state, sequence, class, ER and xychart drawn at pack time, with number tags the text can point at |
 | ```` ```schematic ```` | A circuit from a netlist: the wiring stated is the wiring drawn |

@@ -47,7 +47,8 @@
    is kept; confirmed, it also drops the notes. Otherwise keep's own Clear at the end of the page clears the answers.
    Labels: the texts the reply UI adds are English. A page in another language sets them, with those of the other kit scripts, in the
    page's frontmatter labels, one key: text per line (reply: Odgovor). Keys here:
-   reply "Reply" ("Reply (2)" with a count), clear "Clear answers and notes", clearPrompt "Press again to clear all
+   reply "Reply" ("Reply (2)" with a count), notes "Notes" (the button in the reader bar, with a count too), notesHint "Select a passage or click a
+   diagram part to add a note.", clear "Clear answers and notes", clearPrompt "Press again to clear all
    answers and notes." (announced; kit keep lists the confirm's other texts), yourReply "Your reply" (the dialog),
    close "Close", copyReply "Copy reply", copied "Copied. Paste it to the agent.", copyFailed "Copy failed: select the text above and
    copy it.", remove "Remove", note "Note" (a note field's accessible name), notePlaceholder "Note", addNote "Add note",

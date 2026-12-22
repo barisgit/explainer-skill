@@ -1,6 +1,6 @@
 /* display: Barlow Condensed Bold capitals for the headline and section headings, a poster's weight for a page that makes one loud
    claim; the rest of the page, its charts and diagrams stay in Geist. Ask for it in the frontmatter, and only that page carries
-   the face (37 KB):
+   the face (about 51 KB):
      display: condensed
    Words whose case means something keep it: in a # or ## (or <h2 data-nav>, and in the .mdx files the page imports) pack keeps a
    word with a capital after a small letter as written (kWh, MHz, dB, iPhone), and code stays as typed. Wrap any other in
