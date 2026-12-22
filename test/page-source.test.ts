@@ -369,20 +369,29 @@ describe("the source keeps the layout the page's references need", () => {
 		const root = mkdtempSync(dir.path("types-"));
 		write(root, {
 			"page.mdx": 'import { height } from "./tide.ts";\n\n# {height}\n',
-			"tide.ts": `import type { Tide } from "./types";
-import { type Port } from "./port.js";
+			// After a byte order mark, and after a brace: a parser finds an import wherever one may stand.
+			"tide.ts": `\ufeffimport type { Tide } from "./types";
+export function sea() {} import { type Port } from "./port.js";
 // import type { Old } from "./old.ts";
 const tide: Tide & { port: Port } = { high: 4, port: "Example" };
 export const height = tide.high;
 `,
-			"types.ts": 'export interface Tide { high: import("./units.ts").Metres }\n',
-			"units.ts": "export type Metres = number;\n",
+			"types.ts": `export interface Tide {
+	high: import(
+		"./units"
+	).Metres;
+}
+`,
+			"units.d.ts": "export type Metres = number;\n",
 			"port.d.ts": "export type Port = string;\n",
 		});
+		const files = Object.keys(filesIn(root));
+		// What the bundler would read for ./units, and a typechecker does not.
+		write(root, { "units.json": '{ "key": "kept at home" }' });
 		const first = await packed(join(root, "page.mdx"));
 		expect(first.stdout).not.toContain("warning");
 		const { into, page } = await unpacked(first.output);
-		expect(Object.keys(filesIn(into))).toEqual(Object.keys(filesIn(root)));
+		expect(Object.keys(filesIn(into))).toEqual(files);
 		expect((await packed(page)).html).toBe(first.html);
 		const bun = (...args: string[]) => Bun.spawnSync([process.execPath, ...args], { cwd: into });
 		write(into, { "tsconfig.json": bun(join(SKILL_ROOT, "cli.ts"), "kit", "types").stdout });
@@ -398,7 +407,36 @@ export const height = tide.high;
 	}, 30_000);
 });
 
+/** Code and text in which a file is named as an import names it, and none is imported. */
+const LOOKALIKES = [
+	'db.import("./secrets.json");',
+	'db?.import("/etc/hosts");',
+	'db./* then */import("./secrets.json");',
+	'$import("./secrets.ts");',
+	'from("./secrets.ts");',
+	'// import type { T } from "./secrets.ts";',
+	'/*\nimport type { T } from "./secrets.ts";\n*/',
+	"const text = '; import { a } from \"./secrets.ts\"';",
+	'const load = (end: string) => import("./secrets" + end);',
+	`const text = \`\${\`\n\`}\nimport { a } from "./secrets.ts";\nimport("./secrets.ts")\`;`,
+	'const text = /`[import("./secrets.ts")]/;',
+	'const text = <pre>\nimport a from "./secrets.ts"\nimport("./secrets.ts")</pre>;',
+];
+
 describe("what a page may name, and still carry its source", () => {
+	test.each(LOOKALIKES)("a file that no import reads stays out: %s", async (code) => {
+		const root = mkdtempSync(dir.path("unimported-"));
+		write(root, {
+			"page.mdx": 'import { n } from "./n.tsx";\n\n# {n}\n',
+			"n.tsx": `const from = (path: string) => path.length;\nconst $import = from;\nconst db = { import: from };\n${code}\nexport const n = 1;\n`,
+			"secrets.ts": N,
+			"secrets.json": "[1]\n",
+		});
+		const { html, stdout } = await packed(join(root, "page.mdx"));
+		expect(stdout).not.toContain("warning");
+		expect(Object.keys(sourceOf(html).files)).toEqual(["n.tsx", "page.mdx"]);
+	});
+
 	test.each(WITHOUT)(
 		"a page that %s packs without its source and says so",
 		async (_, files, links, message) => {

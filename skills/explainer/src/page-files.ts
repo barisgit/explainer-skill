@@ -28,6 +28,7 @@ interface Reference {
 	from: string;
 	spec: string;
 	file: string;
+	types: boolean;
 }
 
 const RELATIVE = /^\.\.?(?:\/|$)/;
@@ -36,62 +37,86 @@ const isKitFile = (file: string) =>
 	[KIT_DIR, join(SKILL_ROOT, "vendor")].some((dir) => file.startsWith(dir + sep));
 const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
-/** A path as the page or its CSS writes it (`img/a.png`), written as an import would be (`./img/a.png`). */
-export const pathSpec = (path: string) =>
-	RELATIVE.test(path) || isElsewhere(path) ? path : `./${path}`;
+/** Whether an import names a file by its path, not a package or the kit. */
+const isPath = (spec: string) => RELATIVE.test(spec) || isElsewhere(spec);
 
-/** What an import may leave out, in the order the bundler tries it; a typechecker finds a .d.ts too. */
-const ENDINGS = [".tsx", ".jsx", ".mts", ".ts", ".mjs", ".js", ".cts", ".cjs", ".json", ".d.ts"];
+/** A path as the page or its CSS writes it (`img/a.png`), written as an import would be (`./img/a.png`). */
+export const pathSpec = (path: string) => (isPath(path) ? path : `./${path}`);
+
+/** What an import may leave out, in the order the bundler tries it, and in the order a typechecker does for types alone. */
+const ENDINGS = ["", ".tsx", ".jsx", ".mts", ".ts", ".mjs", ".js", ".cts", ".cjs", ".json"];
+const TYPE_ENDINGS = [".ts", ".tsx", ".d.ts", "", ".js", ".jsx"];
 const SCRIPT_ENDING = /\.[cm]?jsx?$/;
 
 /** The files `path` may name, likeliest first: itself, with its ending left out, a script by what it compiles to (`a.js` for a.ts), or a directory's index. */
-const candidates = (path: string) => [
-	path,
-	...ENDINGS.map((ending) => path + ending),
-	...(SCRIPT_ENDING.test(path)
-		? [".ts", ".tsx", ".mts", ".cts", ".d.ts"].map((ending) => path.replace(SCRIPT_ENDING, ending))
-		: []),
-	...ENDINGS.map((ending) => posix.join(path, `index${ending}`)),
-];
+function candidates(path: string, types: boolean): string[] {
+	const endings = types ? TYPE_ENDINGS : ENDINGS;
+	return [
+		...endings.map((ending) => path + ending),
+		...(SCRIPT_ENDING.test(path)
+			? [".ts", ".tsx", ".mts", ".cts", ".d.ts"].map((ending) =>
+					path.replace(SCRIPT_ENDING, ending),
+				)
+			: []),
+		...endings.map((ending) => posix.join(path, `index${ending}`)),
+	];
+}
 
-const CODE = /\.[cm]?[jt]sx?$/;
-/** Comments and template literals, which may hold what looks like an import. Strings are matched first, so none starts a comment. */
-const NOT_CODE =
-	/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\/\*[\s\S]*?\*\/|\/\/[^\n]*|`(?:\\[\s\S]|[^\\`])*`/g;
-/** What an import or re-export names, or an import() in code or in a type. Any other string is matched whole, so nothing in it counts. */
-const NAMED =
-	/(?:(?:^|;)[ \t]*(?:import|export)\b[^"'`;()=]*\bfrom\s*|(?:^|;)[ \t]*import\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/gm;
+const TYPESCRIPT = /\.[cm]?tsx?$/;
+/** What may be an import: `from` or `import`, then a string, or one that is the whole first argument (`import("./a.ts")`). */
+const NAMED = /(?<=\b(?:from|import))[ \t]*(?:["']([^"'\n]+)["']|\(\s*["']([^"'\n]+)["']\s*[,)])/g;
 
-/** A reference with the file it is in. */
-type Read = FileRead & { from: string };
+/** A reference with the file it is in, and whether only types are read through it. */
+type Read = FileRead & { from: string; types: boolean };
 
-/** Every reference `file` makes: the ones pack followed, then the imports of the author's files that the bundler drops, since only their types are used. */
+/**
+ * The author's files the TypeScript in `file` imports, but for the `known` ones. A method (`db.import("./a.json")`), a comment or a
+ * text can look like an import, so Bun's parser tells them apart: with `.a` put after the word they still parse, and an import
+ * does not.
+ */
+function importsIn(file: string, known: Set<string>): string[] {
+	const code = readFileSync(file, "utf8");
+	const parser = new Bun.Transpiler({ loader: file.endsWith("x") ? "tsx" : "ts" });
+	const parses = (text: string) => {
+		try {
+			parser.scan(text);
+			return true;
+		} catch {
+			return false;
+		}
+	};
+	return [...code.matchAll(NAMED)]
+		.map(({ index, 1: plain, 2: called }) => ({ index, spec: plain ?? called ?? "" }))
+		.filter(
+			({ index, spec }) =>
+				isPath(spec) &&
+				!known.has(spec) &&
+				!parses(`${code.slice(0, index)}.a${code.slice(index)}`) &&
+				parses(code),
+		)
+		.map(({ spec }) => spec);
+}
+
+/** Every reference `file` makes: the ones pack followed, then the imports that the bundler drops, since only their types are used. */
 function referencesIn(file: string, followed: Read[]): Read[] {
-	if (!CODE.test(file)) {
+	if (!TYPESCRIPT.test(file)) {
 		return followed;
 	}
-	const known = new Set(followed.map(({ spec }) => spec));
-	const code = readFileSync(file, "utf8").replace(NOT_CODE, (_, string?: string) => string ?? " ");
-	const names = [...code.matchAll(NAMED)].map(([, , spec = ""]) => spec);
-	return [
-		...followed,
-		...names
-			.filter((spec) => !known.has(spec) && (RELATIVE.test(spec) || isElsewhere(spec)))
-			.map((spec) => ({ from: file, spec })),
-	];
+	const specs = importsIn(file, new Set(followed.map(({ spec }) => spec)));
+	return [...followed, ...specs.map((spec) => ({ from: file, spec, types: true }))];
 }
 
 /**
  * The author's file a reference reaches, with the path it is named under, before symbolic links; undefined for the kit's, named
  * as "kit" or a look, and for a file that is not there. A PackError for one that no relative path names.
  */
-function ownFile({ from, spec, to }: Read) {
+function ownFile({ from, spec, to, types }: Read) {
 	const reached = to === undefined ? undefined : realpathSync(to);
 	const local = RELATIVE.test(spec);
 	if (reached && isKitFile(reached) && !local && !isElsewhere(spec)) {
 		return undefined;
 	}
-	const named = local ? candidates(resolve(dirname(from), spec)) : [];
+	const named = local ? candidates(resolve(dirname(from), spec), types) : [];
 	const path = named.find(
 		reached ? (name) => existsSync(name) && realpathSync(name) === reached : isFile,
 	);
@@ -120,7 +145,7 @@ function follow(page: string, reads: Read[]) {
 			if (own) {
 				const name = resolve(dirname(at), relative(dirname(read.from), own.path));
 				nameOnce(named, own.file, name);
-				references.push({ from: at, spec: read.spec, file: own.file });
+				references.push({ from: at, spec: read.spec, file: own.file, types: read.types });
 			} else if (RELATIVE.test(read.spec)) {
 				missing.add(`${read.spec} (in ${basename(file)})`);
 			}
@@ -173,7 +198,7 @@ function layout(page: string, references: Reference[]): (path: string) => string
 export function pageFiles(page: string, reads: FileRead[]): PageFiles {
 	const { named, references, missing } = follow(
 		page,
-		reads.map((read) => ({ from: page, ...read })),
+		reads.map((read) => ({ from: page, types: false, ...read })),
 	);
 	const hidden = [...named.keys()]
 		.map((file) => relative(dirname(page), file))
@@ -186,8 +211,8 @@ export function pageFiles(page: string, reads: FileRead[]): PageFiles {
 	const place = layout(page, references);
 	const files = new Map([...named].map(([file, at]) => [place(at), file]));
 	// What makes the source whole: in its own layout, every reference finds the file it found here.
-	const lost = references.find(({ from, spec, file }) => {
-		const found = candidates(posix.join(posix.dirname(place(from)), spec));
+	const lost = references.find(({ from, spec, file, types }) => {
+		const found = candidates(posix.join(posix.dirname(place(from)), spec), types);
 		return files.get(found.find((path) => files.has(path)) ?? "") !== file;
 	});
 	if (lost) {
