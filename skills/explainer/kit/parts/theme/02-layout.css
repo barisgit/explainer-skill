@@ -17,44 +17,52 @@
 	margin-block-start: 0.375em;
 }
 /* Running text in the prose face, scaled once (not again inside a list item, a quote or an explanation), at no specificity so any
-   component's own font wins. What a paragraph or a list item holds in a figure, a caption, a table, a control, a card, a key or
-   the contents rail is that part's text, in the kit's face; a stepper's captions are running text. */
+   component's own font wins. */
+:where(.page :is(p, li, blockquote, .explain)) {
+	font-family: var(--_face, var(--font-prose));
+	font-size: calc(var(--_step, var(--prose-scale)) * 1em);
+}
+:where(.page :is(li, blockquote, .explain) > *) {
+	--_step: 1;
+}
+/* A part of the kit keeps the kit's face at its own size, with whatever paragraph or list it holds; a stepper's captions are
+   running text again. */
 :where(
 	.page
-		:is(p, li, blockquote, .explain):not(
-			nav *,
-			.fig *,
-			figcaption *,
-			table *,
-			.controls *,
-			.board *,
-			.stats *,
-			.rank > li,
+		:is(
+			nav,
+			.fig,
+			figcaption,
+			table,
+			.controls,
+			.toolbar,
+			.records,
+			.tree,
+			.rank,
+			.board,
+			.stats,
 			.label,
 			.meta,
 			.legend,
-			:has(> [data-verdict])
-		),
-	.page [data-captions] > li
+			p:has(> [data-verdict])
+		)
 ) {
-	font-family: var(--font-prose);
-	font-size: calc(var(--prose-scale) * 1em);
+	--_face: var(--font);
+	--_step: 1;
+	font-family: var(--font);
 }
-:where(.page :is(li:not(.rank > li), blockquote, .explain) :is(p, li, blockquote, .explain)) {
-	font-size: 1em;
+:where(.page [data-captions]) {
+	--_face: initial;
+	--_step: initial;
 }
-/* And what stands inside running text without being it: a table, a figure or a question in a list item, a button or a number tag
-   in a sentence. */
-:where(
-	.page :is(.fig, figcaption, table, fieldset, .controls, .toolbar, .records, .tree, .rank),
-	[data-tag]
-),
+/* And what stands inside running text without being it: a question in a list item, a button or a number tag in a sentence. */
+:where(.page fieldset, [data-tag]),
 :is(.btn, .reset, .expand, .back, select, input, textarea) {
 	font-family: var(--font);
 }
 :where(
 	.page
-		:is(li:not(.rank > li), blockquote, .explain)
+		:is(li, blockquote, .explain)
 		:is(.fig, table, fieldset, .controls, .toolbar, .records, .tree, .rank)
 ) {
 	font-size: var(--size-text);
