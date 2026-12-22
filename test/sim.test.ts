@@ -86,6 +86,8 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="mixed" label="A slider and a choice" params={[{ id: "k", label: "K", values: [0, 1] }, { id: "j", label: "J", choice: ["on", "off"] }]} draw={slowDraw} />
 
+<Sim id="many" label="Sliders that wrap and a wide choice" params={[...["a", "b", "c", "d", "e", "f"].map((id) => ({ id, label: id, values: [0, 1] })), { id: "j", label: "J", choice: ["the first of the kinds", "the second of the kinds", "the third of the kinds"] }]} draw={slowDraw} />
+
 <Sim id="mirror" label="Two parts on one param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={mirrorKnobs} />
 
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
@@ -258,9 +260,9 @@ test("a free knob is a button over the canvas that a drag and the arrow keys mov
 }, 30_000);
 
 test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; ones that wrap keep equal columns and edges", async () => {
-	const { two, six, mixed } = await inPage(output, (cdp) =>
+	const { two, six, mixed, many } = await inPage(output, (cdp) =>
 		cdp.evaluate<
-			Record<"two" | "six" | "mixed", { off: number; boxes: [number, number][] }>
+			Record<"two" | "six" | "mixed" | "many", { off: number; boxes: [number, number][] }>
 		>(`(() => {
 			const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; };
 			const read = (id) => {
@@ -269,7 +271,7 @@ test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; 
 				const [first, last] = [Math.min(...boxes.map(([x]) => x)), Math.max(...boxes.map(([x, w]) => x + w))];
 				return { off: Math.abs((first + last) / 2 - (canvas.left + canvas.right) / 2), boxes };
 			};
-			return { two: read("two"), six: read("six"), mixed: read("mixed") };
+			return { two: read("two"), six: read("six"), mixed: read("mixed"), many: read("many") };
 		})()`),
 	);
 	expect(two.off).toBeLessThanOrEqual(1);
@@ -281,6 +283,12 @@ test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; 
 	expect(mixed.off).toBeLessThanOrEqual(1);
 	expect(mixed.boxes[0]?.[1]).toBe(384);
 	expect(mixed.boxes[1]?.[1]).toBeLessThan(200);
+	// A wide choice after sliders that wrap leaves theirs alike, and runs on over the columns beside it.
+	const [sliders, choice] = [many.boxes.slice(0, 6), many.boxes[6]];
+	expect(new Set(sliders.map(([, width]) => width)).size).toBe(1);
+	expect(sliders[5]?.[0]).toBe(sliders[0]?.[0] as number);
+	expect(choice?.[0]).toBe(sliders[1]?.[0] as number);
+	expect(choice?.[1]).toBeGreaterThan(1.5 * (sliders[0]?.[1] as number));
 }, 30_000);
 
 test("a param's knob replaces its control under the figure, from the packed file on, unless the param asks for its control", async () => {

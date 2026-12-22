@@ -156,7 +156,8 @@ h2 {
 }
 .fig > .controls {
 	padding: var(--space-4) var(--pad) var(--space-1);
-	gap: var(--space-4) var(--space-8);
+	--_gap: var(--space-8);
+	gap: var(--space-4) var(--_gap);
 }
 .fig > .controls:first-child {
 	padding-block: var(--space-1) var(--space-4);

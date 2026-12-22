@@ -98,6 +98,7 @@
 }
 /* A Sim's params sit right under its figure, centred on it. */
 .sim > .controls {
+	--_gap: var(--space-6);
 	justify-content: center;
 	padding-block: var(--space-3) 0;
 }
@@ -105,18 +106,30 @@
    (--fields, their count) need and stands centred, so two sliders under a wide canvas are not left at the figure's start. */
 .sim > .controls:has(> .field > input[type="range"]) {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-	max-inline-size: calc(var(--fields) * 24rem + (var(--fields) - 1) * var(--space-6));
+	max-inline-size: calc(var(--fields) * 24rem + (var(--fields) - 1) * var(--_gap));
 	margin-inline: auto;
 }
-/* A Choice (the speeds too) is narrower than a slider's column, so a row holding one is centred by what shows: a plain row, where
-   four fields fit one line. */
+/* A Choice (the speeds too) is as wide as its cells, not as a slider's column. Up to five fields stand on one line, centred by
+   what shows, the sliders sharing alike what the Choice leaves; more stand in five equal columns, the last Choice running on over
+   the empty ones. */
 @container (min-width: 62rem) {
 	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg) {
 		display: flex;
+		flex-wrap: nowrap;
 		max-inline-size: none;
 	}
-	.sim > .controls:has(> .field > .seg) > .field:has(> input[type="range"]) {
+	.sim > .controls > .field:has(> input[type="range"]) {
+		flex: 1 0 10rem;
 		max-inline-size: 24rem;
+	}
+	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg):has(> :nth-child(6)) {
+		flex-wrap: wrap;
+		justify-content: start;
+	}
+	.sim
+		> .controls:has(> .field > input[type="range"]):has(> :nth-child(6))
+		> .field:not(:last-child:has(> .seg)) {
+		flex: 0 0 calc((100% - 4 * var(--_gap)) / 5);
 	}
 }
 @media print {
