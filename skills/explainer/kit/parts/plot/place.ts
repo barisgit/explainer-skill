@@ -6,6 +6,8 @@
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: the function only scopes the part's names away from the page; the code in it is split into small functions
 window.PlotPlace = ({ wrap }) => {
 	const GAP = 6; // px between a label and its point
+	const APART = 2; // px between two labels one over the other, and between a stem's name and the axis
+	const DOT = 5; // px a stem's dot reaches out from its end, the largest (stems.ts) with its edge
 	const CLEAR = 10; // what a spot costs once it crosses a line or touches a label: less is clear
 	const LEADER = 4; // what a spot away from its point, tied to it by a leader, costs over one beside it
 	const AWAY = [2, 3, 5]; // lines of text between a point and the spots away from it
@@ -44,9 +46,9 @@ window.PlotPlace = ({ wrap }) => {
 		}
 		return odd;
 	}
-	/** Whether two boxes keep GAP apart across, or 2 px down. */
+	/** Whether two boxes keep GAP apart across, or APART down. */
 	const apart = (a: PlotBox, b: PlotBox) =>
-		a.x1 + GAP <= b.x0 || b.x1 + GAP <= a.x0 || a.y1 + 2 <= b.y0 || b.y1 + 2 <= a.y0;
+		a.x1 + GAP <= b.x0 || b.x1 + GAP <= a.x0 || a.y1 + APART <= b.y0 || b.y1 + APART <= a.y0;
 
 	/** The point of the box nearest p, where a leader from p ends. */
 	const nearest = (box: PlotBox, [x, y]: PlotPx): PlotPx => [
@@ -76,12 +78,14 @@ window.PlotPlace = ({ wrap }) => {
 	}
 
 	/**
-	 * What a spot costs: a label already placed under it or under its leader most, then each line it crosses (CLEAR), then a
-	 * leader, then a filled region (not its own) under its middle. A box past the plot's sides is never clear.
+	 * What a spot costs: a label already placed under it or under its leader most, then each line it crosses (CLEAR), the axis a
+	 * stem's name keeps off among them, then a leader, then a filled region (not its own) under its middle. A box past the plot's
+	 * sides is never clear.
 	 */
 	function cost({ box, inside, leader }: PlotSpot, f: PlotNoteFrame, placed: readonly PlotBox[]) {
 		const middle: PlotPx = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
-		const lines = f.lines.reduce((n, line) => n + crossings(box, line), 0);
+		const onAxis = f.axis && !apart(box, f.axis) ? 1 : 0;
+		const lines = f.lines.reduce((n, line) => n + crossings(box, line), onAxis);
 		const covered = f.fills.filter((fill) => fill !== inside?.polygon && within(fill, middle));
 		const touched = placed.filter((other) => !apart(box, other)).length;
 		const tied = leader ? LEADER + leaderCost(leader, nearest(box, leader), f, placed) : 0;
@@ -194,11 +198,11 @@ window.PlotPlace = ({ wrap }) => {
 						points.flatMap(([x, y]): PlotPx[][] => [
 							[
 								[x, base],
-								[x, y < base ? y - 5 : y + 5],
+								[x, y < base ? y - DOT : y + DOT],
 							],
 							[
-								[x - 5, y],
-								[x + 5, y],
+								[x - DOT, y],
+								[x + DOT, y],
 							],
 						])
 					: [];
@@ -215,6 +219,8 @@ window.PlotPlace = ({ wrap }) => {
 
 	return {
 		CLEAR,
+		APART,
+		DOT,
 		apart,
 		cost,
 		cheapest,

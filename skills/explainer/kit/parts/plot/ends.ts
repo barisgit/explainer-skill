@@ -8,14 +8,13 @@
 window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }) => {
 	const END_GAP = 6; // px between a line's end and its name
 	const LEADER = 10; // px more for a name moved off its line's end, which a leader ties to it
-	const DOT = 5; // px a stem's dot reaches out from its end, the largest (stems.ts) with its edge
-	const BASE = 2; // px kept between a name beside a stem and the axis the stem stands on
 	const ALONG = 8; // points along a line a name with no room at its end is tried beside
 	// A name takes the room right of the plot when, in the narrowest figure the kit lays out (288 px), it leaves the plot 55% of
 	// it; a longer one goes beside its end or along its line.
 	const NARROWEST = 288;
 	const NAMES_SHARE = 0.45;
 	const step = () => size() + 3; // px between the names' lines
+	const half = () => (step() - place.APART) / 2; // px a name takes to either side of its middle
 	/** px a line's end text takes across with its gap, a leader's room and a margin. */
 	const across = (width: number) => END_GAP + LEADER + width + 4;
 	// px a line of a line's end text may take: the names' share of the narrowest figure; a text wraps to it on two lines at most.
@@ -27,7 +26,7 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		return lines.length <= 2 && Math.max(...lines.map(textWidth)) <= MOST ? lines : [];
 	}
 	/** px a series' mark reaches past its last point: a stem's dot, nothing for a line. */
-	const reach = (s: PlotSeries) => (s.type === "stem" ? DOT : 0);
+	const reach = (s: PlotSeries) => (s.type === "stem" ? place.DOT : 0);
 	/** px a text at a series' end takes on the right of the plot, wrapped. */
 	const room = (s: PlotSeries, name: string, textWidth: (s: unknown) => number) =>
 		reach(s) + across(Math.max(0, ...wrapped(name, textWidth).map(textWidth)));
@@ -86,14 +85,16 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	function classic({ name, at, dot, colour, dash }: PlotEndName, y: number, f: PlotNoteFrame) {
 		const moved = Math.abs(y - at.y) >= 0.5;
 		const x = at.x + dot + END_GAP + (moved ? LEADER : 0);
-		const half = step() / 2 - 1; // names spread a step apart keep apart
-		const box = { x0: x, x1: x + f.textWidth(name), y0: y - half, y1: y + half };
+		const box = { x0: x, x1: x + f.textWidth(name), y0: y - half(), y1: y + half() };
 		const style = `--c:${colour}${dash ? `;stroke-dasharray:${dash}` : ""}`;
 		const leader = moved ? svgLine("leader", at.x + dot + 2, x - 3, at.y, y, style) : "";
+		// Another stem may stand between a stem's end and its name, so what its leader crosses counts.
+		const from: PlotPx | undefined = moved && dot ? [at.x + dot, at.y] : undefined;
 		return {
 			box,
 			lines: [name],
 			anchor: "start" as const,
+			leader: from,
 			markup: leader + svgText("end", x, y, "start", name),
 		};
 	}
@@ -101,7 +102,7 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	/**
 	 * The spots right beside a line's end, in the order they are preferred: above it on the right and on the left, below it on
 	 * the right and on the left, and level with it on the left; each on one line, then as its name and value on two, then wrapped.
-	 * Each is moved inside the frame, so a name near an edge stays over or under its end; a stem's keeps off its dot and its axis.
+	 * Each is moved inside the frame, so a name near an edge stays over or under its end; a stem's keeps off its dot.
 	 */
 	function besideSpots({ name, at, dot }: PlotEndName, f: PlotNoteFrame): PlotSpot[] {
 		const cut = name.indexOf(": ");
@@ -110,7 +111,7 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 			...(cut > 0 ? [[name.slice(0, cut + 1), name.slice(cut + 2)]] : []),
 			wrapped(name, f.textWidth),
 		].filter((lines) => lines.length);
-		const floor = f.B - (dot ? BASE : 0);
+		const floor = f.B - (dot ? place.APART : 0);
 		return layouts.flatMap((lines) => {
 			const w = Math.max(...lines.map(f.textWidth));
 			const h = lines.length * f.line;
@@ -185,6 +186,16 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		return points.flatMap((p) => (p ? place.pointSpots(name, p, f).filter((s) => !s.leader) : []));
 	}
 
+	/** The least and the most y of a name from x0 on at its end: inside the frame, a stem's on its end's side of the axis. */
+	function sideOf({ at, axis }: PlotEndName, x0: number, f: PlotNoteFrame) {
+		const [lo, hi] = [size() / 2, f.B];
+		if (!axis || x0 >= axis.x1 + END_GAP) {
+			return { lo, hi };
+		}
+		const clear = half() + place.APART;
+		return at.y > axis.y0 ? { lo: axis.y0 + clear, hi } : { lo, hi: axis.y0 - clear };
+	}
+
 	/** A spot's lines of text, one <text> a line. */
 	function spotText({ box, lines, anchor }: PlotSpot, line: number) {
 		const x = anchor === "start" ? box.x0 : anchor === "end" ? box.x1 : (box.x0 + box.x1) / 2;
@@ -193,11 +204,12 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 
 	/**
 	 * Each name just past its line's last point. Names closer than a line of text apart, and sharing some of their width, are
-	 * spread apart, in order from the top, and kept above the plot's bottom edge; a name moved off its line's end sits a leader
-	 * further right, the leader drawn from the end in its line's colour and dash. A name there that would cross a line or touch a
-	 * label placed before it (`placed`, which it joins) takes the spot beside its end, else along its line, that crosses and
-	 * touches least instead, as a note does, where it is nearer its own marks than any other series' switched on (`shapes`, by
-	 * series). `crowded` names the series no spot was clear for, each drawn on its least bad one.
+	 * spread apart, in order from the top, and kept above the plot's bottom edge, a stem's on its end's side of the axis; a name
+	 * moved off its line's end sits a leader further right, the leader drawn from the end in its line's colour and dash. A name
+	 * there that would cross a line or touch a label placed before it (`placed`, which it joins) takes the spot beside its end,
+	 * else along its line, that crosses and touches least instead, as a note does, where it is nearer its own marks than any
+	 * other series' switched on (`shapes`, by series). `crowded` names the series no spot was clear for, each drawn on its least
+	 * bad one.
 	 */
 	function spread(
 		list: readonly PlotEndName[],
@@ -208,7 +220,8 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		const ends = list
 			.map((end) => {
 				const x0 = end.at.x + end.dot + END_GAP;
-				return { end, y: end.at.y, x0, x1: x0 + LEADER + f.textWidth(end.name) };
+				const x1 = x0 + LEADER + f.textWidth(end.name);
+				return { end, y: end.at.y, x0, x1, ...sideOf(end, x0, f) };
 			})
 			.sort((a, b) => a.y - b.y);
 		// Only names that share some of their width stack: one far along the plot from another keeps its place.
@@ -216,12 +229,12 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 		const sharing = (a: End) => (b: End) => a.x0 < b.x1 && b.x0 < a.x1;
 		for (const [k, end] of ends.entries()) {
 			const above = ends.slice(0, k).filter(sharing(end));
-			end.y = Math.max(end.y, size() / 2, ...above.map((other) => other.y + step()));
+			end.y = Math.max(end.y, end.lo, ...above.map((other) => other.y + step()));
 		}
 		for (let k = ends.length - 1; k >= 0; k--) {
 			const end = ends[k] as End;
 			const below = ends.slice(k + 1).filter(sharing(end));
-			end.y = Math.min(end.y, f.B, ...below.map((other) => other.y - step()));
+			end.y = Math.min(end.y, end.hi, ...below.map((other) => other.y - step()));
 		}
 		const crowded: string[] = [];
 		const markup = ends
@@ -242,15 +255,16 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	/**
 	 * Where a name goes: its stacked spot at the end (`first`), else beside its end, else along its line, the later spots tried
 	 * only when no earlier one is clear, and beside or along only where the name reads as its own line's. A name with no clear
-	 * spot takes its least bad one inside the frame, and `clear` is false.
+	 * spot takes its least bad one inside the frame, and `clear` is false. A stem's name is clear only off the axis it stands on.
 	 */
 	function choose(
 		end: PlotEndName,
 		first: ReturnType<typeof classic>,
 		others: readonly (readonly PlotPx[])[],
-		f: PlotNoteFrame,
+		plot: PlotNoteFrame,
 		placed: readonly PlotBox[],
 	): { chosen: PlotSpot; clear: boolean } {
+		const f = { ...plot, axis: end.axis };
 		const mine = (spots: PlotSpot[]) => spots.filter((spot) => owns(spot, end.shapes, others));
 		// A name past the frame's right edge, or stacked up past the drawing's top, is not drawn there.
 		const inside = first.box.x1 <= f.R && first.box.y0 >= 0;
@@ -296,12 +310,13 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 	 */
 	function marks(
 		option: PlotOption,
-		{ X, Y, shown, textWidth, texts = option }: PlotEndMap,
+		{ X, Y, R, shown, textWidth, texts = option }: PlotEndMap,
 		f: PlotNoteFrame,
 		placed: PlotBox[],
 	) {
-		// Stems stand on 0, or on the plot's edge where 0 is off it.
-		const base = Math.min(Math.max(Y(0), f.T), f.B);
+		// Stems stand on the axis line: 0, or the plot's edge where 0 is off it.
+		const base = Y(0);
+		const axis = { x0: f.L, x1: R, y0: base, y1: base };
 		// Every line and stem switched on, named or not: a name reads as its own series' only when nearer it than any of them.
 		const drawn = (option.series ?? []).map((s, i) =>
 			shown[i] && pointed(s) ? shapesOf(s, X, Y, base) : { path: [], shapes: [] },
@@ -319,8 +334,9 @@ window.PlotEnds = ({ svgLine, svgText, size, place, format, colour, dash, wrap }
 							shapes,
 							at: { x: last[0], y: last[1] },
 							dot: reach(s),
+							axis: s.type === "stem" ? axis : undefined,
 							colour: colour(s, i),
-							dash: dash(s, i),
+							dash: s.type === "stem" ? "" : dash(s, i),
 						},
 					]
 				: [];

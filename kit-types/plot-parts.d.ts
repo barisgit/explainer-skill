@@ -86,6 +86,8 @@ interface PlotEndName {
 	at: { x: number; y: number };
 	/** px the mark reaches past its end: a stem's dot, 0 for a line. */
 	dot: number;
+	/** The axis line a stem stands on, which its name keeps off. */
+	axis: PlotBox | undefined;
 	colour: string;
 	dash: string;
 }
@@ -93,6 +95,8 @@ interface PlotEndName {
 interface PlotEndMap {
 	X: (v: number) => number;
 	Y: (v: number) => number;
+	/** The plot's right edge, where its axis line ends. */
+	R: number;
 	shown: boolean[];
 	textWidth: (s: unknown) => number;
 	/** The option whose values the texts give, where a move is going; unset, the option drawn. */
@@ -343,6 +347,8 @@ interface PlotNoteFrame {
 	line: number;
 	lines: readonly (readonly PlotPx[])[];
 	fills: readonly (readonly PlotPx[])[];
+	/** The axis line a stem's name keeps off, which a line's name or a note may cross. */
+	axis?: PlotBox | undefined;
 	textWidth: (s: unknown) => number;
 }
 /** What the areas and notes are drawn in: the plot's mapping and box, the series switched on and their colours. */
@@ -362,6 +368,10 @@ interface PlotAreaFrame {
 interface PlotPlacer {
 	/** What a spot may cost and still be clear. */
 	CLEAR: number;
+	/** px between two labels one over the other, and between a stem's name and the axis. */
+	APART: number;
+	/** px a stem's largest dot reaches out from its end. */
+	DOT: number;
 	/** Whether two boxes keep apart. */
 	apart(a: PlotBox, b: PlotBox): boolean;
 	/** What a spot costs: boxes placed under it or its leader most, then lines it crosses, a leader, filled regions under it. */

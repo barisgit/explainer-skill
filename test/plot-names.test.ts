@@ -376,3 +376,60 @@ test("a stem series' name keeps off its last stem's dot and the axis the stems s
 		}
 	}
 });
+
+test("every stem series' name clears the axis line, inside the plot or at its foot, alone or stacked, its leader off the other stems", () => {
+	const stem = (name: string, data: number[][]) => ({ name, type: "stem", data });
+	const signed = (last: number) => ({
+		series: [
+			stem("Alpha", [
+				[1, 1],
+				[6, last],
+			]),
+			stem("Beta", [
+				[2, 1],
+				[6.2, -0.3],
+			]),
+		],
+		x: { min: 0, max: 10 },
+		y: { min: -1, max: 1 },
+	});
+	const harmonics = {
+		series: [
+			stem("Burst-fire", [
+				[1, 24],
+				[5, 4.1],
+				[9, 1.1],
+				[11, 0.4],
+			]),
+			stem("Phase-angle", [
+				[1, 22],
+				[5, 7.8],
+				[9, 3.2],
+				[11, 2],
+			]),
+		],
+		x: { max: 12 },
+	};
+	const crossed = [-0.13, -0.02, 0, 0.02, 0.13]
+		.map(signed)
+		.concat(harmonics as never)
+		.flatMap((option, i) =>
+			[326, 400, 620, 1054].flatMap((W) => {
+				const svg = draw(option, W, 260);
+				const [axis] = lines(svg, "axis");
+				const [, right, y] = axis ?? [];
+				const near = texts(svg, "end").filter(
+					(t) => t.x < Number(right) && Math.abs(t.y - Number(y)) < 13 / 2 + 2,
+				);
+				// Beta's stem hangs from the axis, so only a leader from Alpha's end to a name under the axis passes it.
+				const beta = i < 5 ? lines(svg, "stem").at(-1)?.[0] : undefined;
+				const through = lines(svg, "leader").filter(
+					([x1 = 0, x2 = 0, , y2 = 0]) =>
+						beta !== undefined && x1 < beta && beta < x2 && y2 > Number(y),
+				);
+				expect(plotDraw.crowded().names).toEqual([]);
+				return [...near.map((t) => t.text), ...through].map((what) => ({ i, W, what }));
+			}),
+		);
+	expect(crossed).toEqual([]);
+});
