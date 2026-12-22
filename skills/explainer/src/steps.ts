@@ -254,9 +254,18 @@ async function resolveTarget(
 	return { target: { selector, indices, nth, isPoint: false } };
 }
 
+/** Page-side body (with `el`): why the reader's click would do nothing, the control it is or belongs to being disabled, else "". */
+const CLICK_READY_JS = `
+	const control = el.closest("a, button, input, select, textarea") ?? el.closest("label")?.control;
+	return control?.matches(":disabled") ? (${ELEMENT_NAME_JS})(control) + " is disabled, so a reader cannot click it" : "";`;
+
 /** DOM click: the handler runs whatever overlaps the element, and the element is focused first so key: steps reach it. */
 async function domClick(cdp: Cdp, step: string, target: Target): Promise<StepResult> {
 	for (const i of target.indices) {
+		const problem = await valueOnNth<string>(cdp, target.selector, i, CLICK_READY_JS);
+		if (problem) {
+			return { problem: `${step}: ${problem}` };
+		}
 		await onNth(
 			cdp,
 			target.selector,
@@ -303,7 +312,7 @@ const TYPE_READY_JS = `
 	const name = (${ELEMENT_NAME_JS})(el);
 	const field = el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ${JSON.stringify(TEXT_TYPES)}.includes(el.type));
 	if (!field && !el.isContentEditable) return name + (el instanceof HTMLInputElement ? "[type=" + el.type + "]" : "") + " is not a text field; ${VALUE_FORMS.set} sets ranges, selects and dates";
-	if (field && el.disabled) return name + " is disabled, so a reader cannot type in it";
+	if (el.matches(":disabled")) return name + " is disabled, so a reader cannot type in it";
 	if (field && el.readOnly) return name + " is read-only, so a reader cannot type in it";
 	el.scrollIntoView({ block: "center" });
 	el.focus();
@@ -341,7 +350,7 @@ const SET_JS = `
 	if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) return "a " + el.type + " is ticked with click:";
 	const proto = [HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement].find((kind) => el instanceof kind)?.prototype;
 	if (!proto) return el.tagName.toLowerCase() + " is not an input, select or textarea";
-	if (el.disabled) return (${ELEMENT_NAME_JS})(el) + " is disabled, so a reader cannot set it";
+	if (el.matches(":disabled")) return (${ELEMENT_NAME_JS})(el) + " is disabled, so a reader cannot set it";
 	const options = el instanceof HTMLSelectElement ? [...el.options].map((o) => o.value) : [];
 	if (options.length && !options.includes(value)) return "no option has the value " + JSON.stringify(value) + " (" + options.join(", ") + ")";
 	el.scrollIntoView({ block: "center" });

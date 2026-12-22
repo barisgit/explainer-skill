@@ -83,6 +83,26 @@ test("check --do type: on a disabled, read-only or unfocusable field is a proble
 	);
 }, 60_000);
 
+test("check --do: a control its fieldset disables refuses click:, set: and type:, and so does a click on a disabled control's label", async () => {
+	const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><h1>Locked</h1>
+<fieldset disabled><button type="button" id="go">Go <b id="go-text">now</b></button><input id="size" type="number" value="1"><a id="more" href="#here">More</a></fieldset>
+<label id="wide">Wide <input id="wide-on" type="checkbox" disabled></label><p id="here">Here</p>
+<script>${pageContract({ "the link in the fieldset still works": 'location.hash === "#here"' })}</script></body></html>`;
+
+	const failures = await packAndRun(dir, "locked", page, {
+		steps: ["click:#go-text", "click:#wide", "set:#size=2", "type:#size=2", "click:#more"],
+	});
+
+	expect(failures).toEqual(
+		[1440, 390].flatMap((width) => [
+			`${width}: click:#go-text: button#go is disabled, so a reader cannot click it`,
+			`${width}: click:#wide: input#wide-on is disabled, so a reader cannot click it`,
+			`${width}: set:#size=2: input#size is disabled, so a reader cannot set it`,
+			`${width}: type:#size=2: input#size is disabled, so a reader cannot type in it`,
+		]),
+	);
+}, 60_000);
+
 /**
  * A text field controlled the way React and Preact control one: an own `value` property records what the page last wrote, an input
  * event counts only when the field holds something else, and every render writes the state back.
