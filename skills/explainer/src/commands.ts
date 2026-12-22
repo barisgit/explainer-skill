@@ -121,9 +121,7 @@ async function componentSize(file: string): Promise<string> {
 	const clients = modules.filter((_, i) => isClientModule(sources[i] ?? ""));
 	// The page that carries the bundle is never written: only its directory is read, for the entry's path.
 	const page = { path: join(kitPath("components"), "size.mdx"), js: "", lang: "en" };
-	const island = clients.length
-		? Buffer.byteLength(await clientBundle(page, clients, new Set()))
-		: 0;
+	const island = clients.length ? Buffer.byteLength((await clientBundle(page, clients)).code) : 0;
 	const size = sizeText(kitBytes(files) + island);
 	return either ? size.replace(" KB", "+ KB") : size;
 }

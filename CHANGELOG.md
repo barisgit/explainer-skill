@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A page with several stylesheets now cascades them in the order its imports are written: depth first through the modules, each sheet at its first place. The order used to change with the name of the page's folder, so such a page may look different when you pack it again: when two sheets set the same property, import the one that should win last.
 - Sims with `at` and a finite positive `duration` get a Time slider unless they already have a time knob. Seek to the end and adjust parameters there; the paused lab trace redraws with them (#371).
 - `ControlLoop` draws a signed summing junction, transfer blocks and a feedback path. Link signals and blocks to prose or Stepper captions with refs (`kit ControlLoop`, #372).
 - `look: instrument` keeps its recessed tray on figure controls, not on the page's chapter tabs.

@@ -329,8 +329,7 @@ export async function mdxPage(
 		capitals: capitalHeadings(page.front),
 		...(page.front.look ? { look: page.front.look } : {}),
 	};
-	const css = new Set<string>();
-	const prerendered = await prerender(compiled, css, page.front.labels);
+	const prerendered = await prerender(compiled, page.front.labels);
 	const named = await nameFromHeadings(prerendered.html);
 	const clashes = [
 		...named.problems,
@@ -349,8 +348,8 @@ export async function mdxPage(
 		),
 	];
 	const [bundle, scan] = islands.length
-		? await Promise.all([clientBundle(compiled, modules, css), clientScan(compiled, modules, css)])
-		: ["", ""];
+		? await Promise.all([clientBundle(compiled, modules), clientScan(compiled, modules)])
+		: [{ code: "", css: [] }, ""];
 	const loads = await clientLoads(scan, islands);
 	if (loads.length) {
 		throw new PackError(`${loads.map((load) => `- ${load}`).join("\n")}\n${CLIENT_LOAD_FIX}`);
@@ -363,7 +362,8 @@ export async function mdxPage(
 	const kit = (names: KitScript[]) =>
 		names.filter((name) => needed.has(name)).map((name) => `<script src="kit:${name}"></script>`);
 	const dir = dirname(path);
-	const links = [...css].map(
+	// The prerender loads the client modules too; the browser's build adds only what a package resolves to in a browser alone.
+	const links = [...new Set([...prerendered.css, ...bundle.css])].map(
 		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}">`,
 	);
 	const title = await pageTitle(page.front, html, path);
@@ -394,7 +394,7 @@ export async function mdxPage(
 			? [`<script>var kitLabels = ${scriptJson(page.front.labels)};</script>`]
 			: []),
 		...kit(BEFORE_ISLANDS),
-		...(bundle ? [`<script>${safeScript(bundle)}</script>`] : []),
+		...(bundle.code ? [`<script>${safeScript(bundle.code)}</script>`] : []),
 		...kit(AFTER_ISLANDS),
 		"</body>",
 		"</html>",

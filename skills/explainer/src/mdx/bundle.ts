@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, sep } from "node:path";
-import type { BuildConfig, BunPlugin, JavaScriptLoader } from "bun";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import type { BuildConfig, BuildMetafile, BunPlugin, JavaScriptLoader } from "bun";
 import type { Island, renderPage } from "../../kit/islands/server.ts";
 import { dataUri, EMBEDDED, MIME } from "../data-uri.ts";
 import { PackError } from "../pack-error.ts";
@@ -101,13 +101,12 @@ export interface CompiledPage {
 type BuildFor = "prerender" | "browser" | "scan";
 
 /**
- * Resolution and loading for a page build: bare imports to the skill's files, `.mdx` through the MDX compiler, CSS recorded in
- * `css` for the page's `<link>`s instead of bundled, and the swaps `purpose` asks for.
+ * Resolution and loading for a page build: bare imports to the skill's files, `.mdx` through the MDX compiler, CSS as an empty
+ * module, since the page links it (`stylesheets`), and the swaps `purpose` asks for.
  */
 function pagePlugin(
 	page: CompiledPage,
 	entry: { path: string; code: string },
-	css: Set<string>,
 	purpose: BuildFor,
 ): BunPlugin {
 	return {
@@ -120,10 +119,7 @@ function pagePlugin(
 					return file ? { path: join(SKILL_ROOT, file) } : undefined;
 				},
 			);
-			build.onLoad({ filter: /\.css$/ }, ({ path }) => {
-				css.add(path);
-				return { contents: "", loader: "js" };
-			});
+			build.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));
 			build.onLoad({ filter: EMBEDDABLE }, ({ path }) => ({
 				contents: `export default ${JSON.stringify(dataUri(path))};`,
 				loader: "js",
@@ -167,14 +163,62 @@ function located(log: BuildMessage | ResolveMessage): string {
 	return at ? `${shownPath(at.file)}:${at.line}:${at.column}: ${log.message}` : log.message;
 }
 
-/** Builds one in-memory entry (its path need not exist) with the page plugin and returns the single output's text; a failed build is a PackError. */
+/** One import in a build's modules: the file it is in and the file it reaches. */
+interface ModuleImport {
+	from: string;
+	to: string;
+}
+
+/**
+ * Every import between the files of a build, each file's in the order it writes them, from Bun's own record of the build (its
+ * paths are relative to the working directory). A client module's own code counts as the module: the prerender loads it beside
+ * the wrapper that stands for it.
+ */
+function moduleImports(inputs: BuildMetafile["inputs"]): ModuleImport[] {
+	const file = (path: string) =>
+		path.startsWith(SOURCE)
+			? path.slice(SOURCE.length).replace(/\?source$/, "")
+			: resolve(process.cwd(), path);
+	return Object.entries(inputs).flatMap(([from, { imports }]) =>
+		imports
+			.filter(({ external }) => !external)
+			.map(({ path }) => ({ from: file(from), to: file(path) })),
+	);
+}
+
+/**
+ * The stylesheets the modules import, in the order a page cascades them: depth first along the imports as written, from
+ * `entry`, each at its first place. The order Bun loads files in is not it: that changes with the paths they lie at.
+ */
+function stylesheets(entry: string, imports: ModuleImport[]): string[] {
+	const byFile = Map.groupBy(imports, ({ from }) => from);
+	const reached = new Set<string>();
+	const visit = (file: string) => {
+		if (reached.has(file)) {
+			return;
+		}
+		reached.add(file);
+		for (const { to } of byFile.get(file) ?? []) {
+			visit(to);
+		}
+	};
+	visit(entry);
+	return [...reached].filter((file) => file.endsWith(".css"));
+}
+
+/** What a build of one entry gives: its single output's text, and the stylesheets its modules import, in cascade order. */
+interface Built {
+	code: string;
+	css: string[];
+}
+
+/** Builds one in-memory entry (its path need not exist) with the page plugin; a failed build is a PackError. */
 async function buildEntry(
 	page: CompiledPage,
 	entry: { path: string; code: string },
-	css: Set<string>,
 	options: Pick<BuildConfig, "target" | "format" | "minify" | "external">,
 	purpose: BuildFor,
-): Promise<string> {
+): Promise<Built> {
 	let built: Awaited<ReturnType<typeof Bun.build>>;
 	try {
 		built = await Bun.build({
@@ -182,8 +226,9 @@ async function buildEntry(
 			entrypoints: [entry.path],
 			// The entry exists only here; `files` lets Bun resolve it, and the plugin's loader returns it.
 			files: { [entry.path]: entry.code },
-			plugins: [pagePlugin(page, entry, css, purpose)],
+			plugins: [pagePlugin(page, entry, purpose)],
 			jsx: { runtime: "automatic", importSource: "preact", development: false },
+			metafile: true,
 			throw: true,
 		});
 	} catch (e) {
@@ -206,7 +251,10 @@ async function buildEntry(
 	if (assets.length) {
 		throw new PackError(assets.map((asset) => notEmbedded(asset.path)).join("\n"));
 	}
-	return output.text();
+	return {
+		code: await output.text(),
+		css: stylesheets(entry.path, moduleImports(built.metafile?.inputs ?? {})),
+	};
 }
 
 /**
@@ -228,17 +276,16 @@ interface Prerender {
 /**
  * Renders the page to static HTML in this process: the page, its imports and Preact are bundled into one module (so they share
  * one Preact), which is imported from a temporary file and run once. Returns the HTML (islands between comment markers) and
- * the islands, and adds the stylesheets the page's modules import to `css`. While it renders, the page's frontmatter `labels` are
+ * the islands, and the stylesheets the page's modules import (`css`). While it renders, the page's frontmatter `labels` are
  * the global kitLabels, as in the browser, so the components that add text (Question) read the page's, and Chart and Plot draw
  * themselves (draw.ts), with what the drawer warns about. An error the author can fix (kit/islands/server.ts's IslandError) or any error the page throws is a
  * PackError.
  */
 export async function prerender(
 	page: CompiledPage,
-	css: Set<string>,
 	labels: Record<string, string> | undefined,
-): Promise<{ html: string; islands: Island[]; warnings: string[] }> {
-	const code = `import Content from ${JSON.stringify(page.path)};
+): Promise<{ html: string; islands: Island[]; warnings: string[]; css: string[] }> {
+	const entry = `import Content from ${JSON.stringify(page.path)};
 export { setPageLang } from ${JSON.stringify(join(KIT_DIR, "components/parts/format.ts"))};
 export { setDrawer } from ${JSON.stringify(join(KIT_DIR, "components/parts/drawn.ts"))};
 import { renderPage } from ${JSON.stringify(join(ISLANDS, "server.ts"))};
@@ -250,22 +297,21 @@ export function render(labels) {
 		delete globalThis.kitLabels;
 	}
 }`;
-	const js = await buildEntry(
+	const { code, css } = await buildEntry(
 		page,
-		{ path: join(dirname(page.path), "explainer-prerender.ts"), code },
-		css,
+		{ path: join(dirname(page.path), "explainer-prerender.ts"), code: entry },
 		{ target: "bun", format: "esm" },
 		"prerender",
 	);
 	const dir = mkdtempSync(join(tmpdir(), "explainer-prerender-"));
 	try {
 		const file = join(dir, "page.js");
-		writeFileSync(file, js);
+		writeFileSync(file, code);
 		const module: Prerender = await import(file);
 		module.setPageLang(page.lang);
 		const drawer = pageDrawer(page.lang, page.look ? [...css, page.look] : css);
 		module.setDrawer(drawer);
-		return { ...module.render(labels), warnings: drawer.warnings() };
+		return { ...module.render(labels), warnings: drawer.warnings(), css };
 	} catch (e) {
 		if (e instanceof PackError) {
 			throw e;
@@ -293,17 +339,12 @@ function islandsEntry(page: CompiledPage, modules: string[]): { path: string; co
 
 /**
  * The one classic script that hydrates the islands: Preact, the client modules as written (not wrapped) and
- * kit/islands/client.ts, minified.
+ * kit/islands/client.ts, minified; with the stylesheets those modules import.
  */
-export function clientBundle(
-	page: CompiledPage,
-	modules: string[],
-	css: Set<string>,
-): Promise<string> {
+export function clientBundle(page: CompiledPage, modules: string[]): Promise<Built> {
 	return buildEntry(
 		page,
 		islandsEntry(page, modules),
-		css,
 		{ target: "browser", format: "iife", minify: true },
 		"browser",
 	);
@@ -314,16 +355,12 @@ export function clientBundle(
  * with kit Question and Records left as imports, so their calls rather than their code tell whether they write a reply. Tree shaking
  * leaves out the kit components the client modules do not use, so the code holds only markup they can write.
  */
-export function clientScan(
-	page: CompiledPage,
-	modules: string[],
-	css: Set<string>,
-): Promise<string> {
-	return buildEntry(
+export async function clientScan(page: CompiledPage, modules: string[]): Promise<string> {
+	const { code } = await buildEntry(
 		page,
 		islandsEntry(page, modules),
-		css,
 		{ target: "browser", format: "esm", external: [QUESTION_IMPORT, RECORDS_IMPORT] },
 		"scan",
 	);
+	return code;
 }

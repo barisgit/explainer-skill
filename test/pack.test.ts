@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { packHtml, runCli, SKILL_DIR, scratch } from "./support.ts";
+import { packedMdx, packHtml, runCli, SKILL_DIR, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -62,6 +62,54 @@ test("an .mdx page's stylesheet ships with its url() asset, and the kit's theme 
 	expect(html).toContain(kitSource.slice(0, 60));
 	expect(html).not.toMatch(/(href|src)="(local\.css|kit:[^"]*)"/);
 });
+
+// Bun loads files in an order that follows their paths, so these folder names each gave another cascade.
+test.each(["a", "page", "talk", "m1"])(
+	"stylesheets cascade in the order the imports are written, in a folder named %s",
+	async (folder) => {
+		const sheet = (name: string) => ({ [`${folder}/${name}.css`]: `.sheet-${name} { top: 0; }\n` });
+		const output = await packedMdx(
+			dir,
+			`${folder}/order`,
+			`import "../order-shared.css";
+import { Panel } from "./panel.tsx";
+import { Meter } from "./meter.tsx";
+import "./page.css";
+
+# Order
+
+<Panel />
+
+<Meter />
+`,
+			{
+				"order-shared.css": ".sheet-shared { top: 0; }\n",
+				[`${folder}/panel.tsx`]:
+					'import { name } from "./parts/name.ts";\nimport "./panel.css";\nexport const Panel = () => <p>{name}</p>;\n',
+				[`${folder}/parts/name.ts`]: 'import "../name.css";\nexport const name = "Panel";\n',
+				[`${folder}/meter.tsx`]:
+					'"use client";\nimport { unit } from "gauge";\nimport "./meter.css";\nimport "../order-shared.css";\nexport const Meter = () => <p>{unit}</p>;\n',
+				// A package whose browser build alone has styles: only the client bundle reads them.
+				[`${folder}/node_modules/gauge/package.json`]:
+					'{ "name": "gauge", "exports": { "browser": "./browser.js", "default": "./index.js" } }',
+				[`${folder}/node_modules/gauge/index.js`]: 'export const unit = "m";\n',
+				[`${folder}/node_modules/gauge/browser.js`]:
+					'import "../../zoom.css";\nimport "../../axis.css";\nexport const unit = "m";\n',
+				...sheet("name"),
+				...sheet("panel"),
+				...sheet("meter"),
+				...sheet("page"),
+				...sheet("zoom"),
+				...sheet("axis"),
+			},
+		);
+
+		const order = [...readFileSync(output, "utf8").matchAll(/<style>\.sheet-(\w+)/g)].map(
+			(m) => m[1],
+		);
+		expect(order).toEqual(["shared", "name", "panel", "meter", "page", "zoom", "axis"]);
+	},
+);
 
 test("a kit script ships as a classic script with its documentation comment", async () => {
 	const names = ["charts", "link", "plot", "reply", "steps", "views"];
