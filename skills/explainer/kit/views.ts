@@ -103,15 +103,17 @@
 		from: HTMLElement | null;
 		top: number;
 	}
-	/** The place each route was last left at, by its canonical hash ("" for the overview). */
+	/** The place each route was last left at, by its canonical hash ("" for the overview), and each history entry, by its key. */
 	const places = new Map<string, Place>();
+	/** This history entry's key; "" without the Navigation API, where Back returns to the place the route was last left at. */
+	const entryKey = () => ("navigation" in window && navigation.currentEntry?.key) || "";
 	/** The link the reader last followed, which the route they leave is left from. */
 	let followed: Element | null = null;
 	/**
 	 * The place taken as the next navigation starts (the Navigation API's navigate event), before Back or Forward restores the
-	 * scroll of the entry they go to; without the API, the place is taken at hashchange.
+	 * scroll of the entry they go to, with the key of the entry left; without the API, the place is taken at hashchange.
 	 */
-	let leaving: Place | null = null;
+	let leaving: { place: Place; entry: string } | null = null;
 	/** Whether the navigation under way goes back through history (Navigation API), null when it is not a traversal. */
 	let traversedBack: boolean | null = null;
 	let motionTimer = 0;
@@ -284,8 +286,8 @@
 		const from = shown;
 		const rel = followed?.getAttribute("rel");
 		const returning = nav.returnsHome(followed) && places.has(OVERVIEW.hash);
-		if (started && at !== shown) {
-			places.set(shown.hash, leaving ?? placeIn(shown, location.hash));
+		if (started) {
+			keepPlace(at);
 		}
 		followed = null;
 		leaving = null;
@@ -299,6 +301,17 @@
 		draw(at, again);
 		land(at, { wasInView, again, revisited: revisited || returning });
 		moveAfter(from, at, rel);
+	}
+
+	/** Keeps where the reader was in the history entry they leave, and in its route when they leave that for `at`. */
+	function keepPlace(at: Route) {
+		const place = leaving?.place ?? placeIn(shown, location.hash);
+		if (leaving?.entry) {
+			places.set(leaving.entry, place);
+		}
+		if (at !== shown) {
+			places.set(shown.hash, place);
+		}
 	}
 
 	/** How deep a route is: 0 for the overview, else its crumbs (the trail the navigation just drew). */
@@ -394,11 +407,14 @@
 			const block = aim && !target.matches("section, h1, h2, h3") ? "center" : "start";
 			target.scrollIntoView({ block });
 		} else if (at.view && !again) {
-			openView(at.view, revisited ? places.get(at.hash) : undefined);
+			openView(at.view, revisited ? placeOf(at) : undefined);
 		} else if (!at.view && wasInView) {
-			restore(places.get(at.hash));
+			restore(placeOf(at));
 		}
 	}
+
+	/** The place to return to in a route: the history entry's own, else, for a Back link's, which is new, the last in the route. */
+	const placeOf = (at: Route) => places.get(entryKey()) ?? places.get(at.hash);
 
 	/** A view just opened: back at the place the reader left it on Back and Forward, else at its top, its heading focused. */
 	function openView(view: HTMLElement, place: Place | undefined) {
@@ -493,7 +509,9 @@
 	root.classList.add("js-views");
 	if ("navigation" in window) {
 		navigation.addEventListener("navigate", (e) => {
-			leaving = started ? placeIn(shown, new URL(e.destination.url).hash) : null;
+			leaving = started
+				? { place: placeIn(shown, new URL(e.destination.url).hash), entry: entryKey() }
+				: null;
 			traversedBack =
 				e.navigationType === "traverse"
 					? e.destination.index < (navigation.currentEntry?.index ?? 0)

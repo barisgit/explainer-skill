@@ -39,6 +39,27 @@ test("the contents Overview link still leads to the top after following a sectio
 	});
 });
 
+test("Back returns to each entry's own place, though the reader left the same page elsewhere later", async () => {
+	const words = "Words in the reading column. ".repeat(200);
+	const output = await packedMdx(
+		dir,
+		"entries",
+		`import { View } from "kit";\n\n# Plan\n\n${words}\n\n[Item](#item)\n\n## Cost\n\n${words}\n\n${words}\n\n<View name="item">\n\n# Item\n\n[The cost](#cost)\n\n</View>\n`,
+	);
+	await inPage(output, async (cdp) => {
+		const click = (href: string) => `document.querySelector('a[href="${href}"]').click()`;
+		await act(cdp, "scrollTo(0, 700)", "0");
+		await act(cdp, click("#item"), "0");
+		await act(cdp, click("#cost"), "0");
+		expect(await until(cdp, "scrollY > 900")).toBe(true);
+		for (const hash of ["#item", ""]) {
+			await act(cdp, "history.back()", "0");
+			expect(await until(cdp, `location.hash === "${hash}"`)).toBe(true);
+		}
+		expect(await until(cdp, "scrollY === 700")).toBe(true);
+	});
+}, 30_000);
+
 test("at the top of the page the rail marks the overview, not a first section already in sight (#300)", async () => {
 	const words = "Words in the reading column. ".repeat(200);
 	const output = await packedMdx(
