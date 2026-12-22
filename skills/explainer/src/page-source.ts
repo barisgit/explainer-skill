@@ -19,6 +19,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { SOURCE_ID } from "./ids.ts";
+import { cleanUpOnSignal } from "./on-signal.ts";
 import { PackError } from "./pack-error.ts";
 import { type FileRead, folded, pageFiles } from "./page-files.ts";
 import { VERSION } from "./paths.ts";
@@ -396,6 +397,8 @@ export function writeSource(files: Map<string, Buffer>, dir: string, force: bool
 	while (!existsSync(near)) {
 		near = dirname(near);
 	}
+	// A signal with a listener waits until synchronous code is done, as all of this is, so it finds every file in place, or none.
+	cleanUpOnSignal(async () => {});
 	const stage = mkdtempSync(join(near, ".unpack-"));
 	const undo: (() => void)[] = [];
 	try {

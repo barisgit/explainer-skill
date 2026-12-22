@@ -11,7 +11,7 @@ import {
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { VERSION } from "../skills/explainer/src/paths.ts";
-import { filesIn, runCli, scratch, writeTree } from "./support.ts";
+import { filesIn, runCli, SKILL_DIR, scratch, writeTree } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -96,26 +96,7 @@ describe("unpack trusts nothing a page says", () => {
 	});
 });
 
-describe("unpack writes all of the files, or none", () => {
-	test("a write the disk refuses halfway leaves the directory as it was", async () => {
-		const into = mkdtempSync(dir.path("halfway-"));
-		writeTree(into, { "page.mdx": "kept", "shut/a.ts": "kept" });
-		const before = filesIn(into);
-		const page = crafted(
-			carrying({ "page.mdx": "# Hi\n", "new/b.ts": "x", "shut/a.ts": "x", "shut/c.ts": "x" }),
-		);
-		chmodSync(join(into, "shut"), 0o555);
-		expect(await refusal(page, "-o", into, "--force")).toContain("EACCES");
-		chmodSync(join(into, "shut"), 0o755);
-		expect(filesIn(into)).toEqual(before);
-		expect(readdirSync(into).sort()).toEqual(["page.mdx", "shut"]);
-
-		// Short names that make too long a path, into a directory that is not there.
-		const long = crafted(carrying({ "page.mdx": "x", [`${"deep/".repeat(1500)}a.ts`]: "x" }));
-		expect(await refusal(long, "-o", join(into, "in"))).toContain("ENAMETOOLONG");
-		expect(filesIn(into)).toEqual(before);
-	});
-
+describe("unpack writes no more than a page carries", () => {
 	test("a page that unpacks to more than any page carries is refused before it is written", async () => {
 		const into = join(mkdtempSync(dir.path("large-")), "in");
 		const bomb = crafted(carrying({ "page.mdx": "x".repeat(101 * 1024 * 1024) }));
@@ -146,6 +127,47 @@ describe("unpack writes all of the files, or none", () => {
 		}
 		expect(existsSync(into)).toBe(false);
 	});
+});
+
+describe("unpack writes all of the files, or none", () => {
+	test("a write the disk refuses halfway leaves the directory as it was", async () => {
+		const into = mkdtempSync(dir.path("halfway-"));
+		writeTree(into, { "page.mdx": "kept", "shut/a.ts": "kept" });
+		const before = filesIn(into);
+		const page = crafted(
+			carrying({ "page.mdx": "# Hi\n", "new/b.ts": "x", "shut/a.ts": "x", "shut/c.ts": "x" }),
+		);
+		chmodSync(join(into, "shut"), 0o555);
+		expect(await refusal(page, "-o", into, "--force")).toContain("EACCES");
+		chmodSync(join(into, "shut"), 0o755);
+		expect(filesIn(into)).toEqual(before);
+		expect(readdirSync(into).sort()).toEqual(["page.mdx", "shut"]);
+
+		// Short names that make too long a path, into a directory that is not there.
+		const long = crafted(carrying({ "page.mdx": "x", [`${"deep/".repeat(1500)}a.ts`]: "x" }));
+		expect(await refusal(long, "-o", join(into, "in"))).toContain("ENAMETOOLONG");
+		expect(filesIn(into)).toEqual(before);
+	});
+
+	test.each(["SIGINT", "SIGTERM"] as const)(
+		"%s halfway waits for the last file",
+		async (signal) => {
+			const into = mkdtempSync(dir.path("signal-"));
+			const many = Array.from({ length: 1900 }, (_, i) => [`lib/${i}.ts`, "x".repeat(4000)]);
+			const page = crafted(carrying({ "page.mdx": "# Hi\n", ...Object.fromEntries(many) }));
+			const cli = join(SKILL_DIR, "cli.ts");
+			const unpack = Bun.spawn([process.execPath, cli, "unpack", page, "-o", into], {
+				stdout: "ignore",
+			});
+			while (!readdirSync(into).length && unpack.exitCode === null) {
+				await Bun.sleep(1);
+			}
+			unpack.kill(signal);
+			await unpack.exited;
+			expect(readdirSync(into).sort()).toEqual(["lib", "page.mdx"]);
+			expect(readdirSync(join(into, "lib"))).toHaveLength(1900);
+		},
+	);
 
 	test("only the one element pack writes is read", async () => {
 		const source = carrying({ "page.mdx": "# Hi\n" });
