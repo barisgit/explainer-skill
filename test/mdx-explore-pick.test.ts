@@ -9,6 +9,7 @@ import {
 	packMdx,
 	runCli,
 	scratch,
+	type Viewport,
 	WIDTHS,
 } from "./support.ts";
 
@@ -667,6 +668,23 @@ test("a strip of long names shows only texts inside its plot, on desktop and pho
 	}
 	const checked = await runCli(["check", output, "--quick"]);
 	expect(checked.stdout).toContain("0 problems, 0 warnings");
+}, 60_000);
+
+test("one long name in a strip hides only the labels it would touch", async () => {
+	/** The places whose label shows its text once `picked` is, in a strip of `names` at `viewport`. */
+	const shownOf = async (name: string, names: string[], picked: number, viewport?: Viewport) => {
+		const output = await packedMdx(dir, name, longStrip(names));
+		const pick = `document.getElementById("s-${picked}").click()`;
+		const strip = await inPage(output, (cdp) => act<Strip>(cdp, pick, STRIP("long")), viewport);
+		return strip.shown.flatMap((text, i) => (text ? [i] : []));
+	};
+	const all = [0, 1, 2, 3, 4, 5, 6, 7];
+	const year = (second: string) => ["Q1", second, "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"];
+	expect(await shownOf("long-clear", year("Quarter two of the fiscal year 2026"), 4)).toEqual(all);
+	const restated = "Quarter two of the fiscal year 2026, as restated";
+	expect(await shownOf("long-wide", year(restated), 4)).toEqual([0, 2, 4, 6]);
+	const sizes = "1 kW,2 kW,3 kW,4 kW,5 kW,6 kW,10 kW with battery".split(",");
+	expect(await shownOf("long-last", sizes, 3, WIDTHS[1])).toEqual([0, 3, 6]);
 }, 60_000);
 
 test("check --do takes the steps kit Explore names for a slider, a choice, a toggle and the strip under a plot (#182)", async () => {

@@ -244,14 +244,18 @@
 		return Math.min(Math.max((i + 0.5) * band, half), room - half);
 	}
 
-	/** Every nth label shown so that texts as wide as `widest`, kept inside the plot, stay 8 px apart. */
-	function everyNth(widest: number, band: number, count: number) {
+	/** Every nth label shown so that those shown, each its own of `widths` px wide and kept inside the plot, stay 8 px apart. */
+	function everyNth(widths: number[], band: number) {
+		const count = widths.length;
 		const clear = (every: number) => {
-			for (let i = every; i < count; i += every) {
-				const [before, here] = [i - every, i].map((at) => centreOf(at, widest, band, count));
-				if ((here ?? 0) - (before ?? 0) < Math.min(widest, count * band) + 8) {
+			let end = Number.NEGATIVE_INFINITY;
+			for (let i = 0; i < count; i += every) {
+				const width = Math.min(widths[i] ?? 0, count * band);
+				const centre = centreOf(i, width, band, count);
+				if (centre - width / 2 < end + 8) {
 					return false;
 				}
+				end = centre + width / 2;
 			}
 			return true;
 		};
@@ -283,7 +287,7 @@
 			labels.map((label) => Math.ceil(textWidth(label.dataset[key])));
 		const short = Math.max(...widthsOf("full")) > band - 8;
 		const texts = widthsOf(short ? "short" : "full");
-		const every = short ? everyNth(Math.max(...texts), band, count) : 1;
+		const every = short ? everyNth(texts, band) : 1;
 		const inset = insetOf(labels[picked]);
 		const cells = texts.map((text, i) => {
 			const width = Math.max(text + 2 * inset, band);
