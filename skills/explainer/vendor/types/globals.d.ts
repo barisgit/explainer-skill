@@ -382,9 +382,9 @@ declare var ReplyMarks: (options: {
 	open: (note: ReplyNote, button: HTMLButtonElement) => void;
 	painted: () => void;
 }) => ReplyMarksApi;
-/** reply.js's sending part (kit/parts/reply/send.ts): the request body, and the dialog's Send when the page has an endpoint. */
 /** The reply's Answers lines (kit/parts/reply/answers.ts). */
 declare var ReplyAnswers: (answers: ReplyAnswer[]) => string[];
+/** reply.js's sending part (kit/parts/reply/send.ts): the request body, and the dialog's Send when the page has an endpoint. */
 declare var ReplySend: (options: ReplySendOptions) => {
 	/** What Send would post now, built as Send builds it. */
 	body(): string;
