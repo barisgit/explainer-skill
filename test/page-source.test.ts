@@ -266,6 +266,14 @@ describe("the source keeps the layout the page's references need", () => {
 		},
 	);
 
+	test("the neutral name keeps clear of one a reference writes in another case", async () => {
+		const root = mkdtempSync(dir.path("neutral-"));
+		writeTree(root, { "talk/page.mdx": importing("../PAGE/n.ts"), "PAGE/n.ts": N });
+		const first = await packed(join(root, "talk/page.mdx"));
+		expect(Object.keys(sourceOf(first.html).files)).toEqual(["PAGE/n.ts", "page-/page.mdx"]);
+		expect((await packed((await unpacked(first.output)).page)).html).toBe(first.html);
+	});
+
 	test("a file reached through a symbolic link lies where the page names it", async () => {
 		const root = mkdtempSync(dir.path("linked-"));
 		writeTree(

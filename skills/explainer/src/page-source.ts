@@ -20,7 +20,7 @@ import { dirname, join, resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { SOURCE_ID } from "./ids.ts";
 import { PackError } from "./pack-error.ts";
-import { type FileRead, pageFiles } from "./page-files.ts";
+import { type FileRead, folded, pageFiles } from "./page-files.ts";
 import { VERSION } from "./paths.ts";
 
 /** The shape of what the element holds; a change that this kit would misread raises it. */
@@ -69,9 +69,6 @@ const megabytes = (bytes: number) => `${Math.ceil(bytes / 1024 / 1024)} MB`;
 const UNSAFE_PART = /^$|^\.|[:\\\p{Cc}\p{Cf}\u2028\u2029]/u;
 /** The longest name the usual file systems take, in bytes. */
 const MAX_NAME = 255;
-
-/** What names one file on every system: some fold case, some compose accents. */
-const folded = (path: string) => path.normalize("NFC").toUpperCase().toLowerCase();
 
 /** Why these files cannot be a source, to `pack` and `unpack` alike: a path some system would not take, or too many bytes. */
 function filesProblem(files: Map<string, Buffer>): string | undefined {

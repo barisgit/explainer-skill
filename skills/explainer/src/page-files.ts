@@ -165,6 +165,9 @@ function nameOnce(named: Map<string, string>, file: string, name: string) {
 	named.set(file, name);
 }
 
+/** What names one file on every system: some fold case, some compose accents. */
+export const folded = (path: string) => path.normalize("NFC").toUpperCase().toLowerCase();
+
 /** How many directories above `dir` a reference climbs before it goes down again: 1 for `../talk/a.ts` in talk, which it comes back to. */
 function climb(dir: string, { from, spec }: Reference): number {
 	const [up = ""] = /^(?:\.\.(?:\/|$))*/.exec(posix.normalize(spec)) ?? [];
@@ -183,8 +186,9 @@ function layout(page: string, references: Reference[]): (path: string) => string
 	const root = resolve(dir, ...Array<string>(climbed).fill(".."));
 	const above = relative(root, dir).split(sep);
 	const written = new Set(references.flatMap(({ spec }) => spec.split("/")));
+	const taken = new Set([...written].map(folded));
 	let neutral = "page";
-	while (written.has(neutral)) {
+	while (taken.has(neutral)) {
 		neutral += "-";
 	}
 	return (path) => {
