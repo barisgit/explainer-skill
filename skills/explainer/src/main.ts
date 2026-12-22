@@ -1,6 +1,7 @@
 import { ChromeError } from "./cdp.ts";
 import { CLI, COMMANDS, type Command, usage } from "./commands.ts";
 import { signalExit } from "./on-signal.ts";
+import { VERSION } from "./paths.ts";
 
 function help(name?: string): string {
 	const c = name ? COMMANDS[name] : undefined;
@@ -17,7 +18,7 @@ ${Object.entries(COMMANDS)
 	.join("\n")}
 
 Start: ${CLI} kit
-Exit codes: 0 ok, 1 problems found (pack/check) or no port (serve), 2 usage error. Run ${CLI} <command> --help for flags and examples.
+Exit codes: 0 ok, 1 problems found (pack/check) or no port (serve), 2 usage error. Run ${CLI} <command> --help for flags and examples; --version prints the kit's version.
 `;
 }
 
@@ -53,6 +54,10 @@ function parseArgs(
 const [name, ...rest] = process.argv.slice(2);
 if (!name || name === "--help" || name === "-h" || name === "help") {
 	console.log(help());
+	process.exit(0);
+}
+if (name === "--version") {
+	console.log(VERSION);
 	process.exit(0);
 }
 const command = COMMANDS[name];

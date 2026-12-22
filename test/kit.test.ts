@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { kitLabels } from "../skills/explainer/src/kit.ts";
+import { VERSION } from "../skills/explainer/src/paths.ts";
 import { runCli, SKILL_DIR } from "./support.ts";
 
 /** The components a page can import from "kit". */
@@ -89,4 +90,13 @@ test("a kitLabels key shared by several files has the same English text in each"
 	expect(differing).toEqual([]);
 	// The steps.js and leaves texts are what this pins; were neither file read, the test would pass on nothing.
 	expect(kitLabels().filter(({ labels }) => "next" in labels).length).toBeGreaterThanOrEqual(2);
+});
+
+test("--version prints the changelog's newest release, with -dev while changes since are listed", async () => {
+	const changelog = readFileSync(join(import.meta.dir, "..", "CHANGELOG.md"), "utf8");
+	const [unreleased = "", release] = changelog.split(/^## v(\S+)/m);
+	expect(VERSION).toBe(`${release}${/^- /m.test(unreleased) ? "-dev" : ""}`);
+	const result = await runCli(["--version"]);
+	expect(result.code).toBe(0);
+	expect(result.stdout).toBe(`${VERSION}\n`);
 });
