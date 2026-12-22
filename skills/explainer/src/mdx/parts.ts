@@ -4,7 +4,7 @@ import type { Nodes, Root, RootContent } from "mdast";
 import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 import type { MdxjsEsm } from "mdast-util-mdxjs-esm";
 import { PackError } from "../pack-error.ts";
-import { type FileRead, isPath } from "../page-files.ts";
+import { type FileRead, isPath, isRelative } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { esmOf, importsOf, nodesIn, programOf } from "./esm.ts";
 
@@ -36,8 +36,6 @@ interface Splice {
 	reads: FileRead[];
 }
 
-const isRelative = (source: string) => source.startsWith("./") || source.startsWith("../");
-
 /** A relative source as written from `from`'s directory, written from `to`'s; any other source as it is. */
 function moved(source: string, from: string, to: string) {
 	if (!isRelative(source)) {
@@ -46,7 +44,7 @@ function moved(source: string, from: string, to: string) {
 	const path = relative(dirname(to), resolve(dirname(from), source))
 		.split(sep)
 		.join("/");
-	return path.startsWith("../") ? path : `./${path}`;
+	return isRelative(path) ? path : `./${path}`;
 }
 
 /** What an import's source names, the same from any file: a relative one resolved from the file's directory. */

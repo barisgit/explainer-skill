@@ -67,6 +67,21 @@ describe("a page made of .mdx parts", () => {
 		expect(main?.match(/<section>\s*<h2>[AB] 7/g)).toHaveLength(2);
 		expect(main?.match(/<h3[^>]*>Shared 3/g)).toHaveLength(2);
 	}, 30_000);
+
+	test("reads the folders `.` and `..` name from the part, not from the page", async () => {
+		const page = await packedMdx(
+			dir,
+			"folders",
+			`import One from "./talk/parts/one.mdx";\n\n# T\n\n<One />\n`,
+			{
+				"index.ts": `export const place = "beside the page";\n`,
+				"talk/index.ts": `export const place = "above the part";\n`,
+				"talk/parts/index.ts": `export const here = "beside the part";\n`,
+				"talk/parts/one.mdx": `import { place } from "..";\nimport { here } from ".";\n\n## A\n\n{place}, {here}\n`,
+			},
+		);
+		expect(mainOf(page)).toContain("above the part, beside the part");
+	}, 30_000);
 });
 
 describe("a part pack cannot join to the page", () => {

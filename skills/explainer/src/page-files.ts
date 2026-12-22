@@ -31,14 +31,14 @@ interface Reference {
 	types: boolean;
 }
 
-const RELATIVE = /^\.\.?(?:\/|$)/;
+export const isRelative = (spec: string) => /^\.\.?(?:\/|$)/.test(spec);
 const isElsewhere = (spec: string) => isAbsolute(spec) || /^file:/i.test(spec);
 const isKitFile = (file: string) =>
 	[KIT_DIR, join(SKILL_ROOT, "vendor")].some((dir) => file.startsWith(dir + sep));
 const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 /** Whether an import names a file by its path, not a package or the kit. */
-export const isPath = (spec: string) => RELATIVE.test(spec) || isElsewhere(spec);
+export const isPath = (spec: string) => isRelative(spec) || isElsewhere(spec);
 
 /** A path as the page or its CSS writes it (`img/a.png`), written as an import would be (`./img/a.png`). */
 export const pathSpec = (path: string) => (isPath(path) ? path : `./${path}`);
@@ -112,7 +112,7 @@ function referencesIn(file: string, followed: Read[]): Read[] {
  */
 function ownFile({ from, spec, to, types }: Read) {
 	const reached = to === undefined ? undefined : realpathSync(to);
-	const local = RELATIVE.test(spec);
+	const local = isRelative(spec);
 	if (reached && isKitFile(reached) && !local && !isElsewhere(spec)) {
 		return undefined;
 	}
@@ -146,7 +146,7 @@ function follow(page: string, reads: Read[]) {
 				const name = resolve(dirname(at), relative(dirname(read.from), own.path));
 				nameOnce(named, own.file, name);
 				references.push({ from: at, spec: read.spec, file: own.file, types: read.types });
-			} else if (RELATIVE.test(read.spec)) {
+			} else if (isRelative(read.spec)) {
 				missing.add(`${read.spec} (in ${basename(file)})`);
 			}
 		}
