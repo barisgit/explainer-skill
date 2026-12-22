@@ -174,10 +174,12 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 		const panel = el.matches(".schematic, .mermaid") && el.closest(".beside > :nth-child(2)");
 		return panel && getComputedStyle(panel).position === "sticky";
 	};
+	// What to try for a drawing's shape, by its kind: a schematic, a sequence diagram (which has one layout), any other diagram.
+	const layoutFix = (drawing, [schematic, sequence, diagram]) =>
+		(drawing.matches(".schematic") ? schematic : drawing.querySelector(":scope > .pele-sequence") ? sequence : diagram) + ", or split it if it cannot fit";
 	const narrowerFix = (el) => {
 		if (!el.closest('.beside[data-width="full"]')) return "lay the drawing out again to fit the .beside column, or give it the full width";
-		const taller = el.matches(".schematic") ? "stack its stages vertically" : "lay it out taller (direction TB instead of LR, or parts grouped in subgraphs)";
-		return "the .beside has the full width already, so " + taller + ", or split it if it cannot fit";
+		return "the .beside has the full width already, so " + layoutFix(el, ["stack its stages vertically", "give it fewer participants or shorter texts", "lay it out taller (direction TB instead of LR, or parts grouped in subgraphs)"]);
 	};
 	const inner = all.filter((el) => scrolls(el) && region(el) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (pinnedDrawing(el) || !wideByDesign(el)));
 	const hides = (el) => { const o = getComputedStyle(el); return (o.overflowX === "hidden" || o.overflowX === "clip") && o.textOverflow !== "ellipsis"; };
@@ -195,7 +197,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 			warnings.push(name(panel.parentElement) + ": drawing uses only " + Math.round(width) + "px of its " + Math.round(column) + "px pinned column: repack with the current kit or remove a page rule stretching the column");
 		}
 	}
-	const drawingFix = (svg) => svg.parentElement.matches(".schematic") ? "place its parts along a wider row" : "lay it out wider than tall (direction LR, or parts grouped in subgraphs)";
+	const shorterFix = (svg) => layoutFix(svg.parentElement, ["place its parts along a wider row", "show fewer of its messages", "lay it out wider than tall (direction LR, or parts grouped in subgraphs)"]);
 	for (const panel of document.querySelectorAll(".scrolly > [data-stepper] > *")) {
 		const style = getComputedStyle(panel);
 		if (style.position !== "sticky" || style.overflowY === "visible" || !panel.clientHeight) continue;
@@ -205,7 +207,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 			const box = svg.getBoundingClientRect();
 			return box.top < top - 1 || box.bottom > top + panel.clientHeight + 1;
 		});
-		if (drawing) warnings.push(name(panel.parentElement.parentElement) + ": " + name(drawing.parentElement) + " is cut off vertically inside the " + panel.clientHeight + "px pin: " + drawingFix(drawing) + ", or split it if it cannot fit");
+		if (drawing) warnings.push(name(panel.parentElement.parentElement) + ": " + name(drawing.parentElement) + " is cut off vertically inside the " + panel.clientHeight + "px pin: " + shorterFix(drawing));
 	}
 	for (const panel of document.querySelectorAll(".beside > :nth-child(2)")) {
 		if (getComputedStyle(panel).position !== "sticky") continue;
@@ -216,7 +218,7 @@ export const PAGE_JS = (narrow: boolean) => `(() => {
 		});
 		if (!drawing) continue;
 		const box = drawing.getBoundingClientRect();
-		warnings.push(name(panel.parentElement) + ": its pinned drawing is " + Math.round(box.width) + "x" + Math.round(box.height) + " px, taller than wide and filling the " + Math.round(room) + " px window, so its section's first screen shows only part of it: " + drawingFix(drawing) + ", or split it if it cannot fit");
+		warnings.push(name(panel.parentElement) + ": its pinned drawing is " + Math.round(box.width) + "x" + Math.round(box.height) + " px, taller than wide and filling the " + Math.round(room) + " px window, so its section's first screen shows only part of it: " + shorterFix(drawing));
 	}
 	if (${narrow} && !document.querySelector('meta[name="viewport"]')) warnings.push('no <meta name="viewport" content="width=device-width, initial-scale=1">: phones lay the page out at desktop width and shrink it');
 	if (${narrow}) for (const svg of document.querySelectorAll("svg")) {

@@ -152,6 +152,10 @@ test("check flags a pinned drawing laid out taller than wide once per panel, wit
 			section("short", map("TB", 3)),
 			section("framed", framed),
 			section("circuit", circuit),
+			section(
+				"calls",
+				fence("mermaid", `sequenceDiagram\n${"\tclient->>server: ask\n".repeat(24)}`),
+			),
 		].join("\n")}`,
 	);
 	const output = dir.path("maps.html");
@@ -170,6 +174,8 @@ test("check flags a pinned drawing laid out taller than wide once per panel, wit
 	}
 	expect(warned("circuit")).toHaveLength(1);
 	expect(warned("circuit")[0]).toMatch(/: place its parts along a wider row, or split it/);
+	expect(warned("calls")).toHaveLength(1);
+	expect(warned("calls")[0]).toMatch(/: show fewer of its messages, or split it/);
 	expect(warned("wide")).toEqual([]);
 	expect(warned("short")).toEqual([]);
 }, 30_000);

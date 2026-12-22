@@ -221,6 +221,7 @@ ${beside(`<pre class="mermaid" id="sequence">${wideMermaid}</pre>`)}
 ${beside('<pre class="schematic" id="fitting">R1 nc nc 1k @0,0</pre>')}
 ${fullWidth(`<pre class="schematic" id="row">${Array.from({ length: 24 }, (_, n) => `R${n} n${n} n${n + 1} 1k ${n ? `a@R${n - 1}.b 40,0` : "@0,0"}`).join("\n")}\nP1 port n0 IN @-5,0\nP2 port n24 OUT a@R23.b 5,0</pre>`)}
 ${fullWidth(`<pre class="mermaid" id="chain">flowchart LR\n${Array.from({ length: 24 }, (_, n) => `  S${n}[Station number ${n}] --> S${n + 1}[Station number ${n + 1}]`).join("\n")}</pre>`)}
+${fullWidth(`<pre class="mermaid" id="calls">${wideMermaid}</pre>`)}
 <pre class="schematic" id="full-width">${wide}</pre>`;
 	const input = dir.write(
 		"tiny.html",
@@ -256,6 +257,10 @@ ${fullWidth(`<pre class="mermaid" id="chain">flowchart LR\n${Array.from({ length
 	);
 	expect(result.stdout).toMatch(
 		/scrolls sideways: div#row\.schematic .*: the \.beside has the full width already, so stack its stages vertically, or split it if it cannot fit\n/,
+	);
+	// A sequence diagram has one layout, so no direction or subgraph to try.
+	expect(result.stdout).toMatch(
+		/scrolls sideways: div#calls\.mermaid .*: the \.beside has the full width already, so give it fewer participants or shorter texts, or split it if it cannot fit\n/,
 	);
 	expect(result.stdout).not.toContain("div#fitting");
 	expect(result.stdout).not.toContain("div#full-width");
