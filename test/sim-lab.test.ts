@@ -220,3 +220,41 @@ test("a lab without time redraws and re-reads as a param or preset changes, with
 	});
 	expect(seen).toEqual({ opened: ["7", 7], slid: ["12", 12], preset: ["15", 15] });
 });
+
+test("a Sim's choice breaks the text of a cell wider than its place, with a one-line cell's room around it", async () => {
+	const page = await packedMdx(
+		dir,
+		"cells",
+		`import { Sim } from "kit";
+import { labDraw } from "./lab.tsx";
+
+# Cells
+
+<Sim id="pair" label="Two long cells before sliders that wrap" params={[{ id: "j", label: "J", choice: ["continuous conduction at 200 kHz", "discontinuous conduction at 50 kHz"] }, ...["a", "b", "c", "d", "e"].map((id) => ({ id, label: id, values: [0, 1] }))]} draw={labDraw} />
+
+<Sim id="tall" label="A cell longer than its figure" aspect={0.5} params={[{ id: "j", label: "J", choice: ["continuous conduction at a switching frequency of two hundred kilohertz", "off"] }]} draw={labDraw} />
+`,
+		{ "lab.tsx": LAB },
+	);
+	type Cell = { past: number; over: number; lines: number; room: number[] };
+	const read = (
+		id: string,
+		place: string,
+	) => `[...document.querySelectorAll("#${id} .seg span")].map((cell) => {
+		const box = cell.getBoundingClientRect();
+		const text = document.createRange();
+		text.selectNodeContents(cell);
+		const words = text.getBoundingClientRect();
+		return { past: box.right - cell.closest("${place}").getBoundingClientRect().right, over: words.right - box.right, lines: Math.round(words.height / 16), room: [words.top - box.top, box.bottom - words.bottom] };
+	})`;
+	const [pair, tall] = await inPage(page, (cdp) =>
+		cdp.evaluate<[Cell[], Cell[]]>(`[${read("pair", ".field")}, ${read("tall", ".sim")}]`),
+	);
+	const cells = [...pair, ...tall];
+	expect(cells.filter(({ past, over }) => past > 0.5 || over >= 0)).toEqual([]);
+	expect(pair.map(({ lines }) => lines)).toEqual([2, 2]);
+	const [broken, off] = tall;
+	expect(broken?.lines).toBeGreaterThan(1);
+	expect(off?.lines).toBe(1);
+	expect(broken?.room).toEqual(off?.room as number[]);
+}, 30_000);
