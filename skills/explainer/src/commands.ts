@@ -461,8 +461,8 @@ export const COMMANDS: Record<string, Command> = {
 		],
 		examples: ["unpack artifact.html", "unpack artifact.html -o plan"],
 		run: async ([input], flags) => {
-			if (!input || !existsSync(input)) {
-				return usage("unpack needs an existing packed file. Example: unpack artifact.html -o plan");
+			if (!input || !existsSync(input) || flags.get("-o")?.[0] === "") {
+				return usage("unpack needs an existing packed file, and -o a directory: see unpack --help");
 			}
 			const dir = flags.get("-o")?.[0] ?? `${basename(input, extname(input))}-source`;
 			try {

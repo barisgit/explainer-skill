@@ -259,6 +259,16 @@ describe("unpack reads what pack wrote, or says why not", () => {
 		expect(await refusal(dir.path("."), "-o", dir.path("none"))).toContain("EISDIR");
 	});
 
+	test("an empty -o is a usage error, and nothing is written where it was run", async () => {
+		const cwd = mkdtempSync(dir.path("empty-"));
+		const page = crafted(carrying({ "page.mdx": "# Hi\n" }));
+		const command = [process.execPath, join(SKILL_DIR, "cli.ts"), "unpack", page, "-o", ""];
+		const { exitCode, stderr } = Bun.spawnSync(command, { cwd });
+		expect(stderr.toString()).toContain("-o a directory");
+		expect(exitCode).toBe(2);
+		expect(readdirSync(cwd)).toEqual([]);
+	});
+
 	test("a page packed with another kit version unpacks, saying which", async () => {
 		const page = crafted(carrying({ "page.mdx": "# Hi\n" }, { kit: "0.1.0" }));
 		const into = join(mkdtempSync(dir.path("version-")), "source");
