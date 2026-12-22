@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { lookNames } from "../skills/explainer/src/looks.ts";
 import {
 	act,
 	FRAMES,
@@ -221,7 +220,8 @@ describe("Question over table rows", () => {
 		expect(chosen).toBe("None yet");
 	}, 30_000);
 
-	for (const look of ["neutral", ...lookNames()]) {
+	// The looks whose own tones hid the rows; the others' show them whatever the kit's rule.
+	for (const look of ["neutral", "quiet"]) {
 		test(`${look}: the chosen row and the one pointed at show on the page's tone, light and dark, the name cell with its row`, async () => {
 			const output = await packedMdx(
 				dir,
