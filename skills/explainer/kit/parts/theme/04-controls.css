@@ -379,7 +379,10 @@ legend {
 	cursor: not-allowed;
 }
 .toggle input:disabled {
-	opacity: var(--control-disabled);
+	border-color: var(--control-off);
+}
+.toggle input:disabled:checked {
+	background: var(--control-off);
 }
 .toggle:has(> input:disabled),
 .toggle input:disabled {

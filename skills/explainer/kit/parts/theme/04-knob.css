@@ -35,7 +35,7 @@ input[type="range"]:hover:not(:disabled) {
 	--_fill: color-mix(in oklab, var(--_rest) 86%, var(--ink));
 }
 input[type="range"]:disabled {
-	--_fill: color-mix(in oklab, var(--ink) 30%, var(--control-field));
+	--_fill: var(--control-off);
 	cursor: not-allowed;
 }
 @supports selector(input::-webkit-slider-runnable-track) or selector(input::-moz-range-track) {

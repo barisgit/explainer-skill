@@ -134,10 +134,12 @@
 	--control-shadow: none;
 	--control-shadow-selected: none;
 	--control-press-shift: 0px;
-	/* States: a veil of the control's own text colour on hover and press; the fade of one that cannot act now. */
+	/* States: a veil of the control's own text colour on hover and press; the fade of a button or field that cannot act now, and
+	   the grey a slider or toggle keeps its value in. */
 	--control-hover: 5%;
 	--control-press: 11%;
 	--control-disabled: 0.4;
+	--control-off: color-mix(in oklab, var(--ink) 30%, var(--control-field));
 	/* What a reader drags: a bar filled up to a puck in --control-field; a figure's knob is the same puck. --knob-tint, on a
 	   figure or a page, sets the fill. In the dark scheme the fill is --track-dark of the tint mixed into the tone under it
 	   (owner 2026-12-02: a full accent bar was loud on black); 72% keeps the filled part 3:1 on the bar for the accent and every

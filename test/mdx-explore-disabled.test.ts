@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
 import { act, FRAMES, inPage, load, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
+const LOOKS = new URL("../skills/explainer/kit/looks", import.meta.url).pathname;
 afterAll(dir.cleanup);
 
 /** A carrier's kind decides whether the modulation index and the envelope apply; as a client module, or run by pack. */
@@ -126,6 +128,39 @@ describe("a frame's disabled controls (#283)", () => {
 		},
 		60_000,
 	);
+
+	test("a toggle goes the slider's grey, checked or not, in every look and both schemes", async () => {
+		const looks = ["neutral", ...readdirSync(LOOKS).map((file) => file.replace(".css", ""))];
+		/** How the toggle's box differs from the grey of the slider's fill, per scheme: its edge, its fill when checked, its opacity. */
+		const box = `["light", "dark"].map((scheme) => {
+			document.documentElement.dataset.scheme = scheme;
+			const [slider, toggle] = ["m", "env"].map((id) => document.getElementById(id));
+			toggle.style.transition = "none";
+			const probe = slider.parentElement.appendChild(document.createElement("i"));
+			probe.style.background = getComputedStyle(slider).getPropertyValue("--_fill");
+			const grey = getComputedStyle(probe).backgroundColor;
+			const { borderTopColor: edge, backgroundColor: fill, opacity } = getComputedStyle(toggle);
+			toggle.checked = false;
+			const off = getComputedStyle(toggle).borderTopColor;
+			toggle.checked = true;
+			return [edge, fill, off].map((colour) => colour === grey ? "grey" : colour).concat(opacity).join(" ");
+		})`;
+		for (const look of looks) {
+			const output = await packedMdx(
+				dir,
+				`grey-${look}`,
+				`${look === "neutral" ? "" : `---\nlook: ${look}\n---\n\n`}import { Explore } from "kit";
+
+# Grey
+
+<Explore label="Signal" controls={[{ id: "kind", label: "Kind", choice: ["AM", "DSB"], value: "DSB" }, { id: "m", label: "Index", range: [0, 1, 0.1], value: 0.5 }, { id: "env", label: "Envelope", toggle: true, value: true }]}
+	frame={(kind, m, env) => ({ readout: \`\${kind} \${m} \${env}\`, disabled: kind === "AM" ? [] : ["m", "env"] })} />
+`,
+			);
+			const seen = await inPage(output, (cdp) => cdp.evaluate(box));
+			expect([look, seen]).toEqual([look, Array(2).fill("grey grey grey 1")]);
+		}
+	}, 60_000);
 
 	test("the starting frame's are disabled in the file, and check --do set: says a reader cannot move one", async () => {
 		const output = await packedMdx(
