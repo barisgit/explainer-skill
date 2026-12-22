@@ -1706,12 +1706,12 @@ figure:not([class]) > img {
 	margin-inline: auto;
 }
 /* A Choice (the speeds too) is as wide as its cells, not as a slider's column. Up to five fields stand on one line, centred by
-   what shows, the sliders sharing alike what the Choice leaves; more stand in five equal columns, the last Choice running on over
-   the empty ones. */
+   what shows, the sliders sharing alike what the Choice leaves, or with a Choice too long for that under them; more stand in
+   five equal columns, a Choice of three cells or more over two of them and the last one running on over the empty ones. */
 @container (min-width: 62rem) {
 	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg) {
 		display: flex;
-		flex-wrap: nowrap;
+		flex-wrap: wrap;
 		max-inline-size: none;
 	}
 	.sim > .controls > .field:has(> input[type="range"]) {
@@ -1719,13 +1719,18 @@ figure:not([class]) > img {
 		max-inline-size: 24rem;
 	}
 	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg):has(> :nth-child(6)) {
-		flex-wrap: wrap;
+		--_column: calc((100% - 4 * var(--_gap)) / 5);
 		justify-content: start;
 	}
 	.sim
 		> .controls:has(> .field > input[type="range"]):has(> :nth-child(6))
 		> .field:not(:last-child:has(> .seg)) {
-		flex: 0 0 calc((100% - 4 * var(--_gap)) / 5);
+		flex: 0 0 var(--_column);
+	}
+	.sim
+		> .controls:has(> .field > input[type="range"]):has(> :nth-child(6))
+		> .field:not(:last-child):has(> .seg > :nth-child(3)) {
+		flex-basis: calc(2 * var(--_column) + var(--_gap));
 	}
 }
 @media print {
@@ -9652,7 +9657,7 @@ window.ViewsFolds = (kitText) => {
     return button;
   }
   function toolbarBefore(fold, section) {
-    return [...section.querySelectorAll(".toolbar")].find((bar) => bar.closest("section") === section && Boolean(bar.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING));
+    return [...section.querySelectorAll(".toolbar")].find((bar) => bar.closest("section") === section && !bar.closest("[data-records]") && Boolean(bar.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING));
   }
   function place(button, fold, section) {
     const toolbar = toolbarBefore(fold, section);
@@ -10057,11 +10062,10 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
       const own = revisited();
       history.replaceState(history.state, "", hash ? `#${hash}` : location.pathname + location.search);
       const last = steps.at(-1);
-      if (!last) {
-        overviewHash = locationHash();
-      }
       if (last) {
         steps = [...steps.slice(0, -1), atHere(last)];
+      } else {
+        overviewHash = locationHash();
       }
       if (own) {
         try {
@@ -10071,6 +10075,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
         } catch {}
       }
     },
+    overview: () => overviewHash,
     savedHash() {
       const last = revisited() ? savedTrail()?.at(-1) : undefined;
       return last ? last.at ?? hrefFor(last.hash) : null;
@@ -10475,7 +10480,7 @@ window.ViewsRail = (nav, toggle) => {
     }
     const id = anchorOf(el);
     const block = shown.view ? null : stateHolder(shown);
-    return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "");
+    return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "") || (shown.view ? nav.overview() : here);
   }
   function push(hash) {
     const oldURL = location.href;
