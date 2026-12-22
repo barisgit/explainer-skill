@@ -26,6 +26,7 @@ import {
 import { holdsLayout } from "./layouts.ts";
 import { holdsMath } from "./math.ts";
 import { nameFromHeadings, recordHeadingProblems } from "./question-heading.ts";
+import { recordTexts } from "./record-text.ts";
 
 /** Island markers, and the element a rendered View is wrapped in (VIEW_MARKER in kit/components/view.tsx) so pack can move it. */
 const VIEW = /<!--island:\d+-->|<!--\/island-->|<explainer-view>|<\/explainer-view>/g;
@@ -72,6 +73,9 @@ const escapeHtml = (text: string) =>
 	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 /** JSON for an inline script: `<` escaped, so no `</script>` or `<!--` can occur in it. */
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+/** Data a script of the page reads. */
+const dataScript = (id: string, value: unknown) =>
+	`<script type="application/json" id="${id}">${scriptJson(value)}</script>`;
 
 /**
  * Questions that would mix up the reader's answers: one option name in two questions (data-reply or self-check fieldsets),
@@ -367,6 +371,7 @@ export async function mdxPage(
 	}
 	const html = await drawDiagrams(named.html);
 	const islands = prerendered.islands;
+	const records = filledRecords(islands);
 	// The client modules the islands are from, and those whose exported functions their props hold.
 	const modules = [
 		...new Set(
@@ -412,11 +417,8 @@ export async function mdxPage(
 		"</head>",
 		"<body>",
 		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${hoistViews(html, shownPath(path))}</main>`,
-		...(islands.length
-			? [
-					`<script type="application/json" id="explainer-islands">${scriptJson(islandData(islands, modules))}</script>`,
-				]
-			: []),
+		...(islands.length ? [dataScript("explainer-islands", islandData(islands, modules))] : []),
+		...(records.length ? [dataScript("explainer-search", recordTexts(records))] : []),
 		...(page.front.labels
 			? [`<script>var kitLabels = ${scriptJson(page.front.labels)};</script>`]
 			: []),
@@ -429,7 +431,7 @@ export async function mdxPage(
 	];
 	return {
 		html: shell.join("\n"),
-		records: filledRecords(islands),
+		records,
 		reads: [...prerendered.reads, ...page.reads, ...lookRead(page.front)],
 		warnings: [...frontmatterWarnings(page.front), ...page.warnings, ...prerendered.warnings],
 	};

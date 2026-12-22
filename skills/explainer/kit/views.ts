@@ -418,37 +418,66 @@
 		return shown.view ? null : OVERVIEW;
 	}
 
-	/** The hash that shows `el`: its static view's route; on the overview its own id, else its section's, unless a view has that name. */
+	/** The id an element of the overview is found by: its own, else its section's; "" when there is none or a view has that name. */
+	function anchorOf(el: Element) {
+		const id = (el.id || el.closest("section[id]")?.id || "").replace(/[%?#]/g, encodeURIComponent);
+		return claim(canonical(id)).view ? "" : id;
+	}
+
+	/**
+	 * The hash that shows `el`: its static view's route, or its anchor on the overview, else its chapter's. The hash stays, with
+	 * the state it holds, when `el` is in the open view or in the block that state is of; and where `el` has no anchor, since no
+	 * other hash would put the block back as it opened.
+	 */
 	function hashFor(el: Element) {
+		const here = canonical(location.hash.slice(1));
 		const view = el.closest<HTMLElement>("[data-view]");
 		if (view) {
-			return viewHash(view);
+			return view === shown.view ? here : viewHash(view);
 		}
-		const named = el.id ? el : el.closest("section[id]");
-		const id = (named?.id ?? "").replace(/[%?#]/g, encodeURIComponent);
-		return claim(canonical(id)).view
-			? (el.closest<HTMLElement>(CHAPTERS)?.dataset.chapterRoute ?? "")
-			: id;
+		const id = anchorOf(el);
+		const block = shown.view ? null : stateHolder(shown);
+		return block && (!id || block.contains(el)) ? here : id || overviewHash(el, "");
+	}
+
+	/**
+	 * Makes the route of `hash` a new history entry and draws it. Written rather than followed, so the page never shows the
+	 * hash's own place first; Back still has an entry to return to.
+	 */
+	function push(hash: string) {
+		const oldURL = location.href;
+		// The whole address, since a page shown in a srcdoc frame reads a relative one against its parent's.
+		const page = oldURL.split("#", 1)[0];
+		history.pushState(null, "", hash ? `${page}#${hash}` : page);
+		if (location.href === oldURL) {
+			show();
+		} else {
+			dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: location.href }));
+		}
 	}
 
 	window.Views = {
-		titles: nav.titles,
+		names() {
+			const titles = nav.titles();
+			return (hash) => {
+				const route = key(hash);
+				const [name = "", ...param] = route.split("/");
+				return [...(titles.get(route) ?? []), param.join("/") || name];
+			};
+		},
 		go(to) {
-			const hash = canonical(typeof to === "string" ? to : hashFor(to));
-			const changed = hash !== canonical(location.hash.slice(1));
-			// Written rather than followed, so the page never shows the hash's own place first; Back still has an entry to return to.
-			// The whole address, since a page shown in a srcdoc frame reads a relative one against its parent's.
-			const page = location.href.split("#", 1)[0];
-			history.pushState(null, "", hash ? `${page}#${hash}` : page);
-			if (changed) {
-				dispatchEvent(new HashChangeEvent("hashchange"));
-			} else {
-				show();
+			if (to instanceof Element && !to.isConnected) {
+				return;
 			}
-			if (to instanceof Element) {
-				goTo(to);
+			const hash = canonical(typeof to === "string" ? to : hashFor(to));
+			// The view already open keeps the state its hash holds, and starts at its top again.
+			const open = typeof to === "string" && sameRoute(claim(hash), shown) ? shown.view : undefined;
+			push(open ? canonical(location.hash.slice(1)) : hash);
+			if (open) {
+				openView(open, undefined);
 			}
 		},
+		show: goTo,
 		record(el) {
 			const at = routeOf(el);
 			return at?.view?.hasAttribute("data-fill") ? at.param : null;

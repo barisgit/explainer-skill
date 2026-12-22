@@ -12,6 +12,7 @@ const page = (front: string) => `---
 ${front}
 ---
 import { Question, Recall, Records, Stepper, Term, View } from "kit";
+import "./page.css";
 import { Station } from "./station.tsx";
 import stations from "./stations.json";
 
@@ -22,6 +23,14 @@ export const stationList = {
 	columns: ["name", "id"],
 	link: "station",
 };
+export const spares = {
+	data: [{ id: "a", part: "Coupling", shelf: "Top" }, { id: "b", part: "Impeller", shelf: "Low" }],
+	idField: "id",
+	fields: { id: { label: "Id", kind: "text" }, part: { label: "Part", kind: "text" }, shelf: { label: "Shelf", kind: "text" } },
+	columns: ["part"],
+	groupBy: ["shelf"],
+	views: ["tree", "table"],
+};
 
 # Pump station handover
 
@@ -31,7 +40,7 @@ The lede names the shift.
 
 The duty pump runs first. [Motor](#motor)
 
-${WORDS}
+${WORDS} Pelican.
 
 ### Seals
 
@@ -51,6 +60,12 @@ Order the ceramic bearing a week ahead.
 
 <button type="button">Hidden control label</button>
 
+<p className="only-print">A quokka on paper.</p>
+
+\`\`\`text
+${"one long line ".repeat(30)}sandpiper
+\`\`\`
+
 ${WORDS}
 
 <h2 data-nav="Power">Where the current comes from</h2>
@@ -59,7 +74,7 @@ ${WORDS}
 
 \`\`\`mermaid
 flowchart LR
-  grid[Grid feed] --> breaker[Main breaker] --> drive[Frequency drive] --> pump[Duty pump] --> main[Rising main] --> tower[Water tower]
+  grid[Grid feed] -->|by cable| breaker[Main breaker] --> drive[Frequency drive] --> pump[Duty pump] --> main[Rising main] --> tower[Water tower]
 \`\`\`
 
 | Cable | Rating |
@@ -70,7 +85,7 @@ flowchart LR
 <Question name="trip" legend="What trips first?" options={["Fuse", "Relay"]} answer="Relay">The thermal explanation stays hidden.</Question>
 
 <Stepper captions={["Close the isolator.", "Check the phase rotation."]}>
-<p data-step="1">One</p><p data-step="2">Two</p>
+<p data-step="1">One</p><p data-step="2">A tachometer</p><p>Three</p>
 </Stepper>
 
 ${WORDS}
@@ -94,29 +109,40 @@ Insulation reads 200 megohms.
 
 </details>
 
+<Records id="spares" {...spares} />
+
 ${WORDS}
 
 </View>
 
 <View name="station" records={stations} render={Station} back="Handover" />
 `;
+const PHOTO = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
 const FILES = {
+	"page.css": "@media screen { .only-print { display: none } }",
 	"stations.json": JSON.stringify([
-		{ id: "n1", name: "North well", remarks: "The hatch sticks in frost." },
-		{ id: "s2", name: "South well", remarks: "Bring the long ladder." },
+		{ id: "n1", name: "North well", remarks: "The hatch sticks in frost.", photo: PHOTO },
+		{ id: "s2", name: "South well", remarks: "Bring the long ladder.", photo: PHOTO },
 	]),
 	"station.tsx": `"use client";
-export function Station({ record }: { record: { name: string; remarks: string } }) {
-	return <><h1>{record.name}</h1><div style="block-size: 2000px" /><p>{record.remarks}</p></>;
+import { Question } from "kit";
+interface Props {
+	record: { id: string; name: string; remarks: string; photo: string };
+}
+export function Station({ record: { id, name, remarks, photo } }: Props) {
+	return <>
+		<h1>{name}</h1><img src={photo} alt="" />
+		<Question name={\`valve-\${id}\`} legend="Which valve first?" options={["Inlet", "Outlet"]} answer="Outlet">The upstream explanation.</Question>
+		<div style="block-size: 2000px" />
+		<details><summary>Remarks</summary><p>{remarks}</p></details>
+	</>;
 }
 `,
 };
-/** Signs a reader types otherwise than the page prints them. */
-const NAMES = `---
-navigation: sidebar
----
+/** Names and signs a reader types otherwise than the page prints them. */
+const NAMES = `import { View } from "kit";
 
-# Lock at $\\frac{H_1+H_2}{2}$ m[^1]
+# Lock[^1]
 
 The pump doesn’t start, a “cold” one at −5 V.
 
@@ -124,7 +150,33 @@ The CO₂ ﬁnal over 40 m², Straße, Łódź, Đakovo.
 
 ${"巡检记录".repeat(60)}轴承温度${"通知工程师".repeat(60)}
 
+[North](#unit/north), [South](#unit/south), [A shape](#shape/a%3Fb), [Gearbox](#drive)
+
 [^1]: The mean of two levels.
+
+<View name="unit" param="north">
+
+# Data sheet
+
+</View>
+
+<View name="unit" param="south">
+
+# Data sheet
+
+</View>
+
+<View name="shape" param="a?b">
+
+A narwhal.
+
+</View>
+
+<View name="drive">
+
+# Drive
+
+</View>
 `;
 const packed = new Map<string, Promise<string>>();
 /** The page, packed once per navigation. */
@@ -170,13 +222,15 @@ const search = (cdp: Cdp, query: string) =>
 /** What the list marks in the texts found. */
 const FOUND = `[...${DIALOG}.querySelectorAll(".search-text mark")].map((mark) => mark.textContent)`;
 
-/** What the page marks, and whether the first of it is in the window, clear of the reader bar. */
+/** What the page marks, and whether the first of it is in the window, clear of the reader bar and not faded as a later step is. */
 const MARKED = `(() => {
 	const ranges = [...(CSS.highlights.get("explainer-search") ?? [])];
 	const box = ranges[0]?.getBoundingClientRect();
 	const bar = document.querySelector(".reader-bar");
 	const under = getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().bottom : 0;
-	return { words: ranges.map(String), seen: Boolean(box?.height && box.top >= under && box.bottom <= innerHeight) };
+	const seen = box?.height && box.top >= under && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+	const part = ranges[0]?.startContainer.parentElement.closest("[data-step]");
+	return { words: ranges.map(String), seen: Boolean(seen && (!part || getComputedStyle(part).opacity === "1")) };
 })()`;
 
 test("search comes with a rail, tabs or Views, and no other page carries a byte of it", async () => {
@@ -202,9 +256,7 @@ describe("what it finds", () => {
 			expect(await search(cdp, "megohms")).toEqual([
 				"Motor > Winding > Insulation reads 200 megohms.",
 			]);
-			expect(await search(cdp, "ladder")).toEqual([
-				"South well > s2 · South well · Bring the long ladder.",
-			]);
+			expect(await search(cdp, "ladder")).toEqual(["South well > Bring the long ladder."]);
 			expect(await search(cdp, "rotation")).toEqual(["Power > Check the phase rotation."]);
 			expect(await search(cdp, "packing")).toEqual(["Pumps > Seals > The packing around a shaft."]);
 			// A diagram's node, not again from its copy for phones.
@@ -267,7 +319,18 @@ describe("what it finds", () => {
 		});
 	}, 30_000);
 
-	test("not controls, navigation, answers, or what only screen readers get", async () => {
+	test("a view by every link to it, and two views of one heading apart", async () => {
+		await inPage(await packedMdx(dir, "names", NAMES), async (cdp) => {
+			expect(await search(cdp, "narwhal")).toEqual(["A shape > A narwhal."]);
+			expect((await search(cdp, "gearbox"))[0]).toBe("Drive > Drive");
+			expect(await search(cdp, "data sheet")).toEqual([
+				"Data sheet (North) > Data sheet (North)",
+				"Data sheet (South) > Data sheet (South)",
+			]);
+		});
+	}, 30_000);
+
+	test("not controls, navigation, answers, a record's raw values, or what the page hides or gives only to screen readers", async () => {
 		await inPage(await handover("tabs"), async (cdp) => {
 			for (const query of [
 				"hidden control",
@@ -276,6 +339,9 @@ describe("what it finds", () => {
 				"Wrong",
 				"Notes",
 				"Scrubber",
+				"quokka",
+				"upstream explanation",
+				"R0lGOD",
 			]) {
 				expect([query, await search(cdp, query)]).toEqual([query, []]);
 			}
@@ -309,11 +375,15 @@ describe("going to a result", () => {
 	const PLACES: Place[] = [
 		{ query: "ceramic bearing", words: ["ceramic", "bearing"], shows: "Pumps", focus: "P" },
 		{ query: "breaker", words: ["breaker"], shows: "Power", focus: "DIV" },
+		{ query: "by cable", words: ["by", "cable"], shows: "Power", focus: "DIV" },
 		{ query: "cakovec", words: ["Čakovec"], shows: "Power", focus: "TR" },
+		{ query: "pelican", words: ["Pelican"], shows: "Pumps", focus: "P" },
+		{ query: "sandpiper", words: ["sandpiper"], shows: "Pumps", focus: "SPAN" },
+		{ query: "tachometer", words: ["tachometer"], shows: "Power", focus: "P" },
 		{ query: "phase rotation", words: ["phase", "rotation"], shows: "Power", focus: "LI" },
 		{ query: "packing", words: ["packing"], shows: "Pumps", focus: "SPAN" },
 		{ query: "megohms", words: ["megohms"], shows: "Motor", focus: "P" },
-		{ query: "ladder", words: ["ladder"], shows: "South well" },
+		{ query: "ladder", words: ["ladder"], shows: "South well", focus: "P" },
 	];
 	for (const [navigation, width] of [
 		["tabs", 1440],
@@ -354,6 +424,44 @@ describe("going to a result", () => {
 			expect(await cdp.evaluate("location.hash")).toBe("#pumps");
 			await act(cdp, "history.back()", "0");
 			expect(await until(cdp, `location.hash === "" && scrollY === 300`)).toBe(true);
+		});
+	}, 30_000);
+
+	test("the open view keeps the state the reader set, and its own name leads to its top", async () => {
+		await inPage(await handover("tabs"), async (cdp) => {
+			const hash = "#motor?spares?view=table";
+			await act(cdp, `location.hash = "${hash}"`, "0");
+			expect(await until(cdp, `document.querySelector("#spares tbody tr")`)).toBe(true);
+			await search(cdp, "coupling");
+			await press(cdp, "Enter");
+			expect(await until(cdp, `${MARKED}.seen`)).toBe(true);
+			const now = `[location.hash, document.activeElement.tagName]`;
+			expect(await cdp.evaluate(now)).toEqual([hash, "TR"]);
+			await search(cdp, "motor");
+			await press(cdp, "Enter");
+			expect(await until(cdp, "scrollY === 0")).toBe(true);
+			expect(await cdp.evaluate(now)).toEqual([hash, "H1"]);
+			// The page's own listeners get the event a followed link gives.
+			await cdp.evaluate(
+				`addEventListener("hashchange", (e) => { window.went = [e.oldURL, e.newURL].map((url) => new URL(url).hash); })`,
+			);
+			await search(cdp, "south well");
+			await press(cdp, "Enter");
+			expect(await until(cdp, `document.activeElement.textContent === "South well"`)).toBe(true);
+			expect(await cdp.evaluate("[scrollY, ...went]")).toEqual([0, hash, "#station/s2"]);
+		});
+	}, 30_000);
+
+	test("a text a component has drawn anew since is gone to where it now is", async () => {
+		await inPage(await handover("tabs"), async (cdp) => {
+			await act(cdp, `location.hash = "power"`, "0");
+			await search(cdp, "runs first");
+			await cdp.evaluate(
+				`(() => { const p = [...document.querySelectorAll("p")].find((el) => el.textContent.startsWith("The duty")); p.replaceWith(p.cloneNode(true)); })()`,
+			);
+			await press(cdp, "Enter");
+			expect(await until(cdp, `${MARKED}.seen`)).toBe(true);
+			expect(await cdp.evaluate("location.hash")).toBe("#pumps");
 		});
 	}, 30_000);
 });

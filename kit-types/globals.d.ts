@@ -334,10 +334,12 @@ declare var Steps: {
 	reveal(el: Element): void;
 };
 declare var Views: {
-	/** The names the page's links give the views of one name, by route ("item/a", decoded). */
-	titles(name: string): Map<string, string>;
-	/** Opens what a search result names, an element or a hash, as following a link would: a new history entry, the folds around it open. */
+	/** Reads the page's links and returns the names the view of a hash goes by: the text of the links to it, if any, and its param (its name without one). */
+	names(): (hash: string) => string[];
+	/** Opens the view of a hash at its top, or the view or chapter an element is in, as a new history entry; the open view keeps its state. */
 	go(to: Element | string): void;
+	/** Opens what hides an element of the open part, brings it, or the words `find` gives in it once open, into sight, and focuses it. */
+	show(el: Element, find?: () => Range | undefined): void;
 	/** The id of the currently drawn filled record containing `el`, or null outside it. */
 	record(el: Element): string | null;
 	on(name: string, fn: ViewHandler): void;
@@ -405,7 +407,8 @@ declare var ViewsNav: (options: {
 	kitText: KitText<"overview" | "contents" | "breadcrumb">;
 }) => {
 	revisited(): boolean;
-	titles(name: string): Map<string, string>;
+	/** The names the page's links give the views, by route ("item/a", decoded). */
+	titles(): Map<string, string[]>;
 	returnsHome(link: Element | null): boolean;
 	savedHash(): string | null;
 	replace(hash: string): void;
@@ -419,27 +422,47 @@ declare var ViewsPlace: {
 };
 declare var ViewsFolds: (kitText: KitText<"expandAll" | "collapseAll">) => () => void;
 /** A block of the page's text (a paragraph, a table row, a diagram's node) and the text nodes it is made of, each with its offset. */
-interface SearchBlock {
-	el: Element;
+interface SearchBlock<Block = Element, Node = Text> {
+	el: Block;
 	text: string;
-	nodes: [Text, number][];
+	nodes: [Node, number][];
+}
+/** A piece of text on its way into a block: the block and the cell of it the piece is in, and whether a break stands before it. */
+interface SearchPiece<Block, Node> {
+	el: Block;
+	cell: unknown;
+	apart: boolean;
+	text: string;
+	node: Node;
+}
+/** A chapter or view results are listed under, and the other names it goes by: the text of a link to it and its param. */
+interface SearchPlace {
+	name: string;
+	others: string[];
 }
 /** Something search finds: where choosing it goes, and what the list shows of it. */
 interface SearchEntry {
-	/** The element to go to, or the hash of a view. */
+	/** The block the words are in, or the hash of the view they are in: for its heading, and for a record the browser has yet to draw. */
 	to: Element | string;
-	/** The block the words are in; none for a record the browser draws only when its view opens. */
-	el?: Element;
-	/** The chapter or view it is in, and the heading over it there ("" when that is the chapter's or view's own). */
-	place: string;
+	place: SearchPlace;
+	/** The heading over it in its place, "" when that is the place's own. */
 	section: string;
 	text: string;
-	/** Set on a heading: the other name of a chapter or view (its navigation or link text), "" for a heading inside one. */
+	/** Set on a heading: every name of the place it heads, "" for a heading inside one. */
 	name?: string;
 }
 declare var SearchText: {
 	/** Text as it is compared: lower case, without diacritics, its spaces single. */
 	fold(text: string): string;
+	/** One line, as the list shows it: spaces single, none at the ends. */
+	clean(text: string | null | undefined): string;
+	/** What in a page is not its text, what makes a block (PART before BLOCKS) and what stands apart in one, as selectors HTMLRewriter reads too. */
+	SKIP: string;
+	BLOCKS: string;
+	PART: string;
+	CELLS: string;
+	/** Joins pieces of text, in the order of the page, into their blocks. */
+	join<Block, Node>(pieces: Iterable<SearchPiece<Block, Node>>): SearchBlock<Block, Node>[];
 	blocks(root: Element): SearchBlock[];
 	spots(text: string, words: string[]): [number, number][];
 	ranges(block: SearchBlock, words: string[]): Range[];

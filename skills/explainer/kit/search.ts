@@ -1,12 +1,12 @@
 /* search: finds words anywhere in a page with a contents rail, tabs or Views, where the browser's find misses other tabs and other
    views, and in some browsers closed folds. pack includes it for such a page; there is nothing to write. Cmd+K or Ctrl+K, or
    Search in the reader bar, opens it. Every word typed must be found, in any order, in a text or the headings over it, whatever its case, diacritics
-   and typographic signs; headings and view names come first. Choosing a result goes there as a link would (Back returns), opens the folds around it and
-   marks the words until the reader's next click or key.
+   and typographic signs; headings and view names come first. Choosing a result goes there as a link would (Back returns), opens
+   the folds and goes to the step it is in, and marks the words until the reader's next click or key.
    The page has the first say on the key: a handler of its own that calls preventDefault() or stops the event keeps it, and so
    does a text field the reader is typing in.
-   Left out: answers to questions, the texts of Charts, Plots and controls, and rows a Records filter or view does not draw. A View
-   filled from records is searched by the records' own values, not by what its render adds. */
+   Left out: answers to questions, the texts of Charts, Plots and controls, what the page's CSS hides, and rows a Records filter or
+   view does not draw. A View filled from records is searched by what its render draws of each. */
 {
 	const LABELS = {
 		search: "Search",
@@ -22,7 +22,7 @@
 	const BEFORE = 40;
 	const EXCERPT = 180;
 	const LIST = "explainer-search-list";
-	const { fold, blocks, spots, ranges, entries } = window.SearchText;
+	const { fold, clean, blocks, spots, ranges, entries } = window.SearchText;
 
 	const make = <K extends keyof HTMLElementTagNameMap>(
 		tag: K,
@@ -60,7 +60,7 @@
 	dialog.append(bar, status, results);
 	document.body.append(dialog);
 
-	/** An entry with its texts folded: its own (with the other name it goes by), and the headings over it. */
+	/** An entry with its texts folded: its own (with the names its place goes by, on that place's heading), and the headings over it. */
 	interface Indexed extends SearchEntry {
 		own: string;
 		over: string;
@@ -78,13 +78,10 @@
 			const missing = words.filter((word) => !own.includes(word));
 			return missing.length < words.length && missing.every((word) => over.includes(word));
 		});
-		const named = hits.filter((hit) => hit.name !== undefined);
-		// A record whose name matches is one result, not another for the same name in its data.
-		const opened = new Set(named.map((hit) => hit.to).filter((to) => typeof to === "string"));
-		const rest = hits.filter(
-			(hit) => hit.name === undefined && !(typeof hit.to === "string" && opened.has(hit.to)),
-		);
-		return [...named, ...rest];
+		return [
+			...hits.filter((hit) => hit.name !== undefined),
+			...hits.filter((hit) => hit.name === undefined),
+		];
 	}
 
 	/** `full` with the words marked. */
@@ -140,15 +137,15 @@
 
 	/** The results under the chapter or view they are in. One whose own heading matched needs no other. */
 	function groups(found: SearchEntry[]) {
-		const places = new Map<string, SearchEntry[]>();
+		const places = new Map<SearchPlace, SearchEntry[]>();
 		for (const entry of found) {
 			places.set(entry.place, [...(places.get(entry.place) ?? []), entry]);
 		}
 		return [...places].map(([place, inside], n) => {
-			const group = make("div", "search-group", { role: "group", "aria-label": place });
+			const group = make("div", "search-group", { role: "group", "aria-label": place.name });
 			if (!inside[0]?.name) {
 				const name = make("p", "search-place", { id: `${LIST}-place-${n}`, "aria-hidden": "true" });
-				name.append(...marked(place));
+				name.append(...marked(place.name));
 				group.append(name);
 			}
 			for (const entry of inside) {
@@ -209,7 +206,7 @@
 		index = entries().map((entry) => ({
 			...entry,
 			own: fold(`${entry.text} ${entry.name ?? ""}`),
-			over: fold(`${entry.place} ${entry.section}`),
+			over: fold(`${entry.place.name} ${entry.section}`),
 		}));
 		for (const el of [dialog, input, list]) {
 			el.setAttribute("aria-label", text("search"));
@@ -225,16 +222,32 @@
 
 	/* ---- The place a result names ---- */
 
-	/** The element to find words in: a diagram has a copy of its nodes for narrow screens, and one of the two shows. */
-	function drawnCopy(el: Element) {
-		if (el.getClientRects().length || !(el instanceof SVGElement)) {
-			return el;
+	/** The block of `root` with this text, the `n`th of those that have it, else the one that holds the most of the words. */
+	function blockWith(root: Element | null, text: string, n: number) {
+		const held = (block: SearchBlock) => {
+			const own = fold(block.text);
+			return words.filter((word) => own.includes(word)).length;
+		};
+		const all = root ? blocks(root) : [];
+		return (
+			all.filter((block) => clean(block.text) === text)[n] ??
+			all.filter(held).sort((a, b) => held(b) - held(a))[0]
+		);
+	}
+
+	/** The block `el` is as the page shows it: a diagram has a second copy for narrow screens, and one of the two shows. */
+	function shownBlock(el: Element) {
+		const own = blocks(el.closest("svg") ?? el);
+		const block = own.find((other) => other.el === el);
+		const copy = [...(el.closest("svg")?.parentElement?.children ?? [])].find(
+			(svg) => svg.matches("svg") && svg.getClientRects().length > 0,
+		);
+		if (!block || !copy || copy.contains(el)) {
+			return block;
 		}
-		const ref = CSS.escape(el.getAttribute("data-ref") ?? "");
-		const copies = el
-			.closest("svg")
-			?.parentElement?.querySelectorAll(`:scope > svg g[data-ref="${ref}"]`);
-		return [...(copies ?? [])].find((copy) => copy.getClientRects().length > 0) ?? el;
+		const text = clean(block.text);
+		const alike = own.filter((other) => clean(other.text) === text);
+		return blockWith(copy, text, alike.indexOf(block));
 	}
 
 	let unmark = () => {};
@@ -259,40 +272,48 @@
 		}
 	}
 
-	/** Puts the reading position at `el`, for the keyboard and screen readers. */
-	function focusOn(el: Element) {
-		const at = el instanceof HTMLElement ? el : el.closest("svg")?.parentElement;
-		if (at && at.tabIndex < 0 && !at.hasAttribute("tabindex")) {
-			at.tabIndex = -1;
-			at.addEventListener("blur", () => at.removeAttribute("tabindex"), { once: true });
-		}
-		at?.focus({ preventScroll: true });
-	}
+	/** The words of `block` that show. */
+	const inSight = (block: SearchBlock | undefined) =>
+		block ? ranges(block, words).filter((range) => range.getClientRects().length) : [];
 
-	/** The blocks of the open view that hold the most of the words first: where a record's data was found in what is drawn of it. */
-	function inView() {
+	/** The entry as the page is now: a component may have drawn its text anew while the list was open. */
+	const current = (entry: SearchEntry) =>
+		typeof entry.to === "string" || entry.to.isConnected
+			? entry
+			: entries().find(({ place, text }) => place.name === entry.place.name && text === entry.text);
+
+	/** Where the text of an entry of the open view stands: of a record, in what the browser drew of it. */
+	function inView(entry: SearchEntry) {
+		const alike: SearchEntry[] = index.filter(
+			({ to, text }) => to === entry.to && text === entry.text,
+		);
 		const view = document.querySelector("[data-view].active");
-		const held = (block: SearchBlock) => {
-			const own = fold(block.text);
-			return words.filter((word) => own.includes(word)).length;
-		};
-		return view ? blocks(view).sort((a, b) => held(b) - held(a)) : [];
+		return blockWith(view, entry.text, alike.indexOf(entry))?.el;
 	}
 
-	function choose({ to, el }: SearchEntry) {
+	function choose(chosen: SearchEntry) {
+		const entry = current(chosen);
+		if (!entry) {
+			dialog.close();
+			return;
+		}
 		origin = null;
 		dialog.close();
 		unmark();
-		// A diagram is scrolled to whole, then to its node.
-		window.Views?.go(to instanceof SVGElement ? (to.closest("svg")?.parentElement ?? to) : to);
-		const at = el && drawnCopy(el);
-		const found = (at ? blocks(at).filter((block) => block.el === at) : inView()).flatMap((block) =>
-			ranges(block, words),
-		);
-		if (at && typeof to !== "string") {
-			focusOn(at);
+		const { to, name } = entry;
+		Views.go(to);
+		const el = typeof to === "string" ? inView(entry) : to;
+		let found: Range[] = [];
+		const find = () => {
+			found = el ? inSight(shownBlock(el)) : [];
+			return found[0];
+		};
+		// A view chosen by its name has opened at its top.
+		if (!el || (typeof to === "string" && name)) {
+			find();
+		} else {
+			Views.show(el, find);
 		}
-		found[0]?.startContainer.parentElement?.scrollIntoView({ block: "nearest", inline: "nearest" });
 		mark(found);
 	}
 

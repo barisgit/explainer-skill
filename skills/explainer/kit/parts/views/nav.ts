@@ -30,8 +30,8 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		list?: string[];
 		at?: string;
 	}
-	/** Link text by hash, for the hashes whose text names only them. */
-	type Labels = Map<string, string>;
+	/** Link texts by hash, first link first, for the hashes whose text names only them. */
+	type Labels = Map<string, string[]>;
 
 	const STATE_KEY = "viewTrail";
 	/** The location hash the trail was saved for: a fragment navigation copies the state into its new entry, where it is not yet its own. */
@@ -79,13 +79,12 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 
 	/* ---- Siblings and labels ---- */
 
-	/** The page's own links to views of one name, in document order, inside `scope`. */
-	function linksTo(name: string, scope: ParentNode = document) {
-		const selector = `a[href^=${JSON.stringify(`#${name}/`)}]`;
-		return [...scope.querySelectorAll<HTMLAnchorElement>(selector)].filter(
+	/** The page's own links whose hash starts with `start`, in document order, inside `scope`; linksTo: those to views of one name. */
+	const links = (start: string, scope: ParentNode = document) =>
+		[...scope.querySelectorAll<HTMLAnchorElement>(`a[href^="#${CSS.escape(start)}"]`)].filter(
 			(a) => !a.closest(KIT_NAV),
 		);
-	}
+	const linksTo = (name: string, scope?: ParentNode) => links(`${name}/`, scope);
 
 	// Links, static claims, saved lists and the current route are all compared by route (views.js's key), so a link's local state
 	// (#v/a?panel?x=1) or its escapes (#s/100%25 for data-view="s/100%") do not make it another sibling.
@@ -124,30 +123,30 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		);
 	};
 
-	/** The first label of each route: explicit labels always name it; inferred text must name only one route. */
-	function linkLabels(name: string): Labels {
+	/** The labels of each route: explicit labels always name it; inferred text must name only one route. */
+	function linkLabels(anchors: HTMLAnchorElement[]): Labels {
 		const texts = new Map<string, Set<string>>();
-		const links = linksTo(name).map((a) => ({
+		const labelled = anchors.map((a) => ({
 			hash: hashOf(a),
 			text: linkText(a),
 			explicit: clean(a.getAttribute("aria-label")) !== "",
 		}));
-		for (const { hash, text } of links) {
+		for (const { hash, text } of labelled) {
 			texts.set(text, (texts.get(text) ?? new Set()).add(hash));
 		}
 		const found: Labels = new Map();
-		for (const { hash, text, explicit } of links) {
-			if (text && (explicit || texts.get(text)?.size === 1) && !found.has(hash)) {
-				found.set(hash, text);
+		for (const { hash, text, explicit } of labelled) {
+			if (text && (explicit || texts.get(text)?.size === 1)) {
+				found.set(hash, unique([...(found.get(hash) ?? []), text]));
 			}
 		}
 		return found;
 	}
 
 	/** The linked name, else the heading of the view drawn for the hash, else its param. */
-	function label(hash: string, known: Labels = linkLabels(nameOf(hash))) {
+	function label(hash: string, known: Labels = linkLabels(linksTo(nameOf(hash)))) {
 		return (
-			known.get(hash) ||
+			known.get(hash)?.[0] ||
 			clean(viewDrawnFor(hash)?.querySelector("h1, h2")?.textContent) ||
 			hash.split("/").slice(1).join("/")
 		);
@@ -290,7 +289,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 		if (at < 0 || list.length < 2) {
 			return [];
 		}
-		const known = linkLabels(nameOf(here.hash));
+		const known = linkLabels(linksTo(nameOf(here.hash)));
 		const link = (hash: string | undefined, rel: string) =>
 			hash ? make("a", { href: `#${hrefFor(hash)}`, rel }, label(hash, known)) : make("span");
 		const box = make("div", { class: "sibs" });
@@ -447,7 +446,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 	function stepList(step: Step, hash: string) {
 		const all = siblingsOf(step);
 		const shown = all.length > RAIL_LIST_MAX ? [step.hash] : all;
-		const known = linkLabels(nameOf(step.hash));
+		const known = linkLabels(linksTo(nameOf(step.hash)));
 		const sub = make("ol");
 		for (const h of shown) {
 			const text = h === step.hash ? step.label : label(h, known);
@@ -581,7 +580,7 @@ window.ViewsNav = ({ views, canonical, key, decode, kitText }) => {
 
 	return {
 		revisited,
-		titles: linkLabels,
+		titles: () => linkLabels(links("").filter((a) => names.has(nameOf(hashOf(a))))),
 		returnsHome(link) {
 			return Boolean(tabs && link && backHrefs.get(link) === link.getAttribute("href"));
 		},
