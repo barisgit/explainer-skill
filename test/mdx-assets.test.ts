@@ -42,7 +42,7 @@ A [badge](#badge/a).
 
 describe("files that client code shows", () => {
 	test("an image the client code imports is embedded, so the moved page loads nothing after a click or in a filled view", async () => {
-		const { result } = await packMdx(
+		const { result, output } = await packMdx(
 			dir,
 			"imported",
 			page("badges", 'import { badges } from "./badges.ts";'),
@@ -55,8 +55,7 @@ describe("files that client code shows", () => {
 		);
 		expect(result.stderr).toBe("");
 		expect(result.code).toBe(0);
-		const moved = dir.path("moved/imported.html");
-		expect((await runCli(["pack", dir.path("imported.mdx"), "-o", moved])).code).toBe(0);
+		const moved = dir.write("moved/imported.html", readFileSync(output, "utf8"));
 		expect(readFileSync(moved, "utf8")).not.toContain("icon.svg");
 		const checked = await runCli([
 			"check",

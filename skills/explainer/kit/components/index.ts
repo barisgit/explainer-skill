@@ -33,6 +33,10 @@
    (a formatter, Explore's frame). Markdown written between its tags is its children, rendered once as static HTML that it
    places with {children} exactly once, so a section's prose stays in the page; a ## first in them starts the section the
    component is in. Chart and Plot may sit in them; your own client components go inside the component instead.
+   The packed page carries its source, page.mdx and your own files it imports (parts, data, components, types, CSS, look, images,
+   fonts), so unpack page.html gives them back to change and pack again. Readers receive each of those files whole, unused data
+   and comments included: pack --no-source leaves them out. Name your files by relative path: a page that names one by an absolute
+   path, or a package from node_modules, packs without its source. A file your code opens itself while packing is not carried.
    A control with an id keeps its value across reloads (kit keep); in such a component, set its state in onInput or onChange
    with a functional update (setState((s) => ...)), which the restore and Clear fire too. */
 export { Chart } from "./chart.tsx";

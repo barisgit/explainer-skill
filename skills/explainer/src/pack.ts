@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { classCollisions } from "./collisions.ts";
 import { dataUri } from "./data-uri.ts";
 import { safeScript, unescapeHtml } from "./escape.ts";
-import { repeatedIdProblems } from "./ids.ts";
+import { idProblems } from "./ids.ts";
 import { kitFiles, kitPath, pageFile, readKitText } from "./kit.ts";
 import { literalLinkWarnings } from "./link-probes.ts";
 import { findLoads, type Load } from "./loads.ts";
@@ -11,6 +11,7 @@ import { lookLayer } from "./looks.ts";
 import { mdxPage } from "./mdx/page.ts";
 import { renderMermaid } from "./mermaid.ts";
 import { PackError } from "./pack-error.ts";
+import { type FileRead, pathSpec } from "./page-files.ts";
 import { placeRecalls } from "./recalls.ts";
 import { type PlacedRecord, writeRefStates } from "./ref-states.ts";
 import { renderSchematic } from "./schematic/index.ts";
@@ -39,8 +40,8 @@ function locate(ref: string, baseDir: string): string {
 /** A CSS url(): its value in double quotes, single quotes or bare. */
 const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']+))\s*\)/gi;
 
-/** Inlines `url(...)` assets and rejects `@import` and remote URLs, so no stylesheet reaches the network. */
-function inlineCss(css: string, baseDir: string, from: string): string {
+/** Inlines `url(...)` assets, found by `file`, and rejects `@import` and remote URLs, so no stylesheet reaches the network. */
+function inlineCss(css: string, file: (ref: string) => string, from: string): string {
 	if (/@import/i.test(css)) {
 		throw new PackError(`@import in ${from}: ${IMPORT_FIX}`);
 	}
@@ -53,7 +54,7 @@ function inlineCss(css: string, baseDir: string, from: string): string {
 		if (isRemote(ref)) {
 			throw new PackError(`remote url(${ref}) in ${from}`);
 		}
-		return `url("${dataUri(locate(ref, baseDir))}")`;
+		return `url("${dataUri(file(ref))}")`;
 	});
 }
 
@@ -188,9 +189,18 @@ function loneRefs(source: string, diagramRefs: Set<string>, stated: Set<string>)
 
 /**
  * The rewriter that inlines local CSS, scripts, images and fonts; every remote or unreadable reference is added to `problems`
- * instead of throwing, so one run reports them all.
+ * instead of throwing, so one run reports them all. Every reference it follows is added to `reads`, but for the stylesheets the
+ * shell links, which the page names by its imports and look.
  */
-function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
+function inliningRewriter(baseDir: string, problems: string[], reads: FileRead[]): HTMLRewriter {
+	const read = (ref: string, to: string, from?: string): string => {
+		if (!ref.startsWith("kit:")) {
+			const spec = pathSpec(ref.split(/[?#]/)[0] ?? ref);
+			reads.push({ ...(from ? { from } : {}), spec, to });
+		}
+		return to;
+	};
+	const locateRead = (ref: string) => read(ref, locate(ref, baseDir));
 	const attempt = <T>(fn: () => T, fallback: T): T => {
 		try {
 			return fn();
@@ -212,12 +222,16 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 				}
 				const path = attempt(() => locate(href, baseDir), "");
 				if (path) {
+					if (!el.hasAttribute("data-imported") && !el.hasAttribute("data-look")) {
+						read(href, path);
+					}
 					// readKitText puts kit:theme.css's parts in front of it, all in @layer kit; a look goes in @layer look, after it; a
 					// page's own stylesheet is read as it is.
 					const css = el.hasAttribute("data-look")
 						? lookLayer(readFileSync(path, "utf8"))
 						: readKitText(path);
-					el.replace(`<style>${inlineCss(css, dirname(path), href)}</style>`, { html: true });
+					const file = (ref: string) => read(ref, locate(ref, dirname(path)), path);
+					el.replace(`<style>${inlineCss(css, file, href)}</style>`, { html: true });
 				}
 			},
 		})
@@ -227,7 +241,7 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 				if (isRemote(src)) {
 					return void problems.push(`remote script: ${src}`);
 				}
-				const path = attempt(() => locate(src, baseDir), "");
+				const path = attempt(() => locateRead(src), "");
 				if (!path) {
 					return;
 				}
@@ -251,7 +265,7 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 					} else {
 						el.setAttribute(
 							attr,
-							attempt(() => dataUri(locate(ref, baseDir)), ref),
+							attempt(() => dataUri(locateRead(ref)), ref),
 						);
 					}
 				}
@@ -266,7 +280,7 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 		.on("[style]", {
 			element(el) {
 				const style = el.getAttribute("style") ?? "";
-				const inlined = attempt(() => inlineCss(style, baseDir, "a style attribute"), style);
+				const inlined = attempt(() => inlineCss(style, locateRead, "a style attribute"), style);
 				if (inlined !== style) {
 					el.setAttribute("style", inlined);
 				}
@@ -280,7 +294,7 @@ function inliningRewriter(baseDir: string, problems: string[]): HTMLRewriter {
 			text(chunk) {
 				if (chunk.text) {
 					chunk.replace(
-						attempt(() => inlineCss(chunk.text, baseDir, "<style>"), chunk.text),
+						attempt(() => inlineCss(chunk.text, locateRead, "<style>"), chunk.text),
 						{ html: true },
 					);
 				}
@@ -317,9 +331,12 @@ function loadMessage({ origin, kind, target }: Load): string {
 
 /**
  * Packs an .mdx page into one HTML file: it is compiled and prerendered (mdx/page.ts), then goes through `packPage`.
- * Throws PackError listing everything the author must fix; `warnings` are the frontmatter's, then the HTML pass's.
+ * Throws PackError listing everything the author must fix; `warnings` are the frontmatter's, then the HTML pass's; `reads` are the
+ * files it was made of, which `embedSource` (page-source.ts) puts in it.
  */
-export async function pack(mdxPath: string): Promise<{ html: string; warnings: string[] }> {
+export async function pack(
+	mdxPath: string,
+): Promise<{ html: string; warnings: string[]; reads: FileRead[] }> {
 	const path = resolve(mdxPath);
 	const warnings: string[] = [];
 	// The page draws its diagrams before it chooses its kit scripts, so diagram parts bring link.js.
@@ -328,7 +345,7 @@ export async function pack(mdxPath: string): Promise<{ html: string; warnings: s
 		warnings.push(...page.warnings);
 		return page;
 	});
-	return { html: packed.html, warnings: [...warnings, ...packed.warnings] };
+	return { ...packed, warnings: [...warnings, ...packed.warnings] };
 }
 
 /**
@@ -340,19 +357,23 @@ export async function pack(mdxPath: string): Promise<{ html: string; warnings: s
  * every ref a Stepper or Explore names that no element carries (ref-states.ts, which also writes the starting states) and every
  * id the finished page has on more than one element.
  * `warnings` lists Recalls no Term mentions, mentions that say another number than their part's tag (tags.ts), links that go nowhere and page classes the
- * kit styles too (see classCollisions).
+ * kit styles too (see classCollisions). `reads` adds the files it inlined to those `render` read.
  */
 export async function packPage(
 	baseDir: string,
 	render: (
 		drawDiagrams: (html: string) => Promise<string>,
-	) => Promise<{ html: string; records?: PlacedRecord[] }>,
-): Promise<{ html: string; warnings: string[] }> {
+	) => Promise<{ html: string; records?: PlacedRecord[]; reads?: FileRead[] }>,
+): Promise<{ html: string; warnings: string[]; reads: FileRead[] }> {
 	const problems: string[] = [];
 	const diagramWarnings: string[] = [];
 	const diagramRefs = new Set<string>();
 	const diagramTags = new Map<string, TagSource>();
-	const { html: rendered, records } = await render(async (html) =>
+	const {
+		html: rendered,
+		records,
+		reads = [],
+	} = await render(async (html) =>
 		renderSchematicBlocks(
 			await renderMermaidBlocks(html, problems, diagramWarnings, diagramRefs, diagramTags),
 			problems,
@@ -366,7 +387,7 @@ export async function packPage(
 	);
 	// A ControlLoop already carries its generated parts in the prerendered SVG. As with
 	// Mermaid and schematics, only the refs the author wrote need a partner.
-	const inlined = await inliningRewriter(baseDir, problems)
+	const inlined = await inliningRewriter(baseDir, problems, reads)
 		.on("svg[data-control-loop] g[data-ref]", {
 			element(el) {
 				const ref = el.getAttribute("data-ref");
@@ -387,11 +408,7 @@ export async function packPage(
 			`${all.map((p) => `- ${p}`).join("\n")}${remote ? "\nFix: save remote files next to the page and import or reference them relatively." : ""}`,
 		);
 	}
-	const unaddressed = [
-		...recalls.problems,
-		...states.problems,
-		...(await repeatedIdProblems(html)),
-	];
+	const unaddressed = [...recalls.problems, ...states.problems, ...(await idProblems(html))];
 	if (unaddressed.length) {
 		throw new PackError(unaddressed.map((p) => `- ${p}`).join("\n"));
 	}
@@ -408,5 +425,5 @@ export async function packPage(
 			return path && existsSync(path) ? path : undefined;
 		})),
 	];
-	return { html, warnings };
+	return { html, warnings, reads };
 }

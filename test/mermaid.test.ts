@@ -21,7 +21,7 @@ afterAll(dir.cleanup);
 async function packFence(name: string, source: string) {
 	const input = dir.write(`${name}.mdx`, `# Diagram\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`);
 	const output = dir.path(`${name}.out.html`);
-	return { result: await runCli(["pack", input, "-o", output]), output };
+	return { result: await runCli(["pack", input, "-o", output, "--no-source"]), output };
 }
 
 test("a Mermaid fence renders to one SVG whose nodes and edges carry data-ref ids", async () => {

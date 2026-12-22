@@ -59,6 +59,8 @@ The CLI sits next to this file: `bun <this-directory>/cli.ts <command>`, each wi
 
    Then cut every sentence, section and control whose absence loses nothing.
 
+Handed only a packed page to change? `unpack page.html -o <dir>` writes its source back; edit that and `pack` it again. Look over source from someone else first: `pack` runs it. Readers of your page receive its source too, every file it imports whole, unused data and comments included; `pack --no-source` leaves it out.
+
 `--view all` checks every tab and linked View. Notes stay local by default (`reply: false` disables annotations). Hand over the packed file or its link. For inline chat, also preview at the host’s width.
 
 ## When the page needs more

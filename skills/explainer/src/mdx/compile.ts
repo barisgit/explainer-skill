@@ -8,6 +8,7 @@ import { compile, remarkFrontmatter, remarkGfm } from "../../vendor/mdx.js";
 import { kitLabels } from "../kit.ts";
 import { lookCapitals, lookPath } from "../looks.ts";
 import { PackError } from "../pack-error.ts";
+import type { FileRead } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { codeFences } from "./code.ts";
 import { lowercaseImports } from "./esm.ts";
@@ -34,6 +35,8 @@ export interface Frontmatter {
 	display?: "condensed";
 	/** The look's file (kit/looks/<name>.css or the page's own stylesheet, kit looks): its tokens, faces and restyles; unset, neutral. */
 	look?: string;
+	/** The look as the frontmatter names it. */
+	lookName?: string;
 }
 
 /** Whether a page's # and ## are in capitals (display: condensed or a look's --display-case), so their cased words keep case. */
@@ -44,6 +47,8 @@ export const capitalHeadings = (front: Pick<Frontmatter, "display" | "look">): b
 export interface CompiledMdx {
 	js: string;
 	front: Frontmatter;
+	/** What the page and the parts spliced into it import, as each writes it (parts.ts). */
+	reads: FileRead[];
 	/** What pack warns about the page's parts (parts.ts): parts kept as components whose headings make no sections. */
 	warnings: string[];
 }
@@ -115,7 +120,11 @@ function replyEndpoint(value: unknown, fail: (what: string) => PackError): { rep
 }
 
 /** The frontmatter `look` as Frontmatter holds it: absent, or the file it names (lookPath) for a page in `dir`; else throws `fail`. */
-function lookOf(value: unknown, dir: string, fail: (what: string) => PackError): { look?: string } {
+function lookOf(
+	value: unknown,
+	dir: string,
+	fail: (what: string) => PackError,
+): Pick<Frontmatter, "look" | "lookName"> {
 	if (value === undefined) {
 		return {};
 	}
@@ -123,7 +132,7 @@ function lookOf(value: unknown, dir: string, fail: (what: string) => PackError):
 	if ("problem" in found) {
 		throw fail(found.problem);
 	}
-	return { look: found.file };
+	return { look: found.file, lookName: String(value) };
 }
 
 /** Legacy contents: false left automatic navigation alone, unlike an explicit navigation: plain. */
@@ -491,6 +500,7 @@ export async function compileMdx(
 	const front = frontmatter(value, path);
 	const capitals = page === true ? capitalHeadings(front) : page.capitals === true;
 	const sources = origins(file, value);
+	const reads: FileRead[] = [];
 	const loadPart = async (part: string) => {
 		const { tree, text } = await readPart(part);
 		sources.add(shownPath(part), text, tree);
@@ -510,7 +520,7 @@ export async function compileMdx(
 					() => async (tree: Root, vfile: { value: unknown }) => {
 						fileChecks(tree, file);
 						if (page === true) {
-							warnings.push(...(await spliceParts(tree, path, loadPart)));
+							warnings.push(...(await spliceParts(tree, path, loadPart, reads)));
 							// Math reads a formula's source at its offsets, which for a part's nodes are in the joined text.
 							vfile.value = sources.text();
 						}
@@ -529,7 +539,7 @@ export async function compileMdx(
 				],
 			},
 		);
-		return { js: String(compiled.value), front, warnings };
+		return { js: String(compiled.value), front, reads, warnings };
 	} catch (e) {
 		if (!isMdxMessage(e)) {
 			throw e;

@@ -1,10 +1,13 @@
 /**
  * Ids written on more than one element of a page. The browser, a script's getElementById, a label's `for`, a `#id` link and a
  * `check --do` step all take the first such element and never reach the others, so pack refuses the page and names where each
- * one is. Ids pack writes itself stay unique: Mermaid diagrams prefix theirs per diagram, and the dark copy of a themed SVG
- * image drops its id.
+ * one is, as it refuses the one id it keeps for itself. Ids pack writes itself stay unique: Mermaid diagrams prefix theirs per
+ * diagram, and the dark copy of a themed SVG image drops its id.
  */
 import { unescapeHtml } from "./escape.ts";
+
+/** The id of the element that carries the page's source (page-source.ts), which pack adds after everything else. */
+export const SOURCE_ID = "explainer-source";
 
 /** One element carrying an id: its start tag, reduced to what tells it apart, and the heading it comes after. */
 export interface IdUse {
@@ -75,11 +78,18 @@ function idProblem(id: string, uses: IdUse[]): string {
 	return `the id "${id}" is on ${uses.length} elements: ${where.join(", ")}. A script, a label's for, a #link and a check --do step find only the first: give each its own id${question}`;
 }
 
-/** One line per id on more than one element of `html`. */
-export async function repeatedIdProblems(html: string): Promise<string[]> {
-	return [...(await idUses(html))]
-		.filter(([, uses]) => uses.length > 1)
-		.map(([id, uses]) => idProblem(id, uses));
+/** One line per id on more than one element of `html`, a page without its source, and one when it uses the source's own id. */
+export async function idProblems(html: string): Promise<string[]> {
+	const uses = await idUses(html);
+	const repeated = [...uses].filter(([, found]) => found.length > 1);
+	return [
+		...(uses.has(SOURCE_ID)
+			? [
+					`the id "${SOURCE_ID}" is for the source pack puts in the page: give your element another id`,
+				]
+			: []),
+		...repeated.map(([id, found]) => idProblem(id, found)),
+	];
 }
 
 /**

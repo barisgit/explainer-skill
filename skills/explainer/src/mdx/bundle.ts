@@ -5,6 +5,7 @@ import type { BuildConfig, BuildMetafile, BunPlugin, JavaScriptLoader } from "bu
 import type { Island, renderPage } from "../../kit/islands/server.ts";
 import { dataUri, EMBEDDED, MIME } from "../data-uri.ts";
 import { PackError } from "../pack-error.ts";
+import type { FileRead } from "../page-files.ts";
 import { KIT_DIR, SKILL_ROOT, shownPath } from "../paths.ts";
 import { compileMdx } from "./compile.ts";
 import { pageDrawer } from "./draw.ts";
@@ -163,27 +164,32 @@ function located(log: BuildMessage | ResolveMessage): string {
 	return at ? `${shownPath(at.file)}:${at.line}:${at.column}: ${log.message}` : log.message;
 }
 
-/** One import in a build's modules: the file it is in and the file it reaches. */
-interface ModuleImport {
-	from: string;
-	to: string;
-}
+/** One import in a build's modules: the file it is in, how it is written there and the file it reaches. */
+type ModuleImport = Required<FileRead>;
 
 /**
  * Every import between the files of a build, each file's in the order it writes them, from Bun's own record of the build (its
- * paths are relative to the working directory). A client module's own code counts as the module: the prerender loads it beside
- * the wrapper that stands for it.
+ * paths are relative to the working directory). A client module's own code counts as the module, and the wrapper the prerender
+ * puts in its place does not. A module written in the import itself (`data:`) is no file.
  */
 function moduleImports(inputs: BuildMetafile["inputs"]): ModuleImport[] {
 	const file = (path: string) =>
 		path.startsWith(SOURCE)
 			? path.slice(SOURCE.length).replace(/\?source$/, "")
 			: resolve(process.cwd(), path);
-	return Object.entries(inputs).flatMap(([from, { imports }]) =>
-		imports
-			.filter(({ external }) => !external)
-			.map(({ path }) => ({ from: file(from), to: file(path) })),
-	);
+	const isWrapper = ({ imports }: { imports: { path: string }[] }) =>
+		imports.some(({ path }) => path.startsWith(SOURCE));
+	return Object.entries(inputs)
+		.filter(([, input]) => !isWrapper(input))
+		.flatMap(([from, { imports }]) =>
+			imports
+				.filter(({ external, original }) => !external && !original?.startsWith("data:"))
+				.map(({ path, original }) => ({
+					from: file(from),
+					spec: original ?? path,
+					to: file(path),
+				})),
+		);
 }
 
 /**
@@ -206,10 +212,14 @@ function stylesheets(entry: string, imports: ModuleImport[]): string[] {
 	return [...reached].filter((file) => file.endsWith(".css"));
 }
 
-/** What a build of one entry gives: its single output's text, and the stylesheets its modules import, in cascade order. */
+/** What a build of one entry gives. */
 interface Built {
+	/** Its single output's text. */
 	code: string;
+	/** The stylesheets its modules import, in cascade order. */
 	css: string[];
+	/** Every import its modules make. */
+	reads: FileRead[];
 }
 
 /** Builds one in-memory entry (its path need not exist) with the page plugin; a failed build is a PackError. */
@@ -251,9 +261,12 @@ async function buildEntry(
 	if (assets.length) {
 		throw new PackError(assets.map((asset) => notEmbedded(asset.path)).join("\n"));
 	}
+	const imports = moduleImports(built.metafile?.inputs ?? {});
 	return {
 		code: await output.text(),
-		css: stylesheets(entry.path, moduleImports(built.metafile?.inputs ?? {})),
+		css: stylesheets(entry.path, imports),
+		// The entry is written here, not by the author, and is no file.
+		reads: imports.filter(({ from }) => from !== entry.path),
 	};
 }
 
@@ -276,7 +289,7 @@ interface Prerender {
 /**
  * Renders the page to static HTML in this process: the page, its imports and Preact are bundled into one module (so they share
  * one Preact), which is imported from a temporary file and run once. Returns the HTML (islands between comment markers) and
- * the islands, and the stylesheets the page's modules import (`css`). While it renders, the page's frontmatter `labels` are
+ * the islands, and what the page's modules import (`css`, `reads`). While it renders, the page's frontmatter `labels` are
  * the global kitLabels, as in the browser, so the components that add text (Question) read the page's, and Chart and Plot draw
  * themselves (draw.ts), with what the drawer warns about. An error the author can fix (kit/islands/server.ts's IslandError) or any error the page throws is a
  * PackError.
@@ -284,7 +297,7 @@ interface Prerender {
 export async function prerender(
 	page: CompiledPage,
 	labels: Record<string, string> | undefined,
-): Promise<{ html: string; islands: Island[]; warnings: string[]; css: string[] }> {
+): Promise<Omit<Built, "code"> & { html: string; islands: Island[]; warnings: string[] }> {
 	const entry = `import Content from ${JSON.stringify(page.path)};
 export { setPageLang } from ${JSON.stringify(join(KIT_DIR, "components/parts/format.ts"))};
 export { setDrawer } from ${JSON.stringify(join(KIT_DIR, "components/parts/drawn.ts"))};
@@ -297,7 +310,7 @@ export function render(labels) {
 		delete globalThis.kitLabels;
 	}
 }`;
-	const { code, css } = await buildEntry(
+	const { code, css, reads } = await buildEntry(
 		page,
 		{ path: join(dirname(page.path), "explainer-prerender.ts"), code: entry },
 		{ target: "bun", format: "esm" },
@@ -311,7 +324,7 @@ export function render(labels) {
 		module.setPageLang(page.lang);
 		const drawer = pageDrawer(page.lang, page.look ? [...css, page.look] : css);
 		module.setDrawer(drawer);
-		return { ...module.render(labels), warnings: drawer.warnings(), css };
+		return { ...module.render(labels), warnings: drawer.warnings(), css, reads };
 	} catch (e) {
 		if (e instanceof PackError) {
 			throw e;

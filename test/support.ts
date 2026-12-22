@@ -59,7 +59,10 @@ export async function packHtml(input: string, output: string): Promise<Packed> {
 	}
 }
 
-/** Packs `source` as `<name>.mdx` in `dir`, with `files` written beside it first; returns the CLI result and the output path. */
+/**
+ * Packs `source` as `<name>.mdx` in `dir`, with `files` written beside it first; returns the CLI result and the output path. The
+ * page is packed without its source, so what a test finds in it is what the page itself holds (page-source.test.ts has the rest).
+ */
 export async function packMdx(
 	dir: ReturnType<typeof scratch>,
 	name: string,
@@ -70,7 +73,8 @@ export async function packMdx(
 		dir.write(file, text);
 	}
 	const output = dir.path(`${name}.out.html`);
-	return { result: await runCli(["pack", dir.write(`${name}.mdx`, source), "-o", output]), output };
+	const input = dir.write(`${name}.mdx`, source);
+	return { result: await runCli(["pack", input, "-o", output, "--no-source"]), output };
 }
 
 /** packMdx for a page that must pack: fails the test unless pack succeeds with nothing on stderr; returns the output path. */

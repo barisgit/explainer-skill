@@ -4,6 +4,7 @@ import type { Nodes, Root, RootContent } from "mdast";
 import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 import type { MdxjsEsm } from "mdast-util-mdxjs-esm";
 import { PackError } from "../pack-error.ts";
+import type { FileRead } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { esmOf, importsOf, nodesIn, programOf } from "./esm.ts";
 
@@ -28,10 +29,11 @@ interface Binding {
 	file: string;
 }
 
-/** One splice of a page: how parts are read, and the reference definitions seen so far, by label. */
+/** One splice of a page: how parts are read, the reference definitions seen so far, by label, and the files' imports as written. */
 interface Splice {
 	load: LoadPart;
 	definitions: Map<string, Binding>;
+	reads: FileRead[];
 }
 
 const isRelative = (source: string) => source.startsWith("./") || source.startsWith("../");
@@ -50,6 +52,16 @@ function moved(source: string, from: string, to: string) {
 /** What an import's source names, the same from any file: a relative one resolved from the file's directory. */
 const sourceKey = (source: string, file: string) =>
 	isRelative(source) ? resolve(dirname(file), source) : source;
+
+/** The relative sources a file's imports and re-exports name. */
+const relativeSources = (tree: Root) =>
+	esmOf(tree)
+		.flatMap((node) => programOf(node)?.body ?? [])
+		.flatMap((s) =>
+			"source" in s && typeof s.source?.value === "string" && isRelative(s.source.value)
+				? [s.source.value]
+				: [],
+		);
 
 /** The names a binding pattern declares (`const { a, b: [c] } = ...`). */
 function patternNames(pattern: Pattern): string[] {
@@ -333,6 +345,8 @@ const partImports = (tree: Root, file: string) =>
  * root and in its Views, and joins their imports and exports into its own. Returns the warnings about parts kept as components.
  */
 async function spliceInto(tree: Root, file: string, chain: string[], splice: Splice) {
+	// Joining rewrites them to the page's directory, or drops them.
+	splice.reads.push(...relativeSources(tree).map((spec) => ({ from: file, spec })));
 	const parts = partImports(tree, file);
 	const gathered: Gathered = { esm: [], warnings: [], files: new Set(), locals: new Set() };
 	if (!parts.size) {
@@ -385,10 +399,10 @@ function dropSpliced(tree: Root, unused: string[]) {
 
 /**
  * Splices the page's parts into its tree (see the top of this file), before structure.ts lays it out. Returns pack's warnings
- * about parts that stay components although they hold headings.
+ * about parts that stay components although they hold headings; `reads` gets what the page and its parts import, as written.
  */
-export function spliceParts(tree: Root, file: string, load: LoadPart) {
-	const splice: Splice = { load, definitions: new Map() };
+export function spliceParts(tree: Root, file: string, load: LoadPart, reads: FileRead[]) {
+	const splice: Splice = { load, definitions: new Map(), reads };
 	addDefinitions(tree, file, splice);
 	return spliceInto(tree, file, [file], splice);
 }

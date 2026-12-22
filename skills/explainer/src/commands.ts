@@ -15,9 +15,12 @@ import { lookNames } from "./looks.ts";
 import { clientBundle, isClientModule } from "./mdx/bundle.ts";
 import { moduleTree, RECORDS_ANSWER_MODULE, scriptsInCode } from "./mdx/kit-scripts.ts";
 import { pageSources } from "./mdx/sources.ts";
+import { MERMAID_DOC } from "./mermaid-input.ts";
 import { pack } from "./pack.ts";
 import { PackError } from "./pack-error.ts";
 import { SCROLL_BUDGET_MS } from "./page-probes.ts";
+import { embedSource, readSource, writeSource } from "./page-source.ts";
+import { VERSION } from "./paths.ts";
 import { UNSENDABLE } from "./reply/handler.ts";
 import { hasEndpointSlot, PAGE_ID } from "./reply/protocol.ts";
 import { serve } from "./reply/serve.ts";
@@ -38,27 +41,6 @@ export interface Command {
 	run: (args: string[], flags: Map<string, string[]>) => Promise<number>;
 }
 
-const MERMAID_DOC = `\`\`\`mermaid fences hold Mermaid source: flowchart (graph), stateDiagram-v2, sequenceDiagram, classDiagram, erDiagram or xychart-beta.
-pack renders each one to SVG that follows light and dark, so no script ships; other types fail the pack with a suggestion (a pie or gantt is a chart: kit Chart).
-It reads Mermaid 12's syntax (notes, titles, @{ shape: ... }, x and o edge ends included) and fails on any line, or part of one, it cannot read, naming it.
-Labels wrap at about 27 characters into tall boxes: keep them to a few words, or break one with <br>. **bold** and *italic* work in markdown strings ("\`...\`").
-Pack gives each node, group, edge and sequence part a data-ref equal to its Mermaid id, so the page can address it without knowing the SVG:
-  flowchart / state / class / ER   nodes and subgraphs: the node id (cache in "api --> cache[(Cache)]")
-  edges                            the edge id: name one with "api e1@--> cache" (otherwise Mermaid's, e.g. L_api_cache_0)
-  sequence                         participants and lifelines: the participant id; messages: m1, m2, ... in order
-Use the ids from prose and replies:
-  <span data-ref="cache">the cache</span>                  hover or focus lights the node (kit link)
-  clicking a node offers a note on it (kit reply, on a page that has it)
-  <Stepper captions={[...]} refs={["m1", "m2 call"]}>  a step shows and lights the parts it names (kit Stepper); an Explore frame's states set their data-state (kit Explore)
-Keep ids short and meaningful: they are what you type here.
-Number tags key a drawing of parts to the text: \`\`\`mermaid tag:inv=2 tag:bat=3 rings 2 before node inv's label (flowchart and state nodes, 1 to 3 digits);
-  <span data-ref="inv">2</span> in prose or inside a table cell is drawn as the same ring (a cell or row with the ref stays a cell), and either lights both;
-  pack warns when it says another number, and one part keeps one number in every drawing. Mentions a client component or filled view draws link but are not ringed.
-  A measured value sits in its stage's label or on the edge: atob["atob<br>11 ms"], file -->|418 KB| atob.
-Flowchart nodes are unfilled unless styled. Mark a part's role with a["Label"]:::info or class a,b info (also ok, warn, bad), a themed outline, tint and label: info the subject's own parts; ok, warn or bad a path or state that succeeds, is at risk or fails; external parts plain; edges stay neutral. Override the matching kit token (e.g. --info) to recolour a role. Explicit classDef and style still win but take plain colours only, not var(); pack warns about fixed paint in either.
-Node text is laid out at 15 px, edge labels and smaller text at 13 px; both can grow 1.2x on wide screens (to 18 and 15.6 px), if the column fits it. Phones keep the original size cap and use a narrower, transposed flowchart or state layout when available. Diagrams scroll below the readable width; print fits the paper. To resize one, set --mermaid-max (widest) or --mermaid-min (narrowest before it scrolls) on its svg.`;
-
-/** Leading comment block of a kit file, comment markers removed; its first line is the one-line description. */
 /** `kit looks`: what a look is, then each look's own header. */
 const LOOKS_DOC = () =>
 	[
@@ -73,6 +55,7 @@ const LOOKS_DOC = () =>
 		...lookNames().map((name) => `\n${kitHeader(`looks/${name}.css`)}`),
 	].join("\n");
 
+/** Leading comment block of a kit file, comment markers removed; its first line is the one-line description. */
 function kitHeader(file: string): string {
 	return leadingComment(readFileSync(kitPath(file), "utf8"))
 		.slice(2, -2)
@@ -324,6 +307,10 @@ async function types(): Promise<number> {
 	}
 }
 
+/** A path as a shell reads it back, whatever the page that names it put in it. */
+const shellArg = (path: string) =>
+	/^[\w./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
+
 /** Chrome limits each emulated dimension to 10,000,000 px; zero disables the override. */
 function viewportSize(text: string) {
 	const match = /^([1-9]\d*)x([1-9]\d*)$/.exec(text);
@@ -422,10 +409,13 @@ export const COMMANDS: Record<string, Command> = {
 	},
 	pack: {
 		summary:
-			"Render an .mdx page into one HTML file that loads nothing: its CSS, images, fonts and the kit scripts it uses inlined, Mermaid fences drawn, code shipped only for client components. Fails on any network dependency.",
-		usage: "pack <page.mdx> -o <artifact.html>",
-		flags: ["-o <file>  output path (required)"],
-		examples: ["pack page.mdx -o artifact.html"],
+			"Render an .mdx page into one HTML file that loads nothing: its CSS, images, fonts and the kit scripts it uses inlined, Mermaid fences drawn, code shipped only for client components. Fails on any network dependency. The page carries its own source, so unpack can give it back to whoever is asked to change it: readers receive page.mdx and every file of yours it imports whole, unused data and comments included. --no-source leaves it out.",
+		usage: "pack <page.mdx> -o <artifact.html> [--no-source]",
+		flags: [
+			"-o <file>    output path (required)",
+			"--no-source  leave the page's source out, when its files hold anything readers must not see",
+		],
+		examples: ["pack page.mdx -o artifact.html", "pack page.mdx -o artifact.html --no-source"],
 		run: async ([input], flags) => {
 			const out = flags.get("-o")?.[0];
 			if (!input || !out) {
@@ -442,11 +432,14 @@ export const COMMANDS: Record<string, Command> = {
 				);
 			}
 			try {
-				const { html, warnings } = await pack(input);
+				const { html: page, warnings, reads } = await pack(input);
+				const { html, note } = flags.has("--no-source")
+					? { html: page, note: "" }
+					: await embedSource(page, input, reads);
 				mkdirSync(dirname(out), { recursive: true });
 				writeFileSync(out, html);
 				console.log(
-					`packed ${out} (${(html.length / 1024).toFixed(0)} KB), no network dependencies${warnings.map((w) => `\nwarning: ${w}`).join("")}\nnext: ${CLI} check ${out}`,
+					`packed ${out} (${(html.length / 1024).toFixed(0)} KB), no network dependencies${note && `\n${note}`}${warnings.map((w) => `\nwarning: ${w}`).join("")}\nnext: ${CLI} check ${out}`,
 				);
 				return 0;
 			} catch (e) {
@@ -454,6 +447,38 @@ export const COMMANDS: Record<string, Command> = {
 					throw e;
 				}
 				console.error(`pack failed:\n${e.message}`);
+				return 1;
+			}
+		},
+	},
+	unpack: {
+		summary:
+			"Write a packed page's own source back as files (page.mdx and every file it imports, whole, unused data and comments included), to change it and pack it again: with the same kit version that gives the same page, byte for byte. A page packed with --no-source has none. pack runs the page's code, so look over source from someone else before you pack it.",
+		usage: "unpack <artifact.html> [-o <dir>] [--force]",
+		flags: [
+			"-o <dir>  directory to write to, made when missing (default: <artifact>-source here)",
+			"--force   replace files that are already there",
+		],
+		examples: ["unpack artifact.html", "unpack artifact.html -o plan"],
+		run: async ([input], flags) => {
+			if (!input || !existsSync(input)) {
+				return usage("unpack needs an existing packed file. Example: unpack artifact.html -o plan");
+			}
+			const dir = flags.get("-o")?.[0] ?? `${basename(input, extname(input))}-source`;
+			try {
+				const { kit, entry, files } = await readSource(readFileSync(input, "utf8"));
+				writeSource(files, dir, flags.has("--force"));
+				const page = join(dir, entry);
+				console.log(
+					`unpacked ${files.size} file${files.size === 1 ? "" : "s"} into ${dir}; the page is ${page}${kit === VERSION ? "" : `\nwarning: it was packed with kit ${kit} and this is ${VERSION}, so packing it again may draw it differently`}\nIf it is someone else's, look over the files before you pack them: pack runs their code.\nnext: change it, then ${CLI} pack ${shellArg(page)} -o ${shellArg(input)}`,
+				);
+				return 0;
+			} catch (e) {
+				// The disk's own refusals (a directory for a page, no room, no permission) are as plain as ours.
+				if (!(e instanceof PackError || (e instanceof Error && "errno" in e))) {
+					throw e;
+				}
+				console.error(`unpack failed: ${input}: ${e.message}`);
 				return 1;
 			}
 		},

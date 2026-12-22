@@ -4,6 +4,7 @@ import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { safeScript } from "../escape.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
 import { PackError } from "../pack-error.ts";
+import { type FileRead, pathSpec } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { clientRecallProblems } from "../recalls.ts";
 import type { PlacedRecord } from "../ref-states.ts";
@@ -306,6 +307,10 @@ function kitStyles(
 	];
 }
 
+/** The look as a reference of the page's: a kit look by its bare name, the page's own file by its path. */
+const lookRead = ({ look, lookName = "" }: Frontmatter): FileRead[] =>
+	look ? [{ spec: lookName.endsWith(".css") ? pathSpec(lookName) : lookName, to: look }] : [];
+
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
@@ -313,12 +318,13 @@ function kitStyles(
  * bundle, kitLabels and the kit scripts it needs, with `<html data-scheme>` for a frontmatter default and `<main
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and the author's choice of navigation. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
- * `warnings` are what pack prints about the frontmatter (frontmatterWarnings), the page's parts and the figures it drew.
+ * `warnings` are what pack prints about the frontmatter (frontmatterWarnings), the page's parts and the figures it drew;
+ * `reads` are the references its modules, parts and frontmatter make to files.
  */
 export async function mdxPage(
 	file: string,
 	drawDiagrams: (html: string) => Promise<string>,
-): Promise<{ html: string; records: PlacedRecord[]; warnings: string[] }> {
+): Promise<{ html: string; records: PlacedRecord[]; warnings: string[]; reads: FileRead[] }> {
 	// The bundler loads modules by their real path (/tmp is /private/tmp on macOS), and the page is recognised by it.
 	const path = realpathSync(file);
 	const page = await compileMdx(path, true);
@@ -364,7 +370,7 @@ export async function mdxPage(
 	const dir = dirname(path);
 	// The prerender loads the client modules too; the browser's build adds only what a package resolves to in a browser alone.
 	const links = [...new Set([...prerendered.css, ...bundle.css])].map(
-		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}">`,
+		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}" data-imported>`,
 	);
 	const title = await pageTitle(page.front, html, path);
 	const scheme = page.front.scheme ? ` data-scheme="${page.front.scheme}"` : "";
@@ -403,6 +409,7 @@ export async function mdxPage(
 	return {
 		html: shell.join("\n"),
 		records: filledRecords(islands),
+		reads: [...prerendered.reads, ...page.reads, ...lookRead(page.front)],
 		warnings: [...frontmatterWarnings(page.front), ...page.warnings, ...prerendered.warnings],
 	};
 }
