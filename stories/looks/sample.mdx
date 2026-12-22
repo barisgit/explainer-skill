@@ -38,3 +38,13 @@ A probe at the source sees the <b data-tone="info">incident</b> step first, then
 ```ts
 const echo = (z: number, z0 = 50) => (z - z0) / (z + z0);
 ```
+
+<figure class="fig">
+<div class="controls"><button type="button" class="btn">Send a pulse</button></div>
+<select aria-label="End of the line"><option>Open</option><option>Short</option></select>
+
+- An open end sends the whole pulse back.
+- A short sends it back inverted.
+
+<figcaption>What each end of the line does to a pulse.</figcaption>
+</figure>

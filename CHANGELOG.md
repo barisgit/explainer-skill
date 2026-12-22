@@ -13,7 +13,7 @@
 - Tall Mermaid diagrams and schematics in a scrolly Stepper shrink to fit the pinned area down to their readable minimum. If the drawing still needs vertical scrolling inside the pin, `check` warns (#366).
 - A treemap's top tiles take the one muted fill its labels are legible on; they took the series palette. Your `itemStyle.color`, a level's colour, or a `color` list on the series or the option wins, in that order. A sunburst's rings part in the page's tone instead of white.
 - `look: instrument` draws its corner marks only on a diagram's screen, which keeps a margin for them; on a chart, plot or Sim they ran through legends and labels. A `.scrolly` has no plate behind its text.
-- A code fence, a plain list and a `<select>` straight in a figure or `Stepper` keep their own inset: code no longer touches its panel's edge, and bullets are no longer cut off.
+- A code fence, a plain list and a `<select>` straight in a figure or `Stepper` keep their own inset: code no longer touches its panel's edge, and bullets are no longer cut off. The list and the select start where the figure's controls and caption do, clear of what is next to them.
 - A linked or stepped part inside another faded part fades once: a key in a page not reached yet was almost invisible.
 - A `Readout` put straight in a `Stage` lies over the drawing's top left corner, as a Sim's does; it stood under the drawing.
 - A stem plot's names keep clear of the stems' dots and of the axis line, wherever 0 lies on the plot.

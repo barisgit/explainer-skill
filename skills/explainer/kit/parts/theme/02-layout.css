@@ -242,9 +242,20 @@ h3 {
 .fig > * {
 	margin: 0;
 }
-/* Code, a select and a plain list keep the inset of their own, which holds their text off an edge or their markers inside. */
-.fig > :where(:not(pre, select, :is(ul, ol):not([class]))) {
+/* Code, a field and a plain list keep the inset of their own, which holds their text off an edge or their markers inside. Code is
+   a panel as wide as the figure, as a chart is; a field and a list stand in from its edge by --pad and clear of what is next to
+   them. */
+.fig > :where(:not(pre, select, textarea, :is(ul, ol):not([class]))) {
 	padding-inline: var(--pad);
+}
+.fig > :where(select, textarea, :is(ul, ol):not([class])) {
+	margin: var(--space-3) var(--pad);
+}
+.fig > :where(select, textarea, :is(ul, ol):not([class])):first-child {
+	margin-block-start: var(--pad);
+}
+.fig > :where(select, textarea, :is(ul, ol):not([class])):last-child {
+	margin-block-end: 0;
 }
 .fig > :where(:not(img)) {
 	max-inline-size: none;

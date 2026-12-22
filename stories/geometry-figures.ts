@@ -1,4 +1,5 @@
-/* Story geometry's rules for what stands in a figure (stories/geometry.ts names them): code, a stage's readout, faded parts. */
+/* Story geometry's rules for what stands in a figure (stories/geometry.ts names them): code, a field or a list straight in it,
+   a stage's readout, the labels under a plot's columns, faded parts. */
 import {
 	content,
 	find,
@@ -38,6 +39,35 @@ export function codes(run: Run) {
 			if (!near(off, 0)) {
 				find(run, "code", head, `head starts ${px(off)} px from the code's start`);
 			}
+		}
+	}
+}
+
+/** A field or a plain list straight in a figure: its text or markers inside its box, on the figure's edge as its controls and
+    caption are, and clear of what is next to it. */
+export function figureParts(run: Run) {
+	const parts = ".fig > :is(select, textarea, :is(ul, ol):not([class], [data-captions]))";
+	for (const el of [...document.querySelectorAll(parts)].filter(shown)) {
+		const r = el.getBoundingClientRect();
+		const inset = content(el).left - r.left;
+		if (inset < PANEL_INSET - TOL) {
+			find(run, "figure", el, `text ${px(inset)} px from its start`);
+		}
+		const row = el.parentElement?.querySelector(
+			":scope > :is(.controls, .player, [data-captions], figcaption)",
+		);
+		const off = row ? r.left - content(row).left : 0;
+		guide(run, [r.left - off, r.top, r.left - off, r.bottom], near(off, 0));
+		if (!near(off, 0)) {
+			find(run, "figure", el, `starts ${px(off)} px from the figure's edge`);
+		}
+		const [before, after] = [el.previousElementSibling, el.nextElementSibling];
+		const gaps = [
+			before && r.top - before.getBoundingClientRect().bottom,
+			after && after.getBoundingClientRect().top - r.bottom,
+		].filter((gap) => gap !== null);
+		if (gaps.some((gap) => gap < PANEL_INSET - TOL)) {
+			find(run, "figure", el, `${gaps.map(px).join(" and ")} px from what is next to it`);
 		}
 	}
 }

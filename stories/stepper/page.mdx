@@ -16,5 +16,6 @@ import "../story.css";
 	{ name: "With Play", show: () => <Stepper start={2} play captions={CAPTIONS}><Path /></Stepper> },
 	{ name: "Captions first", show: () => <Stepper start={2} captionsFirst captions={CAPTIONS}><Path /></Stepper> },
 	{ name: "Lines of code as parts", show: () => <Stepper start={2} captions={CAPTIONS}><pre><code><span data-step="1">GET /menu</span>{"\n"}<span data-step="2">cache.get("menu")</span>{"\n"}<span data-step="3">render(menu)</span>{"\n"}<span data-step="4">SELECT * FROM menu</span></code></pre></Stepper> },
+	{ name: "A select, code and a list straight in it", show: () => <Stepper start={2} captions={CAPTIONS}><select aria-label="Page"><option>/menu</option><option>/orders</option></select><pre><code>GET /menu</code></pre><ul><li data-step="1">The browser asks.</li><li data-step="2">The CDN looks for a copy.</li></ul></Stepper> },
 	{ name: "Phrases of a sentence as parts", show: () => <Stepper start={2} captions={CAPTIONS}><Sentence /></Stepper> },
 ]} />

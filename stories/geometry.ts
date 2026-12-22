@@ -13,6 +13,8 @@
      badge   a chip, a mark or a Recommended stays on one line, its text inside its box;
      code    a fence's text starts and ends inside its panel by a step of the scale, at least 12 px, in a figure as out of one,
              and its head starts where its lines do;
+     figure  a field or a plain list straight in a figure has its text inside its box, starts on the figure's edge as its controls
+             and caption do, and stands at least 12 px from what is next to it;
      stage   a readout put straight in a stage lies over the drawing, inside its box by the corner's inset;
      strip   a label under a plot's column has its text's middle on the column's, unless the plot's edge moves it in; the
              chosen cell holds its text by a step of the scale, stays inside the plot and covers no other label;
@@ -42,7 +44,7 @@ import {
 	shown,
 	TOL,
 } from "./geometry-base.ts";
-import { codes, fades, stages, strips } from "./geometry-figures.ts";
+import { codes, fades, figureParts, stages, strips } from "./geometry-figures.ts";
 import { badges, expanders, folds, trees } from "./geometry-text.ts";
 
 const CONTROL = [
@@ -568,6 +570,7 @@ export function storyGeometry(draw: boolean): Finding[] {
 	captions(run);
 	badges(run);
 	codes(run);
+	figureParts(run);
 	stages(run);
 	strips(run);
 	fades(run);
