@@ -110,12 +110,12 @@
 	margin-inline: auto;
 }
 /* A Choice (the speeds too) is as wide as its cells, not as a slider's column. Up to five fields stand on one line, centred by
-   what shows, the sliders sharing alike what the Choice leaves; more stand in five equal columns, the last Choice running on over
-   the empty ones. */
+   what shows, the sliders sharing alike what the Choice leaves, or with a Choice too long for that under them; more stand in
+   five equal columns, a Choice of three cells or more over two of them and the last one running on over the empty ones. */
 @container (min-width: 62rem) {
 	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg) {
 		display: flex;
-		flex-wrap: nowrap;
+		flex-wrap: wrap;
 		max-inline-size: none;
 	}
 	.sim > .controls > .field:has(> input[type="range"]) {
@@ -123,13 +123,18 @@
 		max-inline-size: 24rem;
 	}
 	.sim > .controls:has(> .field > input[type="range"]):has(> .field > .seg):has(> :nth-child(6)) {
-		flex-wrap: wrap;
+		--_column: calc((100% - 4 * var(--_gap)) / 5);
 		justify-content: start;
 	}
 	.sim
 		> .controls:has(> .field > input[type="range"]):has(> :nth-child(6))
 		> .field:not(:last-child:has(> .seg)) {
-		flex: 0 0 calc((100% - 4 * var(--_gap)) / 5);
+		flex: 0 0 var(--_column);
+	}
+	.sim
+		> .controls:has(> .field > input[type="range"]):has(> :nth-child(6))
+		> .field:not(:last-child):has(> .seg > :nth-child(3)) {
+		flex-basis: calc(2 * var(--_column) + var(--_gap));
 	}
 }
 @media print {

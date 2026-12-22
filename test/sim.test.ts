@@ -88,6 +88,10 @@ import { clockInit, clockStep, clockDraw, clockReadout, dotInit, dotDraw, dotPoi
 
 <Sim id="many" label="Sliders that wrap and a wide choice" params={[...["a", "b", "c", "d", "e", "f"].map((id) => ({ id, label: id, values: [0, 1] })), { id: "j", label: "J", choice: ["the first of the kinds", "the second of the kinds", "the third of the kinds"] }]} draw={slowDraw} />
 
+<Sim id="long" label="Four sliders and a long choice" params={[...["a", "b", "c", "d"].map((id) => ({ id, label: id, values: [0, 1] })), { id: "j", label: "J", choice: ["continuous conduction at a switching frequency of two hundred kilohertz", "off"] }]} draw={slowDraw} />
+
+<Sim id="early" label="A choice before sliders that wrap" params={[{ id: "j", label: "J", choice: ["constant", "stepped", "sinusoidal"] }, ...["a", "b", "c", "d", "e"].map((id) => ({ id, label: id, values: [0, 1] }))]} draw={slowDraw} />
+
 <Sim id="mirror" label="Two parts on one param" params={[{ id: "k", label: "K", values: [0, 1, 2, 3, 4] }]} draw={dotDraw} readout={railReadout} handles={mirrorKnobs} />
 
 <Sim id="wave" label="A scrubbed wave" at={waveAt} duration={4} still={1} draw={dotDraw} readout={timeReadout} handles={timeKnobs} />
@@ -289,6 +293,26 @@ test("sliders under a wide Sim stand centred on its canvas, at most 24rem each; 
 	expect(sliders[5]?.[0]).toBe(sliders[0]?.[0] as number);
 	expect(choice?.[0]).toBe(sliders[1]?.[0] as number);
 	expect(choice?.[1]).toBeGreaterThan(1.5 * (sliders[0]?.[1] as number));
+}, 30_000);
+
+test("a Sim's choice too long for its row stands under the sliders, and one before sliders that wrap keeps its cells on one line and their columns", async () => {
+	const read = (id: string) => `(({ children, scrollWidth, clientWidth }) => ({
+		past: scrollWidth - clientWidth,
+		boxes: [...children].map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width]; }),
+		lines: new Set([...document.querySelectorAll("#${id} > .controls .seg label")].map((el) => el.getBoundingClientRect().top)).size,
+	}))(document.querySelector("#${id} > .controls"))`;
+	type Row = { past: number; boxes: [number, number, number][]; lines: number };
+	const [long, early] = await inPage(output, (cdp) =>
+		cdp.evaluate<[Row, Row]>(`[${read("long")}, ${read("early")}]`),
+	);
+	const tops = long.boxes.map(([, top]) => top);
+	expect([long.past, new Set(tops.slice(0, 4)).size]).toEqual([0, 1]);
+	expect(tops[4]).toBeGreaterThan(tops[0] as number);
+	expect(early.lines).toBe(1);
+	// The choice stands over two of the five columns: three sliders beside it, two under it.
+	const [start = 0, a = 0, b = 0, , d, e] = early.boxes.map(([left]) => left);
+	expect([d, e]).toEqual([start, expect.closeTo(start + b - a, 1)]);
+	expect(a - start).toBeCloseTo(2 * (b - a), 1);
 }, 30_000);
 
 test("a param's knob replaces its control under the figure, from the packed file on, unless the param asks for its control", async () => {
