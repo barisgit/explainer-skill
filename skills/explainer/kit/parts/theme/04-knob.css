@@ -6,7 +6,7 @@
    whole box takes a click (the puck jumps there). WebKit has no filled part of its own: the puck's shadow, spread past the bar,
    draws the fill and the track, which is the bar, clips it, so every writer of a value (keep, steps.js, check's set:) moves it
    with no script. Firefox draws its own track and progress. The focus ring goes round the bar, what the reader sees, not the
-   box, whose edge is a caption's gap from the caption. */
+   box, whose edge is a caption's gap from the caption; a browser whose track takes no style keeps the box's. */
 input[type="range"] {
 	--_tint: var(--knob-tint, var(--track-fill));
 	--_rest: light-dark(
@@ -38,8 +38,10 @@ input[type="range"]:disabled {
 	--_fill: color-mix(in oklab, var(--ink) 30%, var(--control-field));
 	cursor: not-allowed;
 }
-input[type="range"]:focus-visible {
-	outline: none;
+@supports selector(input::-webkit-slider-runnable-track) or selector(input::-moz-range-track) {
+	input[type="range"]:focus-visible {
+		outline: none;
+	}
 }
 input[type="range"]:focus-visible::-webkit-slider-runnable-track {
 	outline: var(--ring);
