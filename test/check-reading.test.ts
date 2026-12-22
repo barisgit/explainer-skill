@@ -149,6 +149,7 @@ ${words(200)}
 |---|---|
 | C | 5 |
 
+<figcaption>The caption is the figure's.</figcaption>
 </figure>
 <div>
 
@@ -158,6 +159,8 @@ ${words(40)}
 
 </div>
 </div>
+
+${words(200)}
 
 ## Words beside a figure
 
@@ -179,6 +182,46 @@ ${words(40)}
 
 </figure>
 </div>
+
+## Wall before a lead
+
+${words(200)}
+
+<div class="cols">
+<figure class="fig"><div class="cols">
+
+| Part | Use |
+|---|---|
+| E | 7 |
+
+</div></figure>
+<div>
+
+${words(3)}
+
+### Read after the lead
+
+${words(200)}
+
+</div>
+</div>
+
+## Words in a plain box
+
+<div class="cols">
+<div class="fig">
+
+${words(200)}
+
+</div>
+<div>
+
+### Read beside the box
+
+${words(40)}
+
+</div>
+</div>
 `;
 
 test("check counts each ### topic, and the text before the first, on its own (#299)", async () => {
@@ -186,16 +229,19 @@ test("check counts each ### topic, and the text before the first, on its own (#2
 	const { stdout } = await runCli(["check", page, "--view", "none"]);
 
 	// Small topics add up to a wall only as a chapter; a figure beside two topics, titled by a ###, is in sight of both, and
-	// one beside the topic that follows a wall, on either side of it, is not in sight of the wall.
+	// one beside the topic that follows a wall, on either side of it, is not in sight of the wall, whatever
+	// stands in the row with it: its caption, or a lead before the topic. A topic that starts beside a figure keeps it past the row.
 	expect(warned(stdout).map((w) => w.trim().split(" words")[0])).toEqual([
 		'section 1 "Costs", before its first topic, has 200',
 		'section 1 "Costs", topic 2 "Rent" has 200',
 		'section 4 "Wall before a row", before its first topic, has 200',
 		'section 5 "Wall before a figure", before its first topic, has 200',
+		'section 7 "Wall before a lead", before its first topic, has 200',
+		'section 8 "Words in a plain box", before its first topic, has 200',
 	]);
-	expect(stdout).toContain(", 6 sections\n");
+	expect(stdout).toContain(", 8 sections\n");
 	expect(stdout).toContain(
-		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 200, 40, 200, 40\n",
+		"bare words per section and topic: 200, 160, 200, 200, 100, 100, 200, 200, 200, 30, 205, 240, 200, 40, 203, 200, 200, 40\n",
 	);
 }, 90_000);
 

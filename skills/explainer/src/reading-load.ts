@@ -40,6 +40,8 @@ export interface SectionLoad {
 	words: number;
 	/** Whether a figure, table, diagram or code block shows in it, or beside it. */
 	visual: boolean;
+	/** Its words with none in sight: all or none of them, but for a part that ends beside the next topic's figure, the words before that row. */
+	unseen: number;
 }
 
 export interface ReadingLoad {
@@ -55,6 +57,7 @@ export const READING_JS = `(() => {
 	const visual = ${JSON.stringify(VISUAL)};
 	const chrome = ${JSON.stringify(CHROME)};
 	const bareSkip = visual + ", " + chrome + ", " + ${JSON.stringify(HEADINGS)};
+	const sideBySide = ${JSON.stringify(SIDE_BY_SIDE)};
 	const folded = ${IN_CLOSED_FOLD_JS};
 	const ownHeading = (s) => [...s.querySelectorAll(${JSON.stringify(HEADINGS)})].find((h) => h.closest("section") === s);
 	const topics = new Map();
@@ -69,11 +72,16 @@ export const READING_JS = `(() => {
 		const s = el.closest("section");
 		if (!s) return undefined;
 		const opens = topicsOf(s).findLast((h) => follows(h, el)) ?? s;
-		if (!found.has(opens)) found.set(opens, { opens, section: s, words: 0, visual: false });
+		if (!found.has(opens)) found.set(opens, { opens, section: s, words: 0, unseen: 0, own: false, beside: false });
 		return found.get(opens);
 	};
 	for (const s of document.querySelectorAll("section")) if (s.getClientRects().length && !folded(s)) for (const el of [s, ...topicsOf(s)]) register(el);
-	const rowOf = (el) => el.closest(${JSON.stringify(SIDE_BY_SIDE)});
+	// The outermost row: one inside a figure is the figure's own.
+	const rowOf = (el) => {
+		let row = null;
+		for (let p = el.closest(sideBySide); p; p = p.parentElement?.closest(sideBySide)) row = p;
+		return row;
+	};
 	// Whether a part starts before a row that starts a topic: the figure there is the topic's, on whichever side of the heading.
 	const before = (part, row) => Boolean(row) && !row.contains(part.opens) && topicsOf(part.section).some((h) => row.contains(h));
 	// Everything in a row with a figure, which the words there have in sight and those before the row have not.
@@ -85,7 +93,7 @@ export const READING_JS = `(() => {
 			const row = rowOf(el);
 			if (row && !beside.has(row)) for (const inRow of [row, ...row.querySelectorAll("*")]) beside.add(inRow);
 			const part = register(el);
-			if (part && !before(part, row)) part.visual = true;
+			if (part && !before(part, row)) part.own = true;
 		}
 	}
 	const styles = new Map();
@@ -127,9 +135,13 @@ export const READING_JS = `(() => {
 		const section = register(el);
 		if (!section) continue;
 		const bare = !el.closest(bareSkip);
-		// Prose in the row stands beside the figure; the figure's own words say nothing of a part that ends before its topic.
-		if (beside.has(el) && (bare || !before(section, rowOf(el)))) section.visual = true;
-		if (bare) section.words += words;
+		// A row's figure is in sight of the words in the row, and of the whole part unless the row starts the next topic.
+		const inSight = beside.has(el);
+		if (inSight && !before(section, rowOf(el))) section.own = true;
+		if (inSight && bare) section.beside = true;
+		if (!bare) continue;
+		section.words += words;
+		if (!inSight) section.unseen += words;
 	}
 	const parts = [...found].sort(([a], [b]) => (follows(a, b) ? -1 : 1));
 	const sections = [...new Set(parts.map(([, { section }]) => section))];
@@ -146,16 +158,16 @@ export const READING_JS = `(() => {
 	const bare = parts
 		// A chapter that opens with its first topic, or a figure before it, has no words of its own to count.
 		.filter(([opens, { section, words }]) => opens !== section || words || !topicsOf(section).length)
-		.map(([opens, { section, words, visual }]) => ({ place: placeOf(opens, section), words: Math.round(words), visual }));
+		.map(([opens, { section, words, unseen, own, beside }]) => ({ place: placeOf(opens, section), words, visual: own || beside, unseen: own ? 0 : unseen }));
 	return { firstScreenWords: Math.round(firstScreenWords), loadWords, sections: sections.length, bare };
 })()`;
 
-/** One warning per section or topic over BARE_WORDS_LIMIT words with no figure, table, diagram or code, located by its place in the page and its headings. */
+/** One warning per section or topic over BARE_WORDS_LIMIT words with no figure, table, diagram or code in sight, located by its place in the page and its headings. */
 export function readingWarnings({ bare }: ReadingLoad): string[] {
 	return bare.flatMap((s) =>
-		s.words > BARE_WORDS_LIMIT && !s.visual
+		s.unseen > BARE_WORDS_LIMIT
 			? [
-					`${s.place} has ${s.words} words and no figure, table, diagram or code (more than about 150 read as a wall): make its answer a figure, table or diagram and keep the prose to interpreting it`,
+					`${s.place} has ${s.unseen} words and no figure, table, diagram or code (more than about 150 read as a wall): make its answer a figure, table or diagram and keep the prose to interpreting it`,
 				]
 			: [],
 	);
