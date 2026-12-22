@@ -215,6 +215,56 @@ test("on a phone, a strip too narrow for its texts shows names by their shortest
 	expectEvery(feb);
 }, 30_000);
 
+test("a picked cell holds a text wider than its column, and the columns it reaches over are still picked under the pointer", async () => {
+	dir.write("model.ts", MODEL);
+	const output = await packedMdx(dir, "year-cell", DAYS);
+	/** The picked day, how far its cell keeps its text inside, and where the columns beside it have their middle. */
+	const cell = `(() => {
+		const strip = document.querySelector("#days .plot-strip");
+		strip.scrollIntoView({ block: "center" });
+		const label = strip.querySelector("label:has(input:checked)");
+		const box = label.getBoundingClientRect();
+		const at = [...strip.children].indexOf(label);
+		const start = strip.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(strip).paddingLeft);
+		const band = (strip.getBoundingClientRect().width - 2 * (start - strip.getBoundingClientRect().left)) / 31;
+		return {
+			day: at + 1,
+			inside: (box.width - Number.parseFloat(getComputedStyle(label, "::after").width)) / 2,
+			beside: [at - 1, at + 1].map((i) => start + (i + 0.5) * band),
+			box: [box.left, box.right],
+			y: box.top + box.height / 2,
+		};
+	})()`;
+	type Cell = { day: number; inside: number; beside: number[]; box: number[]; y: number };
+	await inPage(
+		output,
+		async (cdp) => {
+			let at = await act<Cell>(cdp, `document.getElementById("day-16").click()`, cell);
+			for (const [side, day] of [
+				[1, 18],
+				[0, 17],
+			] as const) {
+				expect(at.inside).toBeGreaterThanOrEqual(4);
+				const point = { x: at.beside[side] as number, y: at.y };
+				// The cell reaches over the middle of the column beside it.
+				expect(point.x).toBeGreaterThan(at.box[0] as number);
+				expect(point.x).toBeLessThan(at.box[1] as number);
+				for (const type of ["mousePressed", "mouseReleased"]) {
+					await cdp.send("Input.dispatchMouseEvent", {
+						type,
+						...point,
+						button: "left",
+						clickCount: 1,
+					});
+				}
+				at = await act<Cell>(cdp, "", cell);
+				expect(at.day).toBe(day);
+			}
+		},
+		WIDTHS[1],
+	);
+}, 30_000);
+
 test("a strip marks its picked and focused choice in the colour of the column's frame", async () => {
 	dir.write("model.ts", MODEL);
 	const output = await packedMdx(dir, "year-ink", PAGE);
@@ -588,10 +638,11 @@ test("a picked strip label too wide for its column stays inside the plot, cut sh
 		],
 		WIDTHS[1],
 	);
-	// The first is wider than the plot: it fills it, cut short; the last fits whole, moved in from the plot's edge.
+	// The first is wider than the plot: its cell fills it, the text cut short; the last fits whole, moved in from the plot's edge.
+	const inset = 6; // the cell's border and padding, and a pixel for rounding
 	expect(first.overflow).toBe("ellipsis");
-	expect(first.at[1] - first.at[0]).toBeGreaterThan(first.plot[1] - first.plot[0] - 2);
-	expect(last.at[1]).toBeGreaterThan(last.plot[1] - 2);
+	expect(first.at[1] - first.at[0]).toBeGreaterThan(first.plot[1] - first.plot[0] - 2 * inset);
+	expect(last.at[1]).toBeGreaterThan(last.plot[1] - inset);
 }, 30_000);
 
 test("a strip of long names shows only texts inside its plot, on desktop and phone, each name whole in the key and to a screen reader (#242)", async () => {

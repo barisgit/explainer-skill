@@ -64,6 +64,70 @@ export function stages(run: Run) {
 	}
 }
 
+interface Span {
+	left: number;
+	right: number;
+}
+
+/** Where a strip label's text stands: its own box, or for a short form, which is generated and has none, its width about the
+    middle of the label, where the label's grid puts it. */
+function stripText(label: Element): Span | null {
+	const full = label.querySelector(":scope > .full");
+	if (full && shown(full)) {
+		return full.getBoundingClientRect();
+	}
+	const width = Number.parseFloat(getComputedStyle(label, "::after").width);
+	const { left, right } = content(label);
+	const middle = (left + right) / 2;
+	return width > 0 ? { left: middle - width / 2, right: middle + width / 2 } : null;
+}
+
+/** The chosen cell holds its text, inside the plot and clear of the other texts. */
+function chosenCell(run: Run, cell: Element, text: Span, plot: Span, others: Span[]) {
+	const r = cell.getBoundingClientRect();
+	const inset = Math.min(text.left - r.left, r.right - text.right);
+	const held = inset >= STEP - TOL && r.left >= plot.left - TOL && r.right <= plot.right + TOL;
+	const covers = others.some((o) => o.left < r.right - TOL && o.right > r.left + TOL);
+	guide(run, [r.left, r.top, r.right, r.top], held && !covers);
+	if (!held) {
+		const over = Math.max(plot.left - r.left, r.right - plot.right);
+		find(run, "strip", cell, `text ${px(inset)} px inside its cell, ${px(over)} px past the plot`);
+	}
+	if (covers) {
+		find(run, "strip", cell, "covers another label's text");
+	}
+}
+
+/** How far a label's text stands off its column's `middle`: 0 where its box (the cell's when chosen, else the text and its
+    border) is against the plot's edge, which moves it in. */
+function offColumn(text: Span, box: Span, plot: Span, middle: number): number {
+	const edge = 1 + TOL;
+	const atEdge = box.left <= plot.left + edge || box.right >= plot.right - edge;
+	return atEdge ? 0 : (text.left + text.right) / 2 - middle;
+}
+
+export function strips(run: Run) {
+	for (const strip of [...document.querySelectorAll(".plot-strip")].filter(shown)) {
+		const plot = content(strip);
+		const labels = [...strip.querySelectorAll(":scope > label")];
+		const band = (plot.right - plot.left) / labels.length;
+		const all = labels
+			.map((label, i) => ({ label, text: stripText(label), middle: plot.left + (i + 0.5) * band }))
+			.filter((l): l is typeof l & { text: Span } => l.text !== null);
+		for (const { label, text, middle } of all) {
+			const chosen = label.matches(":has(input:checked)");
+			const off = offColumn(text, chosen ? label.getBoundingClientRect() : text, plot, middle);
+			if (!near(off, 0)) {
+				find(run, "strip", label, `text ${px(off)} px off its column's middle`);
+			}
+			if (chosen) {
+				const others = all.filter((l) => l.label !== label).map((l) => l.text);
+				chosenCell(run, label, text, plot, others);
+			}
+		}
+	}
+}
+
 export function fades(run: Run) {
 	const parts = "[data-ref], [data-step]";
 	const faded = (el: Element) => Number.parseFloat(getComputedStyle(el).opacity) < 1;

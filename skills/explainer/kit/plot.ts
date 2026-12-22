@@ -238,7 +238,7 @@
 		timer.id = requestAnimationFrame(step);
 	}
 
-	/** The centre of a strip label's text `width` px wide over column `i` of `count`, each `band` px, moved in from the plot's edge. */
+	/** The centre of something `width` px wide over column `i` of `count`, each `band` px, moved in from the plot's edge. */
 	function centreOf(i: number, width: number, band: number, count: number) {
 		const [room, half] = [count * band, Math.min(width, count * band) / 2];
 		return Math.min(Math.max((i + 0.5) * band, half), room - half);
@@ -262,31 +262,45 @@
 		return every;
 	}
 
+	/** How far inside its edge a label keeps its text, in px. */
+	function insetOf(label: Element | undefined) {
+		const style = label && getComputedStyle(label);
+		return style ? parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) : 0;
+	}
+
 	/**
 	 * What a strip's labels, each over a column `band` px wide, show of their texts: each its short form where the texts are wider
 	 * than the columns, and where even those touch every nth, its radio kept, and the picked one's always, in place of the
-	 * neighbours it would touch. A text wider than its column moves in from the plot's edge, and one wider than the plot is cut
-	 * short (theme.css, .bound); its radio and the plot's key keep it whole.
+	 * neighbours its cell would cover. A cell whose text is wider than its column reaches out of it to hold the text (--_before,
+	 * --_after), its radio staying over the column. The picked cell moves in from the plot's edge whole, any other just as far as
+	 * its text needs, so the text stays over its column. A text wider than the plot is cut short; its radio and the plot's key
+	 * keep it whole.
 	 */
 	function fitTexts(strip: HTMLElement, band: number, picked: number, textWidth: Measure) {
 		const labels = [...strip.querySelectorAll<HTMLElement>("[data-full]")];
-		const widthsOf = (key: "full" | "short") => labels.map((l) => textWidth(l.dataset[key]));
+		const count = labels.length;
+		const widthsOf = (key: "full" | "short") =>
+			labels.map((label) => Math.ceil(textWidth(label.dataset[key])));
 		const short = Math.max(...widthsOf("full")) > band - 8;
-		const widths = widthsOf(short ? "short" : "full");
-		const every = short ? everyNth(Math.max(...widths), band, labels.length) : 1;
-		const width = (i: number) => widths[i] ?? 0;
-		const centre = (i: number) => centreOf(i, width(i), band, labels.length);
-		const yields = (i: number) =>
-			picked >= 0 &&
-			(Math.abs(i - picked) < every ||
-				Math.abs(centre(i) - centre(picked)) < (width(i) + width(picked)) / 2 + 8);
+		const texts = widthsOf(short ? "short" : "full");
+		const every = short ? everyNth(Math.max(...texts), band, count) : 1;
+		const inset = insetOf(labels[picked]);
+		const cells = texts.map((text, i) => {
+			const width = Math.max(text + 2 * inset, band);
+			const centre = centreOf(i, i === picked ? width : text + 2, band, count);
+			return { text, centre, half: Math.min(width / 2, centre, count * band - centre) };
+		});
+		const chosen = cells[picked];
+		const covered = ({ text, centre }: { text: number; centre: number }) =>
+			chosen !== undefined && Math.abs(centre - chosen.centre) < text / 2 + chosen.half + 4;
 		strip.classList.toggle("short", short);
-		for (const [i, label] of labels.entries()) {
-			const thin = i !== picked && (i % every !== 0 || yields(i));
-			label.classList.toggle("thin", thin);
-			label.classList.toggle("bound", !thin);
-			label.style.setProperty("--shift", `${centre(i) - (i + 0.5) * band}px`);
-			label.style.setProperty("--room", `${labels.length * band}px`);
+		for (const [i, cell] of cells.entries()) {
+			const near = chosen !== undefined && Math.abs(i - picked) < every;
+			const thin = short && i !== picked && (i % every !== 0 || near || covered(cell));
+			const [from, to] = [cell.centre - cell.half, cell.centre + cell.half];
+			labels[i]?.classList.toggle("thin", thin);
+			labels[i]?.style.setProperty("--_before", `${i * band - from}px`);
+			labels[i]?.style.setProperty("--_after", `${to - (i + 1) * band}px`);
 		}
 	}
 

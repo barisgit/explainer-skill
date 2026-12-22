@@ -14,6 +14,8 @@
      code    a fence's text starts and ends inside its panel by a step of the scale, at least 12 px, in a figure as out of one,
              and its head starts where its lines do;
      stage   a readout put straight in a stage lies over the drawing, inside its box by the corner's inset;
+     strip   a label under a plot's column has its text's middle on the column's, unless the plot's edge moves it in; the
+             chosen cell holds its text by a step of the scale, stays inside the plot and covers no other label;
      fade    a linked or stepped part inside a faded one fades with it, once;
      tree    a row that shows one number shows it on its label's line;
      text    a control's one line of text has its capitals centred on the control's axis (the cap height's middle, not the
@@ -40,7 +42,7 @@ import {
 	shown,
 	TOL,
 } from "./geometry-base.ts";
-import { codes, fades, stages } from "./geometry-figures.ts";
+import { codes, fades, stages, strips } from "./geometry-figures.ts";
 import { badges, expanders, folds, trees } from "./geometry-text.ts";
 
 const CONTROL = [
@@ -567,6 +569,7 @@ export function storyGeometry(draw: boolean): Finding[] {
 	badges(run);
 	codes(run);
 	stages(run);
+	strips(run);
 	fades(run);
 	trees(run);
 	story(run);

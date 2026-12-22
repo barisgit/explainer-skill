@@ -65,9 +65,10 @@ export function forecast(on: boolean) {
 	};
 }
 
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const MADE = [2, 4, 7, 10, 12, 13];
-const USED = [11, 9, 8, 6, 5, 5];
+/** Twelve, so a phone's columns are narrower than the names under them. */
+export const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const MADE = [2, 4, 7, 10, 12, 13, 13, 11, 8, 5, 2, 1];
+const USED = [11, 9, 8, 6, 5, 5, 6, 5, 6, 8, 10, 12];
 /** An axis choice: the picked column framed, the legend its key. */
 export function month(m: string) {
 	return {
@@ -108,7 +109,7 @@ export const year = (scheme: string) => (look: string, name: string) => {
 		? { ...month(name), readout: `${MADE[at]} MWh made, ${USED[at]} MWh used` }
 		: {
 				...month(name),
-				readout: `${sum(MADE)} MWh made, ${sum(USED)} MWh used in the half year`,
+				readout: `${sum(MADE)} MWh made, ${sum(USED)} MWh used in the year`,
 				disabled: [`mon-${scheme}`],
 			};
 };
