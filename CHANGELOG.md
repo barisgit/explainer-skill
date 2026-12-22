@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A page with several stylesheets now cascades them in the order its imports are written: depth first through the modules, each sheet at its first place. The order used to change with the name of the page's folder, so such a page may look different when you pack it again: when two sheets set the same property, import the one that should win last.
+- A page with several stylesheets now cascades them in the order its imports are written: depth first through the modules, each sheet at its first place. The order used to follow where the files lie on the disk, so such a page may look different when you pack it again: when two sheets set the same property, import the one that should win last.
 - `--version` prints the kit's version: the last release's, with `-dev` when the kit has changed since (#12).
 - A packed page carries its own source, so it can be changed when only the HTML comes back: `unpack page.html -o <dir>` writes `page.mdx` and every file of yours it imports, and packing them with the same kit version gives the same page byte for byte. Readers receive those files whole, unused data and comments included: `pack --no-source` leaves them out. A page that names one of its files by an absolute path or in a way Windows does not take (`aux.ts`, `why?.png`), or a package from node_modules, packs without its source and says so. The id `explainer-source` is now pack's own (#246).
 - Sims with `at` and a finite positive `duration` get a Time slider unless they already have a time knob. Seek to the end and adjust parameters there; the paused lab trace redraws with them (#371).
