@@ -80,7 +80,8 @@ const WIDENERS_JS = `(all, vw) => {
 	// Children before their parents, so a parent's content counts only where no child already found reaches as far.
 	for (const el of [...all].reverse()) {
 		const box = el.getBoundingClientRect();
-		const own = reachOf(box.left, box.right);
+		// What is not drawn has no box, and its zeros are no place.
+		const own = el.getClientRects().length ? reachOf(box.left, box.right) : 0;
 		const content = contentReach(el, box);
 		let within = inside.get(el) ?? 0;
 		if (Math.max(own, content) > vw + 1 && !held(el)) {

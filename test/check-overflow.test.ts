@@ -118,6 +118,16 @@ test("on a right-to-left page check names what reaches too far to the left", asy
 	const off = (flow: string) => `<p id="off" dir="${flow}">${TOKEN}</p>`;
 	expect(await culpritsOf(`${off("ltr")}${wide}`, { direction })).toBe("div#wide");
 	expect(await culpritsOf(`${off("rtl")}${wideTable("near", 500)}`)).toBe("table#near");
+	// What is not drawn reaches nowhere, also once a step has scrolled the page sideways.
+	const scrolled = await inPage(
+		write(`<p id="hidden" hidden>hidden</p>${wide}`, direction),
+		async (cdp) => {
+			await cdp.evaluate("scrollBy(-300, 0)");
+			return (await cdp.evaluate<PageReport>(PAGE_JS(true))).culprits;
+		},
+		PHONE,
+	);
+	expect(scrolled).toEqual(["div#wide"]);
 }, 30_000);
 
 test("naming what widens a page of 20,000 elements, all too wide, takes a moment, not check's 20 s for an answer", async () => {
