@@ -1,5 +1,13 @@
 import { expect } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
@@ -130,6 +138,31 @@ export function scratch() {
 		cleanup: () => rmSync(root, { recursive: true, force: true }),
 	};
 }
+
+/** Writes `files` by path below `root`, and the symbolic `links`, each to what it points to. */
+export function writeTree(
+	root: string,
+	files: Record<string, string | Buffer>,
+	links: Record<string, string> = {},
+) {
+	for (const [path, content] of Object.entries(files)) {
+		mkdirSync(dirname(join(root, path)), { recursive: true });
+		writeFileSync(join(root, path), content);
+	}
+	for (const [path, to] of Object.entries(links)) {
+		symlinkSync(to, join(root, path));
+	}
+}
+
+/** Every file below `root`, by path, with its text. */
+export const filesIn = (root: string) =>
+	Object.fromEntries(
+		readdirSync(root, { recursive: true, withFileTypes: true })
+			.filter((entry) => entry.isFile())
+			.map((entry) => join(entry.parentPath, entry.name))
+			.sort()
+			.map((path) => [path.slice(root.length + 1), readFileSync(path, "utf8")]),
+	);
 
 /**
  * Page script that throws "<contract>: <name>" when `body` is false 300 ms after each load. Each contract gets its own throw, so

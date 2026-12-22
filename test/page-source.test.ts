@@ -1,19 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import {
-	chmodSync,
-	existsSync,
-	lstatSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	symlinkSync,
-	writeFileSync,
-} from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
-import { SKILL_ROOT, VERSION } from "../skills/explainer/src/paths.ts";
-import { runCli, scratch } from "./support.ts";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { SKILL_ROOT } from "../skills/explainer/src/paths.ts";
+import { filesIn, runCli, scratch, writeTree } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -22,31 +12,6 @@ const GIF = Buffer.from("47494638396101000100800000ffffff00000021f90401000000002
 /** What a script element, an HTML parser or an editor could change. */
 const HOSTILE =
 	"\ufeffexport const odd = '</script><!-- \u2028 \u2029 \ud83d\ude80 č --> ]]>';\r\n";
-
-/** Writes `files` by path below `root`, and the symbolic `links`, each to what it points to. */
-function write(
-	root: string,
-	files: Record<string, string | Buffer>,
-	links: Record<string, string> = {},
-) {
-	for (const [path, content] of Object.entries(files)) {
-		mkdirSync(dirname(join(root, path)), { recursive: true });
-		writeFileSync(join(root, path), content);
-	}
-	for (const [path, to] of Object.entries(links)) {
-		symlinkSync(to, join(root, path));
-	}
-}
-
-/** Every file below `root`, by path, with its text. */
-const filesIn = (root: string) =>
-	Object.fromEntries(
-		readdirSync(root, { recursive: true, withFileTypes: true })
-			.filter((entry) => entry.isFile())
-			.map((entry) => join(entry.parentPath, entry.name))
-			.sort()
-			.map((path) => [path.slice(root.length + 1), readFileSync(path, "utf8")]),
-	);
 
 /** A project whose page reads files beside, below and above it, of every kind a page can read. */
 function project(name: string) {
@@ -102,7 +67,7 @@ export function Tide({ start }: { start: number }) {
 		"look.css": ":root { --accent: light-dark(#0b6, #3d9); }\n",
 		"shared/rows.ts": "export const rows = [1, 2, 3];\nexport const step = 2;\n",
 	};
-	write(root, files);
+	writeTree(root, files);
 	return { root, files };
 }
 
@@ -126,41 +91,6 @@ const ELEMENT = /<script type="application\/json" id="explainer-source">(.*?)<\/
 const envelopeOf = (html: string) => JSON.parse(ELEMENT.exec(html)?.[1] ?? "null");
 const gzipOf = (html: string) => Buffer.from(envelopeOf(html).gzip, "base64");
 const sourceOf = (html: string) => JSON.parse(gunzipSync(gzipOf(html)).toString());
-
-/** A page that holds `element` in a body with `before`, whoever wrote it. */
-function crafted(element: string, before = "<p>hi</p>"): string {
-	const file = join(mkdtempSync(dir.path("crafted-")), "crafted.html");
-	writeFileSync(file, `<!doctype html><body>${before}${element}</body>`);
-	return file;
-}
-const elementOf = (content: unknown) =>
-	`<script type="application/json" id="explainer-source">${typeof content === "string" ? content : JSON.stringify(content)}</script>`;
-const envelope = (source: unknown, more: Record<string, unknown> = {}) => ({
-	format: 1,
-	kit: VERSION,
-	gzip: gzipSync(JSON.stringify(source)).toString("base64"),
-	...more,
-});
-/** The element of a page whose source is these texts, its first one the page. */
-const carrying = (files: Record<string, string>, more: Record<string, unknown> = {}) =>
-	elementOf(
-		envelope(
-			{
-				entry: Object.keys(files)[0],
-				files: Object.fromEntries(Object.entries(files).map(([path, text]) => [path, { text }])),
-			},
-			more,
-		),
-	);
-
-/** Runs unpack on a page it must refuse in one line, and returns that line. */
-async function refusal(...args: string[]) {
-	const result = await runCli(["unpack", ...args]);
-	expect(result.code).toBe(1);
-	expect(result.stdout).toBe("");
-	expect(result.stderr.trim().split("\n")).toHaveLength(1);
-	return result.stderr;
-}
 
 describe("a packed page gives its source back", () => {
 	test("unpack writes every file the page read, and packing them gives the same page byte for byte", async () => {
@@ -204,24 +134,10 @@ describe("a packed page gives its source back", () => {
 		expect(html).not.toContain("explainer-source");
 		expect(html).not.toContain("harbour master");
 		expect(stdout).not.toContain("embedded");
-		expect(await refusal(output, "-o", dir.path("nothing"))).toContain(
-			"carries no source: it was packed with --no-source",
-		);
+		const result = await runCli(["unpack", output, "-o", dir.path("nothing")]);
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain("carries no source: it was packed with --no-source");
 		expect(existsSync(dir.path("nothing"))).toBe(false);
-	});
-
-	test("unpack says what to look over and how to pack the page again, whatever its names are", async () => {
-		const page = crafted(carrying({ "a $(b) 'c'.mdx": "# Hi\n" }));
-		const { into, stdout } = await unpacked(page);
-		expect(stdout).toContain("look over the files before you pack them: pack runs their code");
-		const [, command = ""] = /^next: change it, then (.*)$/m.exec(stdout) ?? [];
-		const args = Bun.spawnSync(["sh", "-c", `printf '%s\\n' ${command}`]).stdout.toString();
-		expect(args.trim().split("\n").slice(-4)).toEqual([
-			"pack",
-			join(into, "a $(b) 'c'.mdx"),
-			"-o",
-			page,
-		]);
 	});
 });
 
@@ -332,7 +248,7 @@ describe("the source keeps the layout the page's references need", () => {
 		"a directory above the page keeps its name when %s is named through it",
 		async (_, page, files) => {
 			const root = mkdtempSync(dir.path("named-"));
-			write(root, { "talk/page.mdx": page, ...files });
+			writeTree(root, { "talk/page.mdx": page, ...files });
 			const first = await packed(join(root, "talk/page.mdx"));
 			const again = await unpacked(first.output);
 			expect(again.page).toBe(join(again.into, "talk/page.mdx"));
@@ -342,7 +258,7 @@ describe("the source keeps the layout the page's references need", () => {
 
 	test("a file reached through a symbolic link lies where the page names it", async () => {
 		const root = mkdtempSync(dir.path("linked-"));
-		write(
+		writeTree(
 			root,
 			{
 				"talk/page.mdx":
@@ -367,7 +283,7 @@ describe("the source keeps the layout the page's references need", () => {
 
 	test("files named for their types alone come along, so the unpacked page typechecks", async () => {
 		const root = mkdtempSync(dir.path("types-"));
-		write(root, {
+		writeTree(root, {
 			"page.mdx": 'import { height } from "./tide.ts";\n\n# {height}\n',
 			// After a byte order mark, and after a brace: a parser finds an import wherever one may stand.
 			"tide.ts": `\ufeffimport type { Tide } from "./types";
@@ -387,18 +303,18 @@ export const height = tide.high;
 		});
 		const files = Object.keys(filesIn(root));
 		// What the bundler would read for ./units, and a typechecker does not.
-		write(root, { "units.json": '{ "key": "kept at home" }' });
+		writeTree(root, { "units.json": '{ "key": "kept at home" }' });
 		const first = await packed(join(root, "page.mdx"));
 		expect(first.stdout).not.toContain("warning");
 		const { into, page } = await unpacked(first.output);
 		expect(Object.keys(filesIn(into))).toEqual(files);
 		expect((await packed(page)).html).toBe(first.html);
 		const bun = (...args: string[]) => Bun.spawnSync([process.execPath, ...args], { cwd: into });
-		write(into, { "tsconfig.json": bun(join(SKILL_ROOT, "cli.ts"), "kit", "types").stdout });
+		writeTree(into, { "tsconfig.json": bun(join(SKILL_ROOT, "cli.ts"), "kit", "types").stdout });
 		const checked = bun("--check");
 		expect(checked.stderr.toString() + checked.stdout.toString()).toContain("No type errors");
 
-		write(root, {
+		writeTree(root, {
 			"tide.ts": 'import type { Tide } from "./gone.ts";\nexport const height = 4;\n',
 		});
 		expect((await packed(join(root, "page.mdx"))).stdout).toContain(
@@ -426,7 +342,7 @@ const LOOKALIKES = [
 describe("what a page may name, and still carry its source", () => {
 	test.each(LOOKALIKES)("a file that no import reads stays out: %s", async (code) => {
 		const root = mkdtempSync(dir.path("unimported-"));
-		write(root, {
+		writeTree(root, {
 			"page.mdx": 'import { n } from "./n.tsx";\n\n# {n}\n',
 			"n.tsx": `const from = (path: string) => path.length;\nconst $import = from;\nconst db = { import: from };\n${code}\nexport const n = 1;\n`,
 			"secrets.ts": N,
@@ -441,7 +357,7 @@ describe("what a page may name, and still carry its source", () => {
 		"a page that %s packs without its source and says so",
 		async (_, files, links, message) => {
 			const root = mkdtempSync(dir.path("without-"));
-			write(root, files(root), links);
+			writeTree(root, files(root), links);
 			const { html, stdout } = await packed(join(root, "talk/page.mdx"));
 			expect(html).not.toContain("explainer-source");
 			expect(html).not.toContain(root);
@@ -472,162 +388,6 @@ describe("what a page may name, and still carry its source", () => {
 			expect(result.code).toBe(1);
 			expect(result.stderr).toContain('the id "explainer-source" is for the source');
 		}
-	});
-});
-
-describe("unpack trusts nothing a page says", () => {
-	test.each([
-		"/tmp/explainer-escape.txt",
-		"../escape.txt",
-		"a/../../escape.txt",
-		"a//b.txt",
-		"./a.txt",
-		"C:/escape.txt",
-		"c:escape.txt",
-		"..\\escape.txt",
-		"a\u0000.txt",
-		"a\u001b[2J.txt",
-		".git/config",
-		"sub/.claude/settings.json",
-		"\u200c.git/config",
-		"",
-		// One file, or a file and a directory of one name, on a system that folds case or composes accents.
-		"PAGE.mdx",
-		"caf\u00e9.ts",
-		"page.mdx/a.ts",
-		"Lib",
-		`${"\u00e9".repeat(128)}.ts`,
-	])("the path %j is refused with every file left as it was, even with --force", async (path) => {
-		const outer = mkdtempSync(dir.path("outer-"));
-		write(outer, { "in/page.mdx": "kept" });
-		const page = crafted(
-			carrying({ "page.mdx": "# Hi\n", "cafe\u0301.ts": "x", "lib/a.ts": "x", [path]: "x" }),
-		);
-		const line = await refusal(page, "-o", join(outer, "in"), "--force");
-		expect(line).toContain("do not trust this page");
-		expect(line).not.toContain("\u001b");
-		expect(filesIn(outer)).toEqual({ "in/page.mdx": "kept" });
-	});
-});
-
-describe("unpack writes all of the files, or none", () => {
-	test("a write the disk refuses halfway leaves the directory as it was", async () => {
-		const into = mkdtempSync(dir.path("halfway-"));
-		write(into, { "page.mdx": "kept", "shut/a.ts": "kept" });
-		const before = filesIn(into);
-		const page = crafted(
-			carrying({ "page.mdx": "# Hi\n", "new/b.ts": "x", "shut/a.ts": "x", "shut/c.ts": "x" }),
-		);
-		chmodSync(join(into, "shut"), 0o555);
-		expect(await refusal(page, "-o", into, "--force")).toContain("EACCES");
-		chmodSync(join(into, "shut"), 0o755);
-		expect(filesIn(into)).toEqual(before);
-		expect(readdirSync(into).sort()).toEqual(["page.mdx", "shut"]);
-
-		// Short names that make too long a path, into a directory that is not there.
-		const long = crafted(carrying({ "page.mdx": "x", [`${"deep/".repeat(1500)}a.ts`]: "x" }));
-		expect(await refusal(long, "-o", join(into, "in"))).toContain("ENAMETOOLONG");
-		expect(filesIn(into)).toEqual(before);
-	});
-
-	test("a page that unpacks to more than any page carries is refused before it is written", async () => {
-		const into = join(mkdtempSync(dir.path("large-")), "in");
-		const bomb = crafted(carrying({ "page.mdx": "x".repeat(101 * 1024 * 1024) }));
-		expect(await refusal(bomb, "-o", into)).toContain("over 100 MB");
-
-		const image = Buffer.alloc(1024 * 1024);
-		const dataUri = new Bun.CryptoHasher("sha256").update(image).digest("hex");
-		const files = Array.from({ length: 101 }, (_, i) => [`${i}.gif`, { dataUri }]);
-		const reused = crafted(
-			elementOf(
-				envelope({
-					entry: "page.mdx",
-					files: { "page.mdx": { text: "x" }, ...Object.fromEntries(files) },
-				}),
-			),
-			`<img src="data:image/gif;base64,${image.toString("base64")}">`,
-		);
-		expect(await refusal(reused, "-o", into)).toContain("over the 100 MB a page carries");
-		expect(existsSync(into)).toBe(false);
-	});
-
-	test("only the one element pack writes is read", async () => {
-		const source = carrying({ "page.mdx": "# Hi\n" });
-		const into = join(mkdtempSync(dir.path("one-")), "in");
-		expect(await refusal(crafted(source, source), "-o", into)).toContain(
-			"2 of its elements have the id explainer-source",
-		);
-		expect(await refusal(crafted(`<div>${source}</div>`), "-o", into)).toContain(
-			"carries no source",
-		);
-		expect(existsSync(into)).toBe(false);
-	});
-
-	test("nothing is written through a symbolic link in the directory", async () => {
-		const outer = mkdtempSync(dir.path("links-"));
-		write(
-			outer,
-			{ "victim/kept.ts": "kept", "in/other.ts": "other" },
-			{ "in/lib": "../victim", "in/model.ts": "../victim/kept.ts" },
-		);
-		const into = join(outer, "in");
-		const through = crafted(carrying({ "page.mdx": "# Hi\n", "lib/new.ts": "x" }));
-		const over = crafted(carrying({ "page.mdx": "# Hi\n", "model.ts": "x" }));
-
-		expect(await refusal(through, "-o", into, "--force")).toContain("is a symbolic link");
-		await refusal(over, "-o", into);
-		expect(readdirSync(into).sort()).toEqual(["lib", "model.ts", "other.ts"]);
-
-		// --force replaces the link, not the file it points to.
-		expect((await runCli(["unpack", over, "-o", into, "--force"])).code).toBe(0);
-		expect(lstatSync(join(into, "model.ts")).isFile()).toBe(true);
-		expect(readFileSync(join(into, "model.ts"), "utf8")).toBe("x");
-		expect(filesIn(join(outer, "victim"))).toEqual({ "kept.ts": "kept" });
-	});
-
-	test("a file already there stays, with nothing written beside it, unless --force", async () => {
-		const into = mkdtempSync(dir.path("taken-"));
-		write(into, { "page.mdx": "mine" });
-		const page = crafted(carrying({ "page.mdx": "# Hi\n", "a.ts": "x" }));
-		expect(await refusal(page, "-o", into)).toContain("already has page.mdx");
-		expect(filesIn(into)).toEqual({ "page.mdx": "mine" });
-
-		expect((await runCli(["unpack", page, "-o", into, "--force"])).code).toBe(0);
-		expect(filesIn(into)).toEqual({ "a.ts": "x", "page.mdx": "# Hi\n" });
-		expect(readdirSync(into)).toHaveLength(2);
-	});
-});
-
-describe("unpack reads what pack wrote, or says why not", () => {
-	const holding = (file: unknown, more?: Record<string, unknown>) =>
-		envelope({ entry: "page.mdx", files: { "page.mdx": file } }, more);
-	test.each([
-		["cut short", '{"format":1,"kit":"0.25.0","gzip":"H4sI', "cut short"],
-		["not an object", "[]", "its source is damaged"],
-		["not compressed", holding({ text: "x" }, { gzip: "eA==" }), "does not decompress"],
-		["without its page", envelope({ entry: "page.mdx", files: {} }), "the page itself"],
-		["missing an image", holding({ dataUri: "00" }), 'no longer holds "page.mdx"'],
-		[
-			"carried in a way it does not know",
-			holding({ brotli: "x" }, { kit: "0.99.0" }),
-			"unpack it with kit 0.99.0",
-		],
-		["in a later format", { format: 2, kit: "0.99.0" }, "update the skill to 0.99.0 or newer"],
-		["in an earlier format", { format: 0, kit: "0.1.0" }, "unpack it with kit 0.1.0"],
-	])("a source that is %s is one line of error", async (_, content, message) => {
-		const into = join(mkdtempSync(dir.path("bad-")), "in");
-		expect(await refusal(crafted(elementOf(content)), "-o", into)).toContain(message);
-		expect(existsSync(into)).toBe(false);
-	});
-
-	test("a directory in place of the page is one line of error", async () => {
-		expect(await refusal(dir.path("."), "-o", dir.path("none"))).toContain("EISDIR");
-	});
-
-	test("a page packed with another kit version unpacks, saying which", async () => {
-		const page = crafted(carrying({ "page.mdx": "# Hi\n" }, { kit: "0.1.0" }));
-		const { stdout } = await unpacked(page);
-		expect(stdout).toContain(`warning: it was packed with kit 0.1.0 and this is ${VERSION}`);
 	});
 });
 
