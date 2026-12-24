@@ -207,6 +207,9 @@ fieldset[data-reply] > [data-note] {
 /* Kit writing fields grow from one line, wrap unbroken words, and scroll only once they take a substantial part of the screen. */
 textarea[data-grow] {
 	field-sizing: content;
+	/* The text sets the height alone: with a say in the width, a note in a table's cell would move every column as it is typed. */
+	contain: inline-size;
+	contain-intrinsic-inline-size: 12rem;
 	min-inline-size: 0;
 	inline-size: 100%;
 	min-block-size: var(--control-md);

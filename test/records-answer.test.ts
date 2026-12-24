@@ -192,3 +192,51 @@ test("without a sum no row says Total", async () => {
 		);
 	});
 }, 60_000);
+
+test("typing a note moves nothing sideways, and the answer's heading stands on its neighbours' line", async () => {
+	const output = await packedMdx(
+		dir,
+		"steady",
+		reviewPage().replace(
+			"<Records {...decisions} />",
+			'<Records {...decisions} views={["table"]} />',
+		),
+	);
+	for (const width of [1440, 1000]) {
+		await inPage(output, async (cdp) => {
+			await cdp.send("Emulation.setDeviceMetricsOverride", {
+				width,
+				height: 900,
+				deviceScaleFactor: 1,
+				mobile: false,
+			});
+			await cdp.evaluate(PAGE_JS, true);
+			const edges = () =>
+				cdp.evaluate<string>(
+					`[...document.querySelectorAll("#decisions thead th"), note(1), answer(1, "Agree").closest(".seg")]
+						.map((el) => { const { left, right } = el.getBoundingClientRect(); return [left, right].map(Math.round).join("-"); }).join(" ")`,
+					true,
+				);
+			const empty = await edges();
+			for (const text of [
+				"Close",
+				"Close, but keep the old channel",
+				"word ".repeat(40),
+				"x".repeat(150),
+			]) {
+				await act(cdp, `typeNote(1, ${JSON.stringify(text)})`, "0");
+				expect(await edges()).toBe(empty);
+			}
+			// The first header, one line as the answers' is.
+			const [first = 0, answers = 0] = await cdp.evaluate<number[]>(
+				`[...document.querySelectorAll("#decisions thead :is(th:first-child, th:last-child)")].map((th) => {
+					const text = document.createRange();
+					text.selectNodeContents(th.firstElementChild ?? th);
+					return text.getBoundingClientRect().bottom;
+				})`,
+				true,
+			);
+			expect(Math.abs(first - answers)).toBeLessThan(0.5);
+		});
+	}
+}, 60_000);

@@ -2419,6 +2419,8 @@ fieldset[data-reply] > [data-note] {
 }
 textarea[data-grow] {
 	field-sizing: content;
+	contain: inline-size;
+	contain-intrinsic-inline-size: 12rem;
 	min-inline-size: 0;
 	inline-size: 100%;
 	min-block-size: var(--control-md);
@@ -3408,6 +3410,11 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 	font: inherit;
 	text-align: inherit;
 	cursor: pointer;
+}
+.records .compare .head {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2rem;
 }
 .records .compare .sort:hover {
 	color: var(--ink);

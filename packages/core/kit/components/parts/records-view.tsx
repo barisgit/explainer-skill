@@ -289,7 +289,9 @@ function Table({ body, ctx }: { body: TableView; ctx: Context }) {
 								)}
 							</th>
 						))}
-						{ctx.reply && <th>{ctx.texts.answer}</th>}
+						{ctx.reply && (
+							<th>{go ? <span class="head">{ctx.texts.answer}</span> : ctx.texts.answer}</th>
+						)}
 					</tr>
 				</thead>
 				<tbody>

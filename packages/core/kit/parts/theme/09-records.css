@@ -158,6 +158,12 @@
 	text-align: inherit;
 	cursor: pointer;
 }
+/* The answers' header, which sorts nothing, as tall as the buttons beside it. */
+.records .compare .head {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2rem;
+}
 .records .compare .sort:hover {
 	color: var(--ink);
 }
