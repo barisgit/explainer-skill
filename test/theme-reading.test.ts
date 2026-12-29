@@ -194,3 +194,105 @@ test("explicit chapter dividers, fold measure, phone tables and plain figures", 
 		expect(await at(viewport)).toEqual(want);
 	}
 }, 30_000);
+
+const EDGES = `# Backups
+
+## Restores
+
+Each plan was restored four times on a made-up project, and the plan with a daily copy and a log lost the least work of them all.
+
+| Plan | Score | Stored |
+|---|---:|---:|
+| Weekly | 23 | 156 |
+| Daily | 35 | 157 |
+
+<details><summary>Weekly</summary>One copy each Sunday.</details>
+
+<details><summary>Daily</summary>One copy each night.</details>
+`;
+
+test("text, a table, folds and Expand all share the text's edges", async () => {
+	const output = await packedMdx(dir, "edges", EDGES);
+	for (const viewport of WIDTHS) {
+		const edges = await inPage<{ starts: number[]; ends: number[]; between: number }>(
+			output,
+			(cdp) =>
+				cdp.evaluate(`(() => {
+				const box = (el) => el.getBoundingClientRect();
+				const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+				const section = document.querySelector("section");
+				const [first, second] = section.querySelectorAll("details");
+				const table = section.querySelector("table");
+				return {
+					starts: [section.querySelector("p"), table, first].map((el) => box(el).left).concat(text(table.querySelector("tbody th")).left),
+					ends: [section.querySelector("p"), table, first].map((el) => box(el).right).concat(text(table.querySelector("tbody td:last-child")).right, text(section.querySelector(".fold-all")).right),
+					between: box(second).top - box(first).bottom,
+				};
+			})()`),
+			viewport,
+		);
+		for (const side of [edges.starts, edges.ends]) {
+			expect(Math.max(...side) - Math.min(...side)).toBeLessThanOrEqual(1);
+		}
+		expect(edges.between).toBe(0);
+	}
+}, 30_000);
+
+const APART = `# Backups
+
+<section class="fig" style="--pad: 12px">
+
+| Plan | Score | Stored |
+|---|---:|---:|
+| Weekly | 23 | 156 |
+
+</section>
+
+## Spans
+
+<div class="scroll"><table class="compare" id="spans"><tbody>
+<tr><td rowspan="2">Weekly</td><td id="middle">Copies</td><td>4</td></tr>
+<tr><td id="under">Hours</td><td>2</td></tr>
+</tbody></table></div>
+
+## Nested
+
+<div class="scroll"><table class="compare"><tbody>
+<tr><td>Weekly</td><td>4</td><td><table class="compare" id="inner"><tbody><tr><td>One</td><td>Two</td><td>3</td></tr></tbody></table></td></tr>
+<tr id="row"><td>Daily</td><td>7</td><td>None</td></tr>
+</tbody></table></div>
+
+## Folds
+
+<details id="shown"><summary>Weekly</summary>One copy each Sunday.</details>
+
+<details hidden><summary>Daily</summary>One copy each night.</details>
+`;
+
+test("only a plain table's own outer cells lose their padding, and a hidden fold takes no rule", async () => {
+	const output = await packedMdx(dir, "apart", APART);
+	const seen = await inPage<Record<string, string | boolean>>(output, (cdp) =>
+		cdp.evaluate(`(() => {
+			const start = (css) => getComputedStyle(document.querySelector(css)).paddingInlineStart;
+			const row = document.getElementById("row");
+			const before = row.children[1].getBoundingClientRect().left;
+			row.classList.add("is-lit");
+			return {
+				figure: start("section.fig td, section.fig tbody th"),
+				middle: start("#middle"),
+				under: start("#under"),
+				inner: start("#inner td"),
+				litStays: row.children[1].getBoundingClientRect().left === before,
+				closed: getComputedStyle(document.getElementById("shown")).borderBottomWidth,
+			};
+		})()`),
+	);
+	expect(seen).toEqual({
+		figure: "12px",
+		middle: "16px",
+		under: "16px",
+		inner: "16px",
+		litStays: true,
+		closed: "1px",
+	});
+}, 30_000);

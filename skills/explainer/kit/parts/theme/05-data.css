@@ -187,10 +187,14 @@
 	border-spacing: 0;
 	inline-size: 100%;
 }
-/* A table in the text's column takes the width its columns need, so a few short columns do not spread across the page. */
+/* A table in the text ends where the text does, or takes the width its columns need when that is more. One of two columns (a
+   name and its value) keeps its columns' width, so the value stays near its name. */
 @media (min-width: 48.0625rem) {
 	.page :is(section, [data-overview]) > .scroll > .compare {
 		inline-size: auto;
+	}
+	.page :is(section, [data-overview]) > .scroll > .compare:not([data-stack]) {
+		min-inline-size: min(100%, var(--_text-measure));
 	}
 }
 .compare th,
@@ -237,6 +241,22 @@
 /* biome-ignore lint/style/noDescendingSpecificity: the rules above with higher specificity set border-block-end on these cells, never color */
 .compare tr[data-state="out"] > * {
 	color: var(--muted);
+}
+/* A plain table in the text: its own cells start and end on the text's edges, as its rules do. A table whose rows carry a state or a
+   link keeps the padding, which holds the row's mark, and so does one whose cells span rows, where a row's first cell may stand in
+   the middle. */
+.page
+	:is(section, [data-overview]):not(.fig)
+	> .scroll
+	> .compare:not(:has([data-state], [data-ref], [rowspan]))
+	> *
+	> tr {
+	> :first-child {
+		padding-inline-start: 0;
+	}
+	> :last-child {
+		padding-inline-end: 0;
+	}
 }
 .compare .val {
 	display: block;

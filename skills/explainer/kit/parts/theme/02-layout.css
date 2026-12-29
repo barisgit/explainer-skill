@@ -8,6 +8,15 @@
 .page :where(p, ul, ol) {
 	max-inline-size: 66ch;
 }
+/* The text's measure as a length, for what ends where the text does but is set in another size (a table, Expand all). */
+@property --_text-measure {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+.page :is(section, [data-overview]) {
+	--_text-measure: 66ch;
+}
 /* Prose lines a little apart, so lines that hold an inline formula do not crowd the next; the items of a plain list a little
    apart too, so a list of sentences reads as separate points. */
 .page :where(p, li, .explain) {

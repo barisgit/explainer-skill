@@ -241,6 +241,10 @@
 	margin-block: var(--space-5) 0;
 	margin-inline: auto calc(-1 * var(--control-pad));
 }
+/* Over a fold in the text it ends where the fold does, not at the page's edge. */
+.fold-all:has(+ details) {
+	margin-inline-end: calc(100% - min(100%, var(--_text-measure)) - var(--control-pad));
+}
 @media screen {
 	.expand.fold-all + * {
 		margin-block-start: var(--space-1);

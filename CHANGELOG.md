@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Text, tables and folds share their edges. A table of three or more columns in the text is at least as wide as the text, and a table's first and last cells stand on the text's edges, unless its rows carry a state or a link. "Expand all" ends where the folds under it end, not at the page's edge. Folds in a row are one list, with a single rule between two and no gap.
+
 ## v0.26.1
 
 - A choice starts on the edge: the chosen cell's frame, and a figure's first tab, now line up with the text and the controls around them, where they stood 4 px in. Their focus ring is drawn inside the cell, where no figure or scrolling box cuts it. A look or page that fills the tray with `--control-tray` or `--control-fill` also sets `--control-tray-inset: var(--control-inset)`, so its cells keep clear of the tray's sides.

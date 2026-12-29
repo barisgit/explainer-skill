@@ -47,7 +47,7 @@
      <div class="beside"><div>the text</div><figure class="fig">...</figure></div>   (or a ``` code fence as the second child)
    From 56rem the two stand side by side, the text on the column's start and the figure out to .wide's end, and the figure stays in
    view while the text scrolls; stacked on phones.
-   Tables: .compare takes the width its columns need, up to the column's. On a phone it stays a table, and one too wide scrolls
+   Tables: in the text .compare ends where the text does (from three columns), or takes the width its columns need, up to the column's. On a phone it stays a table, and one too wide scrolls
    sideways, its <th scope="row"> names staying in view; a table of two columns (a name and its value, as a formula sheet)
    stacks each row there, its name over its value, under its column heads: pack and Table mark it data-stack, which a
    table you write opts in with (<table class="compare" data-stack>). Markdown tables and Table come in a <div class="scroll">, where it scrolls at readable column widths; wrap a table you
