@@ -390,6 +390,15 @@ strong {
 .page :where(p, ul, ol) {
 	max-inline-size: 66ch;
 }
+/* The text's measure as a length, for what ends where the text does but is set in another size (a table, Expand all). */
+@property --_text-measure {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+.page :is(section, [data-overview]) {
+	--_text-measure: 66ch;
+}
 /* Prose lines a little apart, so lines that hold an inline formula do not crowd the next; the items of a plain list a little
    apart too, so a list of sentences reads as separate points. */
 .page :where(p, li, .explain) {
@@ -3118,10 +3127,14 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 	border-spacing: 0;
 	inline-size: 100%;
 }
-/* A table in the text's column takes the width its columns need, so a few short columns do not spread across the page. */
+/* A table in the text ends where the text does, or takes the width its columns need when that is more. One of two columns (a
+   name and its value) keeps its columns' width, so the value stays near its name. */
 @media (min-width: 48.0625rem) {
 	.page :is(section, [data-overview]) > .scroll > .compare {
 		inline-size: auto;
+	}
+	.page :is(section, [data-overview]) > .scroll > .compare:not([data-stack]) {
+		min-inline-size: min(100%, var(--_text-measure));
 	}
 }
 .compare th,
@@ -3168,6 +3181,22 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 /* biome-ignore lint/style/noDescendingSpecificity: the rules above with higher specificity set border-block-end on these cells, never color */
 .compare tr[data-state="out"] > * {
 	color: var(--muted);
+}
+/* A plain table in the text: its own cells start and end on the text's edges, as its rules do. A table whose rows carry a state or a
+   link keeps the padding, which holds the row's mark, and so does one whose cells span rows, where a row's first cell may stand in
+   the middle. */
+.page
+	:is(section, [data-overview]):not(.fig)
+	> .scroll
+	> .compare:not(:has([data-state], [data-ref], [rowspan]))
+	> *
+	> tr {
+	> :first-child {
+		padding-inline-start: 0;
+	}
+	> :last-child {
+		padding-inline-end: 0;
+	}
 }
 .compare .val {
 	display: block;
@@ -3466,6 +3495,16 @@ details {
 	max-inline-size: 66ch;
 	margin: var(--space-5) 0;
 	border-block: 1px solid var(--rule);
+}
+/* Folds in a row are one list: a single rule between two, and no gap. */
+:where(details:not([hidden], .tree details, .rank details, .records details)):has(
+	+ details:not([hidden])
+) {
+	margin-block-end: 0;
+	border-block-end: 0;
+}
+:where(details:not([hidden], .tree details, .rank details, .records details)) + details {
+	margin-block-start: 0;
 }
 /* The question is one line of text that wraps under itself, the chevron hanging before it, so a formula or a link in it stays
    in the sentence. The padding keeps a row at least 2.75rem tall. */
@@ -3864,6 +3903,10 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 	display: flex;
 	margin-block: var(--space-5) 0;
 	margin-inline: auto calc(-1 * var(--control-pad));
+}
+/* Over a fold in the text it ends where the fold does, not at the page's edge. */
+.fold-all:has(+ details) {
+	margin-inline-end: calc(100% - min(100%, var(--_text-measure)) - var(--control-pad));
 }
 @media screen {
 	.expand.fold-all + * {
@@ -4601,7 +4644,7 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
      <div class="beside"><div>the text</div><figure class="fig">...</figure></div>   (or a ``` code fence as the second child)
    From 56rem the two stand side by side, the text on the column's start and the figure out to .wide's end, and the figure stays in
    view while the text scrolls; stacked on phones.
-   Tables: .compare takes the width its columns need, up to the column's. On a phone it stays a table, and one too wide scrolls
+   Tables: in the text .compare ends where the text does (from three columns), or takes the width its columns need, up to the column's. On a phone it stays a table, and one too wide scrolls
    sideways, its <th scope="row"> names staying in view; a table of two columns (a name and its value, as a formula sheet)
    stacks each row there, its name over its value, under its column heads: pack and Table mark it data-stack, which a
    table you write opts in with (<table class="compare" data-stack>). Markdown tables and Table come in a <div class="scroll">, where it scrolls at readable column widths; wrap a table you
