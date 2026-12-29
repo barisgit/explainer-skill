@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Text, tables and folds share their edges. A table of three or more columns in the text is at least as wide as the text, and a table's first and last cells stand on the text's edges, unless its rows carry a state or a link. "Expand all" ends where the folds under it end, not at the page's edge. Folds in a row are one list, with a single rule between two and no gap.
+- The skill asks for a reason before colour: a page takes it from its subject, tints its background only when the subject clearly calls for it, and keeps the background neutral when the subject is abstract.
 
 ## v0.26.1
 

@@ -42,7 +42,9 @@ The reader settles all three: what they already know, and whether they will deci
 
 **Words point at the picture.** Plain headings name the subject. Say what to notice and what follows. Tie numbers to sources or an explicit model. Put an assumption, unknown or caveat beside the claim it changes.
 
-**The subject shapes the page.** Draw it as its field draws it: a control loop is a block diagram with a summing junction and its signs, a circuit a schematic, not a circle of labelled boxes. What moves is drawn live, quickly: the reader sees the end state at once or within seconds. A system is a map, a thing that exists is its photo or drawing, numbers take the chart their claim needs. Take the accent from the subject. A page that could be about anything with the nouns swapped is not done.
+**The subject shapes the page.** Draw it as its field draws it: a control loop is a block diagram with a summing junction and its signs, a circuit a schematic, not a circle of labelled boxes. What moves is drawn live, quickly: the reader sees the end state at once or within seconds. A system is a map, a thing that exists is its photo or drawing, numbers take the chart their claim needs. A page that could be about anything with the nouns swapped is not done.
+
+**Colour needs a reason.** Take it from the subject: its material, its field's conventions, the project's brand. A tinted background is a strong choice, so make it only when the subject clearly calls for it, and look at it in light and dark. An abstract subject has no colour of its own: keep the background neutral and let the figure make the page distinctive.
 
 ## Build
 
