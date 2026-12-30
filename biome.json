@@ -16,7 +16,8 @@
 			"!skills/explainer/vendor/preact",
 			"!skills/explainer/vendor/types",
 			"!skills/explainer/vendor/table-core.js",
-			"!examples/*/data.json"
+			"!examples/*/data.json",
+			"!test/timings.json"
 		]
 	},
 	"formatter": { "enabled": true, "indentStyle": "tab", "lineWidth": 100 },

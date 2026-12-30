@@ -3,7 +3,7 @@ import {
 	DESKTOP,
 	inPage,
 	kitScriptsIn,
-	packAndCheck,
+	packAndDrive,
 	packAndRun,
 	packedMdx,
 	packMdx,
@@ -56,14 +56,9 @@ ${contract("after a reload the trail names each step, a generic link text giving
 ${contract("the view's own .back link stays, as the first crumb", `!location.hash || (view().querySelectorAll(".back").length === 1 && view().querySelector(".crumbs li:first-child > .back"))`)}
 ${contract("after a reload previous/next walks the items of the person it was opened from", `!reloaded() || (sibs("prev") === "none" && sibs("next") === "#i/2" && count() === "1 / 2")`)}
 ${contract("after a reload the rail lists the trail's siblings and marks the open view", `!reloaded() || (sub(2) === "Person A|b" && sub(3) === "Four|Two" && document.querySelector('.toc [aria-current="page"]')?.textContent === "Four")`)}`;
-	await packAndCheck(dir, "trail", NESTED(script), "nav contract", [
-		"--view",
-		"none",
-		"--do",
+	await packAndDrive(dir, "trail", NESTED(script), [
 		"click:a[href='#p/a']",
-		"--do",
 		"click:a[href='#i/4']",
-		"--do",
 		"reload",
 	]);
 }, 60_000);
@@ -73,7 +68,7 @@ test("a view opened fresh walks every view of its kind in page order", async () 
 		"a fresh item has the overview as its only parent and all four items as siblings",
 		`location.hash !== "#i/4" || (texts(".view.active .crumbs li") === "Home|Four" && sibs("prev") === "#i/3" && sibs("next") === "none" && count() === "4 / 4")`,
 	);
-	await packAndCheck(dir, "fresh", NESTED(script), "nav contract", ["--view", "i/4"]);
+	await packAndDrive(dir, "fresh", NESTED(script), [], ["i/4"]);
 }, 60_000);
 
 /** Hashes written raw, with non-ASCII letters and spaces, which location.hash reports percent-encoded. Nivž links two items. */
@@ -107,18 +102,13 @@ addEventListener("hashchange", () => setTimeout(() => {
 </script></body></html>`;
 
 test("hashes with Unicode letters and spaces keep previous/next and the rail, fresh, through a person and after a reload", async () => {
-	await packAndCheck(dir, "raw", RAW_HASHES, "nav contract", [
-		"--view",
-		"person/Nivž",
-		"--view",
-		"item/my item",
-		"--do",
-		"click:a[href='#person/Nivž']",
-		"--do",
-		"click:.view.active a[href='#item/my item']",
-		"--do",
-		"reload",
-	]);
+	await packAndDrive(
+		dir,
+		"raw",
+		RAW_HASHES,
+		["click:a[href='#person/Nivž']", "click:.view.active a[href='#item/my item']", "reload"],
+		["person/Nivž", "item/my item"],
+	);
 }, 60_000);
 
 /** Every link text is generic, so labels come from headings; the item handler is registered after startup and draws two folds. */
@@ -145,16 +135,13 @@ ${contract("after a reload with a late handler the item keeps the person's items
 </script></body></html>`;
 
 test("a handler registered after startup gets the navigation and Expand all, without losing the trail", async () => {
-	await packAndCheck(dir, "late", LATE, "nav contract", [
-		"--view",
-		"i/3",
-		"--do",
-		"click:a[href='#p/a']",
-		"--do",
-		"click:.view.active a[href='#i/3']",
-		"--do",
-		"reload",
-	]);
+	await packAndDrive(
+		dir,
+		"late",
+		LATE,
+		["click:a[href='#p/a']", "click:.view.active a[href='#i/3']", "reload"],
+		["i/3"],
+	);
 }, 60_000);
 
 /** A page that writes its own history.state on every entry it shows, before the kit's navigation runs for that entry. */
@@ -182,14 +169,9 @@ for (const [kind, value] of [
 	["an object", '{ "filter": "coal" }'],
 ] as const) {
 	test(`a page's own history.state, ${kind}, reads back as written through startup, navigation and reload`, async () => {
-		await packAndCheck(dir, `state-${kind.split(" ")[1]}`, OWN_STATE(value), "nav contract", [
-			"--view",
-			"none",
-			"--do",
+		await packAndDrive(dir, `state-${kind.split(" ")[1]}`, OWN_STATE(value), [
 			"click:a[href='#v/a']",
-			"--do",
 			"click:#next",
-			"--do",
 			"reload",
 		]);
 	}, 30_000);
@@ -309,14 +291,7 @@ document.addEventListener("click", () => {
 	setTimeout(() => { if (ok && !ok()) throw new Error("nav contract: " + name); }, 100);
 });
 </script></body></html>`;
-	await packAndCheck(dir, "folds", page, "nav contract", [
-		"--view",
-		"none",
-		"--do",
-		"click:#two > .fold-all",
-		"--do",
-		"click:#two summary",
-	]);
+	await packAndDrive(dir, "folds", page, ["click:#two > .fold-all", "click:#two summary"]);
 }, 30_000);
 
 test("data-nav names a section in the rail; rail entries and crumbs wrap; crumbs and previous/next keep the link texts", async () => {

@@ -1,7 +1,7 @@
 /**
  * bun run stories [name ...]: packs each stories/<name>/page.mdx (every one by default) to index.html beside it, runs check on
  * it, then measures its controls against the design foundation (stories/geometry.ts) at a desktop and a phone width (its light
- * and dark boxes side by side), one at a time since both drive Chrome; exits 1 when a pack fails, a check finds problems or a
+ * and dark boxes side by side), four stories at a time but for the heaviest; exits 1 when a pack fails, a check finds problems or a
  * control is out of line.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -161,24 +161,35 @@ async function geometry(file: string): Promise<Finding[]> {
 	}
 }
 
-let failed = 0;
-for (const name of names) {
+/** Packs, checks and measures one story; prints its verdict and resolves whether it passed. */
+async function story(name: string): Promise<boolean> {
 	const dir = join(STORIES, name);
 	const packed = await cli(dir, ["pack", "page.mdx", "-o", "index.html"]);
 	const checked = packed.code === 0 ? await cli(dir, ["check", "index.html"]) : packed;
-	const verdict = checked.out.match(/^Verdict: .*$/m)?.[0] ?? "";
-	const off = checked.code === 0 ? await geometry(join(dir, "index.html")) : [];
 	if (checked.code !== 0) {
-		failed++;
 		console.log(`stories/${name}: failed\n${checked.out.trim()}`);
-	} else if (off.length) {
-		failed++;
-		console.log(`stories/${name}: ${verdict}; geometry: ${off.length} findings`);
-		for (const { rule, where, detail } of off) {
-			console.log(`  ${rule}: ${where}: ${detail}`);
-		}
-	} else {
-		console.log(`stories/${name}: ${verdict}; geometry: aligned`);
+		return false;
 	}
+	const verdict = checked.out.match(/^Verdict: .*$/m)?.[0] ?? "";
+	const off = await geometry(join(dir, "index.html"));
+	const findings = off.map(({ rule, where, detail }) => `\n  ${rule}: ${where}: ${detail}`);
+	console.log(
+		`stories/${name}: ${verdict}; geometry: ${off.length ? `${off.length} findings${findings.join("")}` : "aligned"}`,
+	);
+	return off.length === 0;
 }
+
+/** The story with every control under every look: heavy enough that beside others it passes check's time limits, so it runs alone. */
+const ALONE = "controls";
+/** How many of the other stories run at once: each mostly waits on its Chrome's frames. */
+const LANES = 4;
+const queue = names.filter((name) => name !== ALONE);
+let failed = names.includes(ALONE) && !(await story(ALONE));
+await Promise.all(
+	Array.from({ length: LANES }, async () => {
+		for (let name = queue.shift(); name; name = queue.shift()) {
+			failed = !(await story(name)) || failed;
+		}
+	}),
+);
 process.exit(failed ? 1 : 0);

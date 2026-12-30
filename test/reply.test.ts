@@ -1,13 +1,13 @@
 import { afterAll, expect, test } from "bun:test";
 import {
 	act,
+	drivePage,
 	inPage,
 	packAndRun,
 	packedMdx,
 	packHtml,
 	pageAssertion,
 	pageContract,
-	runCli,
 	SETTLED,
 	scratch,
 	type Viewport,
@@ -60,7 +60,7 @@ ${script}
 /** Clear asks for confirmation first, so the reader clicks it twice. */
 const CLEAR = ["click:.reply-bar .btn:not(.primary)", "click:.reply-bar .btn:not(.primary)"];
 
-/** The reader's inputs, as check --do steps. */
+/** The reader's inputs, as check --do steps (drivePage). */
 const ENTER = [
 	"click:#pick-b",
 	"focus:#r",
@@ -85,18 +85,6 @@ const DEFAULTS = "a|3||||false|x";
 const later = (name: string, body: string) => pageAssertion("keep contract", name, body);
 const onLoad = (n: number, name: string, body: string) =>
 	later(name, `sessionStorage.loads !== "${n}" || (${body})`);
-const run = (file: string, steps: string[]) =>
-	runCli([
-		"check",
-		file,
-		"--quick",
-		"--view",
-		"none",
-		"--out",
-		dir.path("shots"),
-		...steps.flatMap((step) => ["--do", step]),
-	]);
-
 test("what the reader entered survives a reload, reaches the page's listeners, and one button clears it", async () => {
 	const script = `
 ${onLoad(1, "nothing is saved before the reader enters anything", "saved() === 0 && clearButton().hidden")}
@@ -112,11 +100,10 @@ document.addEventListener("click", (e) => {
 	const output = dir.path("keep.out.html");
 
 	const packed = await packHtml(input, output);
-	const checked = await run(output, [...ENTER, "reload", ...CLEAR, "reload"]);
+	const checked = await drivePage(output, [...ENTER, "reload", ...CLEAR, "reload"]);
 
 	expect(packed.error).toBe("");
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 /** A page with one answered radio group; `script` gets `answer()`, the chosen value, and `probe(...checks)`. */
@@ -148,10 +135,9 @@ probe(["answering", () => answer() === "b"],
 	const output = dir.path("confirm.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#b", ...CLEAR]);
+	const checked = await drivePage(output, ["click:#b", ...CLEAR]);
 
-	expect(checked.stdout).not.toContain("confirm contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("Clear confirms from the keyboard, and Escape or leaving the button cancels without clearing", async () => {
@@ -168,7 +154,7 @@ probe(["answering", () => answer() === "b"],
 	const button = ".reply-bar .btn:not(.primary)";
 
 	await packHtml(input, output);
-	const checked = await run(output, [
+	const checked = await drivePage(output, [
 		"click:#b",
 		`focus:${button}`,
 		"key:Enter",
@@ -180,8 +166,7 @@ probe(["answering", () => answer() === "b"],
 		"key:Enter",
 	]);
 
-	expect(checked.stdout).not.toContain("confirm contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("a note saved screens below the last question offers the way to Reply: announced, one key press away", async () => {
@@ -208,7 +193,7 @@ queue.push([["Enter opens the note editor", () => focused().matches(".reply-pop 
 	const output = dir.path("late-note.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, [
+	const checked = await drivePage(output, [
 		"focus:#late",
 		"key:Enter",
 		"key:x",
@@ -218,8 +203,7 @@ queue.push([["Enter opens the note editor", () => focused().matches(".reply-pop 
 		"key:Enter",
 	]);
 
-	expect(checked.stdout).not.toContain("reach contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("an unconfirmed Clear cancels itself after about four seconds", async () => {
@@ -237,10 +221,9 @@ probe(["answering", () => answer() === "b"],
 	const output = dir.path("confirm-timeout.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#b", CLEAR[0] as string, "click:h1"]);
+	const checked = await drivePage(output, ["click:#b", CLEAR[0] as string, "click:h1"]);
 
-	expect(checked.stdout).not.toContain("confirm contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("a page without usable storage still works from memory", async () => {
@@ -257,10 +240,9 @@ document.addEventListener("click", (e) => {
 	const output = dir.path("blocked.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#pick-b", ...CLEAR]);
+	const checked = await drivePage(output, ["click:#pick-b", ...CLEAR]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("a control the page rebuilds after load stops counting: nothing of it is kept and Clear is not offered for it", async () => {
@@ -274,10 +256,9 @@ document.addEventListener("click", (e) => {
 	const output = dir.path("rebuilt.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:#name", "key:z", "click:#rebuild"]);
+	const checked = await drivePage(output, ["focus:#name", "key:z", "click:#rebuild"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("saved values are dropped when the regenerated page has other controls, so none lands on a control that took the old one's position", async () => {
@@ -291,10 +272,9 @@ if (sessionStorage.loads === "2") document.querySelector("main").insertAdjacentH
 	const output = dir.path("layout.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:[aria-label=Old]", "key:z", "reload"]);
+	const checked = await drivePage(output, ["focus:[aria-label=Old]", "key:z", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("a control the page adds after load is kept and restored when it appears again; one the page replaces keeps counting", async () => {
@@ -316,13 +296,17 @@ ${onLoad(2, "a value waiting for a control that has not appeared is kept", "save
 	const output = dir.path("late.out.html");
 
 	await packHtml(input, output);
-	const added = await run(output, ["click:#add", "focus:#late", "key:z", "reload", "click:#add"]);
-	const replaced = await run(output, ["focus:#name", "key:z", "click:#carry"]);
+	const added = await drivePage(output, [
+		"click:#add",
+		"focus:#late",
+		"key:z",
+		"reload",
+		"click:#add",
+	]);
+	const replaced = await drivePage(output, ["focus:#name", "key:z", "click:#carry"]);
 
-	expect(added.stdout).not.toContain("keep contract");
-	expect(added.code).toBe(0);
-	expect(replaced.stdout).not.toContain("keep contract");
-	expect(replaced.code).toBe(0);
+	expect(added).toEqual([]);
+	expect(replaced).toEqual([]);
 }, 90_000);
 
 test("restore waits for the page's own load handlers, so an init that runs later does not overwrite it", async () => {
@@ -333,10 +317,9 @@ ${onLoad(2, "the saved value survives a later load handler and the page's listen
 	const output = dir.path("late-init.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:#name", "key:z", "reload"]);
+	const checked = await drivePage(output, ["focus:#name", "key:z", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("keep.js and reply.js started after the page has loaded still restore", async () => {
@@ -352,10 +335,9 @@ ${later("a value saved before is back", `sessionStorage.loads !== "2" || $("name
 	const output = dir.path("started-late.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:#name", "key:z", "reload"]);
+	const checked = await drivePage(output, ["focus:#name", "key:z", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("an answer equal to the default is still an answer after a reload", async () => {
@@ -369,13 +351,11 @@ test("an answer equal to the default is still an answer after a reload", async (
 	const output = dir.path("explicit.out.html");
 
 	await packHtml(input, output);
-	const preselected = await run(output, ["click:#ra", "reload"]);
-	const changedBack = await run(output, ["click:#rb", "click:#ra", "reload"]);
+	const preselected = await drivePage(output, ["click:#ra", "reload"]);
+	const changedBack = await drivePage(output, ["click:#rb", "click:#ra", "reload"]);
 
-	expect(preselected.stdout).not.toContain("keep contract");
-	expect(preselected.code).toBe(0);
-	expect(changedBack.stdout).not.toContain("keep contract");
-	expect(changedBack.code).toBe(0);
+	expect(preselected).toEqual([]);
+	expect(changedBack).toEqual([]);
 }, 90_000);
 
 test("two forms with the same radio names are kept apart", async () => {
@@ -390,10 +370,9 @@ test("two forms with the same radio names are kept apart", async () => {
 	const output = dir.path("forms.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#b1", "reload"]);
+	const checked = await drivePage(output, ["click:#b1", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("Clear on a radio group that starts with no choice tells the page nothing is chosen", async () => {
@@ -407,10 +386,9 @@ document.addEventListener("click", (e) => {
 	const output = dir.path("none.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#q", ...CLEAR]);
+	const checked = await drivePage(output, ["click:#q", ...CLEAR]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("restoring one control that makes the page rebuild another does not lose the rebuilt one's answer", async () => {
@@ -426,10 +404,9 @@ ${onLoad(2, "the rebuilt city got its answer and it is still saved", `$("si").ch
 	const output = dir.path("dependent.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["click:#si", "focus:#city", "key:r", "reload"]);
+	const checked = await drivePage(output, ["click:#si", "focus:#city", "key:r", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("an input with the multiple attribute is kept like any text field", async () => {
@@ -439,11 +416,9 @@ test("an input with the multiple attribute is kept like any text field", async (
 	const output = dir.path("multiple.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:#em", "key:a", "reload"]);
+	const checked = await drivePage(output, ["focus:#em", "key:a", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.stdout).not.toContain("page error");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("a saved value is judged by the control's own label, not its fieldset's", async () => {
@@ -455,10 +430,9 @@ ${onLoad(2, "the saved email is not put into the new Name field", `document.quer
 	const output = dir.path("contact.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:input", "key:z", "reload"]);
+	const checked = await drivePage(output, ["focus:input", "key:z", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("answers waiting for a panel that is not shown yet can be cleared, and stay cleared when it appears", async () => {
@@ -473,7 +447,7 @@ ${onLoad(2, "Clear is offered for answers that wait for their panel", `!clearBut
 	const output = dir.path("waiting.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, [
+	const checked = await drivePage(output, [
 		"click:#add",
 		"focus:#late",
 		"key:z",
@@ -482,8 +456,7 @@ ${onLoad(2, "Clear is offered for answers that wait for their panel", `!clearBut
 		"click:#add",
 	]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 const PROSE = Array.from(
@@ -604,10 +577,9 @@ ${onLoad(2, "the postal code field starts empty and no city answer waits for it"
 	const output = dir.path("renamed.out.html");
 
 	await packHtml(input, output);
-	const checked = await run(output, ["focus:#city", "key:r", "click:#si", "reload"]);
+	const checked = await drivePage(output, ["focus:#city", "key:r", "click:#si", "reload"]);
 
-	expect(checked.stdout).not.toContain("keep contract");
-	expect(checked.code).toBe(0);
+	expect(checked).toEqual([]);
 }, 60_000);
 
 test("tree note targets use their label cell, with aria-label taking precedence", async () => {

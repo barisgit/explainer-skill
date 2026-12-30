@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import { CheckedPage, type Screen } from "../skills/explainer/src/checked-page.ts";
 import { renderMermaid } from "../skills/explainer/src/mermaid.ts";
 import { packPage } from "../skills/explainer/src/pack.ts";
 import { PackError } from "../skills/explainer/src/pack-error.ts";
@@ -168,28 +169,77 @@ export const filesIn = (root: string) =>
  * Page script that throws "<contract>: <name>" when `body` is false 300 ms after each load. Each contract gets its own throw, so
  * one failure does not hide the others; check reports them as page errors. check waits after every load and step for the timers
  * of up to 1 s a page has pending, so the assertion always runs before check measures and a false one is always reported. A page
- * that needs no `--do` step or `--view` load uses pageContract instead (#38).
+ * that needs no step or fresh view uses pageContract instead (#38).
  */
 export const pageAssertion = (contract: string, name: string, body: string) =>
 	`addEventListener("load", () => setTimeout(() => { if (!(${body})) throw new Error("${contract}: ${name}"); }, 300));`;
 
+/** The screens `check --quick` opens a page at. */
+const QUICK_SCREENS: Screen[] = [
+	{ theme: "light", name: "desktop", vp: { width: 1440, height: 900 } },
+	{ theme: "light", name: "narrow", vp: { width: 390, height: 844 } },
+];
+
 /**
- * Packs `page` as `<name>.html` in `dir` and runs `check --quick` on the result with `args`; fails the test when either command
- * fails or a page script threw one of `contract`'s errors (see `pageAssertion`).
+ * Drives a packed page as `check --quick` does, with check's own CheckedPage and steps but in the test run's shared Chrome, so a
+ * test of the page's behaviour starts no process: at each screen (both at once, each in a browser context of its own), the overview with `steps`, then each of `views` opened fresh.
+ * Returns every problem found; an empty list is a pass. Tests of check itself run the CLI.
  */
-export async function packAndCheck(
+export async function drivePage(
+	output: string,
+	steps: string[],
+	views: string[] = [],
+): Promise<string[]> {
+	const found = await Promise.all(
+		QUICK_SCREENS.map((screen) =>
+			withTestPage((cdp) => driveScreen(cdp, output, screen, steps, views)),
+		),
+	);
+	return found.flat();
+}
+
+/** drivePage at one screen. */
+async function driveScreen(
+	cdp: Cdp,
+	output: string,
+	screen: Screen,
+	steps: string[],
+	views: string[],
+): Promise<string[]> {
+	const page = new CheckedPage(cdp, `file://${output}`);
+	const problems: string[] = [];
+	const visit = async (hash: string, run: string[]) => {
+		await page.open(hash);
+		for (const step of run) {
+			const { problem } = await runStep(cdp, step, () => `${output}-${screen.name}.png`);
+			if (problem) {
+				page.problems.push(problem);
+			}
+		}
+		// As check does: the layout the steps leave, which is the fresh one when there are none.
+		await page.inspect(screen);
+		problems.push(...page.problems.map((problem) => `${screen.name} ${hash}: ${problem}`));
+	};
+	await page.start();
+	await page.screen(screen);
+	await visit("", steps);
+	for (const view of views) {
+		await visit(`#${view}`, []);
+	}
+	return problems;
+}
+
+/** Packs `page` as `<name>.html` in `dir` and drives it (drivePage); fails the test when it does not pack or has a problem. */
+export async function packAndDrive(
 	dir: ReturnType<typeof scratch>,
 	name: string,
 	page: string,
-	contract: string,
-	args: string[],
+	steps: string[],
+	views: string[] = [],
 ) {
 	const output = dir.path(`${name}.out.html`);
-	const packed = await packHtml(dir.write(`${name}.html`, page), output);
-	expect(packed.error).toBe("");
-	const checked = await runCli(["check", output, "--quick", "--out", dir.path(name), ...args]);
-	expect(checked.stdout).not.toContain(contract);
-	expect(checked.code).toBe(0);
+	expect((await packHtml(dir.write(`${name}.html`, page), output)).error).toBe("");
+	expect(await drivePage(output, steps, views)).toEqual([]);
 }
 
 /**
@@ -231,7 +281,7 @@ export interface RunOptions {
 	slowdown?: number;
 	/** "print" runs the page as it prints. */
 	media?: "screen" | "print";
-	/** The window sizes, in order; default the two `check` uses. */
+	/** The window sizes, opened at once; default the two `check` uses. */
 	widths?: Viewport[];
 	/** `check --do` steps, run in order at each width once the page has `settled`, before its pageContract checks. */
 	steps?: string[];
@@ -274,52 +324,51 @@ export async function packAndRun(
 }
 
 /**
- * Opens a packed page in headless Chrome at each of `widths`, with reduced motion and the CPU slowed `slowdown` times
+ * Opens a packed page in headless Chrome at each of `widths` (all at once, each in a browser context of its own), with reduced motion and the CPU slowed `slowdown` times
  * (1 runs at full speed), as the screen or, with `media` "print", as it prints. The page's global `contract` is a promise of the
  * failures it found, and the run waits for it, however long the page takes: a page that never settles fails on the test's
  * timeout, never by passing early. Returns those failures, the problems of any `steps` and every uncaught page error, prefixed
  * with the width; an empty list is a pass. A shot: step writes `<output without .html>-<width>-<index>.png`.
  */
-export function runPacked(
+export async function runPacked(
 	output: string,
-	{ slowdown = 1, media = "screen", widths = WIDTHS, steps = [], motion = false }: RunOptions = {},
+	{ widths = WIDTHS, ...options }: RunOptions = {},
 ): Promise<string[]> {
-	return withTestPage(async (cdp) => {
-		const failures: string[] = [];
-		let width = 0;
-		cdp.on("Runtime.exceptionThrown", ({ exceptionDetails: d }) =>
-			failures.push(`${width}: ${(d.exception?.description ?? d.text).split("\n")[0]}`),
-		);
-		await Promise.all(["Page", "Runtime"].map((domain) => cdp.send(`${domain}.enable`)));
-		if (steps.length) {
-			await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: AWAIT_STEPS });
-		}
-		await cdp.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
-		await cdp.send("Emulation.setEmulatedMedia", {
-			media,
-			features: [{ name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }],
-		});
-		for (const viewport of widths) {
-			width = viewport.width;
-			await cdp.send("Emulation.setDeviceMetricsOverride", { ...viewport, deviceScaleFactor: 1 });
-			// As in check: what kit:keep.js keeps from one width must not carry into the next, and the old page saves as it unloads.
-			await cdp.load("about:blank");
-			await cdp.send("Storage.clearDataForOrigin", {
-				origin: "file://",
-				storageTypes: "local_storage",
-			});
-			await cdp.load(`file://${output}`);
-			if (steps.length) {
-				const shotPath: ShotPath = (_selector, index) =>
-					`${output.replace(/\.html$/, "")}-${width}-${index ?? 0}.png`;
-				const problems = await runSteps(cdp, steps, shotPath);
-				failures.push(...problems.map((problem) => `${width}: ${problem}`));
-			}
-			const found = await cdp.evaluate<string[]>("contract", true);
-			failures.push(...found.map((failure) => `${width}: ${failure}`));
-		}
-		return failures;
+	const found = await Promise.all(
+		widths.map((viewport) => withTestPage((cdp) => runAt(cdp, output, viewport, options))),
+	);
+	return found.flat();
+}
+
+/** runPacked at one window size. */
+async function runAt(
+	cdp: Cdp,
+	output: string,
+	viewport: Viewport,
+	{ slowdown = 1, media = "screen", steps = [], motion = false }: Omit<RunOptions, "widths">,
+): Promise<string[]> {
+	const failures: string[] = [];
+	cdp.on("Runtime.exceptionThrown", ({ exceptionDetails: d }) =>
+		failures.push((d.exception?.description ?? d.text).split("\n")[0] ?? d.text),
+	);
+	await Promise.all(["Page", "Runtime"].map((domain) => cdp.send(`${domain}.enable`)));
+	if (steps.length) {
+		await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: AWAIT_STEPS });
+	}
+	await cdp.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
+	await cdp.send("Emulation.setEmulatedMedia", {
+		media,
+		features: [{ name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }],
 	});
+	await cdp.send("Emulation.setDeviceMetricsOverride", { ...viewport, deviceScaleFactor: 1 });
+	await cdp.load(`file://${output}`);
+	if (steps.length) {
+		const shotPath: ShotPath = (_selector, index) =>
+			`${output.replace(/\.html$/, "")}-${viewport.width}-${index ?? 0}.png`;
+		failures.push(...(await runSteps(cdp, steps, shotPath)));
+	}
+	failures.push(...(await cdp.evaluate<string[]>("contract", true)));
+	return failures.map((failure) => `${viewport.width}: ${failure}`);
 }
 
 /**

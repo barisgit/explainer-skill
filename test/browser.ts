@@ -7,7 +7,7 @@ let shared: Promise<Browser> | undefined;
 /**
  * Runs `fn` against a new page of the test run's shared Chrome, in a browser context of its own: tests share no cookies, storage
  * or tabs, and a run starts Chrome once where a Chrome per page cost about 0.5 s each. Tests of Chrome's own start-up and
- * shutdown (chrome.test.ts) call withPage instead.
+ * shutdown (chrome.clock.test.ts) call withPage instead.
  */
 export async function withTestPage<T>(fn: (cdp: Cdp) => Promise<T>): Promise<T> {
 	shared ??= openBrowser();

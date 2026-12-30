@@ -3,7 +3,7 @@ import {
 	act,
 	inPage,
 	load,
-	packAndCheck,
+	packAndDrive,
 	packAndRun,
 	packedMdx,
 	packHtml,
@@ -162,12 +162,9 @@ addEventListener("DOMContentLoaded", () => setTimeout(() => {
 </script></body></html>`;
 
 test("a reload onto an in-view anchor drawn by a late handler lands on it", async () => {
-	await packAndCheck(dir, "late-anchor", LATE_ANCHOR_PAGE, "views contract", [
-		"--do",
+	await packAndDrive(dir, "late-anchor", LATE_ANCHOR_PAGE, [
 		"click:a[href='#v/a']",
-		"--do",
 		"click:#to-detail",
-		"--do",
 		"reload",
 	]);
 }, 60_000);
@@ -192,16 +189,13 @@ addEventListener("hashchange", () => expectShown("by link"));
 </script></body></html>`;
 
 test("a static view whose param has a non-ASCII letter or a space opens by link and by deep link", async () => {
-	await packAndCheck(dir, "static-raw", STATIC_RAW_PAGE, "views contract", [
-		"--view",
-		"kdo/nivž",
-		"--view",
-		"kdo/ana marija",
-		"--do",
-		"click:a[href='#kdo/nivž']",
-		"--do",
-		"click:.view.active a[href='#kdo/ana marija']",
-	]);
+	await packAndDrive(
+		dir,
+		"static-raw",
+		STATIC_RAW_PAGE,
+		["click:a[href='#kdo/nivž']", "click:.view.active a[href='#kdo/ana marija']"],
+		["kdo/nivž", "kdo/ana marija"],
+	);
 }, 30_000);
 
 /** Page expression: the open view's param heading, the hash, its crumbs and its previous, position and next. */
@@ -440,10 +434,19 @@ for (const navigation of ["plain", "tabs"]) {
 				expect(
 					await cdp.evaluate(`document.querySelector(".view.active")?.dataset.view ?? ""`),
 				).toBe(id === "note" || id === "crew" ? "motor" : "");
+				// Records writes its state to the hash after its next paint; a Back in that gap would be written over (#401).
+				await cdp.evaluate(
+					"new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 20))))",
+					true,
+				);
 				await act(cdp, "history.back()", "0");
-				expect(await until(cdp, `!document.querySelector(".view.active")`)).toBe(true);
+				// Back is asynchronous, and a link followed before it lands cancels it. The hash tells; on the overview no view closes.
+				expect(
+					await until(cdp, `location.hash === "" && !document.querySelector(".view.active")`),
+				).toBe(true);
 			}
-			expect(await cdp.evaluate(`[${owner("plan")}, ${owner("crew")}]`)).toEqual([null, "North"]);
+			expect(await until(cdp, `${owner("plan")} === undefined`)).toBe(true);
+			expect(await cdp.evaluate(owner("crew"))).toBe("North");
 			// Followed again with the fold closed since: the hash does not change, so no hashchange fires.
 			await cdp.evaluate(follow("#plan?f.owner=South"));
 			expect(await until(cdp, at("plan"))).toBe(true);
