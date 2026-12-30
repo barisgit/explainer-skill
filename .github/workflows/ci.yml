@@ -24,3 +24,21 @@ jobs:
       # The runner's preinstalled Google Chrome (/usr/bin/google-chrome) drives check; pack renders Mermaid without it.
       # Ubuntu 24.04 restricts the user namespaces Chrome's sandbox needs, so this also covers the no-sandbox retry.
       - run: bun run ci
+
+  # pack and unpack with a relative -o, whose paths Bun handles differently on Windows. The rest of the gate runs on Linux only.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: examples/battery
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun ../../skills/explainer/cli.ts pack page.mdx -o packed.html
+      - run: bun ../../skills/explainer/cli.ts unpack packed.html -o ../unpacked
+      - run: bun ../../skills/explainer/cli.ts pack page.mdx -o again.html
+        working-directory: examples/unpacked
+      - run: cmp packed.html ../unpacked/again.html
