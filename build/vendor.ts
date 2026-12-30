@@ -18,6 +18,7 @@
  *                                 the start of kit:math.css, which pack adds to a page that holds math
  *   vendor/refractor.js           refractor (Prism's grammars) for the languages build/code-entry.ts lists, one ES module; used by
  *                                 `pack` to colour code fences, never inlined
+ *   kit/fonts/geist*.woff2        Geist and Geist Mono, variable weight, whole: canvas text waits for one face, so no unicode-range subsets
  *   kit/fonts/barlow-condensed-*  Barlow Condensed 700, Latin and Latin Extended, the face kit:display.css names
  *   kit/fonts/stix-two-text-*  STIX Two Text, variable weight, Latin, upright and italic: the book look's prose face
  */
@@ -277,6 +278,18 @@ async function vendorCode() {
 	);
 }
 await vendorCode();
+
+/** The kit's own faces, whole: Geist and Geist Mono from Vercel's package (licence in kit/licenses/OFL.txt). */
+async function vendorGeist() {
+	for (const [from, file] of [
+		["geist-sans/Geist-Variable.woff2", "kit/fonts/geist.woff2"],
+		["geist-mono/GeistMono-Variable.woff2", "kit/fonts/geist-mono.woff2"],
+	] as const) {
+		copyFileSync(nm("geist", "dist/fonts", from), join(skill, file));
+		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
+	}
+}
+await vendorGeist();
 
 /** The display face: Barlow Condensed 700 from @fontsource, its Latin and Latin Extended files, and the OFL with its copyright. */
 async function vendorDisplayFont() {

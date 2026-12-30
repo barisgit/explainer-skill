@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { packAndRun, packHtml, pageContract, runCli, scratch } from "./support.ts";
+import { inPage, packAndRun, packHtml, pageContract, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -19,6 +19,37 @@ test("a plain page rule overrides the kit, whatever its specificity or place, an
 
 	expect(await packAndRun(dir, "layer", page)).toEqual([]);
 });
+
+test.each(["--font", "--mono"])(
+	"letters with carons, Greek and signs are drawn in the kit's %s, not a system font",
+	async (family) => {
+		const input = dir.write(
+			"glyphs.html",
+			`<!doctype html><html lang="sl"><head>${KIT}</head><body><p id="t" style="font-family: var(${family})">čšžđćČŠŽĐĆ Ω\u2126μπ → ≤ ≥ ≈ √ ∞ ₀</p></body></html>`,
+		);
+		expect((await packHtml(input, dir.path("glyphs.out.html"))).error).toBe("");
+
+		const fonts = await inPage(dir.path("glyphs.out.html"), async (cdp) => {
+			await cdp.evaluate("document.fonts.ready.then(() => undefined)", true);
+			await cdp.send("DOM.enable");
+			await cdp.send("CSS.enable");
+			const { root } = await cdp.send<{ root: { nodeId: number } }>("DOM.getDocument");
+			const { nodeId } = await cdp.send<{ nodeId: number }>("DOM.querySelector", {
+				nodeId: root.nodeId,
+				selector: "#t",
+			});
+			return cdp.send<{ fonts: { familyName: string; isCustomFont: boolean }[] }>(
+				"CSS.getPlatformFontsForNode",
+				{ nodeId },
+			);
+		});
+
+		expect(fonts.fonts.filter((font) => !font.isCustomFont).map((font) => font.familyName)).toEqual(
+			[],
+		);
+		expect(fonts.fonts).not.toEqual([]);
+	},
+);
 
 describe("pack warns when the page's own CSS styles a class the kit styles", () => {
 	const OWN_TREE = "ul.tree { margin: 0; } .tree li { list-style: none; }";
