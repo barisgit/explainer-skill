@@ -11,8 +11,8 @@
 		"apps/*"
 	],
 	"dependencies": {
-		"@fig/core": "workspace:*",
-		"@fig/embed": "workspace:*"
+		"@fig/core": "file:./packages/core",
+		"@fig/embed": "file:./packages/embed"
 	},
 	"scripts": {
 		"typecheck": "cmp kit-types/globals.d.ts packages/core/vendor/types/globals.d.ts && bun --check && bun --check --tsconfig-override tsconfig.kit.json && bun --check --tsconfig-override tsconfig.records.json && bun --check --tsconfig-override tsconfig.embed.json",

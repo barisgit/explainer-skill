@@ -7,7 +7,7 @@
 		"fig": "./src/cli.ts"
 	},
 	"dependencies": {
-		"@fig/core": "workspace:*",
-		"@fig/embed": "workspace:*"
+		"@fig/core": "file:../../packages/core",
+		"@fig/embed": "file:../../packages/embed"
 	}
 }

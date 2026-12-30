@@ -5,8 +5,8 @@
     "": {
       "name": "explainer-cli",
       "dependencies": {
-        "@fig/core": "workspace:*",
-        "@fig/embed": "workspace:*",
+        "@fig/core": "file:./packages/core",
+        "@fig/embed": "file:./packages/embed",
       },
       "devDependencies": {
         "@biomejs/biome": "2.6.2",
@@ -40,14 +40,14 @@
         "fig": "./src/cli.ts",
       },
       "dependencies": {
-        "@fig/core": "workspace:*",
-        "@fig/embed": "workspace:*",
+        "@fig/core": "file:../../packages/core",
+        "@fig/embed": "file:../../packages/embed",
       },
     },
     "packages/core": {
       "name": "@fig/core",
       "dependencies": {
-        "@fig/embed": "workspace:*",
+        "@fig/embed": "file:../embed",
       },
     },
     "packages/embed": {
@@ -460,6 +460,10 @@
     "zrender": ["zrender@6.1.0", "", { "dependencies": { "tslib": "2.3.0" } }, "sha512-oEGMDB6pOP2S6OwRR4PdVv610zrjnA3Bh+JnSG12fYJlBKjtNAoEb5fSUoCOOINlH96I2fU38/A2UpRKs67xYQ=="],
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
+
+    "@fig/cli/@fig/embed": ["@fig/embed@file:packages/embed", {}],
+
+    "@fig/core/@fig/embed": ["@fig/embed@file:packages/embed", {}],
 
     "@types/node/undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
