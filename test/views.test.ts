@@ -434,6 +434,11 @@ for (const navigation of ["plain", "tabs"]) {
 				expect(
 					await cdp.evaluate(`document.querySelector(".view.active")?.dataset.view ?? ""`),
 				).toBe(id === "note" || id === "crew" ? "motor" : "");
+				// Records writes its state to the hash after its next paint; a Back in that gap would be written over (#401).
+				await cdp.evaluate(
+					"new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 20))))",
+					true,
+				);
 				await act(cdp, "history.back()", "0");
 				// Back is asynchronous, and a link followed before it lands cancels it. The hash tells; on the overview no view closes.
 				expect(
