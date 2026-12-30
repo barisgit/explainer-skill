@@ -436,7 +436,8 @@ export const COMMANDS: Record<string, Command> = {
 				const { html, note } = flags.has("--no-source")
 					? { html: page, note: "" }
 					: await embedSource(page, input, reads);
-				mkdirSync(dirname(out), { recursive: true });
+				// Resolved, since Bun on Windows fails to make ".", which is there.
+				mkdirSync(dirname(resolve(out)), { recursive: true });
 				writeFileSync(out, html);
 				console.log(
 					`packed ${out} (${(html.length / 1024).toFixed(0)} KB), no network dependencies${note && `\n${note}`}${warnings.map((w) => `\nwarning: ${w}`).join("")}\nnext: ${CLI} check ${out}`,

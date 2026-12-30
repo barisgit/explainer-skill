@@ -232,14 +232,16 @@ async function buildEntry(
 	options: Pick<BuildConfig, "target" | "format" | "minify" | "external">,
 	purpose: BuildFor,
 ): Promise<Built> {
+	// Bun looks an in-memory file up with forward slashes, on Windows too; `entry.path` stays as its metafile's paths resolve.
+	const inMemory = { path: entry.path.replaceAll(sep, "/"), code: entry.code };
 	let built: Awaited<ReturnType<typeof Bun.build>>;
 	try {
 		built = await Bun.build({
 			...options,
-			entrypoints: [entry.path],
+			entrypoints: [inMemory.path],
 			// The entry exists only here; `files` lets Bun resolve it, and the plugin's loader returns it.
-			files: { [entry.path]: entry.code },
-			plugins: [pagePlugin(page, entry, purpose)],
+			files: { [inMemory.path]: inMemory.code },
+			plugins: [pagePlugin(page, inMemory, purpose)],
 			jsx: { runtime: "automatic", importSource: "preact", development: false },
 			metafile: true,
 			throw: true,

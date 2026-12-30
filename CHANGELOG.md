@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above.
+
 ## v0.27.0
 
 - Text, tables and folds share their edges. A table of three or more columns in the text is at least as wide as the text, and a table's first and last cells stand on the text's edges, unless its rows carry a state or a link. "Expand all" ends where the folds under it end, not at the page's edge. Folds in a row are one list, with a single rule between two and no gap.

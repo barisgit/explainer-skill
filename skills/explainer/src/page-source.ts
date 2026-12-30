@@ -364,7 +364,8 @@ function stageFiles(files: Map<string, Buffer>, stage: string) {
 
 /** Renames a staged file into `dir`, the one it replaces into `stage`; each step adds what takes it back to `undo`. */
 function moveIn(path: string, dir: string, stage: string, undo: (() => void)[]) {
-	const at = join(dir, path);
+	// Resolved, since Bun on Windows fails to make a ".." that is there.
+	const at = resolve(dir, path);
 	const made = mkdirSync(dirname(at), { recursive: true });
 	if (made) {
 		undo.push(() => rmSync(made, { recursive: true }));
