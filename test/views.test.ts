@@ -435,9 +435,13 @@ for (const navigation of ["plain", "tabs"]) {
 					await cdp.evaluate(`document.querySelector(".view.active")?.dataset.view ?? ""`),
 				).toBe(id === "note" || id === "crew" ? "motor" : "");
 				await act(cdp, "history.back()", "0");
-				expect(await until(cdp, `!document.querySelector(".view.active")`)).toBe(true);
+				// Back is asynchronous, and a link followed before it lands cancels it. The hash tells; on the overview no view closes.
+				expect(
+					await until(cdp, `location.hash === "" && !document.querySelector(".view.active")`),
+				).toBe(true);
 			}
-			expect(await cdp.evaluate(`[${owner("plan")}, ${owner("crew")}]`)).toEqual([null, "North"]);
+			expect(await until(cdp, `${owner("plan")} === undefined`)).toBe(true);
+			expect(await cdp.evaluate(owner("crew"))).toBe("North");
 			// Followed again with the fold closed since: the hash does not change, so no hashchange fires.
 			await cdp.evaluate(follow("#plan?f.owner=South"));
 			expect(await until(cdp, at("plan"))).toBe(true);

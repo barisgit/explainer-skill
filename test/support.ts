@@ -210,13 +210,14 @@ async function driveScreen(
 	const problems: string[] = [];
 	const visit = async (hash: string, run: string[]) => {
 		await page.open(hash);
-		await page.inspect(screen);
 		for (const step of run) {
 			const { problem } = await runStep(cdp, step, () => `${output}-${screen.name}.png`);
 			if (problem) {
 				page.problems.push(problem);
 			}
 		}
+		// As check does: the layout the steps leave, which is the fresh one when there are none.
+		await page.inspect(screen);
 		problems.push(...page.problems.map((problem) => `${screen.name} ${hash}: ${problem}`));
 	};
 	await page.start();
