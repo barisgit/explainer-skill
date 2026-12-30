@@ -286,8 +286,8 @@ test("check --do reload loads the page a second time in the same tab", async () 
 	const file = dir.write(
 		"reload.html",
 		page(
-			`sessionStorage.loads = Number(sessionStorage.loads ?? 0) + 1;
-if (sessionStorage.loads === "2") throw new Error("second load");`,
+			// Not a count in sessionStorage: Chrome sometimes loses a file:// page's storage as it reloads (#148).
+			`if (performance.getEntriesByType("navigation")[0].type === "reload") throw new Error("second load");`,
 		),
 	);
 
