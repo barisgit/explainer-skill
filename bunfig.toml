@@ -1,3 +1,7 @@
+# One flat node_modules: build/vendor.ts reads the vendored packages, and theirs, from the root.
+[install]
+linker = "hoisted"
+
 [test]
 root = "test"
 preload = ["./test/suite-hooks.ts"]

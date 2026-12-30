@@ -3,8 +3,7 @@
  * cannot import) and the protocol's differ. Checking it with the kit's settings also checks the protocol and the handler with
  * the DOM lib and no Bun types: they use web standards only.
  */
-import type { replyHandler } from "../skills/explainer/src/reply/handler.ts";
-import type { ReplyEnvelope as Protocol } from "../skills/explainer/src/reply/protocol.ts";
+import type { ReplyEnvelope as Protocol, replyHandler } from "@fig/embed";
 
 /** Whether A and B are the same type, optional fields included (mutual assignability would let an optional field differ). */
 type Same<A, B> =

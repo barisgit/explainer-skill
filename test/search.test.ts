@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { recordTexts } from "../skills/explainer/src/mdx/record-text.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { recordTexts } from "../packages/core/src/mdx/record-text.ts";
 import { act, inPage, kitScriptsIn, packedMdx, scratch, until } from "./support.ts";
 
 const dir = scratch();

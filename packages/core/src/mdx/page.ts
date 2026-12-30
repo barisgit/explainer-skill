@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, extname, relative } from "node:path";
+import { endpointMeta } from "@fig/embed";
 import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { safeScript } from "../escape.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
@@ -8,7 +9,6 @@ import { type FileRead, pathSpec } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { clientRecallProblems } from "../recalls.ts";
 import type { PlacedRecord } from "../ref-states.ts";
-import { endpointMeta } from "../reply/protocol.ts";
 import { clientBundle, clientScan, prerender } from "./bundle.ts";
 import { CLIENT_LOAD_FIX, clientLoads } from "./client-loads.ts";
 import { holdsFence } from "./code.ts";

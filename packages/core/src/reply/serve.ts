@@ -8,9 +8,15 @@ import { watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { hostname, networkInterfaces } from "node:os";
 import { basename, dirname } from "node:path";
+import {
+	pagePath,
+	publish,
+	type ReplyStorage,
+	repliesPath,
+	replyHandler,
+	type StoredReply,
+} from "@fig/embed";
 import { fileStorage, replyFiles } from "./file-storage.ts";
-import { publish, type ReplyStorage, replyHandler } from "./handler.ts";
-import { pagePath, repliesPath, type StoredReply } from "./protocol.ts";
 
 export interface ServeOptions {
 	id: string;

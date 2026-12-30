@@ -2,15 +2,10 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, networkInterfaces } from "node:os";
 import { basename, join } from "node:path";
-import { fileStorage, replyFiles } from "../skills/explainer/src/reply/file-storage.ts";
-import {
-	type PublishedPage,
-	publish,
-	type ReplyStorage,
-	replyHandler,
-} from "../skills/explainer/src/reply/handler.ts";
-import type { StoredReply } from "../skills/explainer/src/reply/protocol.ts";
-import { oneReply, watchedChange } from "../skills/explainer/src/reply/serve.ts";
+import type { StoredReply } from "@fig/embed";
+import { type PublishedPage, publish, type ReplyStorage, replyHandler } from "@fig/embed";
+import { fileStorage, replyFiles } from "../packages/core/src/reply/file-storage.ts";
+import { oneReply, watchedChange } from "../packages/core/src/reply/serve.ts";
 import { SKILL_DIR, scratch } from "./support.ts";
 
 const dir = scratch();

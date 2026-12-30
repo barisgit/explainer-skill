@@ -1,9 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-	hasEndpointSlot,
-	parseEnvelope,
-	withEndpoint,
-} from "../skills/explainer/src/reply/protocol.ts";
+import { hasEndpointSlot, parseEnvelope, withEndpoint } from "@fig/embed";
 
 const VALID = {
 	v: 1 as const,

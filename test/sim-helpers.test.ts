@@ -5,9 +5,9 @@ import {
 	fieldAt,
 	fieldLines,
 	potential,
-} from "../skills/explainer/kit/components/field.ts";
-import { rampBytes } from "../skills/explainer/kit/components/heatmap.ts";
-import { rk4 } from "../skills/explainer/kit/components/integrate.ts";
+} from "../packages/core/kit/components/field.ts";
+import { rampBytes } from "../packages/core/kit/components/heatmap.ts";
+import { rk4 } from "../packages/core/kit/components/integrate.ts";
 
 describe("rk4", () => {
 	type Spring = [x: number, v: number];

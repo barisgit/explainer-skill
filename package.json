@@ -3,8 +3,12 @@
 	"private": true,
 	"license": "MIT",
 	"type": "module",
+	"workspaces": [
+		"packages/*",
+		"apps/*"
+	],
 	"scripts": {
-		"typecheck": "cmp kit-types/globals.d.ts skills/explainer/vendor/types/globals.d.ts && bun --check && bun --check --tsconfig-override tsconfig.kit.json && bun --check --tsconfig-override tsconfig.records.json",
+		"typecheck": "cmp kit-types/globals.d.ts packages/core/vendor/types/globals.d.ts && bun --check && bun --check --tsconfig-override tsconfig.kit.json && bun --check --tsconfig-override tsconfig.records.json && bun --check --tsconfig-override tsconfig.embed.json",
 		"lint": "biome check --error-on-warnings .",
 		"format": "biome check --write --error-on-warnings .",
 		"test": "bun test",

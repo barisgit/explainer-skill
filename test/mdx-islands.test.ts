@@ -615,7 +615,7 @@ export function Later({ id }: { id: string }) {
 
 	test("every kit component brings its scripts when the page renders it, and at least those when a client component renders it later", async () => {
 		const exported = new Bun.Transpiler({ loader: "ts" }).scan(
-			readFileSync(new URL("../skills/explainer/kit/components/index.ts", import.meta.url), "utf8"),
+			readFileSync(new URL("../packages/core/kit/components/index.ts", import.meta.url), "utf8"),
 		).exports;
 		expect(EXPORTED.sort()).toEqual(exported.sort());
 		dir.write("clock.tsx", CLOCK);

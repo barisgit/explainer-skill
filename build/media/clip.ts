@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "../../skills/explainer/src/cdp.ts";
-import { settle } from "../../skills/explainer/src/chrome.ts";
+import type { Cdp } from "../../packages/core/src/cdp.ts";
+import { settle } from "../../packages/core/src/chrome.ts";
 import { boxOf, resolveRegion, SCALE, screenshot, scrollToTop, TOP_MARGIN } from "./page.ts";
 import type { Action, Clip, Frame, Rect, Theme } from "./types.ts";
 import { DEFAULT_HOLD, DEFAULT_TRAVEL } from "./types.ts";

@@ -1,13 +1,8 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import {
-	type PublishedPage,
-	publish,
-	type ReplyStorage,
-	replyHandler,
-} from "../skills/explainer/src/reply/handler.ts";
-import type { StoredReply } from "../skills/explainer/src/reply/protocol.ts";
+import type { StoredReply } from "@fig/embed";
+import { type PublishedPage, publish, type ReplyStorage, replyHandler } from "@fig/embed";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { withTestPage } from "./browser.ts";
 import { load, packedMdx, packMdx, scratch, until } from "./support.ts";
 

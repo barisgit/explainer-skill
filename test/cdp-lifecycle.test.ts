@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ChromeError } from "../skills/explainer/src/cdp.ts";
+import { ChromeError } from "../packages/core/src/cdp.ts";
 import { type Command, protocol, tick } from "./cdp-pipe.ts";
 
 test.each(["Target.createTarget", "Target.attachToTarget"])(

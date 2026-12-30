@@ -80,9 +80,21 @@ const attributeValue = (value: string) =>
 	value.replace(/&(?:quot|#x27|lt|gt|amp);/g, (entity) => ENTITIES[entity] ?? entity);
 
 /**
- * The `<math>` element Temml renders for `tex`, as an MDX JSX element: its own attributes as attributes and its content as
- * inner HTML, so the markup reaches the page exactly as Temml wrote it. `wrap: "none"` keeps an expression in one piece: Temml
- * would otherwise split it into rows that Chromium wraps at line ends. A TeX error fails the pack at the formula's line.
+ * The `<math>` markup Temml renders for `tex`; a TeX error throws a PackError with Temml's reason. `wrap: "none"` keeps an
+ * expression in one piece: Temml would otherwise split it into rows that Chromium wraps at line ends.
+ */
+export function mathMarkup(tex: string, display = false): string {
+	try {
+		return temml.renderToString(tex, { displayMode: display, wrap: "none", throwOnError: true });
+	} catch (e) {
+		const reason = e instanceof Error ? e.message.trim() : String(e);
+		throw new PackError(reason.replace(/^Temml parse error: /, ""));
+	}
+}
+
+/**
+ * The formula's `<math>` element as an MDX JSX element: its own attributes as attributes and its content as inner HTML, so the
+ * markup reaches the page exactly as Temml wrote it. A TeX error fails the pack at the formula's line.
  * One `named` with its heading also carries its source, for a title that cannot say it in one line (heading-text.ts).
  */
 function mathElement(
@@ -93,10 +105,9 @@ function mathElement(
 ): MdxJsxTextElementHast {
 	let markup: string;
 	try {
-		markup = temml.renderToString(tex, { displayMode: display, wrap: "none", throwOnError: true });
+		markup = mathMarkup(tex, display);
 	} catch (e) {
-		const reason = e instanceof Error ? e.message.trim() : String(e);
-		throw new PackError(`${where}: ${reason.replace(/^Temml parse error: /, "")}`);
+		throw e instanceof PackError ? new PackError(`${where}: ${e.message}`) : e;
 	}
 	const root = ROOT.exec(markup);
 	if (!root) {

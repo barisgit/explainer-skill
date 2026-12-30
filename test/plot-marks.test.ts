@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { textWidth } from "../skills/explainer/src/geist.ts";
+import { textWidth } from "../packages/core/src/geist.ts";
 import { draw, lines, plotDraw, rects, texts, width } from "./plot-draw.ts";
 
 test("a labelled reference marker is a dashed line with its label on top beside it, wrapping inside the plot on a phone (#190)", () => {

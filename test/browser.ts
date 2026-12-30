@@ -1,5 +1,5 @@
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { type Browser, openBrowser } from "../skills/explainer/src/chrome.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { type Browser, openBrowser } from "../packages/core/src/chrome.ts";
 
 /** The test run's one Chrome, started by the first test that needs a page. */
 let shared: Promise<Browser> | undefined;

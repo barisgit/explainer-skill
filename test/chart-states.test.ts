@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
-import { textWidth } from "../skills/explainer/src/geist.ts";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
-import { pageDrawer } from "../skills/explainer/src/mdx/draw.ts";
+import { textWidth } from "../packages/core/src/geist.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
+import { pageDrawer } from "../packages/core/src/mdx/draw.ts";
 import { inPage, packAndRun, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();

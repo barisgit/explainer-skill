@@ -30,6 +30,25 @@
         "typescript": "7.0.2",
       },
     },
+    "apps/cli": {
+      "name": "@fig/cli",
+      "bin": {
+        "fig": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@fig/core": "workspace:*",
+        "@fig/embed": "workspace:*",
+      },
+    },
+    "packages/core": {
+      "name": "@fig/core",
+      "dependencies": {
+        "@fig/embed": "workspace:*",
+      },
+    },
+    "packages/embed": {
+      "name": "@fig/embed",
+    },
   },
   "packages": {
     "@biomejs/biome": ["@biomejs/biome@2.6.2", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.2", "@biomejs/cli-android-x64": "2.6.2", "@biomejs/cli-darwin-arm64": "2.6.2", "@biomejs/cli-darwin-x64": "2.6.2", "@biomejs/cli-linux-arm64": "2.6.2", "@biomejs/cli-linux-arm64-musl": "2.6.2", "@biomejs/cli-linux-x64": "2.6.2", "@biomejs/cli-linux-x64-musl": "2.6.2", "@biomejs/cli-win32-arm64": "2.6.2", "@biomejs/cli-win32-x64": "2.6.2" }, "bin": { "biome": "bin/biome" } }, "sha512-JLTFAFF9vfJcWwLhwuL4ZHflLg+XfTEC4IUnAlJRX1cMRt57++Xd1Ysb9Fdmlh9YUrvyCXfPEHjjEIqKJGdPKw=="],
@@ -53,6 +72,12 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.2", "", { "os": "win32", "cpu": "arm64" }, "sha512-/PEOo6evlgrQOfKhMNtC/4Gk8ai3hySXXEtjUzCqZe/4iAbMdqelpp7qvZEDyLxlZS+BjOMQFpq2gXI/BPaAqw=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.2", "", { "os": "win32", "cpu": "x64" }, "sha512-FVlWD+mDDz8nN5LWKRWUhhb7wKIK0VE3oXQvQBX7Fwwj00CvqMVhMyiz1iz8O5aZGmnkhFlKSwJPrUvMh5prQw=="],
+
+    "@fig/cli": ["@fig/cli@workspace:apps/cli"],
+
+    "@fig/core": ["@fig/core@workspace:packages/core"],
+
+    "@fig/embed": ["@fig/embed@workspace:packages/embed"],
 
     "@fontsource-variable/stix-two-text": ["@fontsource-variable/stix-two-text@5.3.0", "", {}, "sha512-JuxhBSw0ZLxFdcBdIFyTclqJVFN1IxM73E11+TgDQXGf+h51zFhxwC+Z2/1UVli+W9pt/flHP0ZpzpIu1aLUDw=="],
 

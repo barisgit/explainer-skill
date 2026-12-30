@@ -1,12 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SCHEMATIC_DOC } from "../skills/explainer/src/schematic/doc.ts";
-import { renderSchematic } from "../skills/explainer/src/schematic/index.ts";
-import { rivalOf } from "../skills/explainer/src/schematic/labels.ts";
-import { parseNetlist } from "../skills/explainer/src/schematic/netlist.ts";
-import { placeParts } from "../skills/explainer/src/schematic/place.ts";
-import type { Part } from "../skills/explainer/src/schematic/scene.ts";
+import { SCHEMATIC_DOC } from "../packages/core/src/schematic/doc.ts";
+import { renderSchematic } from "../packages/core/src/schematic/index.ts";
+import { rivalOf } from "../packages/core/src/schematic/labels.ts";
+import { parseNetlist } from "../packages/core/src/schematic/netlist.ts";
+import { placeParts } from "../packages/core/src/schematic/place.ts";
+import type { Part } from "../packages/core/src/schematic/scene.ts";
 import { packAndRun, packMdx, pageContract, scratch } from "./support.ts";
 
 const dir = scratch();

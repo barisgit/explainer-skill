@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { kitLabels } from "../skills/explainer/src/kit.ts";
-import { VERSION } from "../skills/explainer/src/paths.ts";
-import { runCli, SKILL_DIR } from "./support.ts";
+import { kitLabels } from "../packages/core/src/kit.ts";
+import { VERSION } from "../packages/core/src/paths.ts";
+import { CORE_DIR, runCli } from "./support.ts";
 
 /** The components a page can import from "kit". */
 const exported = new Bun.Transpiler({ loader: "ts" }).scan(
-	readFileSync(join(SKILL_DIR, "kit", "components", "index.ts"), "utf8"),
+	readFileSync(join(CORE_DIR, "kit", "components", "index.ts"), "utf8"),
 ).exports;
 
 /** The names `kit leaves` lists, which kit's last line points to. */

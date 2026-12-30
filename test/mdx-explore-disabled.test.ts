@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { act, FRAMES, inPage, load, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
-const LOOKS = new URL("../skills/explainer/kit/looks", import.meta.url).pathname;
+const LOOKS = new URL("../packages/core/kit/looks", import.meta.url).pathname;
 afterAll(dir.cleanup);
 
 /** A carrier's kind decides whether the modulation index and the envelope apply; as a client module, or run by pack. */

@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { PackError } from "./pack-error.ts";
-import { KIT_DIR, SKILL_ROOT, shownPath } from "./paths.ts";
+import { CORE_ROOT, KIT_DIR, shownPath } from "./paths.ts";
 
 /** A reference pack followed: the file it is in, by the path it was opened under (the page when left out), as it is written there, and the file it reached, when its reader said. */
 export interface FileRead {
@@ -34,7 +34,7 @@ interface Reference {
 export const isRelative = (spec: string) => /^\.\.?(?:\/|$)/.test(spec);
 const isElsewhere = (spec: string) => isAbsolute(spec) || /^file:/i.test(spec);
 const isKitFile = (file: string) =>
-	[KIT_DIR, join(SKILL_ROOT, "vendor")].some((dir) => file.startsWith(dir + sep));
+	[KIT_DIR, join(CORE_ROOT, "vendor")].some((dir) => file.startsWith(dir + sep));
 const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 /** Whether an import names a file by its path, not a package or the kit. */

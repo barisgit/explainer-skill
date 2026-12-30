@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { FRAMES, inPage, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();

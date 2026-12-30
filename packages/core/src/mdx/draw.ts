@@ -16,7 +16,7 @@ import { escapeHtml, unescapeHtml } from "../escape.ts";
 import { geistAdvance, textWidth } from "../geist.ts";
 import { runKitPart, themeSize } from "../kit.ts";
 import { PackError } from "../pack-error.ts";
-import { SKILL_ROOT } from "../paths.ts";
+import { CORE_ROOT } from "../paths.ts";
 import { lengthAt, type Place, pageBoxTouch, type Viewport } from "./chart-box.ts";
 import { chartColours } from "./chart-colours.ts";
 import { legendHeights, legendWidths } from "./chart-legend.ts";
@@ -142,7 +142,7 @@ let echarts: typeof EChartsSsr | undefined;
 function loadEcharts(): typeof EChartsSsr {
 	if (!echarts) {
 		// require loads the ES module synchronously, as the page's render, which calls this, is synchronous.
-		echarts = require(join(SKILL_ROOT, "vendor/echarts-ssr.js")) as typeof EChartsSsr;
+		echarts = require(join(CORE_ROOT, "vendor/echarts-ssr.js")) as typeof EChartsSsr;
 	}
 	return echarts;
 }

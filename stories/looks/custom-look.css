@@ -18,7 +18,7 @@
 	font-family: "Harbour";
 	font-weight: 400 700;
 	font-display: swap;
-	src: url("../../skills/explainer/kit/fonts/stix-two-text-latin.woff2") format("woff2");
+	src: url("../../packages/core/kit/fonts/stix-two-text-latin.woff2") format("woff2");
 }
 .compare thead th {
 	font-size: var(--size-label);

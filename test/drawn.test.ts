@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { pageDrawer } from "../skills/explainer/src/mdx/draw.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import { pageDrawer } from "../packages/core/src/mdx/draw.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { withTestPage } from "./browser.ts";
 import { inPage, packedMdx, scratch, WIDTHS } from "./support.ts";
 

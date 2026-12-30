@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { LINKS_JS, type LinkReport } from "../skills/explainer/src/link-probes.ts";
+import { LINKS_JS, type LinkReport } from "../packages/core/src/link-probes.ts";
 import { inPage, load, packedMdx, packMdx, scratch, until } from "./support.ts";
 
 const dir = scratch();

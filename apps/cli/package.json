@@ -1,0 +1,13 @@
+{
+	"name": "@fig/cli",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"bin": {
+		"fig": "./src/cli.ts"
+	},
+	"dependencies": {
+		"@fig/core": "workspace:*",
+		"@fig/embed": "workspace:*"
+	}
+}

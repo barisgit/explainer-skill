@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { placeRecalls } from "../skills/explainer/src/recalls.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { placeRecalls } from "../packages/core/src/recalls.ts";
 import {
 	act,
 	FRAMES,

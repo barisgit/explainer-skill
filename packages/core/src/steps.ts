@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
+import { MAX_BODY, parseEnvelope } from "@fig/embed";
 import { type Cdp, ChromeError, DISPOSE_DEADLINE_MS } from "./cdp.ts";
 import { ELEMENT_NAME_JS, REGION_VISIBLE_JS, SETTLE_JS } from "./page-js.ts";
-import { MAX_BODY, parseEnvelope } from "./reply/protocol.ts";
 import { DRAG_FORM, dragStep, parseDrag } from "./step-drag.ts";
 import { beginHit } from "./step-hit.ts";
 

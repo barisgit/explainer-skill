@@ -65,7 +65,7 @@ test("each width a TreeDiagram switches copies at has its container rule, a tree
 		"utf8",
 	);
 	const css = readFileSync(
-		new URL("../skills/explainer/kit/tree-diagram.css", import.meta.url),
+		new URL("../packages/core/kit/tree-diagram.css", import.meta.url),
 		"utf8",
 	);
 	const switches = [...html.matchAll(/class="tree-diagram" data-narrow="(\w+)"/g)].map((m) => m[1]);

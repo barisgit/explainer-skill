@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
-import { withPage } from "../skills/explainer/src/chrome.ts";
-import { TIMERS_JS } from "../skills/explainer/src/page-js.ts";
-import { settlePage } from "../skills/explainer/src/steps.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
+import { TIMERS_JS } from "../packages/core/src/page-js.ts";
+import { settlePage } from "../packages/core/src/steps.ts";
 import { scratch } from "./support.ts";
 
 const dir = scratch();

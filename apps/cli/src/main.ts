@@ -1,7 +1,8 @@
-import { ChromeError } from "./cdp.ts";
-import { CLI, COMMANDS, type Command, usage } from "./commands.ts";
-import { signalExit } from "./on-signal.ts";
-import { VERSION } from "./paths.ts";
+import { VERSION } from "@fig/core";
+import { ChromeError } from "@fig/core/internal/cdp.ts";
+import { signalExit } from "@fig/core/internal/on-signal.ts";
+import { COMMANDS, type Command, usage } from "./commands.ts";
+import { CLI } from "./name.ts";
 
 function help(name?: string): string {
 	const c = name ? COMMANDS[name] : undefined;

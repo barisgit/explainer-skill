@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { shortTexts } from "../skills/explainer/kit/components/parts/short-texts.ts";
+import { shortTexts } from "../packages/core/kit/components/parts/short-texts.ts";
 import { withTestPage } from "./browser.ts";
 import { draw, plotDraw, rects, texts } from "./plot-draw.ts";
 import { inPage, packedMdx, scratch } from "./support.ts";

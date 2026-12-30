@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { draw, lines, plotDraw, plotDrawAt, rects, texts, width } from "./plot-draw.ts";
 import {
 	act,

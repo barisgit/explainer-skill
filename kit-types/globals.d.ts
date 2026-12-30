@@ -252,7 +252,7 @@ interface ReplyMarksApi {
 	sync: (notes: ReplyNote[]) => void;
 }
 
-/** A note as a reply envelope carries it (skills/explainer/src/reply/protocol.ts; kit-types/reply-protocol.ts keeps them equal). */
+/** A note as a reply envelope carries it (packages/embed/src/reply/protocol.ts; kit-types/reply-protocol.ts keeps them equal). */
 interface ReplyEnvelopeNote {
 	where: string;
 	quote?: string;

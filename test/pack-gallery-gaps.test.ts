@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { authorTsconfig } from "../skills/explainer/src/kit.ts";
-import { LINKS_JS } from "../skills/explainer/src/link-probes.ts";
-import { DISCOVER_JS } from "../skills/explainer/src/page-probes.ts";
-import { parseNetlist } from "../skills/explainer/src/schematic/netlist.ts";
-import { placeParts } from "../skills/explainer/src/schematic/place.ts";
+import { authorTsconfig } from "../packages/core/src/kit.ts";
+import { LINKS_JS } from "../packages/core/src/link-probes.ts";
+import { DISCOVER_JS } from "../packages/core/src/page-probes.ts";
+import { parseNetlist } from "../packages/core/src/schematic/netlist.ts";
+import { placeParts } from "../packages/core/src/schematic/place.ts";
 import { inPage, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();

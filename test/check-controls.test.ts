@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { ChromeError } from "../skills/explainer/src/cdp.ts";
-import type { CheckResult } from "../skills/explainer/src/check.ts";
-import { CheckedPage } from "../skills/explainer/src/checked-page.ts";
-import { openBrowser, withPage } from "../skills/explainer/src/chrome.ts";
-import { CONTROL_LIMIT, CONTROLS_JS } from "../skills/explainer/src/control-sweep.ts";
-import { DISCOVER_JS } from "../skills/explainer/src/page-probes.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import { ChromeError } from "../packages/core/src/cdp.ts";
+import type { CheckResult } from "../packages/core/src/check.ts";
+import { CheckedPage } from "../packages/core/src/checked-page.ts";
+import { openBrowser, withPage } from "../packages/core/src/chrome.ts";
+import { CONTROL_LIMIT, CONTROLS_JS } from "../packages/core/src/control-sweep.ts";
+import { DISCOVER_JS } from "../packages/core/src/page-probes.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { packedMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();

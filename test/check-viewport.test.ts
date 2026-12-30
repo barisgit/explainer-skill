@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CheckResult } from "../skills/explainer/src/check.ts";
+import type { CheckResult } from "../packages/core/src/check.ts";
 import { runCli, scratch } from "./support.ts";
 
 const dir = scratch();

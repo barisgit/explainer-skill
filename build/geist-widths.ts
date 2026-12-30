@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Measures the kit's Geist in Chrome and writes the advance-width table into skills/explainer/src/geist.ts, between its
+ * Measures the kit's Geist in Chrome and writes the advance-width table into packages/core/src/geist.ts, between its
  * geist-widths markers: printable ASCII and number-format spaces/euro at the weights text is drawn in, in thousandths of an em,
  * kerning left out. pack
  * measures chart and plot labels and Mermaid diagrams' text with it. Geist Mono needs no table: its 0.6 em advance is what
@@ -12,15 +12,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { withPage } from "../skills/explainer/src/chrome.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
 
 /** The weights text is drawn in: diagram edge labels and messages 400, node labels and plot labels 500, group headers 600. */
 const WEIGHTS = [400, 500, 600];
 /** Characters the documented number formats add beyond printable ASCII. */
 const FORMAT_CHARS = ["\u00a0", "\u202f", "€"];
 const root = join(import.meta.dir, "..");
-const fonts = join(root, "skills", "explainer", "kit", "fonts");
-const target = join(root, "skills", "explainer", "src", "geist.ts");
+const fonts = join(root, "packages", "core", "kit", "fonts");
+const target = join(root, "packages", "core", "src", "geist.ts");
 const START = "// geist-widths:start";
 const END = "// geist-widths:end";
 const face = (family: string, file: string) =>

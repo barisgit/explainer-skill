@@ -1,7 +1,7 @@
 /* A Chart's names at its line ends: crowded ones move apart there, never into a legend; pack says which cannot stay, and why named lines carry none (#190). */
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { packMdx, scratch } from "./support.ts";
 
 const dir = scratch();

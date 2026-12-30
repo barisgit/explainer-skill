@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pageDrawer } from "../skills/explainer/src/mdx/draw.ts";
+import { pageDrawer } from "../packages/core/src/mdx/draw.ts";
 
 const series = ["Region A", "Region B", "Region C", "Region D"].map((name) => ({
 	name,

@@ -6,7 +6,7 @@ import type { Island, renderPage } from "../../kit/islands/server.ts";
 import { dataUri, EMBEDDED, MIME } from "../data-uri.ts";
 import { PackError } from "../pack-error.ts";
 import type { FileRead } from "../page-files.ts";
-import { KIT_DIR, SKILL_ROOT, shownPath } from "../paths.ts";
+import { CORE_ROOT, KIT_DIR, shownPath } from "../paths.ts";
 import { compileMdx } from "./compile.ts";
 import { pageDrawer } from "./draw.ts";
 import {
@@ -27,7 +27,7 @@ const SCAN_STUBS = new Map([
 	[RECORDS_ANSWER_MODULE, "export const Answer = () => null;"],
 ]);
 
-/** The bare imports a page and the kit make, resolved to the skill's own files, so an installed skill needs no node_modules. */
+/** The bare imports a page and the kit make, resolved to this package's own files, so a page needs no node_modules. */
 const BARE: Record<string, string> = {
 	preact: "vendor/preact/preact.js",
 	"preact/hooks": "vendor/preact/hooks.js",
@@ -102,7 +102,7 @@ export interface CompiledPage {
 type BuildFor = "prerender" | "browser" | "scan";
 
 /**
- * Resolution and loading for a page build: bare imports to the skill's files, `.mdx` through the MDX compiler, CSS as an empty
+ * Resolution and loading for a page build: bare imports to this package's files, `.mdx` through the MDX compiler, CSS as an empty
  * module, since the page links it (`stylesheets`), and the swaps `purpose` asks for.
  */
 function pagePlugin(
@@ -117,7 +117,7 @@ function pagePlugin(
 				{ filter: /^(preact(\/[\w-]+)?|preact-render-to-string|kit)$/ },
 				({ path }) => {
 					const file = BARE[path];
-					return file ? { path: join(SKILL_ROOT, file) } : undefined;
+					return file ? { path: join(CORE_ROOT, file) } : undefined;
 				},
 			);
 			build.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));

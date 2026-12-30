@@ -1,5 +1,5 @@
 import { PassThrough } from "node:stream";
-import { Cdp } from "../skills/explainer/src/cdp.ts";
+import { Cdp } from "../packages/core/src/cdp.ts";
 
 export interface Command {
 	id: number;

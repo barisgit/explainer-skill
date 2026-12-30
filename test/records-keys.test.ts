@@ -2,7 +2,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { inPage, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();

@@ -379,6 +379,12 @@ function colours(
 	};
 }
 
+/** `text` as a fence in `language` draws it, without a page: its lines and tokens. */
+export function highlightedLines(text: string, language?: string): ElementContent[] {
+	const { tokens, kinds } = colours(text, language, (what) => new PackError(what));
+	return codeLines(text, tokens, [], kinds);
+}
+
 /** The rehype step for one page file (`where` names a fence's file and line): every code fence is drawn as lines, tokens and marks. */
 export function codeFences(where: Where) {
 	const draw = (pre: Element, code: Element) => {

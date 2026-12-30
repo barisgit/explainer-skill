@@ -13,8 +13,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { PublishedPage, ReplyStorage } from "./handler.ts";
-import type { StoredReply } from "./protocol.ts";
+import type { PublishedPage, ReplyStorage, StoredReply } from "@fig/embed";
 
 /** The time part of a reply's file names: its ISO time with : and . written -, always 24 characters. */
 const stamp = (time: string) => time.replace(/[:.]/g, "-");
