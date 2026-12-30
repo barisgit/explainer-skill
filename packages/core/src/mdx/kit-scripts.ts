@@ -27,7 +27,8 @@ export type KitScript =
 	| "link.js"
 	| "recall.js"
 	| "keep.js"
-	| "reply.js";
+	| "reply.js"
+	| "embed.js";
 
 /** A string literal in compiled code, in any quotes. */
 const literal = (text: string) => `["'\`]${text}["'\`]`;
@@ -186,7 +187,7 @@ const MARKERS: { html: string; code: (code: string) => boolean; scripts: KitScri
 /**
  * The order the kit scripts run in. Libraries the client components call (Charts.make, Plot.make) load before the islands
  * hydrate; scripts that read and wire the page's DOM (views, steps, link, recall, keep, reply) load after, so they reach the markup Preact
- * owns. reply.js drives keep.js, so keep.js comes first.
+ * owns. reply.js drives keep.js, so keep.js comes first. embed.js, which only an embedded page has (page.ts), reads what the others wrote.
  */
 export const BEFORE_ISLANDS: KitScript[] = ["echarts.js", "charts.js", "plot.js"];
 export const AFTER_ISLANDS: KitScript[] = [
@@ -201,6 +202,7 @@ export const AFTER_ISLANDS: KitScript[] = [
 	"recall.js",
 	"keep.js",
 	"reply.js",
+	"embed.js",
 ];
 
 /** The kit modules whose markup depends on their props, and the imports bundle.ts's clientScan leaves in their place. */

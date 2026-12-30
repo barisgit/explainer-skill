@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, extname, relative } from "node:path";
 import { endpointMeta } from "@fig/embed";
 import type { Island, IslandData } from "../../kit/islands/server.ts";
+import { embedAttributes, embedBody, type PackOptions } from "../embed-mode.ts";
 import { safeScript } from "../escape.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
 import { PackError } from "../pack-error.ts";
@@ -267,7 +268,7 @@ const replyMeta = ({ replyTo }: Frontmatter, needed: Set<KitScript>) =>
  * bundle.ts's clientScan) can write later, reader notes unless disabled, replyTo, explicit navigation, and search where a page
  * has navigation or Views.
  */
-async function kitScripts(html: string, scan: string, front: Frontmatter) {
+async function kitScripts(html: string, scan: string, front: Frontmatter, { embed }: PackOptions) {
 	const needed = new Set<KitScript>([
 		...(await scriptsInHtml(html)),
 		...scriptsInCode(scan),
@@ -275,6 +276,7 @@ async function kitScripts(html: string, scan: string, front: Frontmatter) {
 		...(front.reply || front.replyTo ? (["keep.js", "reply.js"] as const) : []),
 		...(front.navigation === "tabs" ? (["tabs.js", "views.js"] as const) : []),
 		...(front.navigation === "sidebar" ? (["views.js"] as const) : []),
+		...(embed ? (["embed.js"] as const) : []),
 	]);
 	// The browser's find reaches all of a page without navigation or Views, but in some browsers its closed folds.
 	if (
@@ -323,6 +325,7 @@ function kitStyles(
 		...(holdsLayout(html, scan) ? ["layouts"] : []),
 		...(holdsLab(html, scan) ? ["lab"] : []),
 		...(holdsTree(html, scan) ? ["tree-diagram"] : []),
+		...(needed.has("embed.js") ? ["embed"] : []),
 	];
 	// The look links after the kit's sheets and is read into @layer look (pack.ts), so its rules come after the kit's.
 	return [
@@ -343,11 +346,13 @@ const lookRead = ({ look, lookName = "" }: Frontmatter): FileRead[] =>
  * data-asks-reply>` for reply: true, which keeps reply.js's bar on a page with no reply question, and the author's choice of navigation. Every error the author can fix is a PackError;
  * `records` are the filled Views' records drawn at pack time, which pack checks the refs their controls name against;
  * `warnings` are what pack prints about the frontmatter (frontmatterWarnings), the page's parts and the figures it drew;
- * `reads` are the references its modules, parts and frontmatter make to files.
+ * `reads` are the references its modules, parts and frontmatter make to files. With `options.embed` the page carries embed.js and
+ * embed.css, for a host's iframe.
  */
 export async function mdxPage(
 	file: string,
 	drawDiagrams: (html: string) => Promise<string>,
+	options: PackOptions = {},
 ): Promise<{ html: string; records: PlacedRecord[]; warnings: string[]; reads: FileRead[] }> {
 	// The bundler loads modules by their real path (/tmp is /private/tmp on macOS), and the page is recognised by it.
 	const path = realpathSync(file);
@@ -390,7 +395,7 @@ export async function mdxPage(
 		throw new PackError(repeated.map((problem) => `- ${problem}`).join("\n"));
 	}
 	const carried = carriedMarkup(html, islands);
-	const { needed, notesOnly } = await kitScripts(carried, scan, page.front);
+	const { needed, notesOnly } = await kitScripts(carried, scan, page.front, options);
 	const kit = (names: KitScript[]) =>
 		names.filter((name) => needed.has(name)).map((name) => `<script src="kit:${name}"></script>`);
 	const dir = dirname(path);
@@ -403,9 +408,10 @@ export async function mdxPage(
 	const asks =
 		page.front.reply === false ? " data-no-notes" : page.front.reply ? " data-asks-reply" : "";
 	const navigation = page.front.navigation ? ` data-navigation="${page.front.navigation}"` : "";
+	const body = await embedBody(hoistViews(html, shownPath(path)), options);
 	const shell = [
 		"<!doctype html>",
-		`<html lang="${escapeHtml(page.front.lang)}"${scheme}>`,
+		`<html lang="${escapeHtml(page.front.lang)}"${scheme}${embedAttributes(options)}>`,
 		"<head>",
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -416,7 +422,7 @@ export async function mdxPage(
 		...links,
 		"</head>",
 		"<body>",
-		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${hoistViews(html, shownPath(path))}</main>`,
+		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${body}</main>`,
 		...(islands.length ? [dataScript("explainer-islands", islandData(islands, modules))] : []),
 		...(records.length ? [dataScript("explainer-search", await recordTexts(records))] : []),
 		...(page.front.labels

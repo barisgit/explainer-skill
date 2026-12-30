@@ -1,7 +1,7 @@
 /**
  * The reading load of the light-desktop overview as it arrives, measured on the rendered DOM: the words a reader sees on the first
  * screen and on load, the number of sections, and per section (per topic where its ### headings group it) the words outside a
- * figure, table, diagram or code and whether one is in it. Words count only where text paints: closed folds, hidden views, `display: none`, screen-reader-only text and the kit's
+ * figure, table, diagram or code and whether one is in it; and for the whole overview its figures and folds. Words count only where text paints: closed folds, hidden views, `display: none`, screen-reader-only text and the kit's
  * own controls (reply bar, Question choices, Explore controls, contents rail) are out.
  */
 import { IN_CLOSED_FOLD_JS } from "./page-js.ts";
@@ -13,6 +13,19 @@ import { IN_CLOSED_FOLD_JS } from "./page-js.ts";
 export const BARE_WORDS_LIMIT = 175;
 
 /**
+ * With no figure in sight on the whole overview, any one of these makes check warn: the words on load, the sections when that many
+ * hold prose (empty ones and those of a Question alone do not), or the folds.
+ * Each section may stay under BARE_WORDS_LIMIT and the page still be all prose, or a wall of closed folds.
+ */
+export const ZERO_VISUAL_WORDS = 250;
+export const ZERO_VISUAL_SECTIONS = 3;
+export const ZERO_VISUAL_FOLDS = 4;
+
+/** With figures in sight, the folds from which check warns when they are also more than FOLDS_PER_VISUAL to a figure. */
+export const FOLD_HEAVY_LIMIT = 10;
+const FOLDS_PER_VISUAL = 3;
+
+/**
  * Evidence: what a figure, table, diagram or code block is made of (Chart, Plot, Mermaid and schematic drawings, SVG, images, tables,
  * code blocks, formulas, stats, Records). A `.fig` or `figure` wrapper alone is no evidence: Controls renders a `.fig` of controls.
  */
@@ -22,6 +35,9 @@ const VISUAL =
 /** The kit's own controls: a question's choices and legend, buttons, the contents rail, the reply bar. Not words of the page. */
 const CHROME =
 	"legend, button, label, nav, dialog, .reply-bar, .toolbar, .facets, .controls, .controls-state, .seg, .plot-strip";
+
+/** Where a `<details>` is no fold of prose: a row of a tree, a ranking or Records, a self-check's answer, the kit's own controls. */
+const NO_PROSE_FOLD = `.tree, .rank, .records, .answer, ${CHROME}`;
 
 /** Headings name a section; they count as words on load but not as its prose. */
 const HEADINGS = "h1, h2, h3, h4, h5, h6";
@@ -48,6 +64,10 @@ export interface ReadingLoad {
 	firstScreenWords: number;
 	loadWords: number;
 	sections: number;
+	/** Figures, tables, diagrams and code blocks in sight, one inside another counted once. */
+	visuals: number;
+	/** Folds of prose in sight, open or closed: those inside a closed fold are not. */
+	folds: number;
 	/** Per section or topic that shows anything, in document order. */
 	bare: SectionLoad[];
 }
@@ -86,16 +106,21 @@ export const READING_JS = `(() => {
 	const before = (part, row) => Boolean(row) && !row.contains(part.opens) && topicsOf(part.section).some((h) => row.contains(h));
 	// Everything in a row with a figure, which the words there have in sight and those before the row have not.
 	const beside = new Set();
+	// The outermost ones: a chart holds its svg, Records their table. Document order puts the outer one first.
+	const visuals = new Set();
+	const inVisual = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (visuals.has(p)) return true; return false; };
 	// A box a pixel wide is no figure; neither is an icon.
 	for (const el of document.querySelectorAll(visual)) {
 		const r = el.getBoundingClientRect();
 		if (r.width >= 48 && r.height >= 32 && getComputedStyle(el).visibility === "visible" && !folded(el)) {
+			if (!inVisual(el)) visuals.add(el);
 			const row = rowOf(el);
 			if (row && !beside.has(row)) for (const inRow of [row, ...row.querySelectorAll("*")]) beside.add(inRow);
 			const part = register(el);
 			if (part && !before(part, row)) part.own = true;
 		}
 	}
+	const folds = [...document.querySelectorAll("details")].filter((d) => d.getClientRects().length && getComputedStyle(d).visibility === "visible" && !folded(d) && !d.closest(${JSON.stringify(NO_PROSE_FOLD)})).length;
 	const styles = new Map();
 	const styleOf = (el) => { if (!styles.has(el)) styles.set(el, getComputedStyle(el)); return styles.get(el); };
 	// Screen-reader-only text: a box of a pixel that hides its overflow, or a legacy clip rect. A clip-path alone (the kit's .band) hides nothing.
@@ -159,18 +184,41 @@ export const READING_JS = `(() => {
 		// A chapter that opens with its first topic, or a figure before it, has no words of its own to count.
 		.filter(([opens, { section, words }]) => opens !== section || words || !topicsOf(section).length)
 		.map(([opens, { section, words, unseen, own, beside }]) => ({ place: placeOf(opens, section), words, visual: own || beside, unseen: own ? 0 : unseen }));
-	return { firstScreenWords: Math.round(firstScreenWords), loadWords, sections: sections.length, bare };
+	return { firstScreenWords: Math.round(firstScreenWords), loadWords, sections: sections.length, visuals: visuals.size, folds, bare };
 })()`;
 
-/** One warning per section or topic over BARE_WORDS_LIMIT words with no figure, table, diagram or code in sight, located by its place in the page and its headings. */
-export function readingWarnings({ bare }: ReadingLoad): string[] {
-	return bare.flatMap((s) =>
-		s.unseen > BARE_WORDS_LIMIT
+/** The overview as a whole: no figure in sight on a page of some length, or folds that far outnumber the figures. */
+function overviewWarnings({ loadWords, sections, visuals, folds, bare }: ReadingLoad): string[] {
+	if (visuals === 0) {
+		// `bare` splits a section into its topics, so it alone would count three topics of one section.
+		const withProse = Math.min(sections, bare.filter((s) => s.words > 0).length);
+		return loadWords >= ZERO_VISUAL_WORDS ||
+			withProse >= ZERO_VISUAL_SECTIONS ||
+			folds >= ZERO_VISUAL_FOLDS
 			? [
-					`${s.place} has ${s.unseen} words and no figure, table, diagram or code (more than about 150 read as a wall): make its answer a figure, table or diagram and keep the prose to interpreting it`,
+					`overview has no figure, diagram, chart, table or code in sight (${loadWords} words, ${folds} fold${folds === 1 ? "" : "s"}): draw the main points as figures instead of prose and folds`,
 				]
-			: [],
-	);
+			: [];
+	}
+	return folds >= FOLD_HEAVY_LIMIT && folds > visuals * FOLDS_PER_VISUAL
+		? [
+				`overview has ${folds} <details> folds and only ${visuals} figure${visuals === 1 ? "" : "s"} in sight: bring the main points out of the folds into figures or a table`,
+			]
+		: [];
+}
+
+/**
+ * What the overview's reading load warns about: the page as a whole, then each section or topic over BARE_WORDS_LIMIT words with no
+ * figure, table, diagram or code in sight, located by its place in the page and its headings.
+ */
+export function readingWarnings(load: ReadingLoad): string[] {
+	const walls = load.bare
+		.filter((s) => s.unseen > BARE_WORDS_LIMIT)
+		.map(
+			(s) =>
+				`${s.place} has ${s.unseen} words and no figure, table, diagram or code (more than about 150 read as a wall): make its answer a figure, table or diagram and keep the prose to interpreting it`,
+		);
+	return [...overviewWarnings(load), ...walls];
 }
 
 /** The report's lines for the overview on arrival: first screen, load, sections, and the bare words of each section. */

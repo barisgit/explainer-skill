@@ -19,12 +19,12 @@ ${Object.entries(COMMANDS)
 	.join("\n")}
 
 Start: ${CLI} kit
-Exit codes: 0 ok, 1 problems found (pack/unpack/check) or no port (serve), 2 usage error. Run ${CLI} <command> --help for flags and examples; --version prints the kit's version.
+Exit codes: 0 ok, 1 problems found (pack/unpack/check) or no port (serve/dev), 2 usage error. Run ${CLI} <command> --help for flags and examples; --version prints the kit's version.
 `;
 }
 
 /**
- * Splits the arguments after the command name into the command's one argument and its flags; a flag whose spec shows `<value>`
+ * Splits the arguments after the command name into the command's arguments and its flags; a flag whose spec shows `<value>`
  * consumes the next argument.
  */
 function parseArgs(
@@ -52,10 +52,10 @@ function parseArgs(
 		}
 		flags.set(a, [...(flags.get(a) ?? []), ...(value === undefined ? [] : [value])]);
 	}
-	return args.length > 1 ? { error: tooMany(name, args, flags) } : { args, flags };
+	return { args, flags };
 }
 
-/** What to say when a command, which takes one argument, was given several: often words meant as more steps of one --do. */
+/** What to say when a command that takes one argument was given several: often words meant as more steps of one --do. */
 const tooMany = (name: string, args: string[], flags: Map<string, string[]>) =>
 	`${name} takes one argument, not ${args.join(", ")}. ${
 		flags.has("--do")
@@ -83,6 +83,9 @@ if (rest.includes("--help") || rest.includes("-h")) {
 const parsed = parseArgs(name, command, rest);
 if ("error" in parsed) {
 	process.exit(usage(parsed.error));
+}
+if (parsed.args.length > (command.maxArgs ?? 1)) {
+	process.exit(usage(tooMany(name, parsed.args, parsed.flags)));
 }
 try {
 	process.exit(await command.run(parsed.args, parsed.flags));

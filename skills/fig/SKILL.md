@@ -58,8 +58,8 @@ The reader settles all three: what they already know, and whether they will deci
 
 Run `fig <command>`, or `bunx @fig/cli <command>` when `fig` is not installed. Each command has `--help`.
 
-1. `fig kit` lists what a page can use; `fig kit <name>` documents one, `fig kit page` the page file. Build from the kit before writing scripts or styles of your own: it already handles dark, phones, keyboard and print.
-2. Write `page.mdx` with the `.ts` or `.json` data it imports. Write the first screen, pack it and look at it (step 4) before writing the rest.
+1. `fig kit` lists what a page can use; `fig kit <name>` documents one, `fig kit page` the page file, `fig kit example` worked examples. Build from the kit before writing scripts or styles of your own: it already handles dark, phones, keyboard and print.
+2. Write `page.mdx` with the `.ts` or `.json` data it imports (`fig dev page.mdx` live-reloads while iterating). Write the first screen, pack it and look at it (step 4) before writing the rest.
 3. `fig pack page.mdx -o page.html` builds one offline file. `fig check page.html` opens it in light and dark, desktop and phone, and reports errors, overflow, broken controls and walls of text (`--view all` covers every tab and `View`).
 4. `fig check page.html --shots` saves screenshots. Open the first screens (desktop and phone), then the whole page, and run the minute test as the reader:
    - Does the first screen show the picture on phone too, stating the click (or setting up the guess) before any text is read?
@@ -69,7 +69,7 @@ Run `fig <command>`, or `bunx @fig/cli <command>` when `fig` is not installed. E
 
    Cut every sentence, section and control whose absence loses nothing.
 
-Leave reader notes on by default (`reply: false` only if asked). Hand over the packed file, or use `fig serve` when answers should come back to you. For inline chat, preview at the host's width.
+Leave reader notes on by default (`reply: false` only if asked). Hand over the packed file, or use `fig serve` (one file, several files, or a directory) when answers should come back to you. For inline chat, preview at the host's width.
 
 Need to edit a packed file? `fig unpack page.html -o <dir>` restores its source (inspect untrusted source first: `fig pack` executes it; `--no-source` omits embedded source).
 

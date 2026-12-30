@@ -1,5 +1,5 @@
 /** What `kit` prints: the listings of the kit's components and features, their documentation, and the texts to translate. */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { kitLabels } from "@fig/core";
 import { kitPath, leadingComment, pageFile } from "@fig/core/internal/kit.ts";
@@ -249,4 +249,38 @@ export async function leavesListing(): Promise<string> {
 		...(await componentLines(LEAVES)),
 		`Read one: ${CLI} kit <name>.`,
 	].join("\n");
+}
+
+/** The worked examples, kept with the skill's text; found from this file, so from any working directory. */
+const EXAMPLES_DIR = join(import.meta.dir, "../../../skills/explainer/example");
+const EXAMPLES = [
+	{
+		name: "decision",
+		file: "page.mdx",
+		summary: "one or two baristas: a slider over a model, a stepped formula, options compared",
+	},
+	{
+		name: "tour",
+		file: "tour/page.mdx",
+		summary: "a system in four parts: the map, one walkthrough, a view for each part",
+	},
+];
+
+/** What `kit example` prints: the worked examples and how to read one. */
+export function exampleListing(): string {
+	return [
+		"Worked examples: whole pages to read for technique, not templates to copy.",
+		...EXAMPLES.map(({ name, summary }) => `${name.padEnd(9)} ${summary}`),
+		`Print one: ${CLI} kit example decision`,
+	].join("\n");
+}
+
+/** What `kit example <name>` prints: the example's page.mdx under a note on what it is for; undefined when there is none. */
+export function exampleDoc(name: string): string | undefined {
+	const example = EXAMPLES.find((e) => e.name === name.toLowerCase());
+	const path = example && join(EXAMPLES_DIR, example.file);
+	if (!path || !existsSync(path)) {
+		return undefined;
+	}
+	return `{/* Worked example "${example.name}", for technique, not a template to copy. The files it imports are beside it: ${path} */}\n\n${readFileSync(path, "utf8").trimEnd()}`;
 }

@@ -4,6 +4,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,10 +16,12 @@ import {
 	embedSource,
 	kitReferences,
 	PackError,
+	type PackOptions,
 	pack,
 	readSource,
 	report,
 	serve,
+	serveHub,
 	VERSION,
 	writeSource,
 } from "@fig/core";
@@ -29,7 +32,15 @@ import { SCROLL_BUDGET_MS } from "@fig/core/internal/page-probes.ts";
 import { DRAG_FORM } from "@fig/core/internal/step-drag.ts";
 import { MAX_WAIT_MS, stepError } from "@fig/core/internal/steps.ts";
 import { hasEndpointSlot, PAGE_ID, UNSENDABLE } from "@fig/embed";
-import { kitListing, labelsBlock, leavesListing, topicDoc } from "./kit-listing.ts";
+import { dev } from "./dev.ts";
+import {
+	exampleDoc,
+	exampleListing,
+	kitListing,
+	labelsBlock,
+	leavesListing,
+	topicDoc,
+} from "./kit-listing.ts";
 import { CLI } from "./name.ts";
 
 /** One command: its help texts, the flags it accepts (`-o <file>  text` takes a value; `--quick  text` is a switch) and what it runs. */
@@ -38,6 +49,8 @@ export interface Command {
 	usage: string;
 	flags: string[];
 	examples: string[];
+	/** How many arguments it takes; 1 when left out. */
+	maxArgs?: number;
 	run: (args: string[], flags: Map<string, string[]>) => Promise<number>;
 }
 
@@ -131,22 +144,87 @@ function warnIgnoredScreenshotFlags(flags: Map<string, string[]>) {
 	}
 }
 
+/** `kit example [name]`: the list of worked examples, or one's source. */
+function example(name: string | undefined): number {
+	const doc = name === undefined ? exampleListing() : exampleDoc(name);
+	if (doc === undefined) {
+		return usage(`there is no example "${name}". Run: ${CLI} kit example`);
+	}
+	console.log(doc);
+	return 0;
+}
+
+/** The --host and --port of a command that serves, or what is wrong with them. */
+function listenOn(flags: Map<string, string[]>): { host: string; port: number } | string {
+	const text = flags.get("--port")?.[0] ?? "4747";
+	const port = Number(text);
+	return /^\d+$/.test(text) && port <= 65535
+		? { host: flags.get("--host")?.[0] ?? "127.0.0.1", port }
+		: `--port takes a port number, such as 4747, not "${text}"`;
+}
+
+const isDirectory = (path: string) =>
+	statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+
+/** `serve` with a directory or several targets: all their pages behind one index. */
+async function hub(targets: string[], flags: Map<string, string[]>): Promise<number> {
+	const single = ["--wait", "--id"].filter((flag) => flags.has(flag));
+	if (single.length) {
+		return usage(`${single.join(" and ")} needs one packed file, not a directory or several files`);
+	}
+	const missing = targets.filter((target) => !existsSync(target));
+	if (missing.length) {
+		return usage(`serve needs existing packed files or directories, not ${missing.join(", ")}`);
+	}
+	const at = listenOn(flags);
+	if (typeof at === "string") {
+		return usage(at);
+	}
+	const [first = "."] = targets;
+	const beside = isDirectory(first) ? first : dirname(first);
+	return serveHub(targets, {
+		...at,
+		data: resolve(flags.get("--data")?.[0] ?? join(beside, "replies")),
+	});
+}
+
+/** Parses `--embed` and `--chrome` for `pack`; returns a usage error string on an invalid combination. */
+function packOptions(flags: Map<string, string[]>): PackOptions | string | undefined {
+	const embed = flags.has("--embed");
+	const chrome = flags.get("--chrome")?.[0];
+	if (chrome !== undefined && !embed) {
+		return "--chrome needs --embed";
+	}
+	if (chrome !== undefined && chrome !== "full" && chrome !== "bare") {
+		return `--chrome takes full or bare, not "${chrome}"`;
+	}
+	return embed ? { embed: true, ...(chrome ? { chrome } : {}) } : undefined;
+}
+
 /** One spec per command: drives dispatch, flag validation and --help. Exit codes: 0 ok, 1 problems found, 2 usage. */
 export const COMMANDS: Record<string, Command> = {
 	kit: {
 		summary:
-			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit leaves lists the smaller components the others are built from; kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
-		usage: "kit [<name> | leaves | types | labels]",
+			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit leaves lists the smaller components the others are built from; kit example lists the worked examples and prints one's page.mdx; kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
+		usage: "kit [<name> | leaves | example [decision | tour] | types | labels]",
+		maxArgs: 2,
 		flags: [],
 		examples: [
 			"kit",
 			"kit Stepper",
 			"kit leaves",
 			"kit page",
+			"kit example decision",
 			"kit types > tsconfig.json",
 			"kit labels",
 		],
-		run: async ([topic]) => {
+		run: async ([topic, name]) => {
+			if (topic === "example") {
+				return example(name);
+			}
+			if (name !== undefined) {
+				return usage(`kit takes one argument, not ${topic}, ${name}. Run: ${CLI} kit --help`);
+			}
 			if (!topic) {
 				console.log(await kitListing());
 				return 0;
@@ -172,13 +250,19 @@ export const COMMANDS: Record<string, Command> = {
 	},
 	pack: {
 		summary:
-			"Render an .mdx page into one HTML file that loads nothing: its CSS, images, fonts and the kit scripts it uses inlined, Mermaid fences drawn, code shipped only for client components. Fails on any network dependency. The page carries its own source, so unpack can give it back to whoever is asked to change it: readers receive page.mdx and every file of yours it imports whole, unused data and comments included. --no-source leaves it out.",
-		usage: "pack <page.mdx> -o <artifact.html> [--no-source]",
+			"Render an .mdx page into one HTML file that loads nothing: its CSS, images, fonts and the kit scripts it uses inlined, Mermaid fences drawn, code shipped only for client components. Fails on any network dependency. With --embed, adds the bridge for @fig/embed's mountFig (auto-height, theme/token sync, live answers). The page carries its own source, so unpack can give it back to whoever is asked to change it: readers receive page.mdx and every file of yours it imports whole, unused data and comments included. --no-source leaves it out.",
+		usage: "pack <page.mdx> -o <artifact.html> [--embed] [--chrome <full|bare>] [--no-source]",
 		flags: [
-			"-o <file>    output path (required)",
-			"--no-source  leave the page's source out, when its files hold anything readers must not see",
+			"-o <file>             output path (required)",
+			"--embed               pack for embedding inside a host app via @fig/embed's mountFig",
+			"--chrome <full|bare>  with --embed: bare omits masthead, contents rail and reader bar (default: full)",
+			"--no-source           leave the page's source out, when its files hold anything readers must not see",
 		],
-		examples: ["pack page.mdx -o artifact.html", "pack page.mdx -o artifact.html --no-source"],
+		examples: [
+			"pack page.mdx -o artifact.html",
+			"pack page.mdx -o lesson.html --embed --chrome bare",
+			"pack page.mdx -o artifact.html --no-source",
+		],
 		run: async ([input], flags) => {
 			const out = flags.get("-o")?.[0];
 			if (!input || !out) {
@@ -194,8 +278,12 @@ export const COMMANDS: Record<string, Command> = {
 					`pack needs an existing page, not "${input}". Example: pack page.mdx -o artifact.html`,
 				);
 			}
+			const options = packOptions(flags);
+			if (typeof options === "string") {
+				return usage(options);
+			}
 			try {
-				const { html: page, warnings, reads } = await pack(input);
+				const { html: page, warnings, reads } = await pack(input, options);
 				const { html, note } = flags.has("--no-source")
 					? { html: page, note: "" }
 					: await embedSource(page, input, reads);
@@ -328,25 +416,51 @@ export const COMMANDS: Record<string, Command> = {
 			return ok ? 0 : 1;
 		},
 	},
+	dev: {
+		summary:
+			"Serve an .mdx page while you write it: it is packed in memory (no file is written), packed again when a file in its directory or beside one it imports changes, and open tabs reload. A pack that fails shows its error over the last page that packed. Use pack for the file you send, and serve for replies.",
+		usage: "dev <page.mdx> [--port <n>] [--host <addr>]",
+		flags: [
+			"--port <n>     port to listen on (default 4747)",
+			"--host <addr>  address to listen on (default 127.0.0.1, this machine only); 0.0.0.0 lets a phone on the same network open the page, and anyone else there",
+		],
+		examples: ["dev page.mdx", "dev page.mdx --port 4800"],
+		run: async ([file], flags) => {
+			if (!file || extname(file).toLowerCase() !== ".mdx" || !existsSync(file)) {
+				return usage(
+					`dev needs an existing .mdx page${file ? `, not "${file}"` : ""}. Example: dev page.mdx`,
+				);
+			}
+			const at = listenOn(flags);
+			return typeof at === "string" ? usage(at) : dev(file, at);
+		},
+	},
 	serve: {
 		summary:
-			"Serve a packed page so its readers' replies come back here: the reply dialog gets Send beside Copy, each reply is printed as it arrives (a header line, then its Markdown indented two spaces) and kept as .md and .json in the data directory. Pack with the current kit. Notes are enabled by default; reply: false still allows reply questions. The page keeps one URL, and a changed file is served as its next version, readers' unsent answers kept. A copy opened elsewhere (file://, email) sends to the replyTo URL it prints, written in the page's frontmatter.",
+			"Serve a packed page so its readers' replies come back here: the reply dialog gets Send beside Copy, each reply is printed as it arrives (a header line, then its Markdown indented two spaces) and kept as .md and .json in the data directory. Pack with the current kit. Notes are enabled by default; reply: false still allows reply questions. The page keeps one URL, and a changed file is served as its next version, readers' unsent answers kept. A copy opened elsewhere (file://, email) sends to the replyTo URL it prints, written in the page's frontmatter. Given a directory or several files, it serves all their pages, each at its own URL named after its file, with an index at /; a page packed into the directory later joins them.",
+		maxArgs: Number.POSITIVE_INFINITY,
 		usage:
-			"serve <artifact.html> [--id <name>] [--port <n>] [--host <addr>] [--data <dir>] [--wait]",
+			"serve <artifact.html | dir>... [--id <name>] [--port <n>] [--host <addr>] [--data <dir>] [--wait]",
 		flags: [
-			"--wait           print the next reply, then stop serving and exit",
-			"--id <name>      the page's id in its URL and replyTo (default: the file name, lowercase)",
+			"--wait           print the next reply, then stop serving and exit (one file only)",
+			"--id <name>      the page's id in its URL and replyTo (default: the file name, lowercase; one file only)",
 			"--port <n>       port to listen on (default 4747); keep it, since the URL is where saved answers live",
 			"--host <addr>    address to listen on (default 127.0.0.1, this machine only); 0.0.0.0 lets a team on the same network open the page. The API is anonymous: anyone who reaches it can read the page and post replies, so use it on a trusted network only",
-			"--data <dir>     where replies and versions are kept (default: replies/ beside the file)",
+			"--data <dir>     where replies and versions are kept (default: replies/ beside the first file, or in the first directory)",
 		],
 		examples: [
 			"serve artifact.html",
 			"serve artifact.html --wait",
 			"serve plan.html --id plan --port 4800",
 			"serve plan.html --host 0.0.0.0",
+			"serve dist",
+			"serve plan.html report.html",
 		],
-		run: async ([file], flags) => {
+		run: async (files, flags) => {
+			const [file] = files;
+			if (files.length > 1 || (file && isDirectory(file))) {
+				return hub(files, flags);
+			}
 			if (!file || !existsSync(file)) {
 				return usage("serve needs an existing packed file. Example: serve artifact.html");
 			}
@@ -366,13 +480,12 @@ export const COMMANDS: Record<string, Command> = {
 					`the page id "${id}" must be lowercase letters, digits, - or _ (up to 64): pass --id, such as --id plan`,
 				);
 			}
-			const port = Number(flags.get("--port")?.[0] ?? 4747);
-			if (!Number.isInteger(port) || port < 0 || port > 65535) {
-				return usage(`--port takes a port number, such as 4747, not "${flags.get("--port")?.[0]}"`);
+			const at = listenOn(flags);
+			if (typeof at === "string") {
+				return usage(at);
 			}
 			const data = resolve(flags.get("--data")?.[0] ?? join(dirname(file), "replies"));
-			const host = flags.get("--host")?.[0] ?? "127.0.0.1";
-			return serve(resolve(file), { id, host, port, data, wait: flags.has("--wait") });
+			return serve(resolve(file), { ...at, id, data, wait: flags.has("--wait") });
 		},
 	},
 };
