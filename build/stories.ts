@@ -1,7 +1,7 @@
 /**
  * bun run stories [name ...]: packs each stories/<name>/page.mdx (every one by default) to index.html beside it, runs check on
  * it, then measures its controls against the design foundation (stories/geometry.ts) at a desktop and a phone width (its light
- * and dark boxes side by side), four stories at a time; exits 1 when a pack fails, a check finds problems or a
+ * and dark boxes side by side), four stories at a time but for the heaviest; exits 1 when a pack fails, a check finds problems or a
  * control is out of line.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -179,10 +179,12 @@ async function story(name: string): Promise<boolean> {
 	return off.length === 0;
 }
 
-/** How many stories run at once: each mostly waits on its Chrome's frames. */
+/** The story with every control under every look: heavy enough that beside others it passes check's time limits, so it runs alone. */
+const ALONE = "controls";
+/** How many of the other stories run at once: each mostly waits on its Chrome's frames. */
 const LANES = 4;
-const queue = [...names];
-let failed = false;
+const queue = names.filter((name) => name !== ALONE);
+let failed = names.includes(ALONE) && !(await story(ALONE));
 await Promise.all(
 	Array.from({ length: LANES }, async () => {
 		for (let name = queue.shift(); name; name = queue.shift()) {
