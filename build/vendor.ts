@@ -279,7 +279,7 @@ async function vendorCode() {
 }
 await vendorCode();
 
-/** The kit's own faces, whole: Geist and Geist Mono from Vercel's package (licence in kit/licenses/OFL.txt). */
+/** The kit's own faces, whole: Geist and Geist Mono from Vercel's package, and the OFL with their copyrights. */
 async function vendorGeist() {
 	for (const [from, file] of [
 		["geist-sans/Geist-Variable.woff2", "kit/fonts/geist.woff2"],
@@ -288,6 +288,11 @@ async function vendorGeist() {
 		copyFileSync(nm("geist", "dist/fonts", from), join(skill, file));
 		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
 	}
+	// The fonts' own metadata credits the project authors; the package's licence credits Vercel and basement.studio.
+	writeFileSync(
+		join(skill, "kit/licenses/OFL.txt"),
+		`Geist and Geist Mono (geist ${await versionOf("geist")}): kit/fonts/geist.woff2 and kit/fonts/geist-mono.woff2.\n\nCopyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)\n${(await text("geist", "LICENSE.txt")).trim()}\n`,
+	);
 }
 await vendorGeist();
 
