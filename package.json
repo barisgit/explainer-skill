@@ -3,10 +3,17 @@
 	"private": true,
 	"license": "MIT",
 	"type": "module",
+	"bin": {
+		"fig": "./apps/cli/src/cli.ts"
+	},
 	"workspaces": [
 		"packages/*",
 		"apps/*"
 	],
+	"dependencies": {
+		"@fig/core": "workspace:*",
+		"@fig/embed": "workspace:*"
+	},
 	"scripts": {
 		"typecheck": "cmp kit-types/globals.d.ts packages/core/vendor/types/globals.d.ts && bun --check && bun --check --tsconfig-override tsconfig.kit.json && bun --check --tsconfig-override tsconfig.records.json && bun --check --tsconfig-override tsconfig.embed.json",
 		"lint": "biome check --error-on-warnings .",

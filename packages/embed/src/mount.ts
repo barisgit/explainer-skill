@@ -12,7 +12,8 @@ import {
 
 /**
  * The page to show: its HTML, or where it is served. `html` wins when both are given. The answers a page keeps for the reader's
- * return are stored by its address, and every page given as `html` has the same one: a host that shows several gives their `url`.
+ * return are stored by its address, and every page given as `html` has the same one: pass `id` in options (or mount by `url`)
+ * when a host shows several figs so their saved answers stay separate.
  */
 export interface FigSource {
 	html?: string;
@@ -20,6 +21,8 @@ export interface FigSource {
 }
 
 export interface MountFigOptions {
+	/** Storage key for an embedded page given as `html`, so several inline figs on one host keep their saved answers apart. */
+	id?: string;
 	/** "auto" follows the device. Left out, the page keeps its own scheme. */
 	scheme?: FigScheme;
 	/** Kit tokens to set in the page, such as `{ "--accent": "#06c" }`. */
@@ -53,6 +56,20 @@ export interface MountedFig {
 
 const DEFAULT_MIN_HEIGHT = 120;
 
+const HTML_OPEN = /^(\s*(?:<!doctype\s+html>\s*)?<html\b[^>]*?)(>)/i;
+const KEEP_KEY_ATTR = /\sdata-keep-key=(?:"[^"]*"|'[^']*'|[^\s>]+)/i;
+const escapeAttr = (text: string) =>
+	text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+/** Stamps `data-keep-key` onto the document's opening `<html>` tag so `kit/keep.ts` isolates this inline fig's saved state. */
+function withKeepKey(html: string, id: string): string {
+	return html.replace(
+		HTML_OPEN,
+		(_, open: string, close: string) =>
+			`${open.replace(KEEP_KEY_ATTR, "")} data-keep-key="${escapeAttr(id)}"${close}`,
+	);
+}
+
 function createFrame(source: FigSource | string, options: MountFigOptions, minHeight: number) {
 	const iframe = document.createElement("iframe");
 	Object.assign(iframe.style, {
@@ -68,7 +85,7 @@ function createFrame(source: FigSource | string, options: MountFigOptions, minHe
 	}
 	const { html, url } = typeof source === "string" ? { html: source } : source;
 	if (html !== undefined) {
-		iframe.srcdoc = html;
+		iframe.srcdoc = options.id ? withKeepKey(html, options.id) : html;
 	} else if (url !== undefined) {
 		iframe.src = url;
 	} else {

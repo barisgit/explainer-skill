@@ -91,8 +91,8 @@
 			}`,
 		);
 
-	// Chrome gives every file:// page one origin, so the page's own address is what tells their saved state apart.
-	const storeKey = `explainer:${location.href.split(/[?#]/)[0]}`;
+	// Chrome gives every file:// page one origin, and every srcdoc embed about:srcdoc, so data-keep-key tells embeds apart.
+	const storeKey = `explainer:${document.documentElement.dataset.keepKey || location.href.split(/[?#]/)[0]}`;
 	/** The controls the reader has touched, which a value equal to the default cannot show. */
 	const touched = new WeakSet<Control>();
 	/** What the markup declares for each key, recorded when a control with that key is first seen: { initial, sig }. A control the page rebuilds the same way, with its current value in the markup, is still compared with the authored one. */

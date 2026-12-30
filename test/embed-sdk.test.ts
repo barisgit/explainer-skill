@@ -411,3 +411,37 @@ export function Late() {
 		expect(await cdp.evaluate(`fig.iframe.contentWindow.location.href`)).toBe("about:srcdoc");
 	});
 }, 30_000);
+
+test("several inline figs mounted with distinct ids keep their saved answers apart", async () => {
+	const html = await packed("keep-ids", QUESTIONS, { embed: true, chrome: "bare" });
+	await inHost(html, '{ id: "lesson-a" }', async (cdp) => {
+		const mountExtra = `(async (slot, id) => {
+			const raw = await (await fetch("/fig.html")).text();
+			const box = document.createElement("div");
+			box.style.width = "900px";
+			document.body.append(box);
+			const { mountFig } = await import("/sdk.js");
+			window[slot] = await new Promise((resolve) => {
+				const m = mountFig(box, raw, { id, onReady: () => resolve(m) });
+			});
+		})`;
+		// Pick one answer in lesson-a, then mount lesson-b from the same HTML and pick another.
+		await cdp.evaluate(`inside().getElementById("first-fix-steady").click()`);
+		await cdp.evaluate(`${mountExtra}("figB", "lesson-b")`, true);
+		await cdp.evaluate(`figB.iframe.contentDocument.getElementById("first-fix-second").click()`);
+
+		// Remount both with the same ids and verify each kept its own answer.
+		await cdp.evaluate(`fig.destroy(); figB.destroy(); calls.length = 0;`);
+		await cdp.evaluate(`mount({ id: "lesson-a" })`, true);
+		expect(await until(cdp, `calls.some(([name]) => name === "ready")`)).toBe(true);
+		await cdp.evaluate(`${mountExtra}("figB2", "lesson-b")`, true);
+		expect(await cdp.evaluate(`inside().getElementById("first-fix-steady").checked`)).toBe(true);
+		expect(await cdp.evaluate(`inside().getElementById("first-fix-second").checked`)).toBe(false);
+		expect(
+			await cdp.evaluate(`figB2.iframe.contentDocument.getElementById("first-fix-second").checked`),
+		).toBe(true);
+		expect(
+			await cdp.evaluate(`figB2.iframe.contentDocument.getElementById("first-fix-steady").checked`),
+		).toBe(false);
+	});
+}, 30_000);

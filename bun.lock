@@ -4,6 +4,10 @@
   "workspaces": {
     "": {
       "name": "explainer-cli",
+      "dependencies": {
+        "@fig/core": "workspace:*",
+        "@fig/embed": "workspace:*",
+      },
       "devDependencies": {
         "@biomejs/biome": "2.6.2",
         "@fontsource-variable/stix-two-text": "5.3.0",

@@ -9,7 +9,8 @@ An embedded fig brings interactive figures, worked examples and checks into a ho
 ```ts
 import { mountFig } from "@fig/embed";
 
-const fig = mountFig(container, { url: "/lessons/queues.html" }, {
+const fig = mountFig(container, htmlOrUrl, {
+  id: "lesson-queues", // isolates saved answers when mounting raw HTML (srcdoc)
   scheme: "dark",
   tokens: { "--accent": "#2563eb" },
   onAnswer: (a) => recordAnswer(a), // { name, label, value, touched, correct?, recommended? }
@@ -18,5 +19,5 @@ const fig = mountFig(container, { url: "/lessons/queues.html" }, {
 // Later: fig.setScheme("light"); fig.setTokens({ "--accent": "#7c3aed" }); fig.destroy();
 ```
 
-- **Multiple figs on one host.** Prefer `{ url }` over `{ html }` when a host renders several figs that keep reader answers, because `srcdoc` frames share one storage address. Use `sandbox: "allow-scripts"` for untrusted figs.
+- **Multiple figs on one host.** Pass a unique `id` when mounting inline `{ html }` (`srcdoc`) — or mount by `{ url }` — so each fig's saved answers stay separate in `localStorage`. Use `sandbox: "allow-scripts"` for untrusted figs.
 - **Check at the host's real width.** Inspect the embedded fig inside its actual container width (and on phone) in light and dark, not only full-bleed desktop.
