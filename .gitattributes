@@ -1,0 +1,2 @@
+# LF on Windows too: the kit reads its own sources, and Git for Windows would check them out, and install them, with CRLF.
+* text=auto eol=lf

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Letters such as č, š, ž and đ, Greek (Ω, μ, π), Cyrillic, arrows and signs such as ≤ and ≈ are drawn in Geist and Geist Mono; they fell back to a system font and looked thinner. The fonts are now whole, which adds about 117 KB to every page.
-- `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above.
+- `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above. The skill's files keep their line endings when Git for Windows checks them out; with CRLF a page with `labels` failed to pack.
 
 ## v0.27.0
 
