@@ -11,12 +11,16 @@ export const owns = (root: HTMLElement, el: Element): boolean =>
 export const owned = <T extends Element>(root: HTMLElement, selector: string): T[] =>
 	[...root.querySelectorAll<T>(selector)].filter((el) => owns(root, el));
 
-/** The nearest element of `root`'s own that matches `selector` at or around what `event` happened on. */
+/**
+ * The nearest element of `root`'s own that matches `selector` at or around what `event` happened on; null for an event in a
+ * FigScope further in, even when a part of `root` holds that scope.
+ */
 export function targetIn<T extends Element>(
 	root: HTMLElement,
 	event: Event,
 	selector: string,
 ): T | null {
-	const el = event.target instanceof Element ? event.target.closest<T>(selector) : null;
+	const { target } = event;
+	const el = target instanceof Element && owns(root, target) ? target.closest<T>(selector) : null;
 	return el && owns(root, el) ? el : null;
 }

@@ -18,7 +18,7 @@ export interface PackSourceOptions extends PackOptions {
 	 * Default false, unlike the CLI's `pack`: the caller already holds the source.
 	 */
 	source?: boolean;
-	/** The page's own path in the same folder, which messages, its embedded source and a page without a title name; default `page.mdx`. */
+	/** The page's own path in the same folder (must end in lowercase `.mdx`), which error messages and a page without a title name; `source: true` normalizes the embedded layout to the page's folder. Default `page.mdx`. */
 	entry?: string;
 }
 
@@ -31,8 +31,8 @@ export interface PackSourceResult {
 /** The page and its files by path, `./` left out; a PackError for a path that no folder could hold. */
 function sourceFiles(mdx: string, { files = {}, entry = "page.mdx" }: PackSourceOptions) {
 	const page = entry.replace(/^\.\//, "");
-	if (!/\.mdx$/i.test(page)) {
-		throw new PackError(`the entry is an .mdx page, not ${JSON.stringify(entry)}`);
+	if (!/\.mdx$/.test(page)) {
+		throw new PackError(`the entry is a lowercase .mdx page, not ${JSON.stringify(entry)}`);
 	}
 	const all = new Map<string, string | Uint8Array>([[page, mdx]]);
 	for (const [name, content] of Object.entries(files)) {

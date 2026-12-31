@@ -21,5 +21,5 @@ const fig = mountFig(container, { html: packedHtml }, {
 ```
 
 - **Multiple figs on one host.** Pass a unique `id` when mounting inline `{ html }` (`srcdoc`) — or mount by `{ url }` — so each fig's saved answers stay separate in `localStorage`. Use `sandbox: "allow-scripts"` for untrusted figs.
-- **Zero-`fs` or zero-iframe options.** Backends holding MDX in memory can use `packSource(mdx, { embed: true, chrome: "bare", files })` and `checkHtml(html)` from `@fig/core`. Preact hosts rendering individual widgets directly without an iframe can wrap `<Plot>`, `<Sim>`, `<Explore>`, `<Stepper>`, `<Question>` or `<Records>` in `<FigScope>` from `@fig/core/live` (with `@fig/core/live.css`).
+- **In-memory or zero-iframe options.** Backends holding MDX text in memory can use `packSource(mdx, { embed: true, chrome: "bare", files })` (no caller-managed files; uses a self-cleaning temp dir) and `checkHtml(html)` from `@fig/core`. Preact hosts rendering individual widgets directly without an iframe can wrap `<Plot>`, `<Sim>`, `<Explore>`, `<Stepper>`, `<Question>` or `<Records>` in `<FigScope>` from `@fig/core/live` (with `@fig/core/live.css`).
 - **Check at the host's real width.** Inspect the embedded fig inside its actual container width (and on phone) in light and dark, not only full-bleed desktop.

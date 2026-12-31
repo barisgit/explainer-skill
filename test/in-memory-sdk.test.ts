@@ -110,6 +110,7 @@ describe("packSource", () => {
 		for (const options of [
 			{ entry: "../page.mdx" },
 			{ entry: "page.html" },
+			{ entry: "page.MDX" },
 			{ files: { "./page.mdx": "# Other\n" } },
 			{ files: { "a.ts": "", "./a.ts": "" } },
 			{ files: { "a.ts": "", "A.ts": "" } },

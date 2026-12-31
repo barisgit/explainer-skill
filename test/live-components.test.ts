@@ -10,6 +10,17 @@ test("live.css is what the theme's files make", () => {
 	expect(readFileSync(LIVE_CSS, "utf8")).toBe(liveCss());
 });
 
+test("live.css registers only names of Fig's own, which its rules use", () => {
+	const css = liveCss();
+	const names = [...css.matchAll(/@property --([\w-]+)/g)].map(([, name]) => name ?? "");
+	expect(names).toContain("fig-_pad");
+	for (const name of names) {
+		expect(name).toStartWith("fig-");
+		expect(css).toContain(`var(--${name})`);
+		expect(css).not.toMatch(new RegExp(`(?<![\\w-])--${name.slice("fig-".length)}(?![\\w-])`));
+	}
+});
+
 /** A host with styles of its own, which the kit's must neither lose to inside a FigScope nor change outside it. */
 const HOST = `<!doctype html><html lang="en"><title>Host</title><link rel="stylesheet" href="/app.css"><style>
 body { margin: 7px; background: rgb(240, 240, 200); color: rgb(10, 20, 30); font: 20px serif; }
@@ -44,9 +55,9 @@ window.pixels = (selector) => {
 </script>
 <script type="module" src="/app.js"></script></html>`;
 
-async function bundle() {
+async function bundle(app: string) {
 	const { outputs } = await Bun.build({
-		entrypoints: [join(import.meta.dir, "fixtures/live/app.tsx")],
+		entrypoints: [join(import.meta.dir, `fixtures/live/${app}.tsx`)],
 		target: "browser",
 		jsx: { runtime: "automatic", importSource: "preact" },
 	});
@@ -55,8 +66,8 @@ async function bundle() {
 }
 
 /** Runs `fn` on the host page with the app mounted; fails on any uncaught error. */
-async function inApp(fn: (cdp: Cdp) => Promise<void>) {
-	const { js, css } = await bundle();
+async function inApp(fn: (cdp: Cdp) => Promise<void>, app = "app") {
+	const { js, css } = await bundle(app);
 	expect(js).not.toContain("node:fs");
 	const bodies: Record<string, [string, string]> = {
 		"/": [HOST, "text/html"],
@@ -296,5 +307,161 @@ test("Records keep to themselves, and a scope that leaves takes its listeners al
 		const after = await cdp.evaluate("refs");
 		await cdp.evaluate(`press("#host button"); press("#app p")`);
 		expect(await cdp.evaluate("refs")).toBe(after);
+	});
+}, 30_000);
+
+const inNested = (fn: (cdp: Cdp) => Promise<void>) => inApp(fn, "nested");
+
+/** Lets the renders, frames and timers an action starts finish. */
+const FRAMES = `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))))`;
+
+test("a FigScope inside another keeps its own scheme, links, headings and stepper", async () => {
+	await inNested(async (cdp) => {
+		const shown = `["outer", "inner"].map((id) => ["light", "dark"].filter((copy) => document.querySelector("#" + id + "-images > img." + copy).checkVisibility()).join())`;
+		expect(await cdp.evaluate(shown)).toEqual(["dark", "light"]);
+		await cdp.evaluate("setFlip(true)");
+		expect(await until(cdp, `${shown}.join() === "light,dark"`)).toBe(true);
+
+		const lit = `document.getElementById("twin").classList.contains("is-lit")`;
+		await cdp.evaluate(`press("#inner-word")`);
+		expect(await cdp.evaluate(lit)).toBe(false);
+		await cdp.evaluate(`press("#outer-word")`);
+		expect(await cdp.evaluate(lit)).toBe(true);
+
+		const named = `["top", "in-section", "bare", "inside"].map((name) => document.querySelector("input[name=" + name + "]").closest("fieldset").getAttribute("aria-label"))`;
+		expect(await cdp.evaluate(named)).toEqual([
+			"Outer heading",
+			"Section heading",
+			"",
+			"Inner heading",
+		]);
+
+		const at = `["outer-steps", "inner-steps", "plain-steps"].map((id) => document.querySelector("#" + id + " > .player output").textContent + " " + document.querySelector("#" + id + " > ol > .is-now").textContent)`;
+		expect(await cdp.evaluate(at)).toEqual(["1 / 3 One", "1 / 2 A", "1 / 2 X"]);
+		// One step is too few to step: its part shows, though the stepper around it is live.
+		const opacity = `getComputedStyle(document.getElementById("single-part")).opacity`;
+		expect(await cdp.evaluate(opacity)).toBe("1");
+		const key = (id: string) =>
+			`document.getElementById("${id}").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))`;
+		await cdp.evaluate(key("inner-steps"));
+		await cdp.evaluate(key("plain-steps"));
+		expect(await cdp.evaluate(at)).toEqual(["1 / 3 One", "2 / 2 B", "2 / 2 Y"]);
+		await cdp.evaluate(`press("#outer-steps > .player [data-go='1']")`);
+		expect(await cdp.evaluate(at)).toEqual(["2 / 3 Two", "2 / 2 B", "2 / 2 Y"]);
+		expect(
+			await cdp.evaluate(
+				`["outer-part", "inner-part"].map((id) => document.getElementById(id).classList.contains("is-now"))`,
+			),
+		).toEqual([true, false]);
+	});
+}, 30_000);
+
+test("what a Chart is given while it waits for ECharts lands as it does afterwards", async () => {
+	await inNested(async (cdp) => {
+		const make = (name: string) =>
+			`window.${name} = Charts.make(document.getElementById("${name}"), { xAxis: {}, yAxis: { min: 0, max: 100 }, series: [{ id: "a", type: "line", data: [[0, 1]] }, { id: "b", type: "line", data: [[0, 2]] }] })`;
+		const updates = (name: string) => `${name}.set({ yAxis: { min: 10 } });
+			${name}.set({ series: [{ id: "c", type: "bar", data: [[0, 3]] }] }, ["series"]);
+			${name}.set({ yAxis: { name: "Orders" } });`;
+		const shown = (name: string) =>
+			`(() => { const { yAxis: [y], series } = ${name}.chart.getOption(); return [y.min, y.max, y.name, series.map((s) => s.id + s.type)]; })()`;
+		await cdp.evaluate(`{ ${make("early")}; ${updates("early")} }`);
+		await cdp.evaluate("giveCharts()", true);
+		expect(await until(cdp, "early.chart !== null")).toBe(true);
+		expect(await cdp.evaluate(shown("early"))).toEqual([10, 100, "Orders", ["cbar"]]);
+		await cdp.evaluate(`void (${make("later")})`);
+		expect(await until(cdp, "later.chart !== null")).toBe(true);
+		await cdp.evaluate(`{ ${updates("later")} }`);
+		expect(await cdp.evaluate(shown("later"))).toEqual(await cdp.evaluate(shown("early")));
+	});
+}, 30_000);
+
+test("a number's verdict lasts until its answer changes, and choices stay with their values", async () => {
+	await inNested(async (cdp) => {
+		const verdict = `(() => { const field = document.getElementById("volts").closest("fieldset");
+			return [field.dataset.numericResult, field.querySelector(":scope > [role=status]").textContent]; })()`;
+		const check = async (value: string) => {
+			await cdp.evaluate(
+				`document.getElementById("volts").value = "${value}"; press(".numeric-entry button")`,
+			);
+			await cdp.evaluate(FRAMES, true);
+		};
+		const change = async (action: string) => {
+			await cdp.evaluate(action);
+			await cdp.evaluate(FRAMES, true);
+		};
+		await check("5");
+		expect(await cdp.evaluate(verdict)).toEqual(["right", "Right"]);
+		await change("setTick(1)");
+		expect(await cdp.evaluate(`document.getElementById("tick").textContent`)).toBe("1");
+		expect(await cdp.evaluate(verdict)).toEqual(["right", "Right"]);
+		await change("setVolts([7, 0])");
+		expect(await cdp.evaluate(verdict)).toEqual(["", ""]);
+		await check("5");
+		expect(await cdp.evaluate(verdict)).toEqual(["wrong", "Wrong"]);
+		await change("setVolts([7, 2])");
+		expect(await cdp.evaluate(verdict)).toEqual(["", ""]);
+		// The host moves on as it hears the answer, before the verdict is said.
+		await cdp.evaluate("window.nextVolts = [9, 0]");
+		await check("7");
+		expect(await cdp.evaluate(verdict)).toEqual(["", ""]);
+
+		const chosen = `[...document.querySelectorAll("input[name=size]")].map((input) => input.value + input.checked)`;
+		await cdp.evaluate(`press("#size-M"); press("#size-S")`);
+		expect(await cdp.evaluate(chosen)).toEqual(["Strue", "Mtrue", "Lfalse"]);
+		await change(`setSizes(["L", "XL", "M", "S"])`);
+		expect(await cdp.evaluate(chosen)).toEqual(["Lfalse", "XLfalse", "Mtrue", "Strue"]);
+	});
+}, 30_000);
+
+test("a host's own properties keep how they inherit and their priority", async () => {
+	await inNested(async (cdp) => {
+		expect(
+			await cdp.evaluate(`(() => { document.body.style.setProperty("--_pad", "5px");
+				return getComputedStyle(document.querySelector("#host a")).getPropertyValue("--_pad"); })()`),
+		).toBe("5px");
+		const ink = `(() => { const { style } = document.documentElement; return [style.getPropertyValue("--ink"), style.getPropertyPriority("--ink")]; })()`;
+		await cdp.evaluate(`window.inks = 0;
+			new MutationObserver((records) => { inks += records.length; }).observe(document.documentElement, { attributeFilter: ["style"] });
+			document.documentElement.style.setProperty("--ink", "red", "important")`);
+		await cdp.evaluate("setFlip(true)");
+		expect(await until(cdp, "inks > 1")).toBe(true); // the repaint wrote its own ink
+		await cdp.evaluate(FRAMES, true);
+		expect(await cdp.evaluate(ink)).toEqual(["red", "important"]);
+	});
+}, 30_000);
+
+test("a stepper goes with its scope, and starts over with one player when it comes back", async () => {
+	await inNested(async (cdp) => {
+		const state = `[written.querySelectorAll(".player").length, written.querySelector("output")?.textContent, "live" in written.dataset, written.tabIndex]`;
+		const right = `written.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }))`;
+		await cdp.evaluate(`document.getElementById("late").innerHTML = '<figure id="written" data-stepper data-start="1" data-controls="play"><b data-step="1">1</b><ol data-captions><li>A<li>B<li>C</ol></figure>';
+			window.written = document.getElementById("written"); window.stop = wireSteppers(document.getElementById("late"))`);
+		for (let round = 0; round < 2; round++) {
+			expect(await cdp.evaluate(state)).toEqual([1, "1 / 3", true, 0]);
+			await cdp.evaluate(right);
+			expect(await cdp.evaluate(state)).toEqual([1, "2 / 3", true, 0]);
+			await cdp.evaluate("stop()");
+			await cdp.evaluate(right);
+			expect(await cdp.evaluate(state)).toEqual([0, null, false, -1]);
+			await cdp.evaluate(`window.stop = wireSteppers(document.getElementById("late"))`);
+		}
+
+		const player = `outer.querySelectorAll(":scope > .player").length`;
+		await cdp.evaluate(`window.outer = document.getElementById("outer-steps"); setShown(false)`);
+		expect(await until(cdp, `document.getElementById("outer-steps") === null`)).toBe(true);
+		expect(
+			await cdp.evaluate(
+				`["live" in outer.dataset, outer.querySelector(":scope > .player").hidden]`,
+			),
+		).toEqual([false, true]);
+		await cdp.evaluate("setShown(true)");
+		expect(await until(cdp, `document.getElementById("outer-steps") !== null`)).toBe(true);
+		await cdp.evaluate(`window.outer = document.getElementById("outer-steps")`);
+		expect(await cdp.evaluate(player)).toBe(1);
+		await cdp.evaluate(`press("#outer-steps > .player [data-go='1']")`);
+		expect(await cdp.evaluate(`outer.querySelector(":scope > .player output").textContent`)).toBe(
+			"2 / 3",
+		);
 	});
 }, 30_000);

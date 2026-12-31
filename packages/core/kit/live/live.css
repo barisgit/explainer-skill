@@ -12,22 +12,22 @@
 	font-display: swap;
 	src: url("../fonts/geist-mono.woff2") format("woff2");
 }
-@property --_text-measure {
+@property --fig-_text-measure {
 	syntax: "<length>";
 	inherits: true;
 	initial-value: 0px;
 }
-@property --_pad {
+@property --fig-_pad {
 	syntax: "<length-percentage>";
 	inherits: false;
 	initial-value: 0px;
 }
-@property --_stage-measure {
+@property --fig-_stage-measure {
 	syntax: "<length>";
 	inherits: true;
 	initial-value: 0px;
 }
-@property --_veil {
+@property --fig-_veil {
 	syntax: "<percentage>";
 	inherits: false;
 	initial-value: 0%;
@@ -44,7 +44,7 @@
 		transform: translateX(var(--_step-from, 0.5rem));
 	}
 }
-@scope (.fig-scope) {
+@scope (.fig-scope) to (:scope .fig-scope) {
 :where(:scope) {
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -281,7 +281,7 @@ strong {
 	max-inline-size: 66ch;
 }
 :scope :is(section, [data-overview]) {
-	--_text-measure: 66ch;
+	--fig-_text-measure: 66ch;
 }
 :scope :where(p, li, .explain) {
 	line-height: 1.65;
@@ -954,7 +954,7 @@ figure:not([class]) > img {
 	cursor: pointer;
 }
 .plot-strip label:where(:not(.thin)):hover {
-	--_veil: var(--control-hover);
+	--fig-_veil: var(--control-hover);
 	color: var(--ink);
 }
 .plot-strip label:has(input:checked) {
@@ -967,7 +967,7 @@ figure:not([class]) > img {
 	print-color-adjust: exact;
 }
 .plot-strip label:has(input:disabled) {
-	--_veil: transparent;
+	--fig-_veil: transparent;
 	color: var(--muted);
 }
 .plot-strip label:has(input:disabled:checked) {
@@ -1169,7 +1169,7 @@ figure:not([class]) > img {
 		--_diagram-scale: 1.4;
 	}
 	[data-stepper] :is(.mermaid, .schematic) {
-		--_stage-measure: 66ch;
+		--fig-_stage-measure: 66ch;
 	}
 	[data-stepper] :is(.mermaid, .schematic) > svg {
 		min-width: max(
@@ -1177,7 +1177,7 @@ figure:not([class]) > img {
 			var(--schematic-min, 0px),
 			min(
 				100%,
-				var(--_stage-measure),
+				var(--fig-_stage-measure),
 				var(--_diagram-base) *
 				2,
 				min(60vh, var(--_stage-limit, 60vh)) *
@@ -1582,7 +1582,7 @@ legend {
 }
 :is(.btn, .reset, .expand, .back, .seg span, [role="tab"], .plot-strip label) {
 	background-image: linear-gradient(
-		color-mix(in oklab, currentColor var(--_veil), transparent) 0 0
+		color-mix(in oklab, currentColor var(--fig-_veil), transparent) 0 0
 	);
 	transition:
 		background-color var(--dur-fast),
@@ -1590,7 +1590,7 @@ legend {
 		color var(--dur-fast),
 		box-shadow var(--dur-fast),
 		translate var(--dur-fast) var(--ease),
-		--_veil var(--dur-fast);
+		--fig-_veil var(--dur-fast);
 }
 :is(.btn, .reset, .expand, .back) {
 	--_h: var(--control-h, var(--control-md));
@@ -1612,10 +1612,10 @@ legend {
 	cursor: pointer;
 }
 :is(.btn, .reset, .expand, .back):hover:not(:disabled) {
-	--_veil: var(--control-hover);
+	--fig-_veil: var(--control-hover);
 }
 :is(.btn, .reset, .expand, .back):active:not(:disabled) {
-	--_veil: var(--control-press);
+	--fig-_veil: var(--control-press);
 	box-shadow: none;
 	translate: 0 var(--control-press-shift);
 }
@@ -1695,11 +1695,11 @@ legend {
 	cursor: pointer;
 }
 :is(.seg label:hover span, [role="tab"]:hover) {
-	--_veil: var(--control-hover);
+	--fig-_veil: var(--control-hover);
 	color: var(--ink);
 }
 :is(.seg label:active span, [role="tab"]:active) {
-	--_veil: var(--control-press);
+	--fig-_veil: var(--control-press);
 }
 :is(.seg input:checked + span, [role="tab"][aria-selected="true"]) {
 	border-color: var(--control-selected-edge);
@@ -1714,7 +1714,7 @@ legend {
 	outline-offset: calc(-2 * var(--ring-offset) - 1px);
 }
 .seg input:disabled + span {
-	--_veil: transparent;
+	--fig-_veil: transparent;
 	color: var(--muted);
 	cursor: not-allowed;
 }
@@ -1735,8 +1735,8 @@ legend {
 	margin-inline: var(--pad);
 }
 .fig > [role="tablist"] {
-	--_pad: var(--pad);
-	max-inline-size: calc(100% - 2 * var(--_pad));
+	--fig-_pad: var(--pad);
+	max-inline-size: calc(100% - 2 * var(--fig-_pad));
 }
 [role="tab"] {
 	font-family: inherit;
@@ -2675,7 +2675,7 @@ fieldset.self-check:has(> .seg input:checked) > .seg input:checked + span {
 		inline-size: auto;
 	}
 	:scope :is(section, [data-overview]) > .scroll > .compare:not([data-stack]) {
-		min-inline-size: min(100%, var(--_text-measure));
+		min-inline-size: min(100%, var(--fig-_text-measure));
 	}
 }
 .compare th,
@@ -3336,7 +3336,7 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 	border-radius: var(--control-radius);
 	background-color: var(--control-fill);
 	background-image: linear-gradient(
-		color-mix(in oklab, currentColor var(--_veil), transparent) 0 0
+		color-mix(in oklab, currentColor var(--fig-_veil), transparent) 0 0
 	);
 	box-shadow: var(--control-shadow);
 	color: var(--ink);
@@ -3347,10 +3347,10 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 		background-color var(--dur-fast),
 		border-color var(--dur-fast),
 		color var(--dur-fast),
-		--_veil var(--dur-fast);
+		--fig-_veil var(--dur-fast);
 }
 .records > .facets button:hover {
-	--_veil: var(--control-hover);
+	--fig-_veil: var(--control-hover);
 }
 .records > .facets button:focus-visible {
 	outline-offset: 0;

@@ -19,13 +19,16 @@ const nameOf = (c: Control) =>
 		return point <= 0x10ffff ? String.fromCodePoint(point) : whole;
 	});
 
-/** What names a question: its label or legend, else the heading before it, as pack takes it. */
+/** What names a question: its label or legend, else the heading before it in its own section and FigScope, as pack takes it. */
 function labelOf(root: HTMLElement, field: HTMLElement) {
 	if (!field.matches("[data-legend-from-heading]")) {
 		return clean(field.getAttribute("aria-label") || field.querySelector("legend")?.textContent);
 	}
-	const before = [...root.querySelectorAll("h2, h3, h4, h5, h6")].filter(
-		(h) => h.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING,
+	const section = field.closest("section");
+	const before = owned(root, "h2, h3, h4, h5, h6").filter(
+		(h) =>
+			h.closest("section") === section &&
+			h.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING,
 	);
 	return clean(before.at(-1)?.textContent);
 }
@@ -78,42 +81,51 @@ function grade(input: HTMLInputElement) {
 		: "wrong";
 }
 
-/** Says each new verdict to a screen reader and eases it in; the theme shows it. */
-function speaker() {
-	const said = new WeakMap<HTMLElement, string>();
-	const timers = new WeakMap<HTMLElement, number>();
-	function move(field: HTMLElement, how: string) {
-		clearTimeout(timers.get(field));
-		field.removeAttribute("data-verdict-motion");
-		void field.offsetWidth; // restarts the animation
-		field.dataset.verdictMotion = how;
-		timers.set(
-			field,
-			window.setTimeout(() => field.removeAttribute("data-verdict-motion"), 400),
-		);
+/** The verdict last said of each question, and the timers of those easing in. */
+const said = new WeakMap<Element, string>();
+const easing = new WeakMap<Element, number>();
+
+function move(field: HTMLElement, how: string) {
+	clearTimeout(easing.get(field));
+	field.removeAttribute("data-verdict-motion");
+	void field.offsetWidth; // restarts the animation
+	field.dataset.verdictMotion = how;
+	easing.set(
+		field,
+		window.setTimeout(() => field.removeAttribute("data-verdict-motion"), 400),
+	);
+}
+
+/** Says a new verdict to a screen reader and eases it in; the theme shows it. An empty one takes back what was said. */
+function say(field: HTMLElement, verdict: string) {
+	const status = field.querySelector(":scope > [role=status]");
+	if (!status) {
+		return;
 	}
-	return (field: HTMLElement, verdict: string) => {
-		const status = field.querySelector(":scope > [role=status]");
-		if (!status) {
-			return;
+	const before = said.get(field) ?? "";
+	said.set(field, verdict);
+	status.textContent = "";
+	if (!verdict) {
+		return;
+	}
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		move(field, /right|wrong/.test(before) ? "change" : "in");
+	}
+	// Emptied first and filled a frame later, so a second wrong answer is said again.
+	requestAnimationFrame(() => {
+		if (said.get(field) === verdict) {
+			const word = field.querySelector(`:scope > p > [data-verdict=${verdict}]`);
+			status.textContent = word?.textContent ?? "";
 		}
-		const before = said.get(field) ?? "";
-		said.set(field, verdict);
-		status.textContent = "";
-		if (!verdict) {
-			return;
-		}
-		if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			move(field, /right|wrong/.test(before) ? "change" : "in");
-		}
-		// Emptied first and filled a frame later, so a second wrong answer is said again.
-		requestAnimationFrame(() => {
-			if (said.get(field) === verdict) {
-				const word = field.querySelector(`:scope > p > [data-verdict=${verdict}]`);
-				status.textContent = word?.textContent ?? "";
-			}
-		});
-	};
+	});
+}
+
+/** Takes back the verdict on `field`: a number is graded again only when the reader checks it. */
+export function clearVerdict(field: HTMLElement): void {
+	if (field.matches(".numeric")) {
+		field.dataset.numericResult = "";
+	}
+	say(field, "");
 }
 
 const NUMBER = ".numeric > .numeric-entry > input[data-number-min]";
@@ -128,7 +140,6 @@ export function wireQuestions(
 	onAnswer?: (answer: FigLiveAnswer) => void,
 ): () => void {
 	const listening = new AbortController();
-	const say = speaker();
 	const tell = (
 		field: HTMLElement,
 		control: Control,
@@ -192,8 +203,7 @@ export function wireQuestions(
 	on("input", (event) => {
 		const field = targetIn<HTMLInputElement>(root, event, NUMBER)?.closest<HTMLElement>(".numeric");
 		if (field) {
-			field.dataset.numericResult = ""; // a verdict is of the number as it was checked
-			say(field, "");
+			clearVerdict(field); // a verdict is of the number as it was checked
 		}
 	});
 	const nameFields = () => {

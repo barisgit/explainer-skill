@@ -54,7 +54,21 @@ const scoped = (rule: string) =>
 		.replace(/:root\b/g, ":scope")
 		.replace(/\.page(?![\w-])/g, ":scope");
 
-/** The stylesheet. Fonts, registered properties and keyframes have no scope, so they stand before it. */
+/**
+ * `css` with its registered properties under names of Fig's own: `@property` has no scope, so registering `--_pad` would change
+ * how a host's own `--_pad` inherits everywhere on its page.
+ */
+function ownProperties(css: string): string {
+	const names = [...css.matchAll(/^@property --([\w-]+)/gm)].map(([, name]) => name);
+	return names.length
+		? css.replace(new RegExp(`(?<![\\w-])--(${names.join("|")})(?![\\w-])`, "g"), "--fig-$1")
+		: css;
+}
+
+/**
+ * The stylesheet. Fonts, registered properties and keyframes have no scope, so they stand before it. The scope ends at a FigScope
+ * inside it, which is one of its own with its own scheme.
+ */
 export function liveCss(): string {
 	const parts = readdirSync(join(KIT_DIR, "parts/theme")).filter((name) => !PAGE_ONLY.test(name));
 	const files = [
@@ -70,14 +84,16 @@ export function liveCss(): string {
 		.map((rule) => rule.replace(/^\s*\n/gm, "").replaceAll('url("fonts/', 'url("../fonts/'));
 	const isGlobal = (rule: string) => /^@(font-face|property|keyframes)\b/.test(rule);
 	const inside = all.filter((rule) => !(isGlobal(rule) || rule.startsWith(".page {"))).map(scoped);
-	return `${[
-		HEADER,
-		...all.filter(isGlobal),
-		"@scope (.fig-scope) {",
-		...inside,
-		HOST_RULES,
-		"}",
-	].join("\n")}\n`;
+	return ownProperties(
+		`${[
+			HEADER,
+			...all.filter(isGlobal),
+			"@scope (.fig-scope) to (:scope .fig-scope) {",
+			...inside,
+			HOST_RULES,
+			"}",
+		].join("\n")}\n`,
+	);
 }
 
 if (import.meta.main) {

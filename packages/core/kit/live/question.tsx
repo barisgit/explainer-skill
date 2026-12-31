@@ -1,34 +1,47 @@
 /*
  * Question as a live page renders it: the kit's own, keeping the reader's choice when the host renders again. Preact writes a
  * checkbox's or radio's `checked` prop to the DOM at every render, and the kit's Question passes the opening one, so a host that
- * keeps the answer in its state would clear the very choice it heard.
+ * keeps the answer in its state would clear the very choice it heard. A verdict goes when what it was measured by changes.
  */
 import { Component } from "preact";
 import { Question as KitQuestion, type QuestionProps } from "../components/question.tsx";
+import { clearVerdict } from "./questions.ts";
 
-type Chosen = [HTMLInputElement, boolean][];
+/** Each option's value, and whether it is chosen: a render may give an option another input. */
+type Chosen = Map<string, boolean>;
 
 export class Question<Row> extends Component<QuestionProps<Row>> {
-	override getSnapshotBeforeUpdate(): Chosen {
-		const field = this.base;
-		return field instanceof Element
+	inputs(): HTMLInputElement[] {
+		return this.base instanceof Element
 			? [
-					...field.querySelectorAll<HTMLInputElement>(
+					...this.base.querySelectorAll<HTMLInputElement>(
 						`input[name="${CSS.escape(this.props.name)}"]`,
 					),
-				].map((input) => [input, input.checked])
+				]
 			: [];
 	}
 
+	override getSnapshotBeforeUpdate(): Chosen {
+		return new Map(this.inputs().map((input) => [input.value, input.checked]));
+	}
+
 	override componentDidUpdate(before: QuestionProps<Row>, _: unknown, chosen: Chosen) {
+		const now = this.props;
 		// A host that changes `checked` or the question itself sets the choice.
 		if (
-			before.name === this.props.name &&
-			JSON.stringify(before.checked) === JSON.stringify(this.props.checked)
+			before.name === now.name &&
+			JSON.stringify(before.checked) === JSON.stringify(now.checked)
 		) {
-			for (const [input, checked] of chosen) {
-				input.checked = checked;
+			for (const input of this.inputs()) {
+				input.checked = chosen.get(input.value) ?? input.checked;
 			}
+		}
+		const same =
+			before.name === now.name &&
+			before.answer === now.answer &&
+			(before.tolerance ?? 0) === (now.tolerance ?? 0);
+		if (!same && this.base instanceof HTMLElement) {
+			clearVerdict(this.base);
 		}
 	}
 

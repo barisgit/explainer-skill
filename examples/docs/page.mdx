@@ -301,7 +301,7 @@ console.log(warnings, problems, hub.origin);
 
 ### Pack and check in memory
 
-When a server or agent holds MDX text in memory, `packSource()` and `checkHtml()` run without writing files of your own:
+When a server or agent holds MDX text in memory, `packSource()` and `checkHtml()` run with no caller-managed files (using an internal self-cleaning scratch directory for packing and an in-memory HTTP server for checking):
 
 ```ts filename="in-memory.ts"
 import { checkHtml, packSource } from "@fig/core";
@@ -331,10 +331,11 @@ export function LessonWidget({ option, onAnswer }) {
       <Plot label="Wait time" option={option} />
       <Question
         name="unit"
+        legend="Which one is energy?"
         answer="kWh"
-        options={[{ value: "kW", label: "kW" }, { value: "kWh", label: "kWh" }]}
+        options={["kW", "kWh"]}
       >
-        Which one is energy?
+        Kilowatt-hours measure energy; kilowatts measure power.
       </Question>
     </FigScope>
   );

@@ -168,7 +168,7 @@ flowchart TD
 `@fig/core` packs a page from Bun, and `@fig/embed` shows it in the browser: an iframe as tall as its content, in the host's colours, with the reader's answers as events.
 
 ```ts
-// Server or agent loop (Bun — no files written)
+// Server or agent loop (Bun — no caller-managed files required; uses an internal self-cleaning temp dir)
 import { checkHtml, packSource } from "@fig/core";
 
 const { html } = await packSource(mdxString, {
@@ -203,8 +203,8 @@ import "@fig/core/live.css";
 
 <FigScope scheme="dark" tokens={{ "--accent": "#2563eb" }} onAnswer={saveAnswer}>
   <Plot label="Wait time" option={option} />
-  <Question name="unit" answer="kWh" options={[{ value: "kW", label: "kW" }, { value: "kWh", label: "kWh" }]}>
-    Which one is energy?
+  <Question name="unit" legend="Which one is energy?" answer="kWh" options={["kW", "kWh"]}>
+    Kilowatt-hours measure energy; kilowatts measure power.
   </Question>
 </FigScope>;
 ```

@@ -5,11 +5,12 @@
 
 type ChartsApi = typeof Charts;
 
-/** A chart asked for before ECharts was there, and its real handle once drawn. */
+/** A chart asked for before ECharts was there, the updates it was given since, and its real handle once drawn. */
 interface Waiting {
 	el: HTMLElement;
 	option: ChartOption;
 	setup: ((chart: ECharts) => void) | undefined;
+	updates: Parameters<ChartHandle["set"]>[];
 	handle: ChartHandle | undefined;
 }
 
@@ -39,7 +40,12 @@ async function start(): Promise<void> {
 	);
 	await import("./charts-runtime.ts");
 	for (const chart of waiting) {
-		chart.handle = Charts.make(chart.el, chart.option, chart.setup);
+		const handle = Charts.make(chart.el, chart.option, chart.setup);
+		// In order, through the real set: it alone knows how a patch merges and what `replace` swaps.
+		for (const update of chart.updates) {
+			handle.set(...update);
+		}
+		chart.handle = handle;
 	}
 	waiting.clear();
 }
@@ -54,7 +60,7 @@ export function provideECharts(library: typeof echarts): Promise<void> {
 }
 
 function make(el: HTMLElement, option: ChartOption, setup?: (chart: ECharts) => void): ChartHandle {
-	const chart: Waiting = { el, option, setup, handle: undefined };
+	const chart: Waiting = { el, option, setup, updates: [], handle: undefined };
 	waiting.add(chart);
 	if (window.echarts) {
 		void provideECharts(window.echarts);
@@ -68,8 +74,11 @@ function make(el: HTMLElement, option: ChartOption, setup?: (chart: ECharts) => 
 			return chart.handle?.chart ?? null;
 		},
 		set(patch, replace) {
-			chart.option = { ...chart.option, ...patch };
-			chart.handle?.set(patch, replace);
+			if (chart.handle) {
+				chart.handle.set(patch, replace);
+			} else {
+				chart.updates.push([patch, replace]);
+			}
 		},
 		dispose() {
 			waiting.delete(chart);

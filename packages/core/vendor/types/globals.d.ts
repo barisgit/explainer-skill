@@ -77,15 +77,7 @@ interface PlotSeries {
 type PlotCategory = string | { name: string; note?: string };
 
 /** What a mark of one shape leaves out: the fields of the others. */
-interface PlotMarkNone {
-	x?: never;
-	y?: never;
-	at?: never;
-	between?: never;
-	fill?: never;
-	from?: never;
-	to?: never;
-}
+type PlotMarkNone = Partial<Record<"x" | "y" | "at" | "between" | "fill" | "from" | "to", never>>;
 /**
  * A marker or a note, anchored to data, in one of six shapes: x alone a dashed line down the plot, y alone one across it, each
  * with its label on top; x [from, to] a span, a bracket on top with its label; x [from, to] with between, the region between two
@@ -332,6 +324,8 @@ declare var Steps: {
 	refresh(el: Element, step?: number): void;
 	/** Goes to the step `el` is in, in each stepper with a caption that holds it, a part around it or a ref on it. */
 	reveal(el: Element): void;
+	/** Takes a stepper down: its listeners, timers and own controls go, and everything shows. refresh starts it again. */
+	dispose(el: Element): void;
 };
 declare var Views: {
 	/** Reads the page's links and returns the names the view of a hash goes by: the text of the links to it, if any, and its param (its name without one). */

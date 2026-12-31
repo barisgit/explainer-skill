@@ -62,13 +62,9 @@ ensureFigRuntime();
 const holdsPart = (node: Node) =>
 	node instanceof Element && (node.matches("[data-step]") || node.querySelector("[data-step]"));
 
-/** Pauses a stepper that is playing, by its own button. */
-const pause = (stepper: Element) =>
-	stepper.querySelector<HTMLElement>(".player [data-play][aria-pressed=true]")?.click();
-
 /**
  * Wires every stepper in `root` (`[data-stepper]`), those added later too, and reads one again when a part of it comes, goes or
- * renders its class anew, which drops the step's. Returns what stops the watching and pauses them.
+ * renders its class anew, which drops the step's. Returns what stops the watching and takes the steppers down.
  */
 export function wireSteppers(root: HTMLElement): () => void {
 	const known = new Set<Element>();
@@ -92,7 +88,7 @@ export function wireSteppers(root: HTMLElement): () => void {
 		for (const el of known) {
 			if (!here.includes(el)) {
 				known.delete(el);
-				pause(el);
+				steps.dispose(el);
 			}
 		}
 	};
@@ -102,7 +98,9 @@ export function wireSteppers(root: HTMLElement): () => void {
 	watcher.observe(root, { childList: true, subtree: true, attributeFilter: ["class"] });
 	return () => {
 		watcher.disconnect();
-		known.forEach(pause);
+		for (const el of known) {
+			steps.dispose(el);
+		}
 	};
 }
 
@@ -120,10 +118,11 @@ export function repaintCanvases(): void {
 	const root = document.documentElement;
 	const styled = root.hasAttribute("style");
 	const ink = root.style.getPropertyValue("--ink");
+	const priority = root.style.getPropertyPriority("--ink");
 	root.style.setProperty("--ink", "rgb(1 2 3)");
 	queueMicrotask(() => {
 		repainting = false;
-		root.style.setProperty("--ink", ink);
+		root.style.setProperty("--ink", ink, priority);
 		if (!(styled || root.style.length)) {
 			root.removeAttribute("style");
 		}
