@@ -1,0 +1,513 @@
+---
+title: Fig Documentation
+navigation: sidebar
+reply: false
+look: ../page.css
+---
+import { Explore, Question, Stepper } from "kit";
+import { queue } from "./queue.ts";
+import "./page.css";
+
+# Fig Documentation
+
+<div class="introduction">
+  <span>Fig turns an MDX page into one interactive HTML file that opens offline or runs inside your app.</span>
+  <span class="links">
+    <a href="../index.html">Gallery</a>
+    <a href="https://github.com/barisgit/fig">GitHub</a>
+    <a href="https://github.com/barisgit/fig/blob/main/CONTRIBUTING.md">Contributing</a>
+  </span>
+</div>
+
+```mermaid tag:skill=1 tag:cli=2 tag:core=3 tag:file=4 tag:embed=5 tag:app=6
+flowchart LR
+  skill["skills/fig<br>“fig me”"]:::info -->|runs| cli["@fig/cli<br>fig"]:::info
+  cli --> core["@fig/core<br>pack, check<br>serve, render"]:::info
+  core -->|pack| file["page.html<br>opens offline"]
+  core -->|pack --embed| app["Your app<br>fig in an iframe"]
+  embed["@fig/embed<br>mountFig, replyHandler"]:::info -->|mountFig| app
+```
+
+<ul class="layers">
+  <li data-ref="skill"><span data-ref="skill">1</span> **[Skill](#quickstart)** tells your coding agent how to write a fig when you say “fig me”.</li>
+  <li data-ref="cli"><span data-ref="cli">2</span> **[CLI](#cli)** is the `fig` command, for agents and for you.</li>
+  <li data-ref="core"><span data-ref="core">3</span> **[Core](#sdk)** is the engine: the same work as functions in Bun.</li>
+  <li data-ref="file"><span data-ref="file">4</span> **[One file](#kit)** holds the page, its styles, scripts and source.</li>
+  <li data-ref="embed"><span data-ref="embed">5</span> **[Embed](#embed)** mounts a fig and receives its replies.</li>
+  <li data-ref="app"><span data-ref="app">6</span> **[Your app](#embed)** sets the theme and hears each answer.</li>
+</ul>
+
+<h2 id="quickstart" data-nav="Quickstart">Install & Quickstart</h2>
+
+You need [Bun](https://bun.sh) 1.4.3 or newer, and Chrome or Chromium for `fig check`. Readers only need a browser.
+
+### For your agent
+
+```sh
+npx skills add barisgit/fig --skill fig --global --agent claude-code --agent codex -y
+```
+
+Then ask: *“fig me how our login flow works”*. With [Caplet](https://www.npmjs.com/package/@caplet/cli), run this instead:
+
+```sh
+caplet add github:barisgit/fig --pin main --scope user
+```
+
+### For your terminal
+
+```sh
+# Install the fig command
+bun add -g github:barisgit/fig
+
+# Or run it without installing
+bunx --bun -p github:barisgit/fig fig kit
+```
+
+### Your first page
+
+Save the source as `page.mdx`. This is what it packs into: point at <span data-ref="cache">the cache</span> to light it.
+
+<div class="cols wide">
+<div>
+
+````mdx filename="page.mdx"
+# Cache lookup
+
+```mermaid
+flowchart LR
+  request["Request"] --> cache["Cache"]
+  cache -->|miss| db["Database"]
+```
+
+<span data-ref="cache">The cache</span>
+answers most requests.
+````
+
+</div>
+<figure class="fig" data-zoom="off">
+
+```mermaid
+flowchart LR
+  request["Request"] --> cache["Cache"]
+  cache -->|miss| db["Database"]
+```
+
+<figcaption><span data-ref="cache">The cache</span> answers most requests.</figcaption>
+</figure>
+</div>
+
+Four commands take a page from idea to checked file:
+
+```sh
+# 1. See what a page can use
+fig kit
+
+# 2. Write with live reload
+fig dev page.mdx
+
+# 3. Build the one file
+fig pack page.mdx -o page.html
+
+# 4. Test it in light, dark, desktop and phone
+fig check page.html
+```
+
+<h2 id="cli" data-nav="CLI">CLI Reference</h2>
+
+| Command | What it does | Main options |
+|---|---|---|
+| `fig kit` | Lists components and features, or documents one | `leaves`, `example`, `types`, `labels` |
+| `fig dev` | Serves the page and reloads on each change | `--port`, `--host` |
+| `fig pack` | Builds one file that loads nothing from the network | `-o`, `--embed`, `--chrome bare`, `--no-source` |
+| `fig check` | Finds errors, overflow and broken controls in Chrome | `--shots`, `--do`, `--view`, `--viewport`, `--json` |
+| `fig serve` | Serves pages and collects readers’ replies | `--wait`, `--id`, `--port`, `--host`, `--data` |
+| `fig unpack` | Restores the source a packed file carries | `-o`, `--force` |
+
+`fig <command> --help` lists every flag. Exit codes are 0 for success, 1 for problems found and 2 for a usage error.
+
+### fig dev
+
+```sh
+fig dev page.mdx --port 4800
+
+# Open it on a phone on the same network
+fig dev page.mdx --host 0.0.0.0
+```
+
+A pack error shows over the last page that worked. Nothing is written to disk.
+
+### fig check
+
+```sh
+# Save screenshots of every tab and view
+fig check page.html --shots --view all
+
+# Move a slider, then capture the figure
+fig check page.html --shots --do 'set:#busy=95' --do 'shot:#queue'
+```
+
+Steps run in order. Besides `set:` and `shot:` there are `click:`, `drag:`, `hover:`, `type:`, `key:` and `wait:`.
+
+### fig serve
+
+```sh
+# One review: print the first reply, then exit
+fig serve plan.html --wait
+
+# A standing hub: every page in dist/, with an index at /
+fig serve dist/ --data replies
+```
+
+Replies print as they arrive and stay in the data directory as Markdown and JSON. A repacked file is served as its next version, and readers keep their unsent answers.
+
+<aside class="callout">
+
+<b>Trusted networks only</b> `--host 0.0.0.0` opens the server to your network, and `serve` has no accounts: anyone who reaches it can read and reply.
+
+</aside>
+
+<h2 id="embed" data-nav="Embed SDK">Embedding in an App</h2>
+
+`mountFig()` puts a packed fig in an iframe that grows with its content. Your app and the fig talk through `postMessage`.
+
+<Stepper id="messages" label="Messages between your app and an embedded fig" refs={["m1 m2", "m3 m4", "m5 m6", "m7 m8", "m9 m10"]} captions={[
+  "Your app passes the packed HTML or its URL. mountFig creates the iframe.",
+  "The fig reports that it has loaded, and mountFig sends your scheme and tokens.",
+  "Whenever the content changes height, the iframe follows.",
+  "Each answer to a question reaches your app at once.",
+  "Copying a reply, or opening another view, reaches your app too.",
+]}>
+
+```mermaid
+sequenceDiagram
+  participant host as Your app
+  participant mount as mountFig
+  participant fig as Fig in iframe
+  host->>mount: html or url, options
+  mount->>fig: load the page
+  fig-->>mount: fig:ready
+  mount->>fig: fig:scheme, fig:tokens
+  fig-->>mount: fig:resize
+  mount-->>host: onResize
+  fig-->>mount: fig:answer
+  mount-->>host: onAnswer
+  fig-->>mount: fig:reply, fig:navigate
+  mount-->>host: onReply, onNavigate
+```
+
+</Stepper>
+
+### Pack and mount
+
+```ts filename="build.ts"
+import { pack } from "@fig/core";
+
+const { html } = await pack("lesson.mdx", { embed: true, chrome: "bare" });
+await Bun.write("public/lesson.html", html);
+```
+
+```ts filename="app.ts"
+import { mountFig } from "@fig/embed";
+
+const fig = mountFig(container, { url: "/lesson.html" }, {
+  scheme: "dark",
+  tokens: { "--accent": "#7fb0ff" },
+  onAnswer: ({ name, value, correct }) => saveAnswer(name, value, correct),
+  onReply: ({ markdown }) => saveReply(markdown),
+});
+
+fig.setScheme("light");
+fig.destroy();
+```
+
+`chrome: "bare"` leaves out the title, contents rail and reader bar. To mount HTML you already hold, pass the string, with an `id`.
+
+### Options
+
+| Option | Effect |
+|---|---|
+| `id` | Keeps saved answers apart when several figs are mounted from HTML strings. It becomes `data-keep-key` on the page; a fig mounted by `url` is kept apart by its address |
+| `scheme` | `light`, `dark` or `auto`, which follows the device |
+| `tokens` | Kit tokens to set, such as `--accent` |
+| `chrome` | Shows or hides `masthead` and `rail` |
+| `title` | The iframe’s accessible name; the page title by default |
+| `minHeight` | Least height in px; 120 by default |
+| `sandbox` | The iframe’s `sandbox` attribute; none by default |
+
+`mountFig` returns `iframe`, `setScheme`, `setTokens`, `setChrome` and `destroy`.
+
+### Events
+
+Each callback carries the message of its name: `onAnswer` hears `fig:answer`.
+
+| Callback | What you receive |
+|---|---|
+| `onReady` | `height`, `title` |
+| `onResize` | The new height in px |
+| `onAnswer` | `name`, `label`, `value` and `touched`; also `correct` on a self-check and `recommended` where the page recommends an option |
+| `onReply` | `markdown`, `notes`, `answers`, `title`, `page` |
+| `onNavigate` | The new `location.hash` |
+
+`touched` is false when the page restored or cleared the answer itself.
+
+### What changes in an embedded page
+
+| Case | What Fig does |
+|---|---|
+| Heights in `vh` | Become px of an 800 px window, so the page and its iframe cannot stretch each other |
+| `scrolly pinned` | Becomes a plain `scrolly` with its step controls, since the page does not scroll inside the iframe |
+| A fig you did not make | Pass `sandbox: "allow-scripts"`. It gets an origin of its own, so it cannot reach your app’s data, and it keeps no answers |
+
+<h2 id="sdk" data-nav="SDK">SDK & Zero-DOM Renderers</h2>
+
+| Import | Runs in | Use it to |
+|---|---|---|
+| `@fig/core` | Bun; Chrome for `check` | Pack, check and serve pages |
+| <code>@fig/core<wbr />/render</code> | Bun, Node, edge, browser | Draw diagrams, circuits, formulas and code as strings |
+| <code>@fig/core<wbr />/kit</code> | Fig pages, as `"kit"` | Use the components a page is built from |
+| `@fig/embed` | Browser; the reply handler on any runtime | Mount figs and take replies |
+| <code>@fig/embed<wbr />/reply</code> | Any runtime with `Request` and `Response` | Take replies without the browser code |
+| `@fig/cli` | Bun | Run `fig` |
+
+The packages are not on npm yet. Add them from a clone; Bun runs and bundles their TypeScript as it is:
+
+```sh
+git clone https://github.com/barisgit/fig
+bun add ./fig/packages/core ./fig/packages/embed
+```
+
+### Pack, check and serve
+
+```ts filename="publish.ts"
+import { check, pack, startHubServer } from "@fig/core";
+
+const { html, warnings } = await pack("page.mdx");
+await Bun.write("dist/page.html", html);
+
+const { shots } = await check("dist/page.html", undefined, {
+  steps: [], views: ["all"], tag: "", quick: false, shots: false,
+  viewports: [], sweepBudgetMs: undefined, timeoutSeconds: 120,
+});
+const problems = shots.flatMap((shot) => shot.problems);
+
+const hub = await startHubServer(["dist"], {
+  host: "127.0.0.1", port: 4747, data: "replies",
+});
+console.log(warnings, problems, hub.origin);
+```
+
+`startHubServer` gives you a server you can close. `serveHub` takes the same arguments and runs until it is stopped.
+
+### Render without a DOM
+
+```ts filename="render.ts"
+import {
+  highlightCode, renderMath, renderMermaid, renderSchematic,
+} from "@fig/core/render";
+
+const flow = renderMermaid("flowchart LR\n  api --> cache");
+if (flow instanceof Error) throw flow;
+
+const filter = renderSchematic(`
+V1 in 0 5V @0,0 v
+R1 in out 1k a@V1.a 2,-2 h
+C1 out 0 100nF a@R1.b 2,2 v
+`);
+if (filter.problems.length) throw new Error(filter.problems.join("\n"));
+
+// Each of these is a string of markup.
+flow.svg;
+filter.svg;
+renderMath("f_c = \\frac{1}{2\\pi RC}");
+highlightCode("const a = 1", "ts");
+```
+
+The markup takes its look from the kit’s `theme.css`, `math.css` and `code.css`. This is that filter, drawn from the same three lines:
+
+```schematic
+V1 in 0 5V @0,0 v
+R1 in out 1k a@V1.a 2,-2 h
+C1 out 0 100nF a@R1.b 2,2 v
+```
+
+### Take replies anywhere
+
+```ts filename="worker.ts"
+import {
+  type PublishedPage, publish, type ReplyStorage, replyHandler, type StoredReply,
+} from "@fig/embed/reply";
+
+// Maps for illustration: use your own database here.
+const pages = new Map<string, PublishedPage>();
+const replies = new Map<string, StoredReply>();
+
+const storage: ReplyStorage = {
+  page: async (id) => pages.get(id),
+  savePage: async (id, page) => void pages.set(id, page),
+  addReply: async (reply) => {
+    const key = `${reply.page}/${reply.id}`;
+    const kept = replies.get(key);
+    if (kept) return { reply: kept, created: false };
+    replies.set(key, reply);
+    return { reply, created: true };
+  },
+};
+
+// html is the packed page.
+await publish(storage, "plan", html);
+export default { fetch: replyHandler(storage) };
+```
+
+The handler serves `/pages/plan` and takes replies at `/api/pages/plan/replies`. It has no accounts, so put your own in front of it.
+
+<h2 id="kit" data-nav="Kit">Authoring & Kit</h2>
+
+A page is Markdown plus components from `"kit"`. This figure is one component and one function. Drag the slider:
+
+<div data-zoom="off">
+
+<Explore id="queue" label="Minutes of waiting in line against how busy the barista is, rising steeply towards 100%"
+  controls={[{ id: "busy", label: "Barista busy", range: [50, 95, 5], value: 80, format: { unit: "%" } }]}
+  frame={queue} height="clamp(15rem, 26vw, 20rem)" />
+
+</div>
+
+```tsx filename="page.mdx"
+import { Explore } from "kit";
+import { queue } from "./queue.ts";
+
+<Explore id="queue" label="Wait against how busy the barista is"
+  controls={[{ id: "busy", label: "Barista busy", range: [50, 95, 5], value: 80 }]}
+  frame={queue} />
+```
+
+```ts filename="queue.ts"
+"use client";
+
+const wait = (busy) => (2 * busy) / (100 - busy);
+const curve = Array.from({ length: 46 }, (_, i) => [50 + i, wait(50 + i)]);
+
+export const queue = (busy) => ({
+  plot: {
+    series: [
+      { type: "line", data: curve },
+      { type: "stem", data: [[busy, wait(busy)]], label: { digits: 0, unit: "min" } },
+    ],
+  },
+});
+```
+
+<Question name="client" legend="Why does queue.ts start with “use client”?" options={{ browser: "Its function runs in the browser as you drag", speed: "It makes packing faster" }} answer="browser">
+
+A slider over a curve computes each frame in the browser. Without that line `pack` runs the function for every combination and stores the results, which suits a few choices.
+
+</Question>
+
+### Components
+
+| Component | Use it for |
+|---|---|
+| `Plot` | Small line, stem and bar plots as SVG |
+| `Chart` | ECharts: zoom, drill-down, heatmap, sankey |
+| `Explore`, `Controls` | Sliders, choices and toggles that change a figure; `Controls` shares one set between figures |
+| `Stepper` | A figure that builds up step by step |
+| `Sim` | A live canvas with parts to drag and time to play |
+| `View` | A drill-down page inside the same file |
+| `Records` | One collection as a tree, table or board, with search |
+| `Question` | A choice, a self-check or a written answer |
+| `Recall`, `Term` | A reminder that opens inside the sentence |
+| `Table` | A fixed comparison computed from data |
+
+`fig kit <name>` prints the documentation of each.
+
+### Fences and links
+
+| Write | Get |
+|---|---|
+| ```` ```mermaid ```` | A flowchart, state, sequence, class, ER or xychart diagram |
+| ```` ```schematic ```` | A circuit drawn from a netlist |
+| ```` ```ts ````, ```` ```diff-ts ```` | Coloured code, with marks that link to the text |
+| `$E = mc^2$` | A formula: $E = mc^2$ |
+| `data-ref="cache"` | Everything sharing the name lights up together |
+
+### Looks and layouts
+
+| Write | Get |
+|---|---|
+| `look: quiet` | Warm paper and larger headings |
+| `look: book` | Serif text for mathematics and long arguments |
+| `look: blueprint` | Drafting paper for circuits and machines |
+| `look: instrument` | Panels for figures the reader operates |
+| `look: ./look.css` | Your own stylesheet beside the page |
+| `class="scrolly"` | A `Stepper` that follows the scroll |
+| `class="beside"` | A figure that stays in view beside its text |
+| `class="cols"` | Two figures side by side |
+
+### Frontmatter
+
+| Key | Values |
+|---|---|
+| `title` | The browser title; the text of the `#` by default |
+| `navigation` | `plain`, `sidebar` or `tabs` |
+| `look` | A look’s name or a `.css` path |
+| `scheme` | `light` or `dark` as the starting choice; the system’s by default |
+| `reply` | `false` turns reader notes off, `true` always shows the Reply bar |
+| `replyTo` | The URL that Send posts to |
+| `lang` | The page’s language; `en` by default |
+| `labels` | The kit’s own texts, translated; `fig kit labels` prints them |
+
+<h2 id="contributing" data-nav="Contributing">Developing & Contributing</h2>
+
+```sh
+git clone https://github.com/barisgit/fig && cd fig
+bun install
+
+# Run the CLI from source
+bun apps/cli/src/cli.ts kit
+```
+
+| Directory | Holds |
+|---|---|
+| `skills/fig/` | The instructions an agent reads |
+| `apps/cli/` | The `fig` command |
+| `packages/core/` | The SDK in `src/`, the kit in `kit/`, generated bundles in `vendor/` |
+| `packages/embed/` | `mountFig`, its messages and the reply handler |
+| `examples/` | This site, published as committed |
+| `stories/` | Every control and component in every state |
+| `test/` | Contract tests |
+
+### Type boundaries
+
+Each part is checked with only the APIs its runtime has, so reaching for the wrong one is a type error.
+
+| Config | Covers and allows |
+|---|---|
+| `tsconfig.json` | CLI, core, build and tests: Bun, no DOM |
+| `tsconfig.kit.json` | Kit, examples and stories: DOM, no Bun |
+| `tsconfig.records.json` | The `Records` core: neither DOM nor Bun |
+| `tsconfig.embed.json` | `@fig/embed`: DOM and web standards, no Bun |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `bun run ci` | The whole gate: type check, lint, tests and stories |
+| `bun run typecheck` | Checks all four configs |
+| `bun run lint` | Checks format and lint with Biome; `bun run format` fixes |
+| `bun run test` | Runs the tests; needs Chrome |
+| `bun run stories` | Packs, checks and measures every story; needs Chrome |
+| `bun run vendor` | Regenerates the bundled libraries and fonts |
+| `bun run media` | Records the README images; needs Chrome and ffmpeg |
+
+### Pull requests
+
+<div class="procedure">
+
+1. Branch from `main`, one change per commit, with [Conventional Commits](https://www.conventionalcommits.org) such as `fix(check): …`. The commit hook formats, lints and type checks.
+2. Run the test files you touched. After a kit change, repack the examples and `check` them.
+3. Open the pull request with what changed and why. For a visible change, show before and after in light and dark.
+4. It merges once CI passes on its latest commit.
+
+</div>
+
+[CONTRIBUTING.md](https://github.com/barisgit/fig/blob/main/CONTRIBUTING.md) has the details. Report bugs and ideas in [GitHub Issues](https://github.com/barisgit/fig/issues).

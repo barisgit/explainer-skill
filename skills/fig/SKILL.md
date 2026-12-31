@@ -56,7 +56,7 @@ The reader settles all three: what they already know, and whether they will deci
 
 ## Build
 
-Run `fig <command>`, or `bunx --bun -p github:barisgit/explainer-skill fig <command>` when `fig` is not installed (or install once with `bun add -g github:barisgit/explainer-skill`). Each command has `--help`.
+Run `fig <command>`, or `bunx --bun -p github:barisgit/fig fig <command>` when `fig` is not installed (or install once with `bun add -g github:barisgit/fig`). Each command has `--help`.
 
 1. `fig kit` lists what a page can use; `fig kit <name>` documents one, `fig kit page` the page file, `fig kit example` worked examples. Build from the kit before writing scripts or styles of your own: it already handles dark, phones, keyboard and print.
 2. Write `page.mdx` with the `.ts` or `.json` data it imports (`fig dev page.mdx` live-reloads while iterating). Write the first screen, pack it and look at it (step 4) before writing the rest.
