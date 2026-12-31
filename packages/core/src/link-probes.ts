@@ -56,6 +56,8 @@ export interface LinkReport {
 	problems: string[];
 	warnings: string[];
 	files: { href: string; url: string; locator: string }[];
+	/** The icons the page would fetch from a server. */
+	icons: string[];
 }
 
 /** All document targets count, including closed details and inactive views; no link is followed. */
@@ -88,18 +90,27 @@ export const LINKS_JS = `(() => {
 			}
 		} else if (href && !/^(?:[a-z][a-z0-9+.-]*:|\\/)/i.test(href)) {
 			const url = new URL(href, document.baseURI);
-			if (url.protocol === 'file:') files.push({href, url: url.href, locator: name(a)});
+			if (url.protocol === 'file:' || url.origin === location.origin) files.push({href, url: url.href, locator: name(a)});
 		}
 	}
-	return {problems, warnings, files};
+	const icons = [...document.querySelectorAll('link[rel~="icon" i][href]')].map(link => link.href).filter(url => /^https?:/.test(url));
+	return {problems, warnings, files, icons};
 })()`;
 
+/** Whether `url`, a link of the page checked at `page`, reaches no file. A page served from memory has nothing beside it. */
+const isMissing = (url: URL, page: URL) =>
+	url.protocol === "file:"
+		? !existsSync(fileURLToPath(url))
+		: url.protocol === page.protocol &&
+			url.host === page.host &&
+			![page.pathname, "/"].includes(url.pathname);
+
 /** Relative navigation may be distributed beside the export later, so absent files are warnings, not load errors. */
-export function missingLinkFiles(files: LinkReport["files"]): string[] {
+export function missingLinkFiles(files: LinkReport["files"], page: string): string[] {
 	return files
 		.filter(({ url }) => {
 			try {
-				return !existsSync(fileURLToPath(url));
+				return isMissing(new URL(url), new URL(page));
 			} catch (error) {
 				// An invalid URL escape cannot name a readable local file either.
 				if (!(error instanceof URIError || error instanceof TypeError)) {

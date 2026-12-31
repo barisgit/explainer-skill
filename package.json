@@ -26,6 +26,7 @@
 		"test": "bun test",
 		"ci": "bun run typecheck && bun run lint && bun run test && bun run stories",
 		"vendor": "bun build/vendor.ts",
+		"live:css": "bun build/live-css.ts",
 		"media": "bun build/media.ts",
 		"stories": "bun build/stories.ts",
 		"verify:install": "bun build/verify-install.ts",

@@ -94,7 +94,7 @@ function pathProblem(path: string): string | undefined {
 }
 
 /** Why some system would not take these paths together, or why no source has as many. */
-function pathsProblem(paths: Iterable<string>): string | undefined {
+export function pathsProblem(paths: Iterable<string>): string | undefined {
 	const taken = new Map<string, string>();
 	for (const path of paths) {
 		const problem = pathProblem(path);

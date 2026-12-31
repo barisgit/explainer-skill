@@ -13,6 +13,7 @@
 			"!packages/core/vendor/math.js",
 			"!packages/core/vendor/refractor.js",
 			"!packages/core/kit/parts/math/temml.css",
+			"!packages/core/kit/live/live.css",
 			"!packages/core/vendor/preact",
 			"!packages/core/vendor/types",
 			"!packages/core/vendor/table-core.js",

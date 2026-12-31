@@ -26,22 +26,34 @@ function exitOnSignal(signal: NodeJS.Signals) {
  */
 export const signalExit = (): Promise<never> | undefined => exiting;
 
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 let hooked = false;
+
+/** Gives the signals back to the program once nothing is left to clean up, but never while a signal's exit runs. */
+function unhook() {
+	if (hooked && !pending.size && !exiting) {
+		hooked = false;
+		for (const signal of SIGNALS) {
+			process.off(signal, exitOnSignal);
+		}
+	}
+}
 
 /**
  * Registers `cleanup` to run, and be awaited, before the process exits on SIGINT, SIGTERM or SIGHUP; returns the release that
- * unregisters it. The signal handlers are installed on first use. A cleanup may run twice (by its owner and by a signal), so the
+ * unregisters it. The signal handlers are there only while a cleanup is, so a host program's own handlers decide the rest of the time. A cleanup may run twice (by its owner and by a signal), so the
  * owner makes it idempotent, for example by sharing one promise.
  */
 export function cleanUpOnSignal(cleanup: () => Promise<void>): () => void {
 	if (!hooked) {
 		hooked = true;
-		for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+		for (const signal of SIGNALS) {
 			process.on(signal, exitOnSignal);
 		}
 	}
 	pending.add(cleanup);
 	return () => {
 		pending.delete(cleanup);
+		unhook();
 	};
 }

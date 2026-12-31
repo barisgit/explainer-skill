@@ -12,10 +12,12 @@ export {
 	type Shot,
 	type ViewReport,
 } from "./check.ts";
+export { type CheckHtmlOptions, type CheckHtmlResult, checkHtml } from "./check-html.ts";
 export type { PackOptions } from "./embed-mode.ts";
 export { authorTsconfig, kitLabels } from "./kit.ts";
 export { pack, packPage } from "./pack.ts";
 export { PackError } from "./pack-error.ts";
+export { type PackSourceOptions, type PackSourceResult, packSource } from "./pack-source.ts";
 export type { FileRead } from "./page-files.ts";
 export { embedSource, type PageSource, readSource, writeSource } from "./page-source.ts";
 export { CORE_ROOT, KIT_DIR, VERSION } from "./paths.ts";

@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import type { BuildConfig, BuildMetafile, BunPlugin, JavaScriptLoader } from "bun";
 import type { Island, renderPage } from "../../kit/islands/server.ts";
@@ -7,6 +6,7 @@ import { dataUri, EMBEDDED, MIME } from "../data-uri.ts";
 import { PackError } from "../pack-error.ts";
 import type { FileRead } from "../page-files.ts";
 import { CORE_ROOT, KIT_DIR, shownPath } from "../paths.ts";
+import { inScratchDir } from "../scratch-dir.ts";
 import { compileMdx } from "./compile.ts";
 import { pageDrawer } from "./draw.ts";
 import {
@@ -321,28 +321,27 @@ export function render(labels) {
 		{ target: "bun", format: "esm" },
 		"prerender",
 	);
-	const dir = mkdtempSync(join(tmpdir(), "explainer-prerender-"));
-	try {
-		const file = join(dir, "page.js");
-		writeFileSync(file, code);
-		const module: Prerender = await import(file);
-		module.setPageLang(page.lang);
-		const drawer = pageDrawer(page.lang, page.look ? [...css, page.look] : css);
-		module.setDrawer(drawer);
-		return { ...module.render(labels), warnings: drawer.warnings(), css, reads };
-	} catch (e) {
-		if (e instanceof PackError) {
-			throw e;
+	return await inScratchDir("explainer-prerender-", async (dir) => {
+		try {
+			const file = join(dir, "page.js");
+			writeFileSync(file, code);
+			const module: Prerender = await import(file);
+			module.setPageLang(page.lang);
+			const drawer = pageDrawer(page.lang, page.look ? [...css, page.look] : css);
+			module.setDrawer(drawer);
+			return { ...module.render(labels), warnings: drawer.warnings(), css, reads };
+		} catch (e) {
+			if (e instanceof PackError) {
+				throw e;
+			}
+			const message = e instanceof Error ? e.message : String(e);
+			throw new PackError(
+				e instanceof Error && e.name === "IslandError"
+					? message
+					: `${shownPath(page.path)}: the page threw while rendering: ${message}`,
+			);
 		}
-		const message = e instanceof Error ? e.message : String(e);
-		throw new PackError(
-			e instanceof Error && e.name === "IslandError"
-				? message
-				: `${shownPath(page.path)}: the page threw while rendering: ${message}`,
-		);
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
+	});
 }
 
 /** The entry that hydrates the islands from `modules`, numbered in the order given, as the islands' JSON names them. */

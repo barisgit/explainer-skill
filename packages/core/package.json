@@ -7,6 +7,8 @@
 		".": "./src/index.ts",
 		"./render": "./src/render.ts",
 		"./kit": "./kit/components/index.ts",
+		"./live": "./kit/live/index.ts",
+		"./live.css": "./kit/live/live.css",
 		"./internal/*": "./src/*"
 	},
 	"dependencies": {

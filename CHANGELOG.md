@@ -2,7 +2,10 @@
 
 ## Unreleased
 
+- `@fig/core` exports `packSource()` and `checkHtml()`, `pack` and `check` for a page a program holds in memory: MDX text and the files it imports become the packed HTML's text, and that text is checked in headless Chrome, with no file of the caller's read or written.
+
 - `pack --embed [--chrome bare]` and `@fig/embed`'s `mountFig()` embed a fig cleanly inside a host app: isolated CSS, auto-height iframe sizing, live scheme and token sync, and live `onAnswer`, `onReply` and `onNavigate` callbacks.
+- `@fig/core/live` renders the kit's components in a host's own Preact app, without `pack` or an iframe: put them in `<FigScope scheme tokens onAnswer>` and import `@fig/core/live.css`, whose styles stay inside it. A `Chart` draws once the host calls `provideECharts(echarts)`.
 - `dev page.mdx` serves a page while you write it: open tabs reload when one of its files changes, and a pack that fails shows its error over the last page that packed. It writes no file.
 - `serve` takes a directory or several files: every page gets its own URL, with an index at `/`, and a page packed into the directory later joins them. One file is served as before.
 - `kit example` lists two worked examples, a decision page and a system tour, and `kit example decision` prints one's `page.mdx`.
