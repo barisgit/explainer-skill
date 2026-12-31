@@ -114,6 +114,28 @@ test("dev starts on a page that does not pack, and follows the files it imports 
 	}
 });
 
+test("dev watches directory-index imports even when the initial pack fails", async () => {
+	const log = spyOn(console, "error").mockImplementation(() => {});
+	dir.write("dirindex/lib/index.ts", "export const word = ;\n");
+	const file = dir.write(
+		"dirindex/page/page.mdx",
+		'import { word } from "../lib";\n\n# Dir {word}\n',
+	);
+	const dev = await startDevServer(file, HERE);
+	try {
+		expect(await get(dev.url)).toContain("page.mdx did not pack");
+		const next = await events(dev.url);
+		expect((await next())?.name).toBe("build");
+		expect((await next())?.name).toBe("error");
+		dir.write("dirindex/lib/index.ts", 'export const word = "ready";\n');
+		expect((await next())?.name).toBe("reload");
+		expect(await get(dev.url)).toContain("Dir ready</h1>");
+	} finally {
+		await dev.close();
+		log.mockRestore();
+	}
+});
+
 test("dev follows an image that was missing, a directory made again, and an edit during a pack", async () => {
 	const log = spyOn(console, "error").mockImplementation(() => {});
 	const data = (word: string) => dir.write("moves/lib/data.ts", `export const word = "${word}";\n`);

@@ -4,7 +4,7 @@
  * writes no file. What it says goes to stderr.
  */
 import { readFileSync, statSync } from "node:fs";
-import { basename, dirname, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { CORE_ROOT, type FileRead, pack } from "@fig/core";
 import { escapeHtml } from "@fig/core/internal/escape.ts";
 import { cleanUpOnSignal } from "@fig/core/internal/on-signal.ts";
@@ -79,6 +79,8 @@ const sseEvent = (name: string, data: string) =>
 		.join("")}\n`;
 
 const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+const isDirectory = (path: string) =>
+	statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** The directories of the author's files a pack read. */
 const readDirs = (page: string, reads: FileRead[]) =>
@@ -104,8 +106,24 @@ function namedDirs(page: string): string[] {
 			}
 			const path = resolve(dirname(file), spec);
 			dirs.add(dirname(path));
-			const found = [path, `${path}.ts`, `${path}.tsx`].find(isFile);
-			if (found && /\.(?:mdx|css|[jt]sx?)$/.test(found)) {
+			if (isDirectory(path)) {
+				dirs.add(path);
+			}
+			const found = [
+				path,
+				`${path}.ts`,
+				`${path}.tsx`,
+				`${path}.js`,
+				`${path}.jsx`,
+				`${path}.mjs`,
+				join(path, "index.ts"),
+				join(path, "index.tsx"),
+				join(path, "index.js"),
+				join(path, "index.jsx"),
+				join(path, "index.mjs"),
+			].find(isFile);
+			if (found && /\.(?:mdx|css|[cm]?[jt]sx?)$/.test(found)) {
+				dirs.add(dirname(found));
 				files.add(found);
 			}
 		}

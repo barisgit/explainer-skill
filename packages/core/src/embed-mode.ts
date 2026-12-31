@@ -11,6 +11,18 @@ export interface PackOptions {
 export const embedAttributes = ({ embed, chrome }: PackOptions): string =>
 	embed ? ` data-embed${chrome === "bare" ? ' data-embed-chrome="bare"' : ""}` : "";
 
+const HTML_TAG = /^\s*(?:<!doctype\s+html>\s*)?<html\b([^>]*)>/i;
+const BARE_CHROME = /\bdata-embed-chrome="bare"/i;
+
+/** The embed options a packed page was built with, read from its opening `<html>` tag. */
+export function readEmbedOptions(html: string): PackOptions {
+	const attrs = HTML_TAG.exec(html)?.[1] ?? "";
+	if (!/\bdata-embed(?:\s|$|=)/i.test(attrs)) {
+		return {};
+	}
+	return BARE_CHROME.test(attrs) ? { embed: true, chrome: "bare" } : { embed: true };
+}
+
 /** A CSS url(), kept as it is, or a length in a height unit of the window; not such a text inside a name (`.h-60vh`, `.h-\[60vh\]`). */
 const HEIGHT =
 	/url\((?:"[^"]*"|'[^']*'|[^)]*)\)|(?<![\w.#]|[\w-]-|\\.)(\d+(?:\.\d+)?|\.\d+)[sdl]?vh\b/gi;

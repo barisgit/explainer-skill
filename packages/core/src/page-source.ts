@@ -18,6 +18,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { type PackOptions, readEmbedOptions } from "./embed-mode.ts";
 import { SOURCE_ID } from "./ids.ts";
 import { cleanUpOnSignal } from "./on-signal.ts";
 import { PackError } from "./pack-error.ts";
@@ -54,6 +55,8 @@ export interface PageSource {
 	kit: string;
 	entry: string;
 	files: Map<string, Buffer>;
+	/** Present when the page was packed with `--embed`. */
+	options?: PackOptions;
 }
 
 /** A path from the page as messages show it: quoted, with no character that could act on a terminal. */
@@ -328,7 +331,8 @@ export async function readSource(html: string): Promise<PageSource> {
 	if (problem) {
 		throw new PackError(`pack writes no such source, so do not trust this page: ${problem}`);
 	}
-	return { kit, entry, files: contents };
+	const options = readEmbedOptions(html);
+	return { kit, entry, files: contents, ...(options.embed ? { options } : {}) };
 }
 
 /** Whether a file is at `path` below `dir` already; a PackError when none can be, for what is there or on the way to it. */

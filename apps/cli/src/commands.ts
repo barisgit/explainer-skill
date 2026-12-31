@@ -318,11 +318,14 @@ export const COMMANDS: Record<string, Command> = {
 			}
 			const dir = flags.get("-o")?.[0] ?? `${basename(input, extname(input))}-source`;
 			try {
-				const { kit, entry, files } = await readSource(readFileSync(input, "utf8"));
+				const { kit, entry, files, options } = await readSource(readFileSync(input, "utf8"));
 				writeSource(files, dir, flags.has("--force"));
 				const page = join(dir, entry);
+				const embedFlags = options?.embed
+					? ` --embed${options.chrome === "bare" ? " --chrome bare" : ""}`
+					: "";
 				console.log(
-					`unpacked ${files.size} file${files.size === 1 ? "" : "s"} into ${dir}; the page is ${page}${kit === VERSION ? "" : `\nwarning: it was packed with kit ${kit} and this is ${VERSION}, so packing it again may draw it differently`}\nIf it is someone else's, look over the files before you pack them: pack runs their code.\nnext: change it, then ${CLI} pack ${shellArg(page)} -o ${shellArg(input)}`,
+					`unpacked ${files.size} file${files.size === 1 ? "" : "s"} into ${dir}; the page is ${page}${kit === VERSION ? "" : `\nwarning: it was packed with kit ${kit} and this is ${VERSION}, so packing it again may draw it differently`}\nIf it is someone else's, look over the files before you pack them: pack runs their code.\nnext: change it, then ${CLI} pack ${shellArg(page)} -o ${shellArg(input)}${embedFlags}`,
 				);
 				return 0;
 			} catch (e) {

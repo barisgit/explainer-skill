@@ -1,11 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isCssTokenName, isFigFrameEvent, isFigHostCommand } from "@fig/embed";
 import type { Cdp } from "../packages/core/src/cdp.ts";
-import { fixWindowHeights } from "../packages/core/src/embed-mode.ts";
-import { type PackOptions, pack } from "../packages/core/src/index.ts";
+import { fixWindowHeights, readEmbedOptions } from "../packages/core/src/embed-mode.ts";
+import { type PackOptions, pack, readSource } from "../packages/core/src/index.ts";
 import { withTestPage } from "./browser.ts";
-import { load, scratch, until } from "./support.ts";
+import { load, runCli, scratch, until } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -90,9 +91,41 @@ test("only a page packed with embed carries the bridge", async () => {
 	expect(full).toContain('<html lang="en" data-embed>');
 	expect(full).toContain("fig:ready");
 	expect(full).toContain("/* embed.css: ");
-	expect(await packed("plain", source, { embed: true, chrome: "bare" })).toContain(
-		'<html lang="en" data-embed data-embed-chrome="bare">',
+	const bare = await packed("plain", source, { embed: true, chrome: "bare" });
+	expect(bare).toContain('<html lang="en" data-embed data-embed-chrome="bare">');
+	expect(readEmbedOptions(alone)).toEqual({});
+	expect(readEmbedOptions(full)).toEqual({ embed: true });
+	expect(readEmbedOptions(bare)).toEqual({ embed: true, chrome: "bare" });
+});
+
+test("unpack preserves --embed and --chrome bare in readSource and its repack command", async () => {
+	const page = dir.write("roundtrip/page.mdx", "# Lesson\n\nBody.\n");
+	const out = dir.path("roundtrip/lesson.html");
+	const unpacked = dir.path("roundtrip/out");
+	expect((await runCli(["pack", page, "-o", out, "--embed", "--chrome", "bare"])).code).toBe(0);
+	const original = readFileSync(out, "utf8");
+	const source = await readSource(original);
+	expect(source.options).toEqual({ embed: true, chrome: "bare" });
+	const res = await runCli(["unpack", out, "-o", unpacked]);
+	expect(res.code).toBe(0);
+	expect(res.stdout).toContain(
+		`pack ${join(unpacked, "page.mdx")} -o ${out} --embed --chrome bare`,
 	);
+	const repacked = dir.path("roundtrip/repacked.html");
+	expect(
+		(
+			await runCli([
+				"pack",
+				join(unpacked, "page.mdx"),
+				"-o",
+				repacked,
+				"--embed",
+				"--chrome",
+				"bare",
+			])
+		).code,
+	).toBe(0);
+	expect(readFileSync(repacked, "utf8")).toBe(original);
 });
 
 const { outputs } = await Bun.build({
