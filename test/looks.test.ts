@@ -1,21 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
-import {
-	inPage,
-	packedMdx,
-	packMdx,
-	SKILL_DIR,
-	scratch,
-	type Viewport,
-	WIDTHS,
-} from "./support.ts";
+import { lookFile, lookNames } from "../packages/core/src/looks.ts";
+import { CORE_DIR, inPage, packedMdx, packMdx, scratch, type Viewport, WIDTHS } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
 
-const BASE = join(SKILL_DIR, "kit/parts/theme/01-base.css");
+const BASE = join(CORE_DIR, "kit/parts/theme/01-base.css");
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The top-level rules of a stylesheet without nesting: each one's prelude and its declarations. */
@@ -205,7 +197,7 @@ describe("pages with a look", () => {
 	}, 60_000);
 
 	test("a page's own look: tokens the kit derives follow it, its font is embedded, its rules beat the kit's and lose to the page's", async () => {
-		copyFileSync(join(SKILL_DIR, "kit/fonts/stix-two-text-latin.woff2"), dir.path("face.woff2"));
+		copyFileSync(join(CORE_DIR, "kit/fonts/stix-two-text-latin.woff2"), dir.path("face.woff2"));
 		const look = `:root {\n\t--accent: light-dark(#0b6e4f, #6fd6a8);\n\t--font-display: "Face", serif;\n\t--display-case: uppercase;\n}\n@font-face {\n\tfont-family: "Face";\n\tsrc: url("./face.woff2") format("woff2");\n}\n.compare th {\n\tletter-spacing: 0.25em;\n\tcolor: rgb(1, 2, 3);\n}\n`;
 		const body = `import "./own-look-page.css";\n\n# Storage in kWh\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n`;
 		const file = await packedMdx(dir, "own-look", `---\nlook: ./own-look.css\n---\n\n${body}`, {

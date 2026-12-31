@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { CheckResult } from "../skills/explainer/src/check.ts";
-import { CheckedPage } from "../skills/explainer/src/checked-page.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
-import { report } from "../skills/explainer/src/report.ts";
-import { runStep, stepError } from "../skills/explainer/src/steps.ts";
+import type { CheckResult } from "../packages/core/src/check.ts";
+import { CheckedPage } from "../packages/core/src/checked-page.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
+import { report } from "../packages/core/src/report.ts";
+import { runStep, stepError } from "../packages/core/src/steps.ts";
 import { packedMdx, packHtml, runCli, scratch } from "./support.ts";
 
 const dir = scratch();

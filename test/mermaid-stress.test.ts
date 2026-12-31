@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Diagram, renderMermaid } from "../skills/explainer/src/mermaid.ts";
+import { type Diagram, renderMermaid } from "../packages/core/src/mermaid.ts";
 
 const DIR = join(import.meta.dir, "fixtures/mermaid-stress");
 const fixtures = readdirSync(DIR)

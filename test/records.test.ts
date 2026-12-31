@@ -12,7 +12,7 @@ import {
 	type ItemRow,
 	RecordsConfigError,
 	type RecordsState,
-} from "../skills/explainer/kit/records/index.ts";
+} from "../packages/core/kit/records/index.ts";
 
 const plan: unknown = await Bun.file(`${import.meta.dir}/fixtures/t6-plan.json`).json();
 const records = createRecords(plan);

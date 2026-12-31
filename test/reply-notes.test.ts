@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { withTestPage } from "./browser.ts";
 import { inPage, load, packedMdx, scratch, until, WIDTHS } from "./support.ts";
 

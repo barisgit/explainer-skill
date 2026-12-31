@@ -1,0 +1,15 @@
+{
+	"name": "@fig/core",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./render": "./src/render.ts",
+		"./kit": "./kit/components/index.ts",
+		"./internal/*": "./src/*"
+	},
+	"dependencies": {
+		"@fig/embed": "file:../embed"
+	}
+}

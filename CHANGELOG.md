@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `pack --embed [--chrome bare]` and `@fig/embed`'s `mountFig()` embed a fig cleanly inside a host app: isolated CSS, auto-height iframe sizing, live scheme and token sync, and live `onAnswer`, `onReply` and `onNavigate` callbacks.
+- `dev page.mdx` serves a page while you write it: open tabs reload when one of its files changes, and a pack that fails shows its error over the last page that packed. It writes no file.
+- `serve` takes a directory or several files: every page gets its own URL, with an index at `/`, and a page packed into the directory later joins them. One file is served as before.
+- `kit example` lists two worked examples, a decision page and a system tour, and `kit example decision` prints one's `page.mdx`.
+- `check` warns when an overview has no figure, diagram, chart, table or code in sight (across substantial prose, three prose sections or four folds) or when prose `<details>` folds overwhelm its figures.
 - Letters such as č, š, ž and đ, Greek (Ω, μ, π), Cyrillic, arrows and signs such as ≤ and ≈ are drawn in Geist and Geist Mono; they fell back to a system font and looked thinner. The fonts are now whole, which adds about 117 KB to every page.
 - `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above. The skill's files keep their line endings when Git for Windows checks them out; with CRLF a page with `labels` failed to pack.
 

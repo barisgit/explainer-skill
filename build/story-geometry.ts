@@ -6,9 +6,9 @@
  */
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { type Browser, openBrowser } from "../skills/explainer/src/chrome.ts";
-import { SETTLE_JS } from "../skills/explainer/src/page-js.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { type Browser, openBrowser } from "../packages/core/src/chrome.ts";
+import { SETTLE_JS } from "../packages/core/src/page-js.ts";
 
 const RULES = await Bun.build({
 	entrypoints: [join(import.meta.dir, "..", "stories", "geometry.ts")],

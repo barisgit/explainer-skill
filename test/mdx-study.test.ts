@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { withPage } from "../skills/explainer/src/chrome.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
 import { act, inPage, load, packedMdx, packMdx, scratch } from "./support.ts";
 
 const dir = scratch();

@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { type Camera, scene } from "../skills/explainer/kit/components/scene.ts";
+import { type Camera, scene } from "../packages/core/kit/components/scene.ts";
 import { packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();

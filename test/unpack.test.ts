@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { VERSION } from "../skills/explainer/src/paths.ts";
+import { VERSION } from "../packages/core/src/paths.ts";
 import { filesIn, runCli, SKILL_DIR, scratch, writeTree } from "./support.ts";
 
 const dir = scratch();

@@ -10,8 +10,8 @@ import {
 } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
-import { ChromeError } from "../skills/explainer/src/cdp.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
+import { ChromeError } from "../packages/core/src/cdp.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
 import { SKILL_DIR, scratch } from "./support.ts";
 
 const dir = scratch();
@@ -196,7 +196,7 @@ test("--timeout counts Chrome's start-up: a Chrome that hangs while it starts st
 
 test("withPage deletes Chrome's profile only once Chrome has exited, so nothing Chrome writes as it shuts down is left", async () => {
 	const tmp = tempDir("tmp-exit-write");
-	const chrome = join(import.meta.dir, "..", "skills", "explainer", "src", "chrome.ts");
+	const chrome = join(import.meta.dir, "..", "packages", "core", "src", "chrome.ts");
 	const proc = Bun.spawn(
 		[
 			process.execPath,
@@ -217,7 +217,7 @@ test("withPage deletes Chrome's profile only once Chrome has exited, so nothing 
 async function stoppedBy(name: string, env: object = {}) {
 	const tmp = tempDir(name);
 	const stops = dir.path(`${name}.stops`);
-	const chrome = join(import.meta.dir, "..", "skills", "explainer", "src", "chrome.ts");
+	const chrome = join(import.meta.dir, "..", "packages", "core", "src", "chrome.ts");
 	const started = performance.now();
 	const proc = Bun.spawn(
 		[
@@ -249,7 +249,7 @@ test.skipIf(process.platform !== "linux")(
 	"withPage in a temp directory too deep for Chrome's socket fails with one line saying what to change, and leaves nothing",
 	async () => {
 		const tmp = tempDir(`tmp-deep-${"d".repeat(60)}`);
-		const chrome = join(import.meta.dir, "..", "skills", "explainer", "src", "chrome.ts");
+		const chrome = join(import.meta.dir, "..", "packages", "core", "src", "chrome.ts");
 		const script = `await (await import(${JSON.stringify(chrome)})).withPage(async () => {}).catch((error) => console.log(String(error)));`;
 		const proc = Bun.spawn([process.execPath, "-e", script], {
 			env: { ...process.env, CHROME: fakeChrome, TMPDIR: tmp },
@@ -267,7 +267,7 @@ test.skipIf(process.platform !== "linux")(
 
 test("withPage whose Chrome leaves a process that never exits kills its group once, keeps its files and says where, within a bound", async () => {
 	const tmp = tempDir("tmp-stuck");
-	const chrome = join(import.meta.dir, "..", "skills", "explainer", "src", "chrome.ts");
+	const chrome = join(import.meta.dir, "..", "packages", "core", "src", "chrome.ts");
 	// A zombie helper (adopted by a PID 1 that does not reap) stays in Chrome's group after SIGKILL: here the group probe says
 	// so, while every real signal still goes through.
 	const script = `

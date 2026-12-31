@@ -1,11 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { cpSync } from "node:fs";
-import { SKILL_DIR, scratch } from "./support.ts";
+import { join } from "node:path";
+import { scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
 
-/** Executes the author's commands outside the repository, with a copy of the skill and no node_modules. */
+/** Executes the author's commands outside the repository, with the packages as an install lays them out and nothing else installed. */
 async function run(args: string[]) {
 	const proc = Bun.spawn([process.execPath, ...args], {
 		cwd: dir.path("page"),
@@ -21,7 +22,17 @@ async function run(args: string[]) {
 }
 
 test("kit types checks a nested page despite a repository check script, without installs or unrelated source checks", async () => {
-	cpSync(SKILL_DIR, dir.path("skill"), { recursive: true });
+	const root = join(import.meta.dir, "..");
+	for (const [from, name] of [
+		["packages/embed", "embed"],
+		["packages/core", "core"],
+		["apps/cli", "cli"],
+	] as const) {
+		cpSync(join(root, from), dir.path(`install/node_modules/@fig/${name}`), {
+			recursive: true,
+			filter: (path) => !path.endsWith("node_modules"),
+		});
+	}
 	dir.write(
 		"package.json",
 		JSON.stringify({ scripts: { check: "echo REPOSITORY_CHECK_RAN_INSTEAD" } }),
@@ -67,7 +78,7 @@ export function Figure({ start = first }: { start?: number }) {
 }
 `;
 	write("figure.tsx", good);
-	const config = await run(["../skill/cli.ts", "kit", "types"]);
+	const config = await run(["../install/node_modules/@fig/cli/src/cli.ts", "kit", "types"]);
 	expect(config.code).toBe(0);
 	expect(config.stderr).toContain("figure.tsx");
 	expect(config.stderr).toContain("bun --check");

@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CheckResult } from "../skills/explainer/src/check.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
-import { fullPageScreenshot } from "../skills/explainer/src/full-page.ts";
-import { report } from "../skills/explainer/src/report.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import type { CheckResult } from "../packages/core/src/check.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
+import { fullPageScreenshot } from "../packages/core/src/full-page.ts";
+import { report } from "../packages/core/src/report.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { packedMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();

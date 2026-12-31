@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { PAGE_JS, type PageReport } from "../skills/explainer/src/page-probes.ts";
+import { PAGE_JS, type PageReport } from "../packages/core/src/page-probes.ts";
 import { DESKTOP, inPage, runCli, scratch, type Viewport } from "./support.ts";
 
 const dir = scratch();

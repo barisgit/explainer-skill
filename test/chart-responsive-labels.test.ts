@@ -1,6 +1,6 @@
 /* A responsive treemap's replacement data needs the same accent-label contrast as its base data. */
 import { afterAll, expect, test } from "bun:test";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { packAndRun, scratch } from "./support.ts";
 
 const dir = scratch();

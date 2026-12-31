@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { packedMdx, packHtml, runCli, SKILL_DIR, scratch } from "./support.ts";
+import { CORE_DIR, packedMdx, packHtml, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -58,7 +58,7 @@ test("an .mdx page's stylesheet ships with its url() asset, and the kit's theme 
 	const html = readFileSync(output, "utf8");
 	expect(html).toContain(".marker-css");
 	expect(html).toContain("data:image/gif;base64,");
-	const kitSource = readFileSync(join(SKILL_DIR, "kit", "link.ts"), "utf8");
+	const kitSource = readFileSync(join(CORE_DIR, "kit", "link.ts"), "utf8");
 	expect(html).toContain(kitSource.slice(0, 60));
 	expect(html).not.toMatch(/(href|src)="(local\.css|kit:[^"]*)"/);
 });
@@ -131,12 +131,12 @@ test("a kit script ships as a classic script with its documentation comment", as
 });
 
 test("kit:theme.css ships whole: its parts in name order, then theme.css, with the fonts inlined", async () => {
-	const partsDir = join(SKILL_DIR, "kit", "parts", "theme");
+	const partsDir = join(CORE_DIR, "kit", "parts", "theme");
 	const sources = [
 		...readdirSync(partsDir)
 			.sort()
 			.map((part) => join(partsDir, part)),
-		join(SKILL_DIR, "kit", "theme.css"),
+		join(CORE_DIR, "kit", "theme.css"),
 	];
 	const input = dir.write("theme.html", page('<link rel="stylesheet" href="kit:theme.css">'));
 	const output = dir.path("theme.out.html");

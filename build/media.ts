@@ -14,8 +14,8 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
 import { record } from "./media/clip.ts";
 import { checkEncoders, encodeCard, encodeClip, sizeOf } from "./media/encode.ts";
 import { boxOf, open, screenshot } from "./media/page.ts";

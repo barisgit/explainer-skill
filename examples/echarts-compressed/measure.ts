@@ -1,11 +1,11 @@
-/* The page's numbers. Sizes are measured from kit/echarts.js exactly as skills/explainer/src/kit.ts carries it; the unpack timings
+/* The page's numbers. Sizes are measured from kit/echarts.js exactly as packages/core/src/kit.ts carries it; the unpack timings
    are the ones AGENTS.md ("ECharts ships compressed") records. Run `bun measure.ts` to rewrite data.json; it also stops when
    page.mdx's load path, which holds these numbers as text, has drifted from them. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { brotliCompressSync, constants, deflateRawSync, gzipSync } from "node:zlib";
-import { leadingComment, pageFile } from "../../skills/explainer/src/kit.ts";
+import { leadingComment, pageFile } from "../../packages/core/src/kit.ts";
 
-const path = new URL("../../skills/explainer/kit/echarts.js", import.meta.url).pathname;
+const path = new URL("../../packages/core/kit/echarts.js", import.meta.url).pathname;
 const file = readFileSync(path, "utf8");
 // What pack compresses: the file without its licence comment, which stays readable in the page.
 const source = Buffer.from(file.slice(leadingComment(file).length));

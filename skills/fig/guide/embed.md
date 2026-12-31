@@ -1,0 +1,23 @@
+# When the fig lives inside an existing app
+
+An embedded fig brings interactive figures, worked examples and checks into a host app (a study app, dashboard or internal tool) instead of replacing the app's chrome.
+
+- **Clear ownership.** The app owns navigation, course order, authentication, mastery tracking and saved state. The fig owns the interactive figures, simulations, worked steps and in-context questions.
+- **Drop redundant chrome.** Pack with `fig pack page.mdx -o lesson.html --embed --chrome bare` (or `pack(path, { embed: true, chrome: "bare" })` from `@fig/core`) to omit the masthead, contents rail and reader bar while keeping chapter tabs if the lesson uses them.
+- **Mount through `@fig/embed`.** The host renders the packed HTML (or served URL) in an auto-sizing iframe with live theme/token sync and events:
+
+```ts
+import { mountFig } from "@fig/embed";
+
+const fig = mountFig(container, htmlOrUrl, {
+  id: "lesson-queues", // isolates saved answers when mounting raw HTML (srcdoc)
+  scheme: "dark",
+  tokens: { "--accent": "#2563eb" },
+  onAnswer: (a) => recordAnswer(a), // { name, label, value, touched, correct?, recommended? }
+  onReply: (detail) => saveReply(detail),
+});
+// Later: fig.setScheme("light"); fig.setTokens({ "--accent": "#7c3aed" }); fig.destroy();
+```
+
+- **Multiple figs on one host.** Pass a unique `id` when mounting inline `{ html }` (`srcdoc`) — or mount by `{ url }` — so each fig's saved answers stay separate in `localStorage`. Use `sandbox: "allow-scripts"` for untrusted figs.
+- **Check at the host's real width.** Inspect the embedded fig inside its actual container width (and on phone) in light and dark, not only full-bleed desktop.

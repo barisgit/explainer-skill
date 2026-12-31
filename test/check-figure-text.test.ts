@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { FIGURE_TEXT_JS, type FigureText } from "../skills/explainer/src/figure-text.ts";
+import { FIGURE_TEXT_JS, type FigureText } from "../packages/core/src/figure-text.ts";
 import { withTestPage } from "./browser.ts";
 import { packedMdx, runCli, scratch } from "./support.ts";
 

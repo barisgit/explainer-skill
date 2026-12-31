@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Regenerates the vendored libraries from the pinned devDependencies:
- * (paths inside skills/explainer)
+ * (paths inside packages/core)
  *   kit/echarts.js                custom ECharts bundle (build/echarts-entry.ts), minified, one script tag
  *   vendor/echarts-ssr.js         the same charts with the SVG renderer, one ES module; used by `pack` to draw charts, never inlined
  *   vendor/pele.js                pele with the diagram types pack draws (build/pele-entry.ts), one ES module; used by `pack` to
@@ -27,7 +27,7 @@ import { join } from "node:path";
 import { seriesTypes } from "./echarts-charts.ts";
 
 const root = join(import.meta.dir, "..");
-const skill = join(root, "skills", "explainer");
+const core = join(root, "packages", "core");
 const nm = (...p: string[]) => join(root, "node_modules", ...p);
 const text = (...p: string[]) => Bun.file(nm(...p)).text();
 const versionOf = async (pkg: string): Promise<string> =>
@@ -62,12 +62,12 @@ const echartsHeader = `/* echarts: Apache ECharts ${await versionOf("echarts")},
    dataZoom brush toolbox visualMap markLine/Area/Point title dataset transform aria. Features: label layout, universal transition. Canvas renderer.
    Apache-2.0, licenses/echarts.txt. Rebuild with: bun run vendor */\n`;
 writeFileSync(
-	join(skill, "kit/echarts.js"),
+	join(core, "kit/echarts.js"),
 	echartsHeader + (await bundle(join(import.meta.dir, "echarts-entry.ts"), "browser", "iife")),
 );
-mkdirSync(join(skill, "vendor"), { recursive: true });
+mkdirSync(join(core, "vendor"), { recursive: true });
 writeFileSync(
-	join(skill, "vendor/echarts-ssr.js"),
+	join(core, "vendor/echarts-ssr.js"),
 	echartsHeader
 		.replace(
 			"global echarts",
@@ -79,7 +79,7 @@ writeFileSync(
 
 const pele = await versionOf("pele");
 writeFileSync(
-	join(skill, "vendor/pele.js"),
+	join(core, "vendor/pele.js"),
 	`/*! pele ${pele} (MIT, Copyright (c) 2026 kepano), flowchart, state, sequence, class, ER and xychart diagrams.
    Texts: kit/licenses/pele.txt. Exports render, parse and PeleError. Rebuild with: bun run vendor */\n${await bundle(join(import.meta.dir, "pele-entry.ts"), "bun", "esm")}`,
 );
@@ -112,7 +112,7 @@ const mdxNotices = await packageLicences(mdx.inputs);
 const mdxHeader = `/*! @mdx-js/mdx ${await versionOf("@mdx-js/mdx")} with remark-gfm ${await versionOf("remark-gfm")} and remark-frontmatter ${await versionOf("remark-frontmatter")},
    bundled with the unified packages they use, each under its own licence. Their texts: kit/licenses/mdx.txt.
    Exports compile, remarkGfm and remarkFrontmatter. Used by pack for .mdx pages, never inlined. Rebuild with: bun run vendor */\n`;
-writeFileSync(join(skill, "vendor/mdx.js"), mdxHeader + mdx.text);
+writeFileSync(join(core, "vendor/mdx.js"), mdxHeader + mdx.text);
 
 // Preact stays a set of ES modules importing "preact", so pack can bundle one Preact instance into a page's prerender and its client code.
 const preactVersion = await versionOf("preact");
@@ -129,11 +129,11 @@ const preactModules: Record<string, [name: string, entry: string]> = {
 		"preact-render-to-string/dist/index.module.js",
 	],
 };
-rmSync(join(skill, "vendor/preact"), { recursive: true, force: true });
-mkdirSync(join(skill, "vendor/preact"));
+rmSync(join(core, "vendor/preact"), { recursive: true, force: true });
+mkdirSync(join(core, "vendor/preact"));
 for (const [file, [name, entry]] of Object.entries(preactModules)) {
 	writeFileSync(
-		join(skill, "vendor/preact", file),
+		join(core, "vendor/preact", file),
 		`/*! ${name}, MIT licence: kit/licenses/preact.txt */\n${await bundle(nm(entry), "browser", "esm", ["preact"])}`,
 	);
 }
@@ -149,15 +149,15 @@ const declarations = [
 	"echarts/types/dist/echarts.d.ts",
 ];
 for (const file of declarations) {
-	const out = join(skill, "vendor/types", file);
+	const out = join(core, "vendor/types", file);
 	mkdirSync(join(out, ".."), { recursive: true });
 	copyFileSync(nm(file), out);
 }
-copyFileSync(join(root, "kit-types/globals.d.ts"), join(skill, "vendor/types/globals.d.ts"));
+copyFileSync(join(root, "kit-types/globals.d.ts"), join(core, "vendor/types/globals.d.ts"));
 // The records core reaches TanStack through vendor/table-core.d.ts, so an author's typecheck of a page with Records needs these
 // packages' declarations too: every .d.ts of their dist, since they import one another by relative path.
 for (const pkg of ["@tanstack/table-core", "@tanstack/store"]) {
-	const out = join(skill, "vendor/types", pkg);
+	const out = join(core, "vendor/types", pkg);
 	rmSync(out, { recursive: true, force: true });
 	for (const file of readdirSync(nm(pkg, "dist"), { recursive: true, encoding: "utf8" })) {
 		if (file.endsWith(".d.ts")) {
@@ -175,16 +175,16 @@ const tableHeader = `/*! @tanstack/table-core ${table} (MIT, Copyright (c) 2016 
    Tanner Linsley): sorting, filtering, global filtering, grouping, aggregation and faceting, for the records core (kit/records).
    Texts: kit/licenses/tanstack.txt. Rebuild with: bun run vendor */\n`;
 writeFileSync(
-	join(skill, "vendor/table-core.js"),
+	join(core, "vendor/table-core.js"),
 	tableHeader + (await bundle(tableEntry, "browser", "esm")),
 );
 // The entry is the list of exports; as a declaration file it re-exports their types from the same pinned package.
 writeFileSync(
-	join(skill, "vendor/table-core.d.ts"),
+	join(core, "vendor/table-core.d.ts"),
 	`/** Types for vendor/table-core.js, written by build/vendor.ts from build/table-core-entry.ts. */\n${(await Bun.file(tableEntry).text()).replace(/^\/\*\*[\s\S]*?\*\/\n/, "")}`,
 );
 
-mkdirSync(join(skill, "kit/licenses"), { recursive: true });
+mkdirSync(join(core, "kit/licenses"), { recursive: true });
 const licences: Record<string, Promise<string>[]> = {
 	"echarts.txt": [text("echarts", "LICENSE"), text("echarts", "NOTICE")],
 	"pele.txt": [text("pele", "LICENSE")],
@@ -207,7 +207,7 @@ const licences: Record<string, Promise<string>[]> = {
 	],
 };
 for (const [file, parts] of Object.entries(licences)) {
-	writeFileSync(join(skill, "kit/licenses", file), (await Promise.all(parts)).join("\n\n"));
+	writeFileSync(join(core, "kit/licenses", file), (await Promise.all(parts)).join("\n\n"));
 }
 
 for (const f of [
@@ -218,7 +218,7 @@ for (const f of [
 	"vendor/mdx.js",
 	...Object.keys(preactModules).map((file) => `vendor/preact/${file}`),
 ]) {
-	console.log(`${f} ${(statSync(join(skill, f)).size / 1024).toFixed(0)} KB`);
+	console.log(`${f} ${(statSync(join(core, f)).size / 1024).toFixed(0)} KB`);
 }
 
 /**
@@ -232,7 +232,7 @@ async function vendorMath() {
 	const notices = await packageLicences(math.inputs);
 	const [temml, remarkMath] = await Promise.all(["temml", "remark-math"].map(versionOf));
 	writeFileSync(
-		join(skill, "vendor/math.js"),
+		join(core, "vendor/math.js"),
 		`/*! temml ${temml} and remark-math ${remarkMath}, bundled with the micromark and mdast packages remark-math uses, each under its own licence.
    Their texts: kit/licenses/math.txt. Exports remarkMath and temml. Used by pack for .mdx pages, never inlined. Rebuild with: bun run vendor */\n${math.text}`,
 	);
@@ -243,19 +243,19 @@ async function vendorMath() {
 			`temml ${temml}: Temml-Local.css no longer loads ${font}; update the path rewrite below`,
 		);
 	}
-	mkdirSync(join(skill, "kit/parts/math"), { recursive: true });
+	mkdirSync(join(core, "kit/parts/math"), { recursive: true });
 	writeFileSync(
-		join(skill, "kit/parts/math/temml.css"),
+		join(core, "kit/parts/math/temml.css"),
 		`/* temml ${temml} dist/Temml-Local.css, its font path set to the kit's fonts/. MIT, kit/licenses/math.txt. Rebuild with: bun run vendor */\n${css.replace(font, "url('fonts/temml.woff2')")}`,
 	);
-	copyFileSync(nm("temml", "dist", "Temml.woff2"), join(skill, "kit/fonts/temml.woff2"));
+	copyFileSync(nm("temml", "dist", "Temml.woff2"), join(core, "kit/fonts/temml.woff2"));
 	const katexFonts = await text("katex", "LICENSE");
 	writeFileSync(
-		join(skill, "kit/licenses/math.txt"),
+		join(core, "kit/licenses/math.txt"),
 		`vendor/math.js bundles these ${notices.length} packages; each keeps its own licence. kit/parts/math/temml.css and\nkit/fonts/temml.woff2 come from temml (below). temml.woff2 is a clone of KaTeX_Script-Regular from the KaTeX fonts,\nwhose licence follows the package list.\n\n${[...notices, `KaTeX fonts\n\n${katexFonts.trim()}`].join(`\n\n${"-".repeat(72)}\n\n`)}`,
 	);
 	for (const f of ["vendor/math.js", "kit/parts/math/temml.css", "kit/fonts/temml.woff2"]) {
-		console.log(`${f} ${(statSync(join(skill, f)).size / 1024).toFixed(0)} KB`);
+		console.log(`${f} ${(statSync(join(core, f)).size / 1024).toFixed(0)} KB`);
 	}
 }
 await vendorMath();
@@ -265,16 +265,16 @@ async function vendorCode() {
 	const code = await build(join(import.meta.dir, "code-entry.ts"), "bun", "esm");
 	const notices = await packageLicences(code.inputs);
 	writeFileSync(
-		join(skill, "vendor/refractor.js"),
+		join(core, "vendor/refractor.js"),
 		`/*! refractor ${await versionOf("refractor")} (Prism's grammars) with the hast packages it uses, each under its own licence. Their texts:
    kit/licenses/refractor.txt. Exports refractor. Used by pack to colour code fences, never inlined. Rebuild with: bun run vendor */\n${code.text}`,
 	);
 	writeFileSync(
-		join(skill, "kit/licenses/refractor.txt"),
+		join(core, "kit/licenses/refractor.txt"),
 		`vendor/refractor.js bundles these ${notices.length} packages; each keeps its own licence.\n\n${notices.join(`\n\n${"-".repeat(72)}\n\n`)}`,
 	);
 	console.log(
-		`vendor/refractor.js ${(statSync(join(skill, "vendor/refractor.js")).size / 1024).toFixed(0)} KB`,
+		`vendor/refractor.js ${(statSync(join(core, "vendor/refractor.js")).size / 1024).toFixed(0)} KB`,
 	);
 }
 await vendorCode();
@@ -285,12 +285,12 @@ async function vendorGeist() {
 		["geist-sans/Geist-Variable.woff2", "kit/fonts/geist.woff2"],
 		["geist-mono/GeistMono-Variable.woff2", "kit/fonts/geist-mono.woff2"],
 	] as const) {
-		copyFileSync(nm("geist", "dist/fonts", from), join(skill, file));
-		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
+		copyFileSync(nm("geist", "dist/fonts", from), join(core, file));
+		console.log(`${file} ${(statSync(join(core, file)).size / 1024).toFixed(0)} KB`);
 	}
 	// The fonts' own metadata credits the project authors; the package's licence credits Vercel and basement.studio.
 	writeFileSync(
-		join(skill, "kit/licenses/OFL.txt"),
+		join(core, "kit/licenses/OFL.txt"),
 		`Geist and Geist Mono (geist ${await versionOf("geist")}): kit/fonts/geist.woff2 and kit/fonts/geist-mono.woff2.\n\nCopyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)\n${(await text("geist", "LICENSE.txt")).trim()}\n`,
 	);
 }
@@ -301,14 +301,11 @@ async function vendorDisplayFont() {
 	const pkg = "@fontsource/barlow-condensed";
 	for (const subset of ["latin", "latin-ext"]) {
 		const file = `kit/fonts/barlow-condensed-${subset}.woff2`;
-		copyFileSync(
-			nm(pkg, "files", `barlow-condensed-${subset}-700-normal.woff2`),
-			join(skill, file),
-		);
-		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
+		copyFileSync(nm(pkg, "files", `barlow-condensed-${subset}-700-normal.woff2`), join(core, file));
+		console.log(`${file} ${(statSync(join(core, file)).size / 1024).toFixed(0)} KB`);
 	}
 	writeFileSync(
-		join(skill, "kit/licenses/barlow-condensed.txt"),
+		join(core, "kit/licenses/barlow-condensed.txt"),
 		`Barlow Condensed (${pkg} ${await versionOf(pkg)}): kit/fonts/barlow-condensed-latin.woff2 and\nkit/fonts/barlow-condensed-latin-ext.woff2, the Bold (700) style.\n\n${(await text(pkg, "LICENSE")).trim()}\n`,
 	);
 }
@@ -324,11 +321,11 @@ async function vendorBookFont() {
 		["normal", "kit/fonts/stix-two-text-latin.woff2"],
 		["italic", "kit/fonts/stix-two-text-latin-italic.woff2"],
 	] as const) {
-		copyFileSync(nm(pkg, "files", `stix-two-text-latin-wght-${style}.woff2`), join(skill, file));
-		console.log(`${file} ${(statSync(join(skill, file)).size / 1024).toFixed(0)} KB`);
+		copyFileSync(nm(pkg, "files", `stix-two-text-latin-wght-${style}.woff2`), join(core, file));
+		console.log(`${file} ${(statSync(join(core, file)).size / 1024).toFixed(0)} KB`);
 	}
 	writeFileSync(
-		join(skill, "kit/licenses/stix-two-text.txt"),
+		join(core, "kit/licenses/stix-two-text.txt"),
 		`STIX Two Text (${pkg} ${await versionOf(pkg)}): kit/fonts/stix-two-text-latin.woff2 and\nkit/fonts/stix-two-text-latin-italic.woff2, variable weight 400 to 700.\n\n${(await text(pkg, "LICENSE")).trim()}\n`,
 	);
 }

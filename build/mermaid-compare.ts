@@ -10,18 +10,23 @@
  * `--page` also writes the fixtures' page.mdx (one section per fixture), the page `check` and the tests read.
  * Needs Chrome; hold /tmp/explainer-chrome.lock around it as around any other Chrome command.
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
-import type { Diagram } from "../skills/explainer/src/mermaid.ts";
-import { renderMermaid } from "../skills/explainer/src/mermaid.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
+import type { Diagram } from "../packages/core/src/mermaid.ts";
+import { renderMermaid } from "../packages/core/src/mermaid.ts";
 import { open } from "./media/page.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const FIXTURES = join(ROOT, "test/fixtures/mermaid-stress");
 const cliOf = (checkout: string) => join(checkout, "skills/explainer/cli.ts");
+/** A checkout's Mermaid renderer: before packages/core, the sources were in the skill. */
+const mermaidOf = (checkout: string) => {
+	const core = join(checkout, "packages/core/src/mermaid.ts");
+	return existsSync(core) ? core : join(checkout, "skills/explainer/src/mermaid.ts");
+};
 
 type Render = (source: string, n: number) => Diagram | Error;
 interface Fixture {
@@ -209,7 +214,7 @@ async function main() {
 		writeFileSync(join(FIXTURES, "page.mdx"), page(fixtures([])));
 	}
 	const base = baseDir
-		? ((await import(resolve(baseDir, "skills/explainer/src/mermaid.ts"))).renderMermaid as Render)
+		? ((await import(mermaidOf(resolve(baseDir)))).renderMermaid as Render)
 		: undefined;
 	mkdirSync(out, { recursive: true });
 	const cols = columns(base, Boolean(official));

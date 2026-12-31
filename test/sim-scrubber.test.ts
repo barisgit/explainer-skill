@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { act, inPage, packedMdx, scratch } from "./support.ts";
 
 const dir = scratch();

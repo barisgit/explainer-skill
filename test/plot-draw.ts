@@ -1,5 +1,5 @@
 /* plot.js's drawing code as pack runs it, and what the plot tests read from a drawing. */
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 
 /** plot.js's drawing code as pack runs it (kit/parts/plot/draw.ts), measuring every character 7 px wide. */
 export type PlotDrawing = {

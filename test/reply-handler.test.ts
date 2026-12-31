@@ -1,11 +1,6 @@
 import { expect, test } from "bun:test";
-import {
-	type PublishedPage,
-	publish,
-	type ReplyStorage,
-	replyHandler,
-} from "../skills/explainer/src/reply/handler.ts";
-import type { StoredReply } from "../skills/explainer/src/reply/protocol.ts";
+import type { StoredReply } from "@fig/embed";
+import { type PublishedPage, publish, type ReplyStorage, replyHandler } from "@fig/embed";
 
 /** Storage in memory: the contract a host's storage meets, with nothing on disk. */
 function memory(): ReplyStorage & { replies: StoredReply[] } {

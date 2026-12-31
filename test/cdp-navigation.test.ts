@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import { ChromeError } from "../skills/explainer/src/cdp.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
+import { ChromeError } from "../packages/core/src/cdp.ts";
+import { runStep } from "../packages/core/src/steps.ts";
 import { type Command, protocol, tick } from "./cdp-pipe.ts";
 
 test("load ignores an earlier navigation's load while the requested navigate reply is pending", async () => {

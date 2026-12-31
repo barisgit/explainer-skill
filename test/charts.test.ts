@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync, statSync } from "node:fs";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
-import { pageDrawer } from "../skills/explainer/src/mdx/draw.ts";
-import { runStep } from "../skills/explainer/src/steps.ts";
-import { init as initSsr } from "../skills/explainer/vendor/echarts-ssr.js";
+import { runKitPart } from "../packages/core/src/kit.ts";
+import { pageDrawer } from "../packages/core/src/mdx/draw.ts";
+import { runStep } from "../packages/core/src/steps.ts";
+import { init as initSsr } from "../packages/core/vendor/echarts-ssr.js";
 import {
 	act,
 	DESKTOP,

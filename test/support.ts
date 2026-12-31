@@ -10,16 +10,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
-import { renderMermaid } from "../skills/explainer/src/mermaid.ts";
-import { packPage } from "../skills/explainer/src/pack.ts";
-import { PackError } from "../skills/explainer/src/pack-error.ts";
-import { SETTLE_JS } from "../skills/explainer/src/page-js.ts";
-import { runStep, type ShotPath } from "../skills/explainer/src/steps.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
+import { renderMermaid } from "../packages/core/src/mermaid.ts";
+import { packPage } from "../packages/core/src/pack.ts";
+import { PackError } from "../packages/core/src/pack-error.ts";
+import { SETTLE_JS } from "../packages/core/src/page-js.ts";
+import { runStep, type ShotPath } from "../packages/core/src/steps.ts";
 import { withTestPage } from "./browser.ts";
 
-/** The skill directory as an installer would copy it. */
+/** The skill's directory, whose cli.ts is a shim over apps/cli. */
 export const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer");
+/** @fig/core's directory: the kit, the vendored bundles and the sources. */
+export const CORE_DIR = join(import.meta.dir, "..", "packages", "core");
 
 export interface CliResult {
 	code: number;

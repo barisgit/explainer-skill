@@ -1,0 +1,10 @@
+{
+	"name": "@fig/embed",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./reply": "./src/reply/index.ts"
+	}
+}

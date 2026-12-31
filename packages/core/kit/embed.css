@@ -1,0 +1,55 @@
+/* embed.css: a page inside a host's (pack's embed option). The host's iframe is as tall as the page, so the page takes its height from
+   its content alone and leaves the space around it to the host. <html data-embed-chrome="bare"> starts without the masthead, the
+   contents rail and the reader bar; data-embed-masthead and data-embed-rail, "hidden" or "shown", say it for each and win.
+   Chapter tabs stay whatever is hidden, since nothing else opens the other chapters. */
+
+html[data-embed] .page {
+	padding-block: var(--space-4);
+}
+/* A page that is as tall as its window would grow with the iframe that follows it, without end, so its own rules yield here. */
+html[data-embed],
+html[data-embed] > body,
+html[data-embed] > body > .page {
+	/* biome-ignore lint/complexity/noImportantStyles: a page's own height: 100% or min-height would feed back into the iframe's height */
+	block-size: auto !important;
+	/* biome-ignore lint/complexity/noImportantStyles: as above */
+	min-block-size: 0 !important;
+}
+
+/* A dialog stands in the iframe's window, which can be shorter than the one its height was set for. */
+html[data-embed] dialog {
+	max-block-size: min(100% - 2 * var(--space-2), 45rem);
+}
+
+html:is(
+	[data-embed-chrome="bare"]:not([data-embed-masthead="shown"]),
+	[data-embed-masthead="hidden"]
+) {
+	& .masthead {
+		display: none;
+	}
+	/* What follows the hidden title opens the page, so it needs no space above. */
+	& .page .masthead + * {
+		margin-block-start: 0;
+	}
+}
+
+html:is([data-embed-chrome="bare"]:not([data-embed-rail="shown"]), [data-embed-rail="hidden"]) {
+	/* The column takes the rail's room, and wide blocks reach as on a page without one. */
+	&.has-toc {
+		--full-reach: calc(50vw - var(--gutter) - 50%);
+		--wide-room: max(0px, min(44rem, 50vw - var(--gutter)) - 50%);
+	}
+	&.has-toc .page {
+		inline-size: min(100% - 2 * var(--gutter), 66rem);
+		padding-inline-start: 0;
+	}
+	& .page > .toc,
+	& .reader-bar:not(:has(> .chapter-tabs)),
+	& .reader-bar > :not(.chapter-tabs) {
+		display: none;
+	}
+	&:has(.reader-bar > .toc-toggle) {
+		--reader-offset: 0px;
+	}
+}

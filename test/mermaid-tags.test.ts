@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { renderMermaid } from "../skills/explainer/src/mermaid.ts";
+import { renderMermaid } from "../packages/core/src/mermaid.ts";
 import {
 	inPage,
 	packAndRun,

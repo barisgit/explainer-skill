@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		// @fig/embed runs in a browser, on the edge or in Bun: web standards only, so reaching for Bun or node is a type error.
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"types": []
+	},
+	"include": ["packages/embed/src"]
+}

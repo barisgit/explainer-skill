@@ -25,7 +25,8 @@
 	},
 	"include": [
 		"skills/explainer/cli.ts",
-		"skills/explainer/src",
+		"apps/cli/src",
+		"packages/core/src",
 		"build",
 		"test",
 		"examples/*/measure.ts",

@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { withTestPage } from "./browser.ts";
 import { load, packedMdx, scratch, WIDTHS } from "./support.ts";
 

@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import type { Shot } from "../skills/explainer/src/check.ts";
-import { withPage } from "../skills/explainer/src/chrome.ts";
-import { SWEEP_WARNING, scrollSweepJs } from "../skills/explainer/src/page-probes.ts";
-import { report } from "../skills/explainer/src/report.ts";
+import type { Shot } from "../packages/core/src/check.ts";
+import { withPage } from "../packages/core/src/chrome.ts";
+import { SWEEP_WARNING, scrollSweepJs } from "../packages/core/src/page-probes.ts";
+import { report } from "../packages/core/src/report.ts";
 import { runCli, scratch } from "./support.ts";
 
 const dir = scratch();

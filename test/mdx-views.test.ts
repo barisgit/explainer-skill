@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { Cdp } from "../skills/explainer/src/cdp.ts";
+import type { Cdp } from "../packages/core/src/cdp.ts";
 import { withTestPage } from "./browser.ts";
 import { FRAMES, load, packedMdx, packMdx, runCli, scratch } from "./support.ts";
 

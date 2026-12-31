@@ -2,8 +2,8 @@
    neighbours, a bar cut where it leaves the axis, and the value axis left out when every bar prints its value (#190). */
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { textWidth } from "../skills/explainer/src/geist.ts";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { textWidth } from "../packages/core/src/geist.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { lines, plotDraw, rects } from "./plot-draw.ts";
 import { packedMdx, scratch } from "./support.ts";
 

@@ -6,8 +6,8 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openBrowser } from "../skills/explainer/src/chrome.ts";
-import { lookFile, lookNames } from "../skills/explainer/src/looks.ts";
+import { openBrowser } from "../packages/core/src/chrome.ts";
+import { lookFile, lookNames } from "../packages/core/src/looks.ts";
 import { forcedStates } from "./forced-states.ts";
 import { type Finding, measure, WIDTHS } from "./story-geometry.ts";
 
@@ -38,7 +38,7 @@ if (unknown.length) {
 	process.exit(2);
 }
 
-const KIT = join(ROOT, "skills", "explainer", "kit");
+const KIT = join(ROOT, "packages", "core", "kit");
 const ROOT_BLOCK = /^:root \{\n([\s\S]*?)^\}\n?/gm;
 const FACE = /^@font-face \{[\s\S]*?^\}\n?/gm;
 const rootBlocks = (css: string) => [...css.matchAll(ROOT_BLOCK)].map((match) => match[1]).join("");
@@ -51,7 +51,7 @@ function looks(): [string, string][] {
 			name,
 			readFileSync(lookFile(name), "utf8").replaceAll(
 				'url("../fonts/',
-				'url("../../skills/explainer/kit/fonts/',
+				'url("../../packages/core/kit/fonts/',
 			),
 		]),
 		["custom", readFileSync(join(STORIES, "looks", "custom-look.css"), "utf8")],

@@ -2,8 +2,8 @@
    labels clear of the reference lines (#190, #212). */
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { textWidth } from "../skills/explainer/src/geist.ts";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { textWidth } from "../packages/core/src/geist.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { JULY } from "./fixtures/mdx-all/july.ts";
 import { lines, plotDraw } from "./plot-draw.ts";
 import { packedMdx, packMdx, scratch } from "./support.ts";

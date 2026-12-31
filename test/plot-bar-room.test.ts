@@ -1,7 +1,7 @@
 /* A bar plot's room for its series' names: kept for a whole move, the layout drawn the one sized and picked in, and a stack's
    names never taking the plot's width (#190). */
 import { expect, test } from "bun:test";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { bars, middle, names, overlap, SIZES } from "./bar-names-read.ts";
 import { draw, lines, plotDraw, width } from "./plot-draw.ts";
 

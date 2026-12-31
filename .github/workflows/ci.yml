@@ -37,6 +37,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.3
+      # Links the workspace packages the CLI imports.
+      - run: bun install --frozen-lockfile
+        env:
+          HUSKY: "0"
       - run: bun ../../skills/explainer/cli.ts pack page.mdx -o packed.html
       - run: bun ../../skills/explainer/cli.ts unpack packed.html -o ../unpacked
       - run: bun ../../skills/explainer/cli.ts pack page.mdx -o again.html

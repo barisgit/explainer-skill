@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { runKitPart } from "../skills/explainer/src/kit.ts";
+import { runKitPart } from "../packages/core/src/kit.ts";
 import { plotDraw, texts, width } from "./plot-draw.ts";
 
 /** plot.js's hover part as pack runs it (kit/parts/plot/hover.ts). */
