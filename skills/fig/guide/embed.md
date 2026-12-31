@@ -9,7 +9,8 @@ An embedded fig brings interactive figures, worked examples and checks into a ho
 ```ts
 import { mountFig } from "@fig/embed";
 
-const fig = mountFig(container, htmlOrUrl, {
+// Pass { html } (or a raw HTML string) with a unique id, or { url: "/lessons/queues.html" }.
+const fig = mountFig(container, { html: packedHtml }, {
   id: "lesson-queues", // isolates saved answers when mounting raw HTML (srcdoc)
   scheme: "dark",
   tokens: { "--accent": "#2563eb" },

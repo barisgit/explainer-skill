@@ -8886,7 +8886,7 @@ window.PlotTween = () => {
   const isToggle = (c) => isRadio(c) || c.type === "checkbox";
   const isMultiSelect = (c) => c instanceof HTMLSelectElement && c.multiple;
   const signature = (c) => clean(`${c.matches("textarea[data-note]") ? "text" : c.type}|${c.getAttribute("aria-label") || c.labels?.[0] && ownText(c.labels[0]) || c.closest(".field")?.firstElementChild?.textContent || c.name || "placeholder" in c && c.placeholder || ""}`);
-  const storeKey = `explainer:${location.href.split(/[?#]/)[0]}`;
+  const storeKey = `explainer:${document.documentElement.dataset.keepKey || location.href.split(/[?#]/)[0]}`;
   const touched = new WeakSet;
   const defaults = new Map;
   let pending = {};

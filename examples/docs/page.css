@@ -1,0 +1,27 @@
+.layers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: var(--space-4) var(--space-6);
+	max-inline-size: none;
+	margin-block: var(--space-6) 0;
+	padding: 0;
+	list-style: none;
+}
+.layers li {
+	margin: 0;
+	padding-inline-start: var(--space-8);
+	font-size: 0.9375rem;
+}
+/* The number stands in the margin, so wrapped lines align with the text. */
+.layers li > span {
+	margin-inline: calc(-1 * var(--space-8)) var(--space-2);
+}
+td code {
+	white-space: nowrap;
+}
+@media (max-width: 45rem) {
+	/* Room for the expand button above the last lifeline. */
+	#messages svg {
+		margin-block-start: var(--space-8);
+	}
+}

@@ -1,7 +1,12 @@
 {
-	"name": "explainer-skill",
+	"name": "fig",
 	"private": true,
 	"license": "MIT",
+	"homepage": "https://barisgit.github.io/fig/",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/barisgit/fig.git"
+	},
 	"type": "module",
 	"bin": {
 		"fig": "./apps/cli/src/cli.ts"

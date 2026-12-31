@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 /**
- * Release check for the install paths: clones the committed repo, installs the skill with `npx skills`
- * (global copy, and project scope with a symlink) and with Caplet (user and project scope) into a
- * disposable HOME, then runs `kit`, `pack` and `check` from each installed copy in an unrelated
- * directory, and typechecks a copy of the example page with `kit types` and `bun --check`. It needs network (npx fetches the skills CLI) and Chrome, so it is not part of `bun run ci`.
+ * Release check for the install paths: clones the committed repo, verifies the `fig` skill
+ * installs byte-for-byte with `npx skills` (global copy, project symlink) and Caplet (user and
+ * project scope) into a disposable HOME, and runs the `fig` CLI through `bunx --bun -p git+file://`
+ * in an unrelated directory (`kit`, `kit example`, `pack`, `check`, and `kit types` + `bun --check`).
+ * Needs network (npx fetches the skills CLI) and Chrome, so it is not part of `bun run ci`.
  *
  * Usage: bun build/verify-install.ts [sandbox-dir]   (the directory must not exist yet; it is kept)
  * Requires `caplet` on PATH or CAPLET=/path/to/caplet.
@@ -22,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const repo = resolve(import.meta.dir, "..");
-const sandbox = resolve(process.argv[2] ?? join(tmpdir(), `explainer-install-${Date.now()}`));
+const sandbox = resolve(process.argv[2] ?? join(tmpdir(), `fig-install-${Date.now()}`));
 const { CAPLET: caplet = "caplet" } = process.env;
 const source = join(sandbox, "source");
 const elsewhere = join(sandbox, "elsewhere");
@@ -65,7 +66,7 @@ function listFiles(dir: string): string[] {
 		.sort();
 }
 
-/** Every committed skill file arrived byte for byte; installers may add only their own ACF-MANAGED.md. */
+/** Every committed `skills/fig` file arrived byte for byte; installers may add only their own ACF-MANAGED.md. */
 function verifyFiles(installed: string, expected: string[]): void {
 	const got = listFiles(installed).filter((file) => file !== "ACF-MANAGED.md");
 	const missing = expected.filter((file) => !got.includes(file));
@@ -80,68 +81,35 @@ function verifyFiles(installed: string, expected: string[]): void {
 			!existsSync(join(installed, file)) ||
 			Buffer.compare(
 				readFileSync(join(installed, file)),
-				readFileSync(join(source, "skills/explainer", file)),
+				readFileSync(join(source, "skills/fig", file)),
 			) !== 0,
 	);
 	record(differing.length === 0, "contents identical", differing.join("\n"));
 }
 
-/** A copy of the installed example page typechecks with `kit types > tsconfig.json` then `bun --check`, with nothing installed. */
-function verifyTypes(cli: string, installed: string, home: string, outDir: string): void {
-	const page = join(outDir, "page");
-	cpSync(join(installed, "example"), page, { recursive: true });
-	const types = run(["bun", cli, "kit", "types"], page, home);
-	record(types.code === 0, "bun cli.ts kit types", types.out);
-	writeFileSync(join(page, "tsconfig.json"), types.code === 0 ? types.stdout : "");
-	const check = run(["bun", "--check"], page, home);
-	record(check.code === 0, "bun --check on the example page", check.out);
-}
-
-/** The CLI runs from the installed location with no npm install, and node explains what is missing. */
-function verifyCli(installed: string, home: string, outDir: string): void {
-	const cli = join(installed, "cli.ts");
+/** Runs `fig` via `bunx --bun -p git+file://` from an unrelated directory and checks `kit`, `pack`, `check` and `kit types`. */
+function verifyGitCli(home: string): void {
+	console.log("git-cli (bunx)");
+	const fig = ["bunx", "--bun", "-p", `git+file://${source}`, "fig"];
+	const outDir = join(sandbox, "cli-out");
+	const pageDir = join(outDir, "page");
 	const packed = join(outDir, "artifact.html");
-	const kit = run(["bun", cli, "kit"], elsewhere, home);
-	record(kit.code === 0 && kit.out.includes("theme.css"), "bun cli.ts kit", kit.out);
-	const pack = run(
-		["bun", cli, "pack", join(installed, "example", "page.mdx"), "-o", packed],
-		elsewhere,
-		home,
-	);
-	record(pack.code === 0 && existsSync(packed), "bun cli.ts pack example/page.mdx", pack.out);
-	const check = run(["bun", cli, "check", packed], elsewhere, home);
-	record(check.code === 0, "bun cli.ts check", check.out);
-	verifyTypes(cli, installed, home, outDir);
-	const node = run(["node", cli, "kit"], elsewhere, home);
-	record(node.code === 2 && node.out.includes("needs Bun"), "node cli.ts explains Bun", node.out);
-	verifyRecords(installed, home);
-}
+	mkdirSync(outDir, { recursive: true });
+	cpSync(join(source, "skills/explainer/example"), pageDir, { recursive: true });
 
-/** The records core runs from the installed copy on its vendored TanStack bundle, with no node_modules anywhere near it. */
-function verifyRecords(installed: string, home: string): void {
-	const core = JSON.stringify(join(installed, "kit/records/index.ts"));
-	const config = JSON.stringify({
-		id: "t",
-		idField: "id",
-		fields: {
-			id: { label: "Id", kind: "text" },
-			g: { label: "G", kind: "text" },
-			h: { label: "H", kind: "number", sum: true },
-		},
-		columns: ["id", "h"],
-		groupBy: ["g"],
-		data: [
-			{ id: "a", g: "x", h: 1 },
-			{ id: "b", g: "x", h: 2 },
-		],
-	});
-	const script = `const { createRecords } = await import(${core}); console.log("sum", createRecords(${config}).view().body.total[1].value);`;
-	const result = run(["bun", "-e", script], elsewhere, home);
-	record(
-		result.code === 0 && result.out.includes("sum 3"),
-		"records core groups and sums",
-		result.out,
-	);
+	const kit = run([...fig, "kit"], elsewhere, home);
+	record(kit.code === 0 && kit.out.includes("theme.css"), "fig kit", kit.out);
+	const ex = run([...fig, "kit", "example", "decision"], elsewhere, home);
+	record(ex.code === 0 && ex.out.includes("page.mdx"), "fig kit example decision", ex.out);
+	const pack = run([...fig, "pack", join(pageDir, "page.mdx"), "-o", packed], elsewhere, home);
+	record(pack.code === 0 && existsSync(packed), "fig pack example/page.mdx", pack.out);
+	const check = run([...fig, "check", packed], elsewhere, home);
+	record(check.code === 0, "fig check", check.out);
+	const types = run([...fig, "kit", "types"], pageDir, home);
+	record(types.code === 0, "fig kit types", types.out);
+	writeFileSync(join(pageDir, "tsconfig.json"), types.code === 0 ? types.stdout : "");
+	const ts = run(["bun", "--check"], pageDir, home);
+	record(ts.code === 0, "bun --check on the example page", ts.out);
 }
 
 type ClaudeScope = "user" | "local";
@@ -157,8 +125,7 @@ type Scenario = {
 
 /**
  * The skill directory inside the Claude Code plugin Caplet installed: the `installPath` that
- * `~/.claude/plugins/installed_plugins.json` records for `explainer@<marketplace>`, which is the copy Claude Code reads.
- * Its version directory carries a content hash, so it is looked up rather than written here. Undefined when none is registered.
+ * `~/.claude/plugins/installed_plugins.json` records for `fig@<marketplace>`, which is the copy Claude Code reads.
  */
 function claudePluginSkill(home: string, id: string, scope: ClaudeScope): string | undefined {
 	const registry = join(home, ".claude/plugins/installed_plugins.json");
@@ -169,11 +136,10 @@ function claudePluginSkill(home: string, id: string, scope: ClaudeScope): string
 		plugins: Record<string, { installPath: string; scope: string }[]>;
 	};
 	const entry = plugins[id]?.find((plugin) => plugin.scope === scope);
-	return entry && join(entry.installPath, "skills/explainer");
+	return entry && join(entry.installPath, "skills/fig");
 }
 
-/** Caplet 0.1 can publish its local marketplace without registering the plugin (#356).
- * Exercise the README's explicit install in that case, still checking Claude's actual copy. */
+/** Caplet 0.1 can publish its local marketplace without registering the plugin (#356). */
 function installedPlugin(scope: ClaudeScope, home: string, proj: string): string | undefined {
 	const market = join(scope === "user" ? home : proj, ".claude/.acf/marketplace");
 	const manifest = join(market, ".claude-plugin/marketplace.json");
@@ -181,7 +147,7 @@ function installedPlugin(scope: ClaudeScope, home: string, proj: string): string
 		return undefined;
 	}
 	const { name } = JSON.parse(readFileSync(manifest, "utf8")) as { name: string };
-	const id = `explainer@${name}`;
+	const id = `fig@${name}`;
 	const installed = claudePluginSkill(home, id, scope);
 	if (installed) {
 		return installed;
@@ -199,21 +165,47 @@ function installedPlugin(scope: ClaudeScope, home: string, proj: string): string
 const scenarios: Scenario[] = [
 	{
 		name: "skills-global-copy",
-		installed: ["home/.claude/skills/explainer"],
+		installed: ["home/.claude/skills/fig"],
 		steps: [
-			["npx", "-y", "skills", "add", source, "--global", "--agent", "claude-code", "--copy", "-y"],
+			[
+				"npx",
+				"-y",
+				"skills",
+				"add",
+				source,
+				"--skill",
+				"fig",
+				"--global",
+				"--agent",
+				"claude-code",
+				"--copy",
+				"-y",
+			],
 		],
 	},
 	{
 		name: "skills-project-symlink",
-		installed: ["proj/.agents/skills/explainer", "proj/.claude/skills/explainer"],
+		installed: ["proj/.agents/skills/fig", "proj/.claude/skills/fig"],
 		steps: [
-			["npx", "-y", "skills", "add", source, "--agent", "claude-code", "--agent", "codex", "-y"],
+			[
+				"npx",
+				"-y",
+				"skills",
+				"add",
+				source,
+				"--skill",
+				"fig",
+				"--agent",
+				"claude-code",
+				"--agent",
+				"codex",
+				"-y",
+			],
 		],
 	},
 	{
 		name: "caplet-user",
-		installed: ["home/.agents/skills/explainer"],
+		installed: ["home/.agents/skills/fig"],
 		claudePlugin: "user",
 		steps: [[caplet, "add", source, "--scope", "user", "-y"]],
 	},
@@ -221,7 +213,7 @@ const scenarios: Scenario[] = [
 		// `init` first: without a project .agents directory caplet walks up from the project and can
 		// pick up the real ~/.agents when the sandbox lies below the real home.
 		name: "caplet-project",
-		installed: ["proj/.agents/skills/explainer"],
+		installed: ["proj/.agents/skills/fig"],
 		// Caplet maps project to Claude local so absolute paths stay out of shared settings.
 		claudePlugin: "local",
 		steps: [
@@ -263,7 +255,6 @@ function runScenario(scenario: Scenario, expected: string[]): void {
 			continue;
 		}
 		verifyFiles(installed, expected);
-		verifyCli(installed, home, join(root, "out", dir.replaceAll("/", "_")));
 	}
 }
 
@@ -277,18 +268,19 @@ if (clone.status !== 0) {
 	console.error(clone.stderr);
 	process.exit(2);
 }
-const tracked = spawnSync("git", ["ls-files", "skills/explainer"], {
+const tracked = spawnSync("git", ["ls-files", "skills/fig"], {
 	cwd: source,
 	encoding: "utf8",
 });
 const files = tracked.stdout
 	.split("\n")
 	.filter(Boolean)
-	.map((file) => file.replace("skills/explainer/", ""))
+	.map((file) => file.replace("skills/fig/", ""))
 	.sort();
 for (const scenario of scenarios) {
 	runScenario(scenario, files);
 }
+verifyGitCli(join(sandbox, "cli-home"));
 console.log(`\nsandbox kept at ${sandbox}`);
 if (problems.length > 0) {
 	console.error(`\n${problems.length} failed:\n${problems.join("\n---\n")}`);
