@@ -12,16 +12,29 @@ export interface Screen {
 	vp: { width: number; height: number };
 }
 
-/** A live checked file page: error collection, fresh Keep-cleared loads, emulation and layout analysis without screenshots. */
+/** The script-free document a server of a page from memory (check-html.ts) answers with here, on the page's own origin. */
+export const BLANK_PATH = "/blank";
+/** Chrome asks a server for this on its own, as a request of type Other; one the page makes (an image, a fetch) has another type. */
+export const FAVICON_PATH = "/favicon.ico";
+/** For a file: the shipped plaintext license is a script-free document of Chrome's shared file:// origin. */
+const BLANK_FILE = new URL("../kit/licenses/preact.txt", import.meta.url).href;
+
+/** `url` without its query and hash. */
+const documentOf = (url: string) => url.split(/[?#]/)[0] ?? url;
+
+/** A live checked page, a file or one served from memory: error collection, fresh Keep-cleared loads, emulation and layout analysis without screenshots. */
 export class CheckedPage {
 	readonly cdp: Cdp;
 	readonly url: string;
+	private readonly blank: string;
+	private clearing = false;
 	problems: string[] = [];
 	warnings: string[] = [];
 
 	constructor(cdp: Cdp, url: string) {
 		this.cdp = cdp;
 		this.url = url;
+		this.blank = url.startsWith("http:") ? new URL(BLANK_PATH, url).href : BLANK_FILE;
 		cdp.on("Runtime.exceptionThrown", ({ exceptionDetails: d }) => {
 			const message = `page error: ${d.exception?.description ?? d.text}`;
 			this.problems.push(`${message.split("\n")[0] ?? message} (at ${errorLocation(d)})`);
@@ -35,8 +48,8 @@ export class CheckedPage {
 				this.problems.push(`${entry.source}: ${entry.text} ${entry.url ?? ""}`);
 			}
 		});
-		cdp.on("Network.requestWillBeSent", ({ request }) => {
-			if (/^(https?|wss?|ftp):/.test(request.url)) {
+		cdp.on("Network.requestWillBeSent", ({ request, type }) => {
+			if (/^(https?|wss?|ftp):/.test(request.url) && !this.isOwn(request.url, type)) {
 				this.problems.push(`network request: ${request.url}`);
 			}
 		});
@@ -70,13 +83,24 @@ export class CheckedPage {
 		});
 	}
 
-	/** Clears storage from a loaded, script-free file document after author unload, never on explicit reloads. */
+	/**
+	 * Whether a request opens the served page itself, or its blank document while `open` does, or is Chrome's own; any other to its
+	 * server is a problem.
+	 */
+	private isOwn(url: string, type: string | undefined): boolean {
+		return type === "Document"
+			? documentOf(url) === (this.clearing ? this.blank : this.url)
+			: type === "Other" && url === new URL(FAVICON_PATH, this.url).href;
+	}
+
+	/** Clears storage from a loaded, script-free document of the page's origin after author unload, never on explicit reloads. */
 	async open(hash = ""): Promise<void> {
 		this.problems = [];
 		this.warnings = [];
-		// The shipped plaintext license supplies a script-free document for Chrome's shared file:// origin.
 		// First accessing Storage in a new-document preload can race Chrome's commit-time storage binding.
-		await this.cdp.load(new URL("../kit/licenses/preact.txt", import.meta.url).href);
+		this.clearing = true;
+		await this.cdp.load(this.blank);
+		this.clearing = false;
 		// Unavailable storage needs no clearing; still clear the other area for memory-only pages.
 		await this.cdp.evaluate(`for (const name of ["localStorage", "sessionStorage"]) {
 			try { window[name]?.clear(); }
@@ -130,7 +154,11 @@ export class CheckedPage {
 	async inspectLinks(): Promise<string[]> {
 		const links = await this.cdp.evaluate<LinkReport>(LINKS_JS);
 		this.problems.push(...links.problems);
-		return [...links.warnings, ...missingLinkFiles(links.files)];
+		// Chrome asks a server for a page's icon at a time of its own, or not at all once it has one, so the page tells.
+		if (this.url.startsWith("http:")) {
+			this.problems.push(...links.icons.map((url) => `network request: ${url}`));
+		}
+		return [...links.warnings, ...missingLinkFiles(links.files, this.url)];
 	}
 
 	private onConsole(type: string, text: string) {

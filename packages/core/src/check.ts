@@ -478,13 +478,24 @@ function inOutDir(shots: Shot[], outDir: string): Shot[] {
  * A ChromeError ends the run with no result and no PNG written: Chrome failed to start or stalled, or the run passed
  * `opts.timeoutSeconds`. The PNGs of a run that succeeds replace those of the same name in `outDir`.
  */
-export async function check(
+export function check(
 	file: string,
 	outDir: string | undefined,
 	opts: CheckOptions,
 ): Promise<CheckResult> {
+	const name = basename(file).replace(/\.html?$/, "");
+	return checkTarget(`file://${resolve(file)}`, name, outDir, opts);
+}
+
+/** `check` for the page at `url`, a file's or one served from memory (check-html.ts), whose PNGs are named after `name`. */
+export async function checkTarget(
+	url: string,
+	name: string,
+	outDir: string | undefined,
+	opts: CheckOptions,
+): Promise<CheckResult> {
 	const themes = opts.quick ? THEMES.slice(0, 1) : THEMES;
-	const stem = `${basename(file).replace(/\.html?$/, "")}${opts.tag ? `-${opts.tag}` : ""}`;
+	const stem = `${name}${opts.tag ? `-${opts.tag}` : ""}`;
 	// The limit runs from before Chrome starts, so a Chrome that hangs while starting is stopped at it too.
 	let current: Run | undefined;
 	const limit = new AbortController();
@@ -499,7 +510,7 @@ export async function check(
 		const runCheck = (staging?: string) =>
 			withPage(async (cdp) => {
 				const run: Run = {
-					page: new CheckedPage(cdp, `file://${resolve(file)}`),
+					page: new CheckedPage(cdp, url),
 					outDir: staging,
 					stem,
 					opts,

@@ -262,7 +262,8 @@ Each callback carries the message of its name: `onAnswer` hears `fig:answer`.
 
 | Import | Runs in | Use it to |
 |---|---|---|
-| `@fig/core` | Bun; Chrome for `check` | Pack, check and serve pages |
+| `@fig/core` | Bun; Chrome for `check` | Pack, check and serve pages (from disk or in memory) |
+| <code>@fig/core<wbr />/live</code> | Browser Preact app | Render live kit components in `<FigScope>` with no `pack()` or iframe |
 | <code>@fig/core<wbr />/render</code> | Bun, Node, edge, browser | Draw diagrams, circuits, formulas and code as strings |
 | <code>@fig/core<wbr />/kit</code> | Fig pages, as `"kit"` | Use the components a page is built from |
 | `@fig/embed` | Browser; the reply handler on any runtime | Mount figs and take replies |
@@ -297,6 +298,49 @@ console.log(warnings, problems, hub.origin);
 ```
 
 `startHubServer` gives you a server you can close. `serveHub` takes the same arguments and runs until it is stopped.
+
+### Pack and check in memory
+
+When a server or agent holds MDX text in memory, `packSource()` and `checkHtml()` run with no caller-managed files (using an internal self-cleaning scratch directory for packing and an in-memory HTTP server for checking):
+
+```ts filename="in-memory.ts"
+import { checkHtml, packSource } from "@fig/core";
+
+const { html, warnings } = await packSource(mdxText, {
+  embed: true,
+  chrome: "bare",
+  files: { "./model.ts": modelCode },
+});
+
+const { ok, problems } = await checkHtml(html, { quick: true });
+console.log({ ok, problems, warnings });
+```
+
+### Live Preact components (no pack, no iframe)
+
+To render individual kit widgets straight inside a host Preact app, wrap them in `<FigScope>` and import `@fig/core/live.css` (scoped with `@scope (.fig-scope)` so host styles stay untouched):
+
+```tsx filename="widget.tsx"
+import { FigScope, Plot, Question, provideECharts } from "@fig/core/live";
+import "@fig/core/live.css";
+
+// Optional: call provideECharts(echarts) once if you also render <Chart>.
+export function LessonWidget({ option, onAnswer }) {
+  return (
+    <FigScope scheme="dark" tokens={{ "--accent": "#2563eb" }} onAnswer={onAnswer}>
+      <Plot label="Wait time" option={option} />
+      <Question
+        name="unit"
+        legend="Which one is energy?"
+        answer="kWh"
+        options={["kW", "kWh"]}
+      >
+        Kilowatt-hours measure energy; kilowatts measure power.
+      </Question>
+    </FigScope>
+  );
+}
+```
 
 ### Render without a DOM
 

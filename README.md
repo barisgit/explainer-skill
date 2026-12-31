@@ -168,14 +168,19 @@ flowchart TD
 `@fig/core` packs a page from Bun, and `@fig/embed` shows it in the browser: an iframe as tall as its content, in the host's colours, with the reader's answers as events.
 
 ```ts
-// Build script or server (Bun)
-import { pack } from "@fig/core";
+// Server or agent loop (Bun — no caller-managed files required; uses an internal self-cleaning temp dir)
+import { checkHtml, packSource } from "@fig/core";
 
-const { html } = await pack("lesson.mdx", { embed: true, chrome: "bare" });
+const { html } = await packSource(mdxString, {
+  embed: true,
+  chrome: "bare",
+  files: { "./model.ts": modelCode },
+});
+const { ok, problems } = await checkHtml(html, { quick: true });
 ```
 
 ```ts
-// Browser
+// Browser (isolated iframe)
 import { mountFig } from "@fig/embed";
 
 const fig = mountFig(container, { html }, { // or { url: "/lesson.html" }
@@ -188,6 +193,20 @@ const fig = mountFig(container, { html }, { // or { url: "/lesson.html" }
 
 fig.setScheme("light");
 fig.destroy();
+```
+
+Or mount individual kit components directly inside a Preact app with no `pack()` and no iframe, CSS scoped to `.fig-scope`:
+
+```tsx
+import { FigScope, Plot, Question, Stepper } from "@fig/core/live";
+import "@fig/core/live.css";
+
+<FigScope scheme="dark" tokens={{ "--accent": "#2563eb" }} onAnswer={saveAnswer}>
+  <Plot label="Wait time" option={option} />
+  <Question name="unit" legend="Which one is energy?" answer="kWh" options={["kW", "kWh"]}>
+    Kilowatt-hours measure energy; kilowatts measure power.
+  </Question>
+</FigScope>;
 ```
 
 A page given as `html` runs with your app's origin. Pass `sandbox: "allow-scripts"` for a page you did not make; it then keeps no answers.

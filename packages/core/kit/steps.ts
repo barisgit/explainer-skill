@@ -28,7 +28,8 @@
    captions and parts, so the step count follows the new content; each stepper counts for itself, so steppers on one page may
    have different lengths. Position: it stays on the current step (clamped to the new count), or on the new last step if it was on the last;
    Steps.refresh(el, 1) restarts. A stepper left with fewer than 2 steps hides its controls and shows everything; they return when it grows.
-   A [data-stepper] the page adds after load starts with Steps.refresh(el).
+   A [data-stepper] the page adds after load starts with Steps.refresh(el); Steps.dispose(el) takes one down before the page drops it:
+   no controls, everything shown, no listeners. A stepper inside another steps on its own: neither moves the other's parts.
    stepchange fires when the step or the count changes, never for a refresh that changes neither: the page redraws its own state after
    replacing content, whether or not the event fires. The opening step is announced once the page has loaded (after its scripts and
    DOMContentLoaded handlers), so a listener added while loading hears it, also with data-start; one added after load misses it.
@@ -109,18 +110,28 @@
 		wired = false;
 		readonly root: HTMLElement;
 		readonly bar: HTMLElement;
+		/** Ends the listeners on the stepper and its player. */
+		readonly listening = new AbortController();
 		readonly back: HTMLButtonElement;
 		readonly play: HTMLButtonElement;
 		readonly next: HTMLButtonElement;
 		readonly range: HTMLInputElement;
 		readonly readout: HTMLOutputElement;
 		readonly watcher: MutationObserver;
+		/** The page wrote the player itself (kit Stepper does). */
+		readonly rendered: boolean;
 		/** The page named the stepper itself; the kit's name is only a fallback. */
 		readonly named: boolean;
+		/** Original accessibility/focus attributes before wiring, restored on disposal. */
+		readonly savedAttrs: [string, string | null][];
 
 		constructor(root: HTMLElement) {
 			this.root = root;
 			this.named = root.hasAttribute("aria-label");
+			this.savedAttrs = ["tabindex", "role", "aria-label"].map((name) => [
+				name,
+				root.getAttribute(name),
+			]);
 			if (root.dataset.labels !== undefined) {
 				// v0.7.0 read per-stepper labels; a page written for it would otherwise turn English without a word.
 				console.warn(
@@ -128,6 +139,7 @@
 				);
 			}
 			this.bar = playerOf(root);
+			this.rendered = this.bar.parentElement === root;
 			this.back = need(this.bar, CONTROLS.back);
 			this.play = need(this.bar, CONTROLS.play);
 			this.next = need(this.bar, CONTROLS.next);
@@ -137,6 +149,14 @@
 			this.bindKeys();
 			// Replacing the captions' children re-reads without the page's help. Re-pointed at every refresh, since the list itself may be new.
 			this.watcher = new MutationObserver(() => this.refresh());
+		}
+
+		/** Whether `el` is in this stepper itself, not in one inside it or in a live page's FigScope inside it. */
+		owns(el: Element) {
+			return (
+				el.parentElement?.closest("[data-stepper]") === this.root &&
+				el.closest(".fig-scope") === this.root.closest(".fig-scope")
+			);
 		}
 
 		show(target: number, animate = false) {
@@ -242,60 +262,87 @@
 		}
 
 		bindControls() {
-			this.bar.addEventListener("click", (e) => {
-				const go = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-go]") : null;
-				if (go) {
+			const { signal } = this.listening;
+			this.bar.addEventListener(
+				"click",
+				(e) => {
+					const go =
+						e.target instanceof Element ? e.target.closest<HTMLElement>("[data-go]") : null;
+					if (go) {
+						this.stop();
+						this.show(this.step + Number(go.dataset.go), e.isTrusted);
+					}
+				},
+				{ signal },
+			);
+			this.range.addEventListener(
+				"input",
+				(e) => {
 					this.stop();
-					this.show(this.step + Number(go.dataset.go), e.isTrusted);
-				}
-			});
-			this.range.addEventListener("input", (e) => {
-				this.stop();
-				this.show(Number(this.range.value), e.isTrusted);
-			});
-			this.play.addEventListener("click", (e) => {
-				if (this.timer) {
-					return this.stop();
-				}
-				if (this.step === this.total) {
-					this.show(1, e.isTrusted);
-				}
-				this.playLabel("pause");
-				this.play.setAttribute("aria-pressed", "true");
-				this.timer = setInterval(
-					() => (this.step < this.total ? this.show(this.step + 1, e.isTrusted) : this.stop()),
-					PLAY_MS,
-				);
-			});
+					this.show(Number(this.range.value), e.isTrusted);
+				},
+				{ signal },
+			);
+			this.play.addEventListener(
+				"click",
+				(e) => {
+					if (this.timer) {
+						return this.stop();
+					}
+					if (this.step === this.total) {
+						this.show(1, e.isTrusted);
+					}
+					this.playLabel("pause");
+					this.play.setAttribute("aria-pressed", "true");
+					this.timer = setInterval(
+						() => (this.step < this.total ? this.show(this.step + 1, e.isTrusted) : this.stop()),
+						PLAY_MS,
+					);
+				},
+				{ signal },
+			);
+		}
+
+		/** Whether a key pressed in `el` is not this stepper's: a field's own, or for a stepper inside this one. */
+		leavesKeys(el: Element) {
+			return (
+				el.matches("input, textarea, select") ||
+				el.closest("[data-stepper]") !== this.root ||
+				el.closest(".fig-scope") !== this.root.closest(".fig-scope")
+			);
 		}
 
 		bindKeys() {
-			this.root.addEventListener("keydown", (e) => {
-				if (
-					!this.wired ||
-					(e.target instanceof Element && e.target.matches("input, textarea, select")) ||
-					e.altKey ||
-					e.ctrlKey ||
-					e.metaKey
-				) {
-					return;
-				}
-				const { step, total } = this;
-				const forward = getComputedStyle(this.bar).direction === "rtl" ? -1 : 1;
-				const keys: Record<string, number> = {
-					ArrowLeft: step - forward,
-					ArrowRight: step + forward,
-					Home: 1,
-					End: total,
-				};
-				const target = keys[e.key];
-				if (target === undefined) {
-					return;
-				}
-				e.preventDefault();
-				this.stop();
-				this.show(target, e.isTrusted);
-			});
+			this.root.addEventListener(
+				"keydown",
+				(e) => {
+					if (
+						!this.wired ||
+						(e.target instanceof Element && this.leavesKeys(e.target)) ||
+						e.altKey ||
+						e.ctrlKey ||
+						e.metaKey
+					) {
+						return;
+					}
+					const { step, total } = this;
+					const forward = getComputedStyle(this.bar).direction === "rtl" ? -1 : 1;
+					const keys: Record<string, number> = {
+						ArrowLeft: step - forward,
+						ArrowRight: step + forward,
+						Home: 1,
+						End: total,
+					};
+					const target = keys[e.key];
+					if (target === undefined) {
+						return;
+					}
+					e.preventDefault();
+					this.stop();
+					this.show(target, e.isTrusted);
+				},
+				{ signal: this.listening.signal },
+			);
 		}
 
 		/**
@@ -320,11 +367,13 @@
 
 		/** Re-reads captions and parts; returns the captions list element, if any. */
 		readContent() {
-			this.parts = [...this.root.querySelectorAll<Part>("[data-step]")].map((el) => ({
+			const own = <T extends Element>(selector: string) =>
+				[...this.root.querySelectorAll<T>(selector)].filter((el) => this.owns(el));
+			this.parts = own<Part>("[data-step]").map((el) => ({
 				el,
 				steps: (el.dataset.step ?? "").trim().split(/\s+/).map(Number),
 			}));
-			const captionList = this.root.querySelector("[data-captions]");
+			const captionList = own("[data-captions]")[0] ?? null;
 			this.captions = [...(captionList?.children ?? [])];
 			this.refSteps = new Map();
 			for (const [i, caption] of this.captions.entries()) {
@@ -371,6 +420,40 @@
 			root.dataset.live = "";
 		}
 
+		/** No controls, and without data-live everything shows (the no-JS picture). */
+		rest() {
+			this.stop();
+			this.bar.hidden = true;
+			delete this.root.dataset.live;
+			// Inside a live stepper the theme still ghosts a part that is not on, and only this one marks its own.
+			for (const { el } of this.parts) {
+				// toggle leaves a class that is right unwritten, so a live page watching classes settles.
+				el.classList.toggle("is-on", true);
+				el.classList.toggle("is-now", false);
+			}
+			this.stepMotion(0);
+			this.step = this.total = 0; // so growing again reopens on the last step
+			this.announced = "";
+			this.declareStates();
+		}
+
+		/** Takes back what wiring added, so registering the stepper again starts over; a player the page wrote stays, hidden. */
+		dispose() {
+			this.listening.abort();
+			this.watcher.disconnect();
+			this.rest();
+			if (!this.rendered) {
+				this.bar.remove();
+			}
+			for (const [name, value] of this.savedAttrs) {
+				if (value === null) {
+					this.root.removeAttribute(name);
+				} else {
+					this.root.setAttribute(name, value);
+				}
+			}
+		}
+
 		/** Re-reads the content and re-applies the step: `wanted`, else the current one (or the new last step if it was on the last). */
 		refresh(wanted?: number) {
 			const wasLast = this.step === this.total;
@@ -379,13 +462,7 @@
 			this.wired = this.total >= 2;
 			this.bar.hidden = !this.wired;
 			if (!this.wired) {
-				// Too short to step through: no controls, and without data-live everything shows (the no-JS picture).
-				this.stop();
-				delete this.root.dataset.live;
-				this.stepMotion(0);
-				this.step = this.total = 0; // so growing again reopens on the last step
-				this.announced = "";
-				this.declareStates();
+				this.rest(); // too short to step through
 				return;
 			}
 			this.mount(captionList);
@@ -397,16 +474,18 @@
 		}
 	}
 
-	const all: Stepper[] = [];
+	const all = new Set<Stepper>();
 	/** Wires a stepper root; refresh() then reads its content and shows the opening step. */
 	function register(root: HTMLElement) {
 		const stepper = new Stepper(root);
 		steppers.set(root, stepper);
-		all.push(stepper);
+		all.add(stepper);
 		return stepper;
 	}
-	for (const root of document.querySelectorAll<HTMLElement>("[data-stepper]")) {
-		register(root).refresh();
+	if (!(window as Window & { __figScopedSteps?: boolean }).__figScopedSteps) {
+		for (const root of document.querySelectorAll<HTMLElement>("[data-stepper]")) {
+			register(root).refresh();
+		}
 	}
 
 	/** The first announcement waits for DOMContentLoaded handlers too (the timeout runs after them), so any listener added during load hears it. */
@@ -438,6 +517,14 @@
 		reveal(el) {
 			for (const stepper of all) {
 				stepper.reveal(el);
+			}
+		},
+		dispose(el) {
+			const stepper = steppers.get(el);
+			if (stepper) {
+				stepper.dispose();
+				steppers.delete(el);
+				all.delete(stepper);
 			}
 		},
 	};
