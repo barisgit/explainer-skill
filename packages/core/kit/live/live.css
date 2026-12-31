@@ -32,13 +32,13 @@
 	inherits: false;
 	initial-value: 0%;
 }
-@keyframes kit-in {
+@keyframes fig-kit-in {
 	from {
 		opacity: 0;
 		translate: var(--_in, 0 -0.375rem);
 	}
 }
-@keyframes step-caption {
+@keyframes fig-step-caption {
 	from {
 		opacity: 0.3;
 		transform: translateX(var(--_step-from, 0.5rem));
@@ -2461,7 +2461,7 @@ textarea[data-grow] {
 }
 [data-verdict-motion] > p,
 [data-verdict-motion="in"] > .explain {
-	animation: kit-in var(--dur) var(--ease) backwards;
+	animation: fig-kit-in var(--dur) var(--ease) backwards;
 }
 .numeric:not([data-numeric-result="right"], [data-numeric-result="wrong"]) > .explain,
 .numeric[data-numeric-result=""] > p:has(> [data-verdict]),
@@ -3106,7 +3106,7 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 	--_in: -1rem;
 }
 [data-view-motion] :is(.view.active, [data-overview]) {
-	animation: kit-in var(--dur) var(--ease);
+	animation: fig-kit-in var(--dur) var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
 	*,
@@ -3632,7 +3632,7 @@ pre :is([data-live] [data-step]:not(.is-on), [data-kit-state][data-state~="not-y
 		transition-timing-function: var(--ease);
 	}
 	[data-step-motion] [data-captions] > li.is-now {
-		animation: step-caption 160ms var(--ease);
+		animation: fig-step-caption 160ms var(--ease);
 	}
 	[data-step-motion="back"] {
 		--_step-from: -0.5rem;

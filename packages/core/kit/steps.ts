@@ -122,10 +122,16 @@
 		readonly rendered: boolean;
 		/** The page named the stepper itself; the kit's name is only a fallback. */
 		readonly named: boolean;
+		/** Original accessibility/focus attributes before wiring, restored on disposal. */
+		readonly savedAttrs: [string, string | null][];
 
 		constructor(root: HTMLElement) {
 			this.root = root;
 			this.named = root.hasAttribute("aria-label");
+			this.savedAttrs = ["tabindex", "role", "aria-label"].map((name) => [
+				name,
+				root.getAttribute(name),
+			]);
 			if (root.dataset.labels !== undefined) {
 				// v0.7.0 read per-stepper labels; a page written for it would otherwise turn English without a word.
 				console.warn(
@@ -439,8 +445,12 @@
 			if (!this.rendered) {
 				this.bar.remove();
 			}
-			for (const name of this.named ? ["tabindex", "role"] : ["tabindex", "role", "aria-label"]) {
-				this.root.removeAttribute(name);
+			for (const [name, value] of this.savedAttrs) {
+				if (value === null) {
+					this.root.removeAttribute(name);
+				} else {
+					this.root.setAttribute(name, value);
+				}
 			}
 		}
 
@@ -472,8 +482,10 @@
 		all.add(stepper);
 		return stepper;
 	}
-	for (const root of document.querySelectorAll<HTMLElement>("[data-stepper]")) {
-		register(root).refresh();
+	if (!(window as Window & { __figScopedSteps?: boolean }).__figScopedSteps) {
+		for (const root of document.querySelectorAll<HTMLElement>("[data-stepper]")) {
+			register(root).refresh();
+		}
 	}
 
 	/** The first announcement waits for DOMContentLoaded handlers too (the timeout runs after them), so any listener added during load hears it. */

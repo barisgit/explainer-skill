@@ -66,6 +66,17 @@ function ownProperties(css: string): string {
 }
 
 /**
+ * `css` with its `@keyframes` under names of Fig's own: keyframes have no scope, so global `kit-in` or `step-caption` would
+ * override an earlier host animation of the same name.
+ */
+function ownKeyframes(css: string): string {
+	const names = [...css.matchAll(/^@keyframes\s+([\w-]+)/gm)].map(([, name]) => name);
+	return names.length
+		? css.replace(new RegExp(`(?<![\\w-])(${names.join("|")})(?![\\w-])`, "g"), "fig-$1")
+		: css;
+}
+
+/**
  * The stylesheet. Fonts, registered properties and keyframes have no scope, so they stand before it. The scope ends at a FigScope
  * inside it, which is one of its own with its own scheme.
  */
@@ -84,15 +95,17 @@ export function liveCss(): string {
 		.map((rule) => rule.replace(/^\s*\n/gm, "").replaceAll('url("fonts/', 'url("../fonts/'));
 	const isGlobal = (rule: string) => /^@(font-face|property|keyframes)\b/.test(rule);
 	const inside = all.filter((rule) => !(isGlobal(rule) || rule.startsWith(".page {"))).map(scoped);
-	return ownProperties(
-		`${[
-			HEADER,
-			...all.filter(isGlobal),
-			"@scope (.fig-scope) to (:scope .fig-scope) {",
-			...inside,
-			HOST_RULES,
-			"}",
-		].join("\n")}\n`,
+	return ownKeyframes(
+		ownProperties(
+			`${[
+				HEADER,
+				...all.filter(isGlobal),
+				"@scope (.fig-scope) to (:scope .fig-scope) {",
+				...inside,
+				HOST_RULES,
+				"}",
+			].join("\n")}\n`,
+		),
 	);
 }
 

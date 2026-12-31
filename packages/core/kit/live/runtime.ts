@@ -27,6 +27,7 @@ import { lateCharts } from "./charts.ts";
 import { owned } from "./scope.ts";
 
 const { Plot: plot, Steps: steps } = window;
+delete (window as Window & { __figScopedSteps?: boolean }).__figScopedSteps;
 
 /** The kit's Plot over a host's `other` of the same name, whose members stay reachable: neither has one the other uses. */
 const plotOver = (other: object | undefined): typeof plot =>
@@ -62,12 +63,21 @@ ensureFigRuntime();
 const holdsPart = (node: Node) =>
 	node instanceof Element && (node.matches("[data-step]") || node.querySelector("[data-step]"));
 
+/** The scope root that currently owns each live stepper, so moving a stepper between scopes never lets the old scope dispose it. */
+const stepperOwners = new WeakMap<Element, HTMLElement>();
+
 /**
  * Wires every stepper in `root` (`[data-stepper]`), those added later too, and reads one again when a part of it comes, goes or
  * renders its class anew, which drops the step's. Returns what stops the watching and takes the steppers down.
  */
 export function wireSteppers(root: HTMLElement): () => void {
 	const known = new Set<Element>();
+	const release = (el: Element) => {
+		if (stepperOwners.get(el) === root) {
+			stepperOwners.delete(el);
+			steps.dispose(el);
+		}
+	};
 	const wire = (records: MutationRecord[]) => {
 		const changed = new Set(
 			records
@@ -82,13 +92,14 @@ export function wireSteppers(root: HTMLElement): () => void {
 		for (const el of here) {
 			if (!known.has(el) || changed.has(el)) {
 				known.add(el);
+				stepperOwners.set(el, root);
 				steps.refresh(el);
 			}
 		}
 		for (const el of known) {
 			if (!here.includes(el)) {
 				known.delete(el);
-				steps.dispose(el);
+				release(el);
 			}
 		}
 	};
@@ -99,7 +110,7 @@ export function wireSteppers(root: HTMLElement): () => void {
 	return () => {
 		watcher.disconnect();
 		for (const el of known) {
-			steps.dispose(el);
+			release(el);
 		}
 	};
 }
