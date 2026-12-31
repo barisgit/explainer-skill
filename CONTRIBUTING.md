@@ -59,6 +59,7 @@ Code here runs in Bun, in the reader's browser, or in both. `bun run typecheck` 
 | `bun run ci` | Typecheck, lint, tests and stories. GitHub Actions runs the same command |
 | `bun run vendor` | Regenerates the vendored bundles, fonts, declarations and licence texts from the pinned dev dependencies |
 | `bun run media [name ...]` | Regenerates `examples/media/`. `readme`, `hero` or an example's name does only that part; keep the machine awake while it records |
+| `bun run release <vX.Y.Z>` | Renames `## Unreleased` in `CHANGELOG.md` and sets `VERSION` in `packages/core/src/paths.ts`; pushing tag `vX.Y.Z` triggers `.github/workflows/release.yml` to publish release notes |
 | `bun run verify:install` | Before a release: installs the committed skill with both installers into a temporary HOME. Needs network, Chrome and `caplet` |
 
 While you work, run lint, the typecheck and the test files you touched; the pull request's CI runs the rest. Run one Chrome-driving command at a time, since two slow each other down.

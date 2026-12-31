@@ -1,0 +1,23 @@
+changelog:
+  exclude:
+    authors:
+      - dependabot
+      - renovate
+  categories:
+    - title: Features
+      labels:
+        - type:feature
+    - title: Fixes
+      labels:
+        - type:bug
+        - accessibility
+    - title: Docs & Guides
+      labels:
+        - area:guide
+    - title: Maintenance & CI
+      labels:
+        - type:debt
+        - area:ci
+    - title: Other Changes
+      labels:
+        - "*"
