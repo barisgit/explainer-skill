@@ -21,6 +21,7 @@ export async function inlinePage(
 	body: string,
 	styles: string[],
 	warnings: string[],
+	unreported: boolean,
 	client: Client,
 ) {
 	if (front.navigation === "tabs" || body.includes("<explainer-view>")) {
@@ -34,11 +35,22 @@ export async function inlinePage(
 			"inline lessons use the host's scroll: use a plain Stepper instead of scrolly",
 		);
 	}
-	if (front.navigation === "sidebar") {
-		warnings.push("inline lesson: the host replaces the sidebar and search");
-	}
-	let unreported = false;
+	const ids = new Set<string>();
+	const links = new Set<string>();
 	const bare = await new HTMLRewriter()
+		.on("[id]", {
+			element(el) {
+				ids.add(el.getAttribute("id") ?? "");
+			},
+		})
+		.on('a[href^="#"]', {
+			element(el) {
+				const href = el.getAttribute("href");
+				if (href && href.length > 1) {
+					links.add(href);
+				}
+			},
+		})
 		.on("[data-overview] > .masthead", { element: (el) => void el.remove() })
 		.on("[data-note], [data-reply]:not(fieldset)", {
 			element() {
@@ -54,6 +66,19 @@ export async function inlinePage(
 		})
 		.transform(new Response(body))
 		.text();
+	if (front.navigation === "sidebar") {
+		const missing = [...links].filter((href) => {
+			try {
+				return !ids.has(decodeURIComponent(href.slice(1)));
+			} catch {
+				return true;
+			}
+		});
+		warnings.push(
+			"inline lesson: the host replaces the sidebar and search" +
+				(missing.length ? `; add explicit IDs for ${missing.join(", ")}` : ""),
+		);
+	}
 	if (unreported) {
 		warnings.push(
 			"inline lesson: only Question answers reach the host; omit notes and extra data-reply fields",

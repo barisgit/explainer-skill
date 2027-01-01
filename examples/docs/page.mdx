@@ -339,7 +339,9 @@ lesson.setScheme("light");
 lesson.destroy(); // before mounting the next lesson
 ```
 
-`packSource(mdx, { inline: true, files })` works too. The module (`InlineLesson`) includes the `html` and `css` fragments and needs no host Preact. Styles use `@scope`; IDs and radio names still share the document. Use an iframe for Views, tabs, search, notes and replies. Only trust code you would run in your own app.
+`packSource(mdx, { inline: true, files })` works too. The module (`InlineLesson`) includes the `html` and `css` fragments and needs no host Preact. Use explicit IDs for lesson links: the host replaces the sidebar. Questions revealed later restore the latest answer silently.
+
+Styles use `@scope` to keep ordinary resets out. A stronger host selector such as `#app p` can still style the lesson, and custom properties inherit. IDs, radio names, fonts, keyframes and registered properties share the document. Use an iframe for Views, tabs, search, notes and replies. Only trust code you would run in your own app.
 
 ### Live Preact components (no pack, no iframe)
 

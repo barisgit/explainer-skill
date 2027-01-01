@@ -16,9 +16,9 @@ const lesson = mount(container, {
 lesson.destroy();
 ```
 
-The host supplies the heading, width and navigation. Use a wide container and constrain the prose, not the figures. Use explicit IDs for lesson links. Mount rejects IDs and radio names already in use; keep names added later distinct too. Save answers per lesson and Question name. Client effects must clean up their own resources on unmount.
+The host supplies the heading, width and navigation. Use a wide container and constrain the prose, not the figures. Use explicit IDs for lesson links: inline mode omits the sidebar that generates heading IDs. Mount rejects IDs and radio names already in use; keep names added later distinct too. Save answers per lesson and Question name. Questions revealed later also restore silently, using the latest answer. Client effects must clean up their own resources on unmount.
 
-Use a browser with CSS `@scope`. The lesson shares the document: custom properties inherit and stronger host selectors can win. For Records, Views, tabs, scrolly, search, reader notes or reply, use the document mode below. Keep untrusted pages in sandboxed iframes.
+Use a browser with CSS `@scope`. The lesson shares the document: custom properties inherit and stronger host selectors such as `#app p` can deliberately override it. Give lesson fonts, keyframes and registered properties distinct names; these are document-wide. For Records, Views, tabs, scrolly, search, reader notes or reply, use the document mode below. Keep untrusted pages in sandboxed iframes.
 
 - **Drop redundant chrome.** Pack with `fig pack page.mdx -o lesson.html --embed --chrome bare` (or `pack(path, { embed: true, chrome: "bare" })` from `@fig/core`) to omit the masthead, contents rail and reader bar while keeping chapter tabs if the lesson uses them.
 - **Mount through `@fig/embed`.** The host renders the packed HTML (or served URL) in an auto-sizing iframe with live theme/token sync and events:

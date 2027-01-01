@@ -265,6 +265,10 @@ const OBJECT_ARGUMENT = /\s*,\s*\{/y;
 
 /** A JSX element as the bundler writes one: a call it marks pure, up to the call's opening parenthesis. */
 const ELEMENT_CALL = /\/\* @__PURE__ \*\/\s*[\w$.]+\(/y;
+/** Match a JSX tag, not a call such as pick("style", options). */
+export const CLIENT_DOCUMENT_TAG = new RegExp(
+	`${ELEMENT_CALL.source}\\s*["'](?:style|script)["']\\s*,`,
+);
 /** What follows a property's value: the next property or the end of the object. */
 const VALUE_END = /\s*[,}]/y;
 /** A numeric answer as the bundler writes a number literal. */
@@ -378,6 +382,22 @@ function recordsCodeScripts() {
 		recordsNeeds = { block: modulesScripts(own), answer: modulesScripts([RECORDS_ANSWER_MODULE]) };
 	}
 	return recordsNeeds;
+}
+
+/** A revealed Question may ask for a note even when the initial page contains no note field. */
+export function clientQuestionNote(code: string): boolean {
+	const found = usesOf(code, QUESTION_IMPORT, "Question");
+	if (!found) {
+		return false;
+	}
+	const { rest, name, uses } = found;
+	return uses.some((use) => {
+		const props = callProps(rest, use, use + name.length);
+		const note = props?.get("note");
+		return (
+			!props || props.has("...") || (note !== undefined && !/^false\s*[,}]/.test(rest.slice(note)))
+		);
+	});
 }
 
 /** Includes a Records block an island can reveal later, absent from the initial markup. */

@@ -19,6 +19,8 @@ import { onHeadingText, plainHeadings } from "./heading-text.ts";
 import {
 	AFTER_ISLANDS,
 	BEFORE_ISLANDS,
+	CLIENT_DOCUMENT_TAG,
+	clientQuestionNote,
 	holdsLab,
 	holdsTree,
 	type KitScript,
@@ -364,10 +366,10 @@ async function clientFor(
 					islands.length ? clientScan(compiled, modules) : "",
 				])
 			: [{ code: "", css: [] }, ""];
-	if (options.inline && usesRecords(scan)) {
-		throw new PackError("inline lessons do not support Records; use an iframe");
+	if (options.inline && (usesRecords(scan) || /["']data-view["']\s*:/.test(scan))) {
+		throw new PackError("inline lessons do not support Records or Views; use an iframe");
 	}
-	if (options.inline && /\(\s*["'](?:style|script)["']\s*,\s*\{/.test(scan)) {
+	if (options.inline && CLIENT_DOCUMENT_TAG.test(scan)) {
 		throw new PackError(
 			"inline lessons cannot mount style or script tags: import CSS or use a client effect",
 		);
@@ -447,7 +449,7 @@ export async function mdxPage(
 	if (options.inline) {
 		return {
 			...meta,
-			...(await inlinePage(page.front, html, styles, meta.warnings, {
+			...(await inlinePage(page.front, html, styles, meta.warnings, clientQuestionNote(scan), {
 				needed,
 				code: bundle.code,
 				islands: islandData(islands, modules),

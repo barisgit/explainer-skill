@@ -388,3 +388,33 @@ test("inline ignores undefined tokens instead of installing invalid CSS", async 
 		).toBe("blue");
 	});
 }, 30000);
+
+test("sidebar-only fragments are identified by name; explicit ids need no warning", async () => {
+	const { warnings } = await packSource(
+		'---\nnavigation: sidebar\n---\n[Jump](#alpha) [End](#done%3A1)\n\n## Alpha\n\n<div id="done:1"/>',
+		{ inline: true },
+	);
+	expect(warnings.join(" ")).toContain("#alpha");
+	expect(warnings.join(" ")).not.toContain("#done");
+});
+
+test("reject a View an island can reveal", async () => {
+	await expect(clientLesson('<View name="extra">Next</View>')).rejects.toThrow(/inline.*View/);
+});
+test("warn for a note an island can reveal", async () => {
+	expect(
+		(
+			await clientLesson(
+				'<Question name="first" options={["A","B"]} legend="First?" note={false}/>',
+			)
+		).warnings,
+	).toEqual([]);
+	const { warnings } = await clientLesson(
+		'<Question name="first" options={["A","B"]} legend="First?" note/>',
+	);
+	expect(warnings).toEqual([expect.stringContaining("notes")]);
+});
+test("ordinary function arguments are not JSX tags", async () => {
+	await expect(clientLesson('<style>{"p{color:red}"}</style>')).rejects.toThrow(/inline.*style/);
+	expect((await clientLesson('pick("style", {a:1})')).warnings).toEqual([]);
+});
