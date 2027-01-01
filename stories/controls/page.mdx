@@ -33,6 +33,10 @@ export const every = (s) => (
 			<Cell name="Answer"><Verdict state="wrong" /></Cell>
 			<Cell name="Goal"><Verdict state="met" /></Cell>
 			<Cell name="Goal"><Verdict state="risk" /></Cell>
+			<Cell name="Tie"><Verdict state="neither" /></Cell>
+		</Row>
+		<Row name="A verdict beside its button">
+			<Cell name="In a control row"><div class="controls"><button type="button" class="btn">Measure</button><Verdict state="met" /></div></Cell>
 		</Row>
 		<Row name="Choosing">
 			<Cell name="Choice, focus"><Seg name={`s-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} force={{ 1: "focus" }} /></Cell>

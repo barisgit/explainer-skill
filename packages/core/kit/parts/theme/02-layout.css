@@ -53,7 +53,7 @@
 			.label,
 			.meta,
 			.legend,
-			p:has(> [data-verdict])
+			.self-check > p:has(> [data-verdict])
 		)
 ) {
 	--_face: var(--font);

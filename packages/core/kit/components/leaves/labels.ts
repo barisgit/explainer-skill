@@ -7,6 +7,7 @@ export const LABELS = {
 	enterNumber: "Enter a number.",
 	targetMet: "Target met",
 	atRisk: "At risk",
+	neither: "Neither",
 	back: "Back",
 	play: "Play",
 	pause: "Pause",

@@ -15,6 +15,9 @@ import "../story.css";
   { name: "Answer", show: () => <div class="legend"><Verdict state="right" /><Verdict state="wrong" /></div> },
   { name: "Invalid entry", show: () => <Verdict state="invalid" /> },
   { name: "Progress", show: () => <div class="legend"><Verdict state="met" /><Verdict state="risk" /></div> },
+  { name: "Tie", show: () => <div class="legend"><Verdict state="neither" /><Verdict state="neither">Tie</Verdict></div> },
+  { name: "In a row of controls", show: () => <div class="controls"><button type="button" class="btn primary"><Check />Check answer</button><Verdict state="met" /><button type="button" class="btn">Next case</button></div> },
+  { name: "Announced in a row of controls", show: () => <div class="controls"><button type="button" class="btn">Measure</button><span role="status"><Verdict state="neither">Tie</Verdict></span></div> },
   { name: "Custom wording", show: () => <Verdict state="met">Within budget</Verdict> },
   { name: "Labelled icon without adjacent text", show: () => <Volume2 label="Sound on" size={24} /> },
 ]} />

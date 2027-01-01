@@ -5,6 +5,7 @@
              and the line starts at the row's content edge (a ghost button by its text, a toggle by its box, a choice on a clear
              tray by its first cell, whose frame shows when chosen); a player's
              count is never alone on a line;
+             (a verdict in the row counts as a control)
      field   a field's caption is above its control at its start edge, on the scale; its value at the control's end, on the
              caption's line; a focused control's ring clears the caption (a slider's ring is on its track, which only a shot
              shows: test/theme-focus.test.ts);
@@ -111,10 +112,13 @@ function start(item: Element): number {
 	return box?.getBoundingClientRect().left ?? frame(item).left;
 }
 
-/** The control an item of a row is: itself, or a field's control. */
+/** The control an item of a row is: itself, a verdict or the one a status region holds, or a field's control. */
 function controlOf(item: Element): Element | null {
 	if (item.matches(CONTROL)) {
 		return item;
+	}
+	if (item.matches(":has(> [data-verdict]), [data-verdict]")) {
+		return item.matches("[data-verdict]") ? item : item.querySelector(":scope > [data-verdict]");
 	}
 	return item.matches(".field") ? item.querySelector(`:scope > :is(${CONTROL})`) : null;
 }
@@ -437,7 +441,7 @@ function capMiddle(el: Element): number | null {
 
 function texts(run: Run) {
 	const labelled =
-		".btn:not(:empty), .reset, .expand, .back, :not(fieldset) > .seg > label > span, [role='tab'], .plot-strip label, .facets button";
+		".btn:not(:empty), .reset, .expand, .back, :not(fieldset) > .seg > label > span, [role='tab'], .plot-strip label, .facets button, .controls [data-verdict]";
 	for (const el of document.querySelectorAll(labelled)) {
 		if (
 			!(shown(el) && el.textContent?.trim()) ||

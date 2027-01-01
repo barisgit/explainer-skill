@@ -103,3 +103,40 @@ import { Check } from "kit/icons";
 		}
 	});
 });
+
+test("a verdict in a sentence leaves the paragraph its face and size, a tie is neutral, and in a control row it stands on the buttons' axis", async () => {
+	const page = await packedMdx(
+		dir,
+		"inline",
+		`---
+look: book
+---
+import { Verdict } from "kit";
+
+# Budget
+
+<p id="plain">The plan holds.</p>
+
+<p id="inline">The plan is <Verdict state="neither">a tie</Verdict> on cost.</p>
+
+<div class="controls"><button type="button" class="btn">Measure</button><Verdict state="neither" /><span role="status"><Verdict state="met" /></span></div>`,
+	);
+	await inPage(page, async (cdp) => {
+		const seen = await cdp.evaluate<{
+			faces: string[];
+			tie: boolean;
+			off: number[];
+			text: string;
+		}>(`(() => {
+ const face=id=>{const s=getComputedStyle(document.getElementById(id));return s.fontFamily+s.fontSize};
+ const middle=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2};
+ const verdicts=[...document.querySelectorAll('.controls [data-verdict]')], probe=document.body.appendChild(document.createElement('i'));
+ probe.style.color='var(--muted)';
+ return {faces:[face('plain'),face('inline')],text:verdicts[0].textContent,tie:getComputedStyle(verdicts[0]).color===getComputedStyle(probe).color,
+  off:verdicts.map(el=>Math.abs(middle(el)-middle(document.querySelector('.controls .btn'))))};
+ })()`);
+		expect(seen.faces[1]).toBe(seen.faces[0]);
+		expect([seen.text, seen.tie]).toEqual(["Neither", true]);
+		expect(Math.max(...seen.off)).toBeLessThanOrEqual(0.5);
+	});
+});

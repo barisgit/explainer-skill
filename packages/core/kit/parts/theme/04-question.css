@@ -276,6 +276,21 @@ textarea[data-grow] {
 [data-verdict="wrong"] {
 	color: var(--bad);
 }
+[data-verdict="neither"] {
+	color: var(--muted);
+}
+/* In a row of controls it is a control's height, so it shares their axis, in the status region that announces it too. */
+:is(.controls, .toolbar) [data-verdict] {
+	min-block-size: var(--control-md);
+	padding-block-start: var(--control-optical);
+	line-height: var(--control-line);
+}
+:is(.controls, .toolbar) [data-verdict] > svg {
+	transform: translateY(calc(-0.5 * var(--control-optical)));
+}
+:is(.controls, .toolbar) > [role="status"]:has(> [data-verdict]) {
+	display: flex;
+}
 /* Keeps the choices' face under a look. */
 .self-check > p:has(> [data-verdict]) {
 	margin-block: var(--space-4) 0;
