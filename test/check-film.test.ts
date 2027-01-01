@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { CheckResult } from "../packages/core/src/check.ts";
+import { type CheckResult, check as checkFile } from "../packages/core/src/check.ts";
 import { CheckedPage } from "../packages/core/src/checked-page.ts";
 import { filmStep } from "../packages/core/src/step-film.ts";
 import { withTestPage } from "./browser.ts";
@@ -243,4 +243,32 @@ test("a missing film region does not swallow the action", async () => {
 		expect(result.problem).toContain("#absent");
 		expect(await page.cdp.evaluate("clicks")).toBe(1);
 	});
+});
+
+test("film finds a region that only normal motion shows", async () => {
+	await desktop(
+		`<style>@media (prefers-reduced-motion: reduce) { #lab { display:none } }</style>
+		<script>after.onclick=()=>lab.animate([{backgroundColor:'black'},{backgroundColor:'red'}],{duration:250,fill:'forwards'})</script>`,
+		async (page, png) => {
+			const result = await filmStep(page, "light", "film:#lab", "click:#after", png);
+			expect(result.problem).toBeUndefined();
+			expect(result.pngs).toEqual([png]);
+		},
+	);
+});
+
+test("check refuses a film without an action when a program calls it", async () => {
+	const file = dir.write("sdk.html", fixture("still"));
+	const opts = {
+		views: [],
+		tag: "",
+		quick: true,
+		shots: false,
+		timeoutSeconds: 60,
+		viewports: [],
+		sweepBudgetMs: undefined,
+	};
+	await expect(checkFile(file, dir.path("sdk"), { ...opts, steps: ["film:#lab"] })).rejects.toThrow(
+		"following action",
+	);
 });
