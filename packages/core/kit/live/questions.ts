@@ -161,16 +161,23 @@ const NUMBER = ".numeric > .numeric-entry > input[data-number-min]";
 
 const QUESTION = "fieldset[data-reply], fieldset.self-check";
 
+const holdsControl = (node: Node) =>
+	node instanceof Element &&
+	(node.matches("input,textarea") || node.querySelector("input,textarea"));
+
 /** Apply only saved answers, never a note or an input in a worked solution. CSS reads checked directly. */
-function restore(root: HTMLElement, answers: Readonly<Record<string, string>>) {
+function restore(root: HTMLElement, answers: Map<string, string>, seen: WeakSet<Control>) {
 	const controls = owned<HTMLInputElement | HTMLTextAreaElement>(
 		root,
 		`:is(${QUESTION}) :is(input,textarea):not([data-note], .explain *)`,
 	);
 	for (const control of controls) {
-		const name = nameOf(control);
-		const value = answers[name];
-		if (!Object.hasOwn(answers, name) || value === undefined) {
+		if (seen.has(control)) {
+			continue;
+		}
+		seen.add(control);
+		const value = answers.get(nameOf(control));
+		if (value === undefined) {
 			continue;
 		}
 		if (control instanceof HTMLInputElement && /^(radio|checkbox)$/.test(control.type)) {
@@ -194,16 +201,20 @@ export function wireQuestions(
 	onAnswer?: (answer: FigLiveAnswer) => void,
 	answers?: Readonly<Record<string, string>>,
 ): () => void {
-	if (answers) {
-		restore(root, answers);
-	}
+	// Only the inline host supplies a map. Restore each control once, never over a draft.
+	const saved = answers && new Map(Object.entries(answers));
+	const seen = new WeakSet<Control>();
 	const { say, stop } = feedback();
 	const listening = new AbortController();
 	const tell = (
 		field: HTMLElement,
 		control: Control,
 		given: Omit<FigLiveAnswer, "name" | "label">,
-	) => onAnswer?.({ name: nameOf(control), label: labelOf(root, field), ...given });
+	) => {
+		const name = nameOf(control);
+		saved?.set(name, given.value);
+		onAnswer?.({ name, label: labelOf(root, field), ...given });
+	};
 
 	function changed(event: Event) {
 		const field = targetIn<HTMLElement>(root, event, QUESTION);
@@ -265,13 +276,16 @@ export function wireQuestions(
 			clearVerdict(field); // a verdict is of the number as it was checked
 		}
 	});
-	const nameFields = () => {
+	const refresh = (records?: MutationRecord[]) => {
+		if (saved && (!records || records.some((r) => [...r.addedNodes].some(holdsControl)))) {
+			restore(root, saved, seen);
+		}
 		for (const field of owned<HTMLElement>(root, "fieldset[data-legend-from-heading]")) {
 			field.setAttribute("aria-label", labelOf(root, field));
 		}
 	};
-	nameFields();
-	const watcher = new MutationObserver(nameFields);
+	refresh();
+	const watcher = new MutationObserver(refresh);
 	watcher.observe(root, { childList: true, characterData: true, subtree: true });
 	return () => {
 		stop();

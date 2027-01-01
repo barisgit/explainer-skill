@@ -1,7 +1,7 @@
 /* One trusted lesson in the host's document. All kit scripts and islands are instantiated afresh on each mount. */
 import { isCssTokenName } from "@fig/embed";
 import type { InlineOptions, MountedLesson } from "../../src/inline-types.ts";
-import { hydrateIslands } from "../islands/client.ts";
+import { hydrateIslands, unwind } from "../islands/client.ts";
 import type { IslandData } from "../islands/server.ts";
 import { wireLinks } from "./links.ts";
 import { wireQuestions } from "./questions.ts";
@@ -84,7 +84,7 @@ export function mountLesson(
 	};
 	const setTokens: MountedLesson["setTokens"] = (tokens) => {
 		for (const [name, value] of Object.entries(tokens)) {
-			if (isCssTokenName(name)) {
+			if (isCssTokenName(name) && typeof value === "string") {
 				root.style.setProperty(name, value);
 			}
 		}
@@ -92,17 +92,10 @@ export function mountLesson(
 	setScheme(options.scheme ?? lesson.scheme ?? "auto");
 	setTokens(options.tokens ?? {});
 	const listening = new AbortController();
-	const undo: (() => void)[] = [];
+	const undo: (() => void)[] = [() => style.remove(), () => root.remove()];
 	const destroy = () => {
 		listening.abort();
-		try {
-			for (const stop of undo.splice(0).reverse()) {
-				stop();
-			}
-		} finally {
-			root.remove();
-			style.remove();
-		}
+		unwind(undo);
 	};
 	try {
 		document.head.append(style);
@@ -121,12 +114,12 @@ export function mountLesson(
 			wireQuestions(
 				root,
 				(answer) => options.onAnswer?.({ type: "fig:answer", ...answer }),
-				options.answers,
+				options.answers ?? {},
 			),
 		);
 		return { root, setScheme, setTokens, destroy };
 	} catch (error) {
-		destroy();
-		throw error;
+		listening.abort();
+		unwind(undo, error);
 	}
 }

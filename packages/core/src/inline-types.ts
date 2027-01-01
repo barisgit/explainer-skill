@@ -2,7 +2,7 @@ import type { MountedFig, MountFigOptions } from "@fig/embed";
 
 /** A trusted lesson uses the host's document, not a browsing context or storage of its own. */
 export interface InlineOptions extends Pick<MountFigOptions, "scheme" | "tokens" | "onAnswer"> {
-	/** Previously reported values keyed by Question name. Restoring them does not call onAnswer. */
+	/** Previously reported values keyed by Question name. Questions also restore silently when revealed later, using the latest answer. */
 	answers?: Readonly<Record<string, string>>;
 }
 

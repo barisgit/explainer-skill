@@ -315,3 +315,76 @@ test("warn once for unreported controls, not for prose, and reject Records even 
 		}),
 	).rejects.toThrow(/inline.*Records/);
 });
+
+function clientLesson(render: string) {
+	return packSource(`import { C } from './client.tsx';\n\n<C />`, {
+		inline: true,
+		files: {
+			"client.tsx": `"use client";
+ import {useState} from 'preact/hooks'; import {Question,View} from 'kit';
+ function pick(key,obj){return obj[key]??key}
+ export function C(){const [show,set]=useState(false);return <div><button id="toggle" onClick={()=>set(!show)}>Toggle</button>{show && ${render}}</div>}`,
+		},
+	});
+}
+
+test("new Questions restore the initial and then latest answer without overwriting edits", async () => {
+	const { module } = await clientLesson(
+		`<Question name="day" options={["Sun","Mon"]} legend="Day?" answer="Mon"/>`,
+	);
+	await host(module, async (cdp) => {
+		const seen = `[slot.querySelector('input:checked')?.value,answers.length]`;
+		const open = await act(
+			cdp,
+			`window.fig=start({answers:{day:'Sun'}});window.toggle=()=>slot.querySelector('#toggle').click();toggle()`,
+			seen,
+		);
+		await act(
+			cdp,
+			`slot.querySelector('input[value=Mon]').click();toggle()`,
+			`slot.querySelectorAll('input').length`,
+		);
+		const again = await act(cdp, `toggle()`, seen);
+		await act(cdp, `fig.destroy();window.fig=start();toggle()`, seen);
+		await act(cdp, `slot.querySelector('input[value=Sun]').click();toggle()`, seen);
+		expect(await act(cdp, `toggle()`, seen)).toEqual(["Sun", 2]);
+		expect([open, again]).toEqual([
+			["Sun", 0],
+			["Mon", 1],
+		]);
+	});
+}, 30000);
+
+test("a failing unmount still tears down earlier islands and bindings, preserving the first error", async () => {
+	const { module } = await packSource(
+		`import {C} from './client.tsx';\n\n<C n={1}/>\n\n<C n={2}/>\n\n<C n={3}/>`,
+		{
+			inline: true,
+			files: {
+				"client.tsx": `"use client";import {useLayoutEffect} from 'preact/hooks';export function C({n}){useLayoutEffect(()=>()=>{window.stops.push(n);if(n>1)throw Error('island '+n)},[]);return <p>{n}</p>}`,
+			},
+		},
+	);
+	await host(module, async (cdp) => {
+		const cleanup = (fail: boolean) =>
+			cdp.evaluate(`(()=>{
+ window.stops=[];const fig=start();const original=MutationObserver.prototype.disconnect;
+ if(${fail})MutationObserver.prototype.disconnect=function(){original.call(this);throw Error('binding')};
+ try{fig.destroy()}catch(e){return [e.message,stops,slot.children.length,document.querySelectorAll('style').length]}finally{MutationObserver.prototype.disconnect=original;fig.destroy()}})()`);
+		expect([await cleanup(false), await cleanup(true)]).toEqual([
+			["island 3", [3, 2, 1], 0, 1],
+			["binding", [3, 2, 1], 0, 1],
+		]);
+	});
+}, 30000);
+
+test("inline ignores undefined tokens instead of installing invalid CSS", async () => {
+	const { module } = await packSource("Time", { inline: true });
+	await host(module, async (cdp) => {
+		expect(
+			await cdp.evaluate(
+				`(()=>{const fig=start({tokens:{'--ink':'blue'}});fig.setTokens({'--ink':undefined});return fig.root.style.getPropertyValue('--ink')})()`,
+			),
+		).toBe("blue");
+	});
+}, 30000);

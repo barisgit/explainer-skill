@@ -175,6 +175,22 @@ function fill(view: string, draw: DrawRecord, props: FillProps) {
 	}
 }
 
+/** Unwind in reverse order, even when a client effect throws. Preserve the original failure on a partial mount. */
+export function unwind(undo: (() => void)[], error: unknown): never;
+export function unwind(undo: (() => void)[]): void;
+export function unwind(undo: (() => void)[], ...errors: unknown[]) {
+	for (const stop of undo.splice(0).reverse()) {
+		try {
+			stop();
+		} catch (error) {
+			errors.push(error);
+		}
+	}
+	if (errors.length) {
+		throw errors[0];
+	}
+}
+
 /** Hydrates every prerendered island with the component its module exports. `modules` are in the order pack numbered them. */
 export function hydrateIslands(
 	modules: Record<string, unknown>[],
@@ -183,14 +199,8 @@ export function hydrateIslands(
 		document.getElementById("explainer-islands")?.textContent ?? "[]",
 	),
 ): () => void {
-	const mounted: ContainerNode[] = [];
-	const destroy = () => {
-		// Unmount the islands inside a slot before their parent removes it.
-		for (const target of mounted.reverse()) {
-			render(null, target);
-		}
-		mounted.length = 0;
-	};
+	// An island inside a slot must unmount before its parent removes it.
+	const undo: (() => void)[] = [];
 	try {
 		// All markers are found before any island renders, since rendering changes the DOM between them.
 		const found = markers(host);
@@ -211,15 +221,14 @@ export function hydrateIslands(
 			const root = h(component as ComponentType<Record<string, unknown>>, props);
 			// The place of the View the island sits in, which a static island gets from its parent (kit/islands/server.ts).
 			const target = range(...island);
-			mounted.push(target);
+			undo.push(() => render(null, target));
 			hydrate(
 				s === undefined ? root : h(PlaceContext.Provider, { value: placeNamed(s) }, root),
 				target,
 			);
 		}
 	} catch (error) {
-		destroy();
-		throw error;
+		unwind(undo, error);
 	}
-	return destroy;
+	return () => unwind(undo);
 }
