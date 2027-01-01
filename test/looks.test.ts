@@ -141,6 +141,35 @@ describe("looks", () => {
 });
 
 describe("pages with a look", () => {
+	test("a secondary button's edge is 3:1 on the page and in a figure, in every look, light and dark; a quiet one has none", async () => {
+		const body = `# T\n\n<button type="button" class="btn">Reset</button> <button type="button" class="btn quiet">Undo</button>\n\n<figure class="fig"><div class="controls"><button type="button" class="btn">Measure</button></div></figure>\n`;
+		for (const look of ["", ...lookNames()]) {
+			const head = look && `---\nlook: ${look}\n---\n\n`;
+			const output = await packedMdx(dir, `edge-${look || "neutral"}`, `${head}${body}`);
+			await inPage(output, async (cdp) => {
+				for (const scheme of ["light", "dark"]) {
+					await cdp.send("Emulation.setEmulatedMedia", {
+						features: [{ name: "prefers-color-scheme", value: scheme }],
+					});
+					const { edges, quiet } = await cdp.evaluate<{
+						edges: string[][];
+						quiet: string;
+					}>(`(() => {
+						const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+						const hex = (over, under) => { for (const c of [under, over]) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); } return "#" + [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((c) => c.toString(16).padStart(2, "0")).join(""); };
+						const ground = (el) => { const c = getComputedStyle(el).backgroundColor; return c === "rgba(0, 0, 0, 0)" && el.parentElement ? ground(el.parentElement) : c; };
+						const edges = [...document.querySelectorAll("[data-overview] .btn:not(.quiet)")].map((el) => { const g = ground(el.parentElement); return [hex(getComputedStyle(el).borderTopColor, g), hex(g, g)]; });
+						return { edges, quiet: getComputedStyle(document.querySelector(".btn.quiet")).borderTopColor };
+					})()`);
+					expect(edges).toHaveLength(2);
+					const ratios = edges.map(([edge = "", on = ""]) => ratio(edge, on));
+					expect(Math.min(...ratios), `${look || "neutral"} ${scheme}`).toBeGreaterThanOrEqual(3);
+					expect(quiet).toBe("rgba(0, 0, 0, 0)");
+				}
+			});
+		}
+	}, 60_000);
+
 	test("only a page with a look carries its faces; blueprint's capitals keep cased words, book's text is STIX, figures stay Geist", async () => {
 		const body = `import { Plot } from "kit";\n\n# Storage pays 120 kWh a day\n\nText with a <b data-tone="info">tone</b>.\n\n<Plot label="Load" option={{ categories: ["A", "B"], series: [{ name: "Load", type: "bar", data: [1, 2] }] }} />\n\n## Peak at 5 MHz\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n`;
 		const pages = {

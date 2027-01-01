@@ -1622,6 +1622,9 @@ legend {
 	box-shadow: none;
 	translate: 0 var(--control-press-shift);
 }
+.btn:where(:not(.player > *, .reply-copy, .sim-presets > *)) {
+	border-color: var(--control-edge);
+}
 .btn.primary:where(:not(.player > *, .reply-copy)) {
 	border-color: transparent;
 	background-color: var(--control-strong);

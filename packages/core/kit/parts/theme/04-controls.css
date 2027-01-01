@@ -188,6 +188,11 @@ legend {
 	box-shadow: none;
 	translate: 0 var(--control-press-shift);
 }
+/* Beside a figure a secondary action needs its edge to be found, at 3:1 in every look. Playback, Copy and a lab's presets stay
+   without one. */
+.btn:where(:not(.player > *, .reply-copy, .sim-presets > *)) {
+	border-color: var(--control-edge);
+}
 /* Playback and copy still identify their main action in markup without giving it a solid face. */
 .btn.primary:where(:not(.player > *, .reply-copy)) {
 	border-color: transparent;

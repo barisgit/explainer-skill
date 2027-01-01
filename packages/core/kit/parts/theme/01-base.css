@@ -117,7 +117,7 @@
 	--control-pad: var(--space-4);
 	--field-pad: var(--space-3);
 	--control-weight: 550;
-	/* A secondary button's and a tile's fill and edge; the tray a choice's cells sit in; a field's or a box's edge and fill. */
+	/* A secondary button's and a tile's fill, and a tile's and a key's edge (a secondary button's is --control-edge); the tray a choice's cells sit in; a field's or a box's edge and fill. */
 	--control-fill: transparent;
 	--control-fill-edge: transparent;
 	--control-tray: var(--control-fill);
