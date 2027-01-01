@@ -358,3 +358,36 @@ flowchart LR
 		});
 	}, 60_000);
 });
+
+test("instrument rings and lights a knob in its handle's tone, and leaves one without a tone in the look's own", async () => {
+	const file = await packedMdx(
+		dir,
+		"look-knobs",
+		`---
+look: instrument
+---
+import { Sim } from "kit";
+import { draw, knobs } from "./knobs.ts";
+
+# Knobs
+
+<Sim id="k" label="Two knobs" params={[{ id: "a", label: "A", range: [0, 1, 0.1] }, { id: "b", label: "B", range: [0, 1, 0.1] }]} draw={draw} handles={knobs} />
+`,
+		{
+			"knobs.ts": `"use client";
+export const draw = () => {};
+export const knobs = () => [
+	{ param: "a", rail: [40, 40, 200, 40], tone: "info" },
+	{ param: "b", rail: [40, 90, 200, 90] },
+];
+`,
+		},
+	);
+	await inPage(file, async (cdp) => {
+		const [toned, plain, info] = await cdp.evaluate<[string, string, string]>(
+			`(() => { const lit = (k) => getComputedStyle(k, "::after").backgroundColor + getComputedStyle(k, "::before").boxShadow; const p = document.createElement("i"); p.style.color = "var(--info)"; document.body.append(p); return [...[...document.querySelectorAll("#k .knob")].map(lit), getComputedStyle(p).color]; })()`,
+		);
+		expect(toned.split(info).length).toBe(3);
+		expect(plain).not.toContain(info);
+	});
+});
