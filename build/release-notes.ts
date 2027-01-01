@@ -49,7 +49,7 @@ export function formatReleaseBody(tag: string, curated: string, generated?: stri
 		"```sh",
 		`bun add -g github:barisgit/fig#${validTag}              # install the fig CLI`,
 		`bunx --bun -p github:barisgit/fig#${validTag} fig kit    # or run without installing`,
-		"npx skills add barisgit/fig --skill fig --global -y      # install the agent skill",
+		`npx skills add barisgit/fig#${validTag} --skill fig --global -y  # install the agent skill`,
 		`caplet add github:barisgit/fig@fig --pin ${validTag} --scope user`,
 		"```",
 	].join("\n");

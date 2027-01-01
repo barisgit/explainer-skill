@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing vX.Y.Z tag to publish or update release notes for"
+        description: "Existing vX.Y.Z tag (containing build/release-notes.ts, v0.28.0+) to publish or update release notes for"
         required: true
         type: string
 
@@ -31,8 +31,9 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ steps.tag.outputs.name }}
+          ref: refs/tags/${{ steps.tag.outputs.name }}
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -67,12 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.name }}
         run: |
-          FLAGS=(--title "$TAG" --notes-file release-notes.md)
+          PRERELEASE="false"
           if [[ "$TAG" == *-* ]]; then
-            FLAGS+=(--prerelease)
+            PRERELEASE="true"
           fi
+          FLAGS=(--title "$TAG" --notes-file release-notes.md "--prerelease=${PRERELEASE}")
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" "${FLAGS[@]}"
+            gh release edit "$TAG" --draft=false "${FLAGS[@]}"
           else
             gh release create "$TAG" --verify-tag "${FLAGS[@]}"
           fi

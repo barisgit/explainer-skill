@@ -59,6 +59,7 @@ describe("formatReleaseBody", () => {
 		);
 		expect(body).toContain("- Added `packSource()`.");
 		expect(body).toContain("bun add -g github:barisgit/fig#v0.28.0");
+		expect(body).toContain("npx skills add barisgit/fig#v0.28.0 --skill fig --global -y");
 		expect(body).toContain("caplet add github:barisgit/fig@fig --pin v0.28.0 --scope user");
 		expect(body).toContain("## What's Changed\n* PR #403");
 	});
