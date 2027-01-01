@@ -73,7 +73,10 @@
 [data-stage] > [data-readout] {
 	max-inline-size: calc(100% - 2 * var(--space-3));
 }
-.sim-corner > .player {
+.sim-corner > .player,
+:is([data-stage], .sim-corner)
+	> [data-readout]
+	:is(a, button, input, select, textarea, summary, label, [tabindex]) {
 	pointer-events: auto;
 }
 /* Play and Reset sit in the bottom left corner, over the drawing's margin, a Sim's lone Reset excepted (above). */

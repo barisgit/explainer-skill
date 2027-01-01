@@ -1398,7 +1398,10 @@ figure:not([class]) > img {
 [data-stage] > [data-readout] {
 	max-inline-size: calc(100% - 2 * var(--space-3));
 }
-.sim-corner > .player {
+.sim-corner > .player,
+:is([data-stage], .sim-corner)
+	> [data-readout]
+	:is(a, button, input, select, textarea, summary, label, [tabindex]) {
 	pointer-events: auto;
 }
 [data-stage] > .player {
@@ -2342,6 +2345,8 @@ fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):h
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
 	--_edge: var(--choice-mark, var(--control-selected-edge));
+	--link: currentColor;
+	color: var(--control-on-selected);
 	background: linear-gradient(var(--control-selected) 0 0), var(--under);
 	print-color-adjust: exact;
 }
@@ -2363,7 +2368,6 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > span {
 	overflow-wrap: anywhere;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:checked) {
-	color: var(--control-on-selected);
 	font-weight: 600;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
@@ -2415,8 +2419,21 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 	fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 		display: block;
-		inline-size: fit-content;
+		inline-size: max-content;
+		max-inline-size: 36vw;
 		margin-inline-start: 0;
+		white-space: normal;
+	}
+	fieldset[data-reply]
+		.compare:not([data-stack])
+		tbody
+		> tr
+		> th:has(> label:first-child > [data-recommended]) {
+		max-inline-size: none;
+		> label:first-child {
+			min-inline-size: min-content;
+			max-inline-size: calc(9rem - 2 * var(--space-4));
+		}
 	}
 	fieldset[data-reply]
 		.compare[data-stack]
@@ -2442,6 +2459,8 @@ fieldset[data-reply] > [data-note] {
 }
 textarea[data-grow] {
 	field-sizing: content;
+	contain: inline-size;
+	contain-intrinsic-inline-size: 12rem;
 	min-inline-size: 0;
 	inline-size: 100%;
 	min-block-size: var(--control-md);
@@ -3448,6 +3467,11 @@ details:not(.tree details, .rank details, .records details) > :not(summary) {
 	text-align: inherit;
 	cursor: pointer;
 }
+.records .compare .head {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2rem;
+}
 .records .compare .sort:hover {
 	color: var(--ink);
 }
@@ -3723,6 +3747,7 @@ svg.has-lit {
 svg.has-lit
 	[data-ref]:not(
 		.is-lit,
+		:has(.is-lit),
 		[data-kit-state][data-state~="not-yet"],
 		[data-live] [data-step]:not(.is-on)
 	) {
@@ -4432,8 +4457,7 @@ dialog.reply-dialog[open] {
 .tree-diagram .td-key:is(.is-now, [data-kit-state][data-state~="now"]) > text {
 	fill: var(--accent-ink);
 }
-.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]),
-.tree-diagram svg.has-lit .td-node[data-ref]:has(> .td-key.is-lit):not([data-state~="not-yet"]) {
+.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]) {
 	opacity: 1;
 }
 @media print {

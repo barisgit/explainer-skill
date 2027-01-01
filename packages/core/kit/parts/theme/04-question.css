@@ -80,7 +80,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recomm
 	color: color-mix(in oklab, currentColor 72%, transparent);
 	border: 1px solid color-mix(in oklab, currentColor 45%, transparent);
 	border-radius: var(--control-radius);
-	/* One line whatever its translation: a table too wide for a phone scrolls. */
+	/* One line whatever its translation: a table too wide for a phone scrolls (its sticky name cell excepted, below). */
 	white-space: nowrap;
 }
 /* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
@@ -97,6 +97,9 @@ fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):h
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
 	--_edge: var(--choice-mark, var(--control-selected-edge));
+	/* The values and links stand on the chosen fill too, which a look may make solid. */
+	--link: currentColor;
+	color: var(--control-on-selected);
 	background: linear-gradient(var(--control-selected) 0 0), var(--under);
 	print-color-adjust: exact;
 }
@@ -120,7 +123,6 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > span {
 	overflow-wrap: anywhere;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:checked) {
-	color: var(--control-on-selected);
 	font-weight: 600;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
@@ -177,8 +179,23 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 	fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 		display: block;
-		inline-size: fit-content;
+		inline-size: max-content;
+		max-inline-size: 36vw;
 		margin-inline-start: 0;
+		white-space: normal;
+	}
+	/* The name cell stays in view, so it is as wide as its mark needs: the name still wraps within 05-data's 9rem, while the
+	   mark holds one line up to about a third of the screen, which leaves the cells passing under it room. */
+	fieldset[data-reply]
+		.compare:not([data-stack])
+		tbody
+		> tr
+		> th:has(> label:first-child > [data-recommended]) {
+		max-inline-size: none;
+		> label:first-child {
+			min-inline-size: min-content;
+			max-inline-size: calc(9rem - 2 * var(--space-4));
+		}
 	}
 	fieldset[data-reply]
 		.compare[data-stack]
@@ -206,6 +223,9 @@ fieldset[data-reply] > [data-note] {
 /* Kit writing fields grow from one line, wrap unbroken words, and scroll only once they take a substantial part of the screen. */
 textarea[data-grow] {
 	field-sizing: content;
+	/* The text sets the height alone: with a say in the width, a note in a table's cell would move every column as it is typed. */
+	contain: inline-size;
+	contain-intrinsic-inline-size: 12rem;
 	min-inline-size: 0;
 	inline-size: 100%;
 	min-block-size: var(--control-md);
