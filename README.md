@@ -267,6 +267,7 @@ bun run media     # regenerates the images above from examples/
 - [Temml](https://temml.org) by Ron Kok (MIT) with remark-math, micromark-extension-math and mdast-util-math (MIT): TeX to MathML in `pack`; `temml.woff2` is from the KaTeX fonts (MIT, Khan Academy).
 - [TanStack Table](https://tanstack.com/table) by Tanner Linsley (MIT), with TanStack Store (MIT): the sorting, filtering, grouping and facets of `Records`.
 - [refractor](https://github.com/wooorm/refractor) by Titus Wormer with [Prism](https://prismjs.com)'s grammars by Lea Verou and others (MIT), and the hast packages it uses (MIT): code fence colours in `pack`, not shipped in pages.
+- [Lucide](https://lucide.dev) by Lucide Icons and Contributors (ISC), with the drawings it keeps from [Feather](https://feathericons.com) by Cole Bemis (MIT): the icons of `kit/icons` and the kit's controls.
 - [Geist and Geist Mono](https://vercel.com/font) by Vercel, [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors and [STIX Two Text](packages/core/kit/licenses/stix-two-text.txt) by The STIX Fonts Project Authors (SIL OFL 1.1).
 
 Licence texts are in `packages/core/kit/licenses/`. The examples cite their own sources; the electricity data is from [Our World in Data](https://github.com/owid/energy-data) and [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE, CC BY 4.0).

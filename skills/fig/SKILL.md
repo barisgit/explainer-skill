@@ -59,7 +59,7 @@ The reader settles all four: what they already know, and whether they will decid
 
 **Colour needs a reason.** Take it from the subject: its material, its field's conventions, the project's brand. Tint the background only when the subject clearly calls for it, and look at it in light and dark. For an abstract subject keep the background neutral and let the figure make the page distinctive.
 
-**Actions and verdicts read at a glance.** A meaning is a reason for colour: right, wrong and at risk take `--ok`, `--bad` and `--warn` with an icon and a word, never the colour alone. Main actions, secondary ones and resets look different (`.btn.primary`, `.btn`, `.reset`). Icons (`import { Play } from "kit/icons"`; search with `fig kit icons <word>`) go where they speed recognition, not on everything.
+**Actions and verdicts read at a glance.** A meaning is a reason for colour: right, wrong and at risk take `--ok`, `--bad` and `--warn` with an icon and a word, never the colour alone. Main actions, secondary ones and resets look different (`.btn.primary`, `.btn`, `.btn.quiet`). Icons (`import { Play } from "kit/icons"`; search with `fig kit icons <word>`) go where they speed recognition, not on everything.
 
 ## Build
 
