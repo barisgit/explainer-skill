@@ -56,8 +56,8 @@
                and any of them tone: "accent" | "info" | "ok" | "warn" | "bad", the knob's colour (ink by default), and r: the
                radius of the part you draw there (a wire, a charge): the knob is then that part, a ring round it, not a disc
                over it. A rail shows while its knob is pointed at, held or focused. Two knobs on one param need an id each
-               (mirrored rails: either wire moves the pair). A param's knob replaces its control under the figure (control:
-               true shows both, control: false neither, for a param only a drag sets, such as a place's y); param and time
+               (mirrored rails: either wire moves the pair). A param's knob replaces its control under the figure (on the
+               param, not the knob: control: true shows both, control: false neither, for a param only a drag sets, such as a place's y); param and time
                knobs are sliders to the keyboard (arrows, Page, Home, End), free knobs move 8 px per arrow
      drag      (state, id, { x, y, w, h }, p) => params?: a free or placed knob (which needs it) dragged to (x, y), id its id or param;
                CSS pixels in the w x h canvas, so your units are x / w * width (the width your draw maps to w):
