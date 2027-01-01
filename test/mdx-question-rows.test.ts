@@ -559,3 +559,36 @@ test("a look with a solid chosen state keeps the chosen row's name, values and l
 		expect(Math.min(...seen), `${viewport.width} px`).toBeGreaterThan(4.5);
 	}
 }, 30_000);
+
+for (const [label, lines] of [
+	["Recommended", 1],
+	["Recommended by the team", 2],
+] as const) {
+	test(`on a phone the mark "${label}" stays inside the row-name cell that stays in view`, async () => {
+		const output = await packedMdx(
+			dir,
+			`mark-${lines}`,
+			`---\nlabels:\n  recommended: ${label}\n---\n${page('recommended="5 kWh"')}`,
+		);
+		const seen = await inPage(
+			output,
+			(cdp) =>
+				cdp.evaluate<{ past: number; lines: number; share: number }>(`(() => {
+				const mark = document.querySelector("[data-recommended]"), th = mark.closest("th");
+				const after = getComputedStyle(mark, "::after"), box = th.getBoundingClientRect();
+				const end = mark.getBoundingClientRect().left + parseFloat(after.width);
+				return {
+					past: end - (box.right - parseFloat(getComputedStyle(th).paddingRight)),
+					lines: Math.round(parseFloat(after.height) / parseFloat(after.lineHeight)),
+					share: box.width / innerWidth,
+				};
+			})()`),
+			WIDTHS[1],
+		);
+		// The cell's padding stays clear too; half a pixel is rounding.
+		expect(seen.past).toBeLessThanOrEqual(0.5);
+		expect(seen.lines).toBe(lines);
+		// The cells scrolling under the name keep room to be read.
+		expect(seen.share).toBeLessThan(0.55);
+	}, 30_000);
+}

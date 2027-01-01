@@ -81,7 +81,7 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recomm
 	color: color-mix(in oklab, currentColor 72%, transparent);
 	border: 1px solid color-mix(in oklab, currentColor 45%, transparent);
 	border-radius: var(--control-radius);
-	/* One line whatever its translation: a table too wide for a phone scrolls. */
+	/* One line whatever its translation: a table too wide for a phone scrolls (its sticky name cell excepted, below). */
 	white-space: nowrap;
 }
 /* A Question over table rows: each row one option, its label and input first in the row's name cell (kit reply.js chooses the
@@ -180,8 +180,23 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 	fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 		display: block;
-		inline-size: fit-content;
+		inline-size: max-content;
+		max-inline-size: 36vw;
 		margin-inline-start: 0;
+		white-space: normal;
+	}
+	/* The name cell stays in view, so it is as wide as its mark needs: the name still wraps within 05-data's 9rem, while the
+	   mark holds one line up to about a third of the screen, which leaves the cells passing under it room. */
+	fieldset[data-reply]
+		.compare:not([data-stack])
+		tbody
+		> tr
+		> th:has(> label:first-child > [data-recommended]) {
+		max-inline-size: none;
+		> label:first-child {
+			min-inline-size: min-content;
+			max-inline-size: calc(9rem - 2 * var(--space-4));
+		}
 	}
 	fieldset[data-reply]
 		.compare[data-stack]

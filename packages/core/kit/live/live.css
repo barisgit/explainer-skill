@@ -2396,8 +2396,21 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > input:checke
 	}
 	fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
 		display: block;
-		inline-size: fit-content;
+		inline-size: max-content;
+		max-inline-size: 36vw;
 		margin-inline-start: 0;
+		white-space: normal;
+	}
+	fieldset[data-reply]
+		.compare:not([data-stack])
+		tbody
+		> tr
+		> th:has(> label:first-child > [data-recommended]) {
+		max-inline-size: none;
+		> label:first-child {
+			min-inline-size: min-content;
+			max-inline-size: calc(9rem - 2 * var(--space-4));
+		}
 	}
 	fieldset[data-reply]
 		.compare[data-stack]

@@ -16,6 +16,7 @@
 - In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
 - A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
 - A chosen row of a `Question` sets its values and links in `--control-on-selected`, as its name was, so a look may make `--control-selected` a solid fill; they kept the page's ink and could vanish on it.
+- On a phone, a `Question` row's Recommended mark stays inside the name cell that stays in view: the cell is as wide as the mark, and a long translation breaks over lines at about a third of the screen. It ran over the next column.
 
 ## v0.27.0
 
