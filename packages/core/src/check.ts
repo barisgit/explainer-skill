@@ -16,6 +16,7 @@ import {
 	scrollSweepJs,
 } from "./page-probes.ts";
 import { READING_JS, type ReadingLoad, readingWarnings } from "./reading-load.ts";
+import { filmStep } from "./step-film.ts";
 import { runStep } from "./steps.ts";
 
 type Viewport = Pick<Screen, "name" | "vp">;
@@ -35,14 +36,14 @@ export interface FirstScreen {
 	figures: string[];
 	links: number;
 }
-/** A PNG of one element, written by a `--do shot:` step. */
+/** An element PNG from a shot: or film: step. */
 export interface ElementShot {
 	step: string;
 	png: string;
 }
 /**
  * `view` is the hash of a drill-down view ("" for the overview); `first` describes the first viewport, taken before any step (overview only).
- * `elements` are the `--do shot:` PNGs, in step order (overview only; views run no steps).
+ * `elements` are the shot: and film: PNGs, in step order (overview only; views run no steps).
  * `problems` fail the check; `warnings` are worth a look but do not (console warnings, sideways-scrolling containers, tiny diagram text,
  * a missing viewport meta, content cut off in a clipping box, a diagram or chart taller than 1.5 viewports, text of a drawn figure
  * crossing its box or other text (FIGURE_TEXT_JS, light theme), a stepper whose steps
@@ -260,29 +261,43 @@ async function discoverViews(run: Run) {
  * The `part` of a `--do shot:` PNG's name: the shot's ordinal among the shot: steps, the selector as a slug, then the match index
  * when the step names one (`shot2-card-0`, as in `example-shot2-card-0-light-desktop.png`).
  */
-function shotPart(ordinal: number, selector: string, index: number | undefined) {
+function shotPart(prefix: string, selector: string, index: number | undefined) {
 	const slug =
 		selector
 			.replace(/[^\w-]+/g, "-")
 			.replace(/^-+|-+$/g, "")
 			.slice(0, 40) || "element";
-	return `shot${ordinal}-${slug}${index === undefined ? "" : `-${index}`}`;
+	return `${prefix}-${slug}${index === undefined ? "" : `-${index}`}`;
 }
 
 /**
- * Runs the `--do` steps in order, recording their problems and notes; returns the PNGs the shot: steps wrote. While a step runs,
+ * Runs the `--do` steps in order, recording their problems and notes; returns the PNGs the shot: and film: steps wrote. While a step runs,
  * `run.where` names it with its ordinal, so an error that stops check in a step says which.
  */
 async function runSteps(run: Run, screen: Screen): Promise<ElementShot[]> {
 	const elements: ElementShot[] = [];
 	const { where } = run;
 	let ordinal = 0;
+	let films = 0;
+	let film: string | undefined;
 	for (const [i, step] of run.opts.steps.entries()) {
+		if (step.startsWith("film:")) {
+			film = step;
+			continue;
+		}
 		run.where = `${where}, --do step ${i + 1}: ${step}`;
 		const shot = step.startsWith("shot:") ? ++ordinal : 0;
-		const result = await runStep(run.page.cdp, step, (selector, index) =>
-			overviewPng(run, screen, shotPart(shot, selector, index)),
-		);
+		const result = film
+			? await filmStep(
+					run.page,
+					screen.theme,
+					film,
+					step,
+					overviewPng(run, screen, shotPart(`film${++films}`, film.slice(5), undefined)),
+				)
+			: await runStep(run.page.cdp, step, (selector, index) =>
+					overviewPng(run, screen, shotPart(`shot${shot}`, selector, index)),
+				);
 		if (result.problem) {
 			run.page.problems.push(`--do ${result.problem}`);
 		}
@@ -297,7 +312,8 @@ async function runSteps(run: Run, screen: Screen): Promise<ElementShot[]> {
 				markdown: result.reply,
 			});
 		}
-		elements.push(...(result.pngs ?? []).map((png) => ({ step, png })));
+		elements.push(...(result.pngs ?? []).map((png) => ({ step: film ?? step, png })));
+		film = undefined;
 	}
 	run.where = where;
 	return elements;
@@ -473,8 +489,7 @@ function inOutDir(shots: Shot[], outDir: string): Shot[] {
  * Reports as problems console/page errors, network requests, failed loads, page-level horizontal overflow, repeated ids and what a page had
  * still not drawn at the settle deadline; as warnings console warnings, sideways-scrolling containers, cut-off content, tiny diagram text, a
  * missing viewport meta, tall diagrams and charts, figure text crossing its box or other text (FIGURE_TEXT_JS, light theme), steppers that change only their captions, linked parts more than a screen apart
- * (LINKED_JS, light desktop and custom viewports), colour tokens under the contrast their use needs (CONTRAST_JS, desktop and custom viewports) and incomplete scroll sweeps. Reduced motion is emulated so animations are
- * settled for checks and shots.
+ * (LINKED_JS, light desktop and custom viewports), colour tokens under the contrast their use needs (CONTRAST_JS, desktop and custom viewports) and incomplete scroll sweeps. Reduced motion is emulated except during a filmed action.
  * A ChromeError ends the run with no result and no PNG written: Chrome failed to start or stalled, or the run passed
  * `opts.timeoutSeconds`. The PNGs of a run that succeeds replace those of the same name in `outDir`.
  */

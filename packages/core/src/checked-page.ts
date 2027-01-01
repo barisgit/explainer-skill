@@ -75,10 +75,14 @@ export class CheckedPage {
 			deviceScaleFactor: 1,
 			mobile: name === "narrow",
 		});
+		await this.media(theme, "reduce");
+	}
+
+	async media(theme: string, motion: "reduce" | "no-preference") {
 		await this.cdp.send("Emulation.setEmulatedMedia", {
 			features: [
 				{ name: "prefers-color-scheme", value: theme },
-				{ name: "prefers-reduced-motion", value: "reduce" },
+				{ name: "prefers-reduced-motion", value: motion },
 			],
 		});
 	}

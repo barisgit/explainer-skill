@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
 import { MAX_BODY, parseEnvelope } from "@fig/embed";
-import { type Cdp, ChromeError, DISPOSE_DEADLINE_MS } from "./cdp.ts";
+import type { Cdp } from "./cdp.ts";
 import { ELEMENT_NAME_JS, REGION_VISIBLE_JS, SETTLE_JS } from "./page-js.ts";
 import { DRAG_FORM, dragStep, parseDrag } from "./step-drag.ts";
-import { beginHit } from "./step-hit.ts";
+import { beginHit, pointerSettlement } from "./step-hit.ts";
 
 /** Key name to [virtual key code, DOM code] for Input.dispatchKeyEvent; a single character types itself. */
 const KEYS: Record<string, [number, string]> = {
@@ -20,7 +20,18 @@ const KEYS: Record<string, [number, string]> = {
 	Backspace: [8, "Backspace"],
 };
 /** The `--do` step kinds, each written `<kind>:<arg>`; `reload` and `reply` take no argument. */
-const KINDS = ["click", "drag", "key", "hover", "focus", "type", "set", "shot", "wait"] as const;
+const KINDS = [
+	"click",
+	"drag",
+	"key",
+	"hover",
+	"focus",
+	"type",
+	"set",
+	"shot",
+	"film",
+	"wait",
+] as const;
 type StepKind = (typeof KINDS)[number];
 /** Dot-all, so the text of a type: step may span lines. */
 const STEP = new RegExp(`^(${KINDS.join("|")}):(.+)$`, "s");
@@ -32,7 +43,7 @@ export const MAX_WAIT_MS = 10_000;
 /** The steps that write a value into a field, with the form their help shows. */
 const VALUE_FORMS = { type: "type:<css>=<text>", set: "set:<css>=<value>" } as const;
 /** The steps that act on an element and cannot take a point. */
-const SELECTOR_ONLY = new Set<StepKind>(["focus", "type", "set", "shot"]);
+const SELECTOR_ONLY = new Set<StepKind>(["focus", "type", "set", "shot", "film"]);
 /** Input types that take typed text; the others (range, date, color, checkbox) are set: or click: territory. */
 const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password", "number"];
 
@@ -85,7 +96,7 @@ export function stepError(step: string): string {
 	}
 	const parsed = parseStep(step);
 	if (!parsed) {
-		return `step "${step}" must be click:<css>[@all|@index], click:<x,y>, ${DRAG_FORM}, hover:<css | x,y>, focus:<css>, key:<Key>, ${VALUE_FORMS.type}, ${VALUE_FORMS.set}, shot:<css>[@all|@index], wait:<ms> or reload or reply`;
+		return `step "${step}" must be click:<css>[@all|@index], click:<x,y>, ${DRAG_FORM}, hover:<css | x,y>, focus:<css>, key:<Key>, ${VALUE_FORMS.type}, ${VALUE_FORMS.set}, shot:<css>[@all|@index], film:<css>, wait:<ms> or reload or reply`;
 	}
 	const { kind, arg, value } = parsed;
 	if (kind === "drag" && !parseDrag(arg)) {
@@ -102,6 +113,29 @@ export function stepError(step: string): string {
 	}
 	if (kind === "key" && arg.length > 1 && !KEYS[arg]) {
 		return `unknown key "${arg}" (use ${Object.keys(KEYS).join(", ")} or one character)`;
+	}
+	return "";
+}
+
+/** A film takes exactly one region and one action, never a sequence of clicks. */
+export function stepsError(steps: string[]) {
+	for (const [i, step] of steps.entries()) {
+		const error = stepError(step);
+		if (error) {
+			return error;
+		}
+		if (!step.startsWith("film:")) {
+			continue;
+		}
+		const next = parseStep(steps[i + 1] ?? "");
+		if (
+			step.endsWith("@all") ||
+			!next ||
+			["shot", "film"].includes(next.kind) ||
+			(next.kind === "click" && next.arg.endsWith("@all"))
+		) {
+			return `step "${step}" needs one region and a following action, e.g. --do film:#lab --do click:#after`;
+		}
 	}
 	return "";
 }
@@ -125,13 +159,18 @@ interface Point {
 }
 
 /** Viewport coordinates of a hover/click target: literal `x,y`, or the centre of the `index`-th matching element scrolled into view (null if none). */
-async function pointOf(cdp: Cdp, arg: string, index: number): Promise<Point | null> {
+async function pointOf(
+	cdp: Cdp,
+	arg: string,
+	index: number,
+	filmed: boolean,
+): Promise<Point | null> {
 	const xy = POINT.exec(arg);
 	if (xy) {
 		return { x: Number(xy[1]), y: Number(xy[2]) };
 	}
 	return cdp.evaluate<Point | null>(
-		`(() => { const el = document.querySelectorAll(${JSON.stringify(arg)})[${index}]; if (!el) return null; el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`,
+		`(() => { const el = document.querySelectorAll(${JSON.stringify(arg)})[${index}]; if (!el) return null; el.scrollIntoView(${filmed ? '{ block: "nearest", behavior: "instant" }' : '{ block: "center" }'}); const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`,
 	);
 }
 
@@ -290,12 +329,27 @@ async function mouseStep(
 	step: string,
 	kind: StepKind,
 	target: Target,
+	filmed: boolean,
 ): Promise<StepResult> {
-	const point = await pointOf(cdp, target.selector, target.indices[0] ?? 0);
+	const point = await pointOf(cdp, target.selector, target.indices[0] ?? 0, filmed);
 	if (!point) {
 		return { problem: `${step}: no element matches ${target.selector}` };
 	}
 	await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+	if (kind === "click" && !target.isPoint) {
+		const problem = await valueOnNth<string>(
+			cdp,
+			target.selector,
+			target.indices[0] ?? 0,
+			`
+			const hit = document.elementFromPoint(${point.x}, ${point.y});
+			if (!el.contains(hit) && hit?.closest("label")?.control !== el) return "its centre is hidden or covered";
+			${CLICK_READY_JS}`,
+		);
+		if (problem !== "") {
+			return { problem: `${step}: ${problem ?? "the match disappeared"}` };
+		}
+	}
 	if (kind === "click") {
 		for (const type of ["mousePressed", "mouseReleased"]) {
 			await cdp.send("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
@@ -424,6 +478,22 @@ async function settledBox(cdp: Cdp, target: Target, index: number): Promise<Box 
 	return valueOnNth<Box>(cdp, target.selector, index, BOX_JS);
 }
 
+/** A film uses the same visibility and selector rules as a shot, clipped to the reader’s viewport. */
+export async function filmRegion(cdp: Cdp, step: string) {
+	const resolved = await resolveTarget(cdp, step, step.slice(5));
+	if ("problem" in resolved) {
+		return resolved;
+	}
+	const { target } = resolved;
+	const box = await settledBox(cdp, target, target.indices[0] ?? 0);
+	if (!box) {
+		return { problem: `${step}: the match is not shown` };
+	}
+	return {
+		element: `document.querySelectorAll(${JSON.stringify(target.selector)})[${target.indices[0] ?? 0}]`,
+	};
+}
+
 /**
  * Saves a PNG of each targeted element's box as the page is now. One wholly in the viewport is captured from the screen as it is;
  * any other beyond the viewport, which relays the page out as the full-page shots do. Matches the reader cannot see are a note.
@@ -466,79 +536,22 @@ async function shotStep(
  */
 export const settlePage = (cdp: Cdp) => cdp.evaluate<string>(SETTLE_JS, true);
 
-/** A native click can open a foreground window, starving the checked page of frames. Own only its new opener-linked pages. */
-async function pointerSettlement(cdp: Cdp): Promise<() => Promise<string>> {
-	const pages = async (ms: number) =>
-		(
-			await cdp.send<{ targetInfos: { targetId: string; openerId?: string; type: string }[] }>(
-				"Target.getTargets",
-				{},
-				ms,
-			)
-		).targetInfos;
-	const [{ targetInfo }, before] = await Promise.all([
-		cdp.send<{ targetInfo: { targetId: string } }>("Target.getTargetInfo", {}, DISPOSE_DEADLINE_MS),
-		pages(DISPOSE_DEADLINE_MS),
-	]);
-	const existing = new Set(before.map((page) => page.targetId));
-	const close = async () => {
-		const deadline = performance.now() + DISPOSE_DEADLINE_MS;
-		const ms = () => Math.max(1, deadline - performance.now());
-		const opened = (await pages(ms())).filter(
-			(page) =>
-				page.type === "page" &&
-				page.openerId === targetInfo.targetId &&
-				!existing.has(page.targetId),
-		);
-		if (!opened.length) {
-			return false;
-		}
-		// A popup can close itself between listing it and sending the command. Inspect the remaining targets either way.
-		await Promise.allSettled(
-			opened.map(({ targetId }) => cdp.send("Target.closeTarget", { targetId }, ms())),
-		);
-		const ids = new Set(opened.map(({ targetId }) => targetId));
-		const problem = "the click opened a new window; Chrome did not confirm it closed";
-		const liveTargets = () =>
-			pages(ms()).catch((error: unknown) => {
-				throw new ChromeError(problem, { cause: error });
-			});
-		// Chrome can acknowledge close before removing the target from the list.
-		while ((await liveTargets()).some(({ targetId }) => ids.has(targetId))) {
-			const remaining = deadline - performance.now();
-			if (remaining <= 0) {
-				throw new ChromeError(problem);
-			}
-			await Bun.sleep(Math.min(10, remaining));
-		}
-		// Closing the active window can foreground another tab rather than the checked page.
-		await cdp.send("Page.bringToFront", {}, ms());
-		return true;
-	};
-	let opened = false;
-	return async () => {
-		opened = (await close()) || opened;
-		const missing = await settlePage(cdp);
-		const openedWhileSettling = await close();
-		opened ||= openedWhileSettling;
-		const windowProblem = opened
-			? "opened a new window instead of staying in this page; check closed it"
-			: "";
-		return [windowProblem, openedWhileSettling ? "" : missing].filter(Boolean).join("; ");
-	};
-}
-
 /**
  * Runs one step in the page, then waits until the page has settled (settlePage); a step after which something is still missing
  * reports it as its problem. Selectors may end in `@all` (every match, re-queried before each click, the page settling after
  * each so handlers that rebuild the DOM finish) or `@<index>` (0-based); without it the first match is used. A shot: step writes
  * to `shotPath`. `reload` reloads the page as the reader would (same URL, same storage).
  */
-export async function runStep(cdp: Cdp, step: string, shotPath: ShotPath): Promise<StepResult> {
+export async function runStep(
+	cdp: Cdp,
+	step: string,
+	shotPath: ShotPath,
+	film?: (action: () => Promise<StepResult>) => Promise<StepResult>,
+): Promise<StepResult> {
 	let result: StepResult = {};
 	let missing = "";
-	const pointClick = step.startsWith("click:") && POINT.test(step.slice("click:".length));
-	const settle = pointClick ? await pointerSettlement(cdp) : () => settlePage(cdp);
+	const pointClick = step.startsWith("click:") && (film || POINT.test(step.slice("click:".length)));
+	const settle = pointClick ? await pointerSettlement(cdp, settlePage) : () => settlePage(cdp);
 	const finish = /^(click|drag):/.test(step) ? await beginHit(cdp) : undefined;
 	let hit = "";
 	try {
@@ -547,7 +560,8 @@ export async function runStep(cdp: Cdp, step: string, shotPath: ShotPath): Promi
 				if (step === RELOAD) {
 					await cdp.load();
 				} else {
-					result = await act(cdp, step, shotPath);
+					const perform = () => act(cdp, step, shotPath, !!film);
+					result = await (film ? film(perform) : perform());
 				}
 			},
 			async () => {
@@ -604,7 +618,12 @@ async function replyStep(cdp: Cdp): Promise<StepResult> {
 }
 
 /** Runs one step other than reload, without waiting for the page afterwards. */
-async function act(cdp: Cdp, step: string, shotPath: ShotPath): Promise<StepResult> {
+async function act(
+	cdp: Cdp,
+	step: string,
+	shotPath: ShotPath,
+	filmed: boolean,
+): Promise<StepResult> {
 	if (step === "reply") {
 		return replyStep(cdp);
 	}
@@ -643,8 +662,8 @@ async function act(cdp: Cdp, step: string, shotPath: ShotPath): Promise<StepResu
 			await onNth(cdp, target.selector, target.indices[0] ?? 0, "el.focus()");
 			return {};
 		default:
-			return parsed.kind === "click" && !target.isPoint
+			return parsed.kind === "click" && !target.isPoint && !filmed
 				? domClick(cdp, step, target)
-				: mouseStep(cdp, step, parsed.kind, target);
+				: mouseStep(cdp, step, parsed.kind, target, filmed);
 	}
 }

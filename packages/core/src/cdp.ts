@@ -50,6 +50,11 @@ interface ConsoleArg {
 
 /** The DevTools events the tool listens for, with the parts of their parameters it reads. */
 interface CdpEvents {
+	"Page.screencastFrame": {
+		sessionId: number;
+		data: string;
+		metadata: { timestamp: number };
+	};
 	"Runtime.exceptionThrown": { exceptionDetails: ExceptionDetails };
 	"Runtime.consoleAPICalled": { type: string; args: ConsoleArg[] };
 	"Runtime.bindingCalled": { name: string; payload: string };

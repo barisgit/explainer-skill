@@ -31,7 +31,7 @@ import { findIcons } from "@fig/core/internal/icons.ts";
 import { pageSources } from "@fig/core/internal/mdx/sources.ts";
 import { SCROLL_BUDGET_MS } from "@fig/core/internal/page-probes.ts";
 import { DRAG_FORM } from "@fig/core/internal/step-drag.ts";
-import { MAX_WAIT_MS, stepError } from "@fig/core/internal/steps.ts";
+import { MAX_WAIT_MS, stepsError } from "@fig/core/internal/steps.ts";
 import { hasEndpointSlot, PAGE_ID, UNSENDABLE } from "@fig/embed";
 import { dev } from "./dev.ts";
 import {
@@ -130,7 +130,7 @@ function checkSchedule(
 
 /** Only allocate a PNG destination when the command requested a capture. */
 function screenshotDir(out: string | undefined, shots: boolean, steps: string[]) {
-	return shots || steps.some((step) => step.startsWith("shot:"))
+	return shots || steps.some((step) => /^(shot|film):/.test(step))
 		? resolve(out ?? mkdtempSync(join(tmpdir(), "explainer-check-")))
 		: undefined;
 }
@@ -359,14 +359,14 @@ export const COMMANDS: Record<string, Command> = {
 		usage:
 			"check <artifact.html> [--do <step>]... [--view <hash|all|none>]... [--viewport <WxH>]... [--budget <s>] [--quick] [--shots] [--tag <name>] [--out dir] [--timeout <seconds>] [--json]",
 		flags: [
-			`--do <step>      run on each overview in order, repeatable. With --shots, first-viewport PNGs show the state before the steps and full-page PNGs the state after. Views load fresh without the steps.\n                   click:<css>          first match (HTML or SVG DOM click, element focused first)\n                   click:<css>@all      every match in turn, re-queried before each click (the output says how many)\n                   click:<css>@<n>      the n-th match, 0-based\n                   click:<x,y>          real mouse click at a viewport point; reports what it hit\n                   ${DRAG_FORM}     real left-button drag, including canvas dataZoom sliders\n                   hover:<css | x,y>    real mouse move; fires :hover and chart tooltips (a tooltip is not in the full-page PNGs, which are taken after a relayout)\n                   focus:<css>          focus the first match, so key: reaches it\n                   key:<Key>            to the focused element: ArrowLeft/Right/Up/Down, Enter, Space, Escape, Tab, Home, End, Backspace, or one character; arrows move a focused range by its step and a select by one option\n                   type:<css>=<text>    type over the first match's text key by key (a newline presses Enter), then leave it, so input and change fire; type:#q= clears it\n                   set:<css>=<value>    set a range, select, date or other field's value at once, then fire input and change\n                   shot:<css>           PNG of the first match's box as the page is at this step (@all: each match; @<n>: that one), per theme and size, listed in the report\n                   wait:<ms>            let that many milliseconds (up to ${MAX_WAIT_MS}) pass, so a running animation moves on between shots: click:'#line [data-play]' (check runs with reduced motion, which holds a Sim still), then wait:500, shot:#line\n                   reply                print current reply Markdown without copying or sending (JSON: replies, per step/theme/size); needs a page packed with the current kit\n                   reload               reload the page, keeping what it saved for the reader (kit keep); each load otherwise starts with empty storage\n                   Points are unsigned-integer viewport pixels after preceding scrolls. hover:<css> scrolls to its target and hovers its centre. Click/drag notes report hit targets, observed chart events and hash changes per theme/size, not mark indices or a full state diff.\n                   Attribute values may be unquoted: [value=0] works. The value of type: and set: starts after the first = outside [...].`,
+			`--do <step>      run on each overview in order, repeatable. With --shots, first-viewport PNGs show the state before the steps and full-page PNGs the state after. Views load fresh without the steps.\n                   click:<css>          first match (HTML or SVG DOM click, element focused first)\n                   click:<css>@all      every match in turn, re-queried before each click (the output says how many)\n                   click:<css>@<n>      the n-th match, 0-based\n                   click:<x,y>          real mouse click at a viewport point; reports what it hit\n                   ${DRAG_FORM}     real left-button drag, including canvas dataZoom sliders\n                   hover:<css | x,y>    real mouse move; fires :hover and chart tooltips (a tooltip is not in the full-page PNGs, which are taken after a relayout)\n                   focus:<css>          focus the first match, so key: reaches it\n                   key:<Key>            to the focused element: ArrowLeft/Right/Up/Down, Enter, Space, Escape, Tab, Home, End, Backspace, or one character; arrows move a focused range by its step and a select by one option\n                   type:<css>=<text>    type over the first match's text key by key (a newline presses Enter), then leave it, so input and change fire; type:#q= clears it\n                   set:<css>=<value>    set a range, select, date or other field's value at once, then fire input and change; a slider over a list of values takes the place in the list, from 0\n                   shot:<css>           PNG of the first match's box as the page is at this step (@all: each match; @<n>: that one), per theme and size, listed in the report\n                   film:<css>           timed PNG strip of the visible region during the next action or wait (motion on for up to 1.1 s of frames; click uses the real mouse, no @all clicks). No motion: note only.\n                   wait:<ms>            let that many milliseconds (up to ${MAX_WAIT_MS}) pass, so a running animation moves on between shots: click:'#line [data-play]' (check runs with reduced motion, which holds a Sim still), then wait:500, shot:#line\n                   reply                print current reply Markdown without copying or sending (JSON: replies, per step/theme/size); needs a page packed with the current kit\n                   reload               reload the page, keeping what it saved for the reader (kit keep); each load otherwise starts with empty storage\n                   Points are unsigned-integer viewport pixels after preceding scrolls. hover:<css> scrolls to its target and hovers its centre. Click/drag notes report hit targets, observed chart events and hash changes per theme/size, not mark indices or a full state diff.\n                   Attribute values may be unquoted: [value=0] works. The value of type: and set: starts after the first = outside [...].`,
 			"--viewport <WxH>  add a desktop-mode size in CSS pixels, named by its dimensions in reports and PNGs; repeatable. Keeps the default desktop and narrow sizes",
 			"--budget <s>     raise the sweep budgets (8–600 whole seconds, e.g. 60). Applies per scroll load and once to the control sweep, including cleanup; the 12-control cap is lifted. --timeout still limits the whole run",
 			"--quick          light theme only; skip first-screen info and the control sweep. overview PNG names omit the theme (desktop.png, narrow.png)",
 			"--view <what>    choose chapters and drill-down views to check. The report lists every view hash found (inactive tabs, links and static views) and which were checked. Default: the first hash of each view name, at most 6 names. --view all = every hash found. A hash (repo/mobile) checks exactly the hashes given; repeatable. none = overview only. Hashes only a script navigates to are never found: pass them as --view name/param.",
 			"--shots          save first-viewport and full-page PNGs per theme and size, plus full-page PNGs of checked views; --quick skips first-viewport PNGs",
 			"--tag <name>     add to the PNG names (a name, no path) so states do not overwrite each other; with --quick too (kind-desktop.png)",
-			"--out <dir>      PNG directory, created only for --shots or --do shot:<css> (default: a new temp directory, printed in the report); a run that stops with an error publishes no PNGs there",
+			"--out <dir>      PNG directory, created only for --shots, shot: or film: (default: a new temp directory, printed in the report); a run that stops with an error publishes no PNGs there",
 			`--timeout <s>    stop after this many seconds, Chrome's start-up included (default ${DEFAULT_TIMEOUT_SECONDS}): Chrome is stopped, nothing is reported, and the error says where the run was`,
 			"--json           machine-readable result on stdout",
 		],
@@ -381,6 +381,7 @@ export const COMMANDS: Record<string, Command> = {
 			"check artifact.html --do hover:#chart --do drag:200,300-320,300",
 			"check artifact.html --do 'type:#search=heat pump' --do 'set:select[name=unit]=kWh'",
 			"check artifact.html --quick --do shot:section@all",
+			"check artifact.html --do film:#lab --do click:#after",
 			"check artifact.html --do click:#choice --do reply --json",
 			"check artifact.html --do shot:#chart --do 'click:.fig [role=tab]@1' --do shot:#chart",
 			"check artifact.html --do click:'#line [data-play]' --do wait:500 --do shot:#line --do wait:500 --do shot:#line",
@@ -398,7 +399,7 @@ export const COMMANDS: Record<string, Command> = {
 				);
 			}
 			const steps = flags.get("--do") ?? [];
-			const bad = steps.map(stepError).find(Boolean);
+			const bad = stepsError(steps);
 			if (bad) {
 				return usage(bad);
 			}

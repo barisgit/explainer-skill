@@ -4,10 +4,23 @@
 
 - Import Lucide icons by name in MDX or client components: `import { Play, Check } from "kit/icons"` (`@fig/core/icons` in a live host). `fig kit icons <word>` searches names and tags. Only the drawings you use ship.
 - Put an icon next to a button's text with `class="btn"` (secondary), `btn primary`, `btn quiet` or `btn danger`. Question now pairs the verdict word with an icon. Use `<Verdict state="right" />` in your own figures (`right`, `wrong`, `invalid`, `met` or `risk`). Playback, Copy and checkboxes use Lucide too.
+- Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.
+- In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
+- A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
+- A chosen row of a `Question` sets its values and links in `--control-on-selected`, as its name was, so a look may make `--control-selected` a solid fill; they kept the page's ink and could vanish on it.
+- On a phone, a `Question` row's Recommended mark stays inside the name cell that stays in view: the cell is as wide as the mark, and a long translation breaks over lines at about a third of the screen. It ran over the next column.
+- `check page.html --do film:#lab --do click:#after` saves a timed PNG strip of the visible part of `#lab` during the click, per theme and size. Motion is on for that action only. A still region gets a note instead.
+- `look: instrument` shows a knob's `tone`: its light and the ring around its cap take the colour, where every knob looked the same.
+- The guidance asks for a playground when the subject behaves: the part itself to drag, every view of it answering at once, and a range that goes past where it breaks. In `skills/fig`, `guide/interactive.md` replaces `guide/live.md`, `guide/signals.md` covers signals, circuits, fields and control loops, and `guide/simulation.md` covers pages that solve the physics live.
+- The plan before a page gains a fourth line, the way through, such as a playground, a build-up, a puzzle or an answer with its evidence. Pages on different ideas should stop sharing one form, and a page whose readers would guess wrong asks before it tells.
+- A page that teaches gets a second look: an agent that has not seen the plan works every control as the student, and looks for a figure that contradicts the text or a trivial task.
+- The skill asks for actions and verdicts that read at a glance: main, secondary and reset buttons look different, and right, wrong and at risk show a role colour with an icon and a word.
 
-- `@fig/core` exports `packSource()` and `checkHtml()`, `pack` and `check` for a page a program holds in memory: MDX text and the files it imports become the packed HTML's text, and that text is checked in headless Chrome, with no file of the caller's read or written.
+## v0.28.0
 
-- `pack --embed [--chrome bare]` and `@fig/embed`'s `mountFig()` embed a fig cleanly inside a host app: isolated CSS, auto-height iframe sizing, live scheme and token sync, and live `onAnswer`, `onReply` and `onNavigate` callbacks.
+- **Fig architecture & skill:** split the repository into `@fig/core`, `@fig/embed`, `@fig/cli` (`fig`), and a thin pure-Markdown `skills/fig/` skill triggered by `"fig me"`, with direct GitHub CLI installation (`bun add -g github:barisgit/fig`, `bunx --bun -p github:barisgit/fig fig`) and interactive documentation hosted at `https://barisgit.github.io/fig/docs/`.
+- `@fig/core` exports `packSource()` and `checkHtml()`, `pack` and `check` for a page a program holds in memory: MDX text and the files it imports become the packed HTML's text, and that text is checked in headless Chrome, with no caller-managed files read or written.
+- `pack --embed [--chrome bare]` and `@fig/embed`'s `mountFig()` embed a fig cleanly inside a host app: isolated CSS, auto-height iframe sizing, `id`-scoped saved answers, live scheme and token sync, and live `onAnswer`, `onReply` and `onNavigate` callbacks.
 - `@fig/core/live` renders the kit's components in a host's own Preact app, without `pack` or an iframe: put them in `<FigScope scheme tokens onAnswer>` and import `@fig/core/live.css`, whose styles stay inside it. A `Chart` draws once the host calls `provideECharts(echarts)`.
 - `dev page.mdx` serves a page while you write it: open tabs reload when one of its files changes, and a pack that fails shows its error over the last page that packed. It writes no file.
 - `serve` takes a directory or several files: every page gets its own URL, with an index at `/`, and a page packed into the directory later joins them. One file is served as before.
@@ -15,11 +28,6 @@
 - `check` warns when an overview has no figure, diagram, chart, table or code in sight (across substantial prose, three prose sections or four folds) or when prose `<details>` folds overwhelm its figures.
 - Letters such as č, š, ž and đ, Greek (Ω, μ, π), Cyrillic, arrows and signs such as ≤ and ≈ are drawn in Geist and Geist Mono; they fell back to a system font and looked thinner. The fonts are now whole, which adds about 117 KB to every page.
 - `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above. The skill's files keep their line endings when Git for Windows checks them out; with CRLF a page with `labels` failed to pack.
-- Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.
-- In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
-- A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
-- A chosen row of a `Question` sets its values and links in `--control-on-selected`, as its name was, so a look may make `--control-selected` a solid fill; they kept the page's ink and could vanish on it.
-- On a phone, a `Question` row's Recommended mark stays inside the name cell that stays in view: the cell is as wide as the mark, and a long translation breaks over lines at about a third of the screen. It ran over the next column.
 
 ## v0.27.0
 
