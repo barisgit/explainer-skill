@@ -148,7 +148,7 @@ export async function filmStep(
 	png: string,
 ): Promise<StepResult> {
 	const { cdp } = page;
-	const region = await filmRegion(cdp, film);
+	let missing = "";
 	const frames: Frame[] = [];
 	const result = await runStep(
 		cdp,
@@ -162,14 +162,20 @@ export async function filmStep(
 						problem: `${film}: entrance animation still running after ${SETTLE_DEADLINE_MS / 1000} s`,
 					};
 				}
-				return await ("problem" in region ? action() : record(cdp, region.element, frames, action));
+				// Motion may be what shows the region, so look for it only now.
+				const region = await filmRegion(cdp, film);
+				if ("problem" in region) {
+					missing = region.problem;
+					return await action();
+				}
+				return await record(cdp, region.element, frames, action);
 			} finally {
 				await page.media(theme, "reduce");
 			}
 		},
 	);
-	if ("problem" in region) {
-		return { ...result, problem: [region.problem, result.problem].filter(Boolean).join("; ") };
+	if (missing) {
+		return { ...result, problem: [missing, result.problem].filter(Boolean).join("; ") };
 	}
 	if (result.problem) {
 		return result;

@@ -17,7 +17,7 @@ import {
 } from "./page-probes.ts";
 import { READING_JS, type ReadingLoad, readingWarnings } from "./reading-load.ts";
 import { filmStep } from "./step-film.ts";
-import { runStep } from "./steps.ts";
+import { runStep, stepsError } from "./steps.ts";
 
 type Viewport = Pick<Screen, "name" | "vp">;
 
@@ -509,6 +509,10 @@ export async function checkTarget(
 	outDir: string | undefined,
 	opts: CheckOptions,
 ): Promise<CheckResult> {
+	const bad = stepsError(opts.steps);
+	if (bad) {
+		throw new Error(bad);
+	}
 	const themes = opts.quick ? THEMES.slice(0, 1) : THEMES;
 	const stem = `${name}${opts.tag ? `-${opts.tag}` : ""}`;
 	// The limit runs from before Chrome starts, so a Chrome that hangs while starting is stopped at it too.
