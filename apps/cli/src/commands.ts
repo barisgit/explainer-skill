@@ -228,6 +228,7 @@ export const COMMANDS: Record<string, Command> = {
 						: [
 								'import { Play, Check } from "kit/icons";   // Lucide, MDX or client; only used icons ship.',
 								'<button type="button" class="btn"><Play />Play</button>',
+								"btn primary: confirm; btn: secondary; btn quiet: utility; btn danger: destructive. For results: kit Verdict.",
 								'16 px, currentColor, decorative. Alone: <Check label="Complete" size={20} />.',
 								'kit icons <word> searches names and tags. In a live host import from "@fig/core/icons".',
 							].join("\n"),

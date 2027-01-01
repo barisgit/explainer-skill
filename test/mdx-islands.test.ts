@@ -488,6 +488,7 @@ const COMPONENT_USES: Record<string, { use: string; scripts: string[]; imports?:
 		use: `<Table rows={[{ name: "A", n: 1 }]} cols={[{ head: "Name", value: "name" }, { head: "N", value: "n" }]} />`,
 		scripts: [],
 	},
+	Verdict: { use: `<Verdict state="met" />`, scripts: [] },
 	Transport: {
 		use: `<Transport back={{}} play={{ playing: false }} next={{}} scrubber={{ min: 1, max: 3, value: 2 }} count="2 / 3" />`,
 		scripts: [],

@@ -33,6 +33,7 @@ test("kit leaves lists each leaf, and kit <Leaf> prints its documentation", asyn
 		"Stage",
 		"Transport",
 		"TreeDiagram",
+		"Verdict",
 	]);
 	for (const name of listed) {
 		const doc = await runCli(["kit", name]);

@@ -10,6 +10,7 @@ A textbook that runs: understanding first, then the reader's own proof that they
   - *A live lab* when the reader must feel how one quantity moves another (`live.md`).
 - **One idea a section:** its figure, the key formula as a display equation, one worked example, one check. Derivations, edge cases and other conventions go in `<details>` folds whose summary is the question they answer ("Why the factor 2?").
 - **Worked before asked.** New material needs a worked example before practice; "try first" suits revision. Practice is a `Question` with an `answer` (plausible wrong choices, or a number with a `tolerance`), the explanation inside it, and nothing above it giving the result away.
+- **A custom check belongs beside the attempt.** If the reader places a point or draws a curve, put the result there (`fig kit Verdict`). A `btn primary` can pair a check with “Check answer” (`fig kit icons`); keep Reset quiet.
 - **Step only where order is the point:** a derivation or an algorithm, in a `Stepper` from `start={1}`, each step showing what changed and what has built up.
 - **No click-heavy lexicon.** Twenty terms behind twenty folds teach nothing. Put the terms on the figure they belong to; a term that needs no figure is a row in a table or a `Recall`.
 - **Prerequisites open where they are used.** A term from earlier material is a `Term` with its `Recall`, not an aside everyone reads past.

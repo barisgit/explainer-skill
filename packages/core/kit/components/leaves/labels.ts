@@ -2,6 +2,11 @@
 
 /** The English texts, by kitLabels key; `kit labels` lists them with the kit scripts' own. */
 export const LABELS = {
+	right: "Right",
+	wrong: "Wrong",
+	enterNumber: "Enter a number.",
+	targetMet: "Target met",
+	atRisk: "At risk",
 	back: "Back",
 	play: "Play",
 	pause: "Pause",

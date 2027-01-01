@@ -5,7 +5,8 @@ look: ./look.css
 
 import "../story.css";
 import "./controls.css";
-import { Transport } from "kit";
+import { Transport, Verdict } from "kit";
+import { Check, RotateCcw, Trash2 } from "kit/icons";
 import { Block, Sides, Row, Cell, Range, Seg } from "./parts.tsx";
 import { buttons, transport, choice, slider } from "./blocks.tsx";
 import { checks, fields, reply, opens, records } from "./blocks-more.tsx";
@@ -21,6 +22,17 @@ export const every = (s) => (
 			<Cell name="Hover"><button type="button" class="btn" data-force="hover">Close</button></Cell>
 			<Cell name="Pressed"><button type="button" class="btn" aria-pressed="true">Wide</button></Cell>
 			<Cell name="Ghost"><button type="button" class="reset">Reset</button></Cell>
+		</Row>
+		<Row name="Icon buttons">
+			<Cell name="Confirm"><button type="button" class="btn primary"><Check />Check</button></Cell>
+			<Cell name="Quiet"><button type="button" class="btn quiet"><RotateCcw />Reset</button></Cell>
+			<Cell name="Destructive"><button type="button" class="btn danger"><Trash2 />Delete</button></Cell>
+		</Row>
+		<Row name="Verdicts">
+			<Cell name="Answer"><Verdict state="right" /></Cell>
+			<Cell name="Answer"><Verdict state="wrong" /></Cell>
+			<Cell name="Goal"><Verdict state="met" /></Cell>
+			<Cell name="Goal"><Verdict state="risk" /></Cell>
 		</Row>
 		<Row name="Choosing">
 			<Cell name="Choice, focus"><Seg name={`s-${s}`} label="Time of day" texts={["Morning", "Evening", "Night"]} chosen={1} force={{ 1: "focus" }} /></Cell>

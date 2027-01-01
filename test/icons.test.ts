@@ -58,3 +58,48 @@ export function Start(){ const [on,set]=useState(false); return <button class="b
 		).toEqual(["img", 24, "true", "16", "Pause", true]);
 	});
 });
+
+test("custom and Question verdicts carry the same translated word, drawing and colour", async () => {
+	const page = await packedMdx(
+		dir,
+		"feedback",
+		`---
+labels:
+  right: Correct
+---
+import { Question, Verdict } from "kit";
+import { Check } from "kit/icons";
+
+# Timing
+
+<div id="custom"><Verdict state="right" /><Verdict state="wrong" /><Verdict state="met" /><Verdict state="risk" /></div>
+<Question name="time" legend="Seconds in a minute?" answer={60} />
+<button type="button" class="btn primary"><Check />Save</button>`,
+	);
+	await inPage(page, async (cdp) => {
+		expect(
+			await cdp.evaluate(`(() => {
+ const custom=[...document.querySelectorAll('#custom > span')];
+ const entry=document.querySelector('.numeric-entry');
+ const answers=[60,30].map((answer,i)=>{
+ entry.querySelector('input').value=answer;
+ entry.querySelector('button svg').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+ const shown=[...document.querySelectorAll('fieldset [data-verdict]')].filter(el=>el.checkVisibility());
+ return shown.length===1 && shown[0].innerHTML===custom[i].innerHTML && getComputedStyle(shown[0]).color===getComputedStyle(custom[i]).color;
+ });
+ return [custom.map(el=>el.textContent),new Set(custom.map(el=>getComputedStyle(el).color)).size,answers];
+ })()`),
+		).toEqual([["Correct", "Wrong", "Target met", "At risk"], 3, [true, true]]);
+		for (const media of [
+			{ media: "print" },
+			{ media: "screen", features: [{ name: "forced-colors", value: "active" }] },
+		]) {
+			await cdp.send("Emulation.setEmulatedMedia", media);
+			expect(
+				await cdp.evaluate(
+					`Array.from(document.querySelectorAll('#custom svg, .btn.primary svg')).filter(el=>el.checkVisibility() && getComputedStyle(el).stroke===getComputedStyle(el).color).length`,
+				),
+			).toBe(6);
+		}
+	});
+});

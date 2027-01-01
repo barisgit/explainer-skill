@@ -1,6 +1,7 @@
 /* The controls story's blocks: buttons, playback, choices and what a reader drags, each a Draw (controls/parts.tsx). */
 
 import { Transport } from "kit";
+import { Check, Copy, RotateCcw, Trash2 } from "kit/icons";
 import type { ComponentChildren } from "preact";
 import { Figure } from "../figure.tsx";
 import { patched, when } from "../patch.tsx";
@@ -14,7 +15,7 @@ const STATES = [
 ] as const;
 
 /** One button across rest, hover, pressed, focus and disabled. */
-function states(kind: string, text: string) {
+function states(kind: string, text: ComponentChildren) {
 	return [
 		...STATES.map(([name, force]) => (
 			<Cell name={name}>
@@ -34,9 +35,41 @@ function states(kind: string, text: string) {
 export const buttons = (s: string) => (
 	<>
 		<Row name="Primary (.btn.primary): Reply, Save note, Check answer">
-			{states("btn primary", "Reply")}
+			{states(
+				"btn primary",
+				<>
+					<Check />
+					Check
+				</>,
+			)}
 		</Row>
-		<Row name="Secondary (.btn): Close, Clear answers">{states("btn", "Close")}</Row>
+		<Row name="Secondary (.btn): Copy">
+			{states(
+				"btn",
+				<>
+					<Copy />
+					Copy
+				</>,
+			)}
+		</Row>
+		<Row name="Quiet (.btn.quiet)">
+			{states(
+				"btn quiet",
+				<>
+					<RotateCcw />
+					Reset
+				</>,
+			)}
+		</Row>
+		<Row name="Destructive (.btn.danger)">
+			{states(
+				"btn danger",
+				<>
+					<Trash2 />
+					Delete
+				</>,
+			)}
+		</Row>
 		<Row name="Ghost: Reset (.reset), Show more (.expand), Delete (.reply-delete)">
 			<Cell name="Reset">
 				<button type="button" class="reset">

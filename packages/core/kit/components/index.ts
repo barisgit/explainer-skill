@@ -20,6 +20,7 @@
    when link syntax stays literal outside code; use backticks or <code> for intentional examples. check treats missing #targets
    as problems and missing relative files as warnings: distribute those files beside the exported HTML. External links are not fetched.
    Data and styles are imported files: import plan from "./plan.json", import { rows } from "./data.ts", import "./page.css".
+   For an action, import { Play } from "kit/icons" (kit icons); for a result, <Verdict state="right" /> (kit Verdict).
    An imported image or font is a data: URL pack embeds: import icon from "./icon.svg", then <img src={icon} />. Client code must
    import the files it shows: pack fails on a file path written in it, in its props or in a filled view's records, since the
    browser would load that file later, from beside the page. An SVG file a client component draws keeps its own colours in dark.
@@ -71,6 +72,7 @@ export {
 	type TreeNode,
 	type TreeTone,
 } from "./leaves/tree-diagram.tsx";
+export { Verdict, type VerdictProps } from "./leaves/verdict.tsx";
 export type { Pen, PenStyle } from "./parts/pen.ts";
 export { Plot } from "./plot.tsx";
 export { Question } from "./question.tsx";

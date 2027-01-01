@@ -35,6 +35,8 @@
    For a panel whose controls' current values join the reply, put data-reply on any element around plain controls with ids:
    <div class="controls" data-reply="Requirements"><label class="field"><span>Max latency</span><input id="lat" type="range" /></label></div> */
 import type { ComponentChildren } from "preact";
+import { Check } from "../../vendor/icons/index.js";
+import { Verdict } from "./leaves/verdict.tsx";
 import { idOf, idPart } from "./parts/answer-ids.ts";
 import { NoteField } from "./parts/records-answer.tsx";
 import { compareTable, read, type TableColumn } from "./table.tsx";
@@ -92,10 +94,7 @@ const isNumeric = <Row,>(props: QuestionProps<Row>): props is NumericQuestion =>
 const LABELS = {
 	showAnswer: "Show answer",
 	recommended: "Recommended",
-	right: "Right",
-	wrong: "Wrong",
 	checkAnswer: "Check answer",
-	enterNumber: "Enter a number.",
 	note: "Note",
 	notePlaceholder: "Note",
 };
@@ -291,10 +290,11 @@ function Numeric(props: NumericQuestion) {
 				/>
 				{unitId && <span id={unitId}>{unit}</span>}
 				<button class="btn primary" type="button">
+					<Check />
 					{kitText("checkAnswer")}
 				</button>
 			</div>
-			<Verdict numeric />
+			<Feedback numeric />
 			{children !== undefined && <div class="explain">{children}</div>}
 		</fieldset>
 	);
@@ -468,7 +468,7 @@ function Choice(props: QuestionBase & { options: Record<string, string> | string
 				))}
 			</div>
 			{props.note && <Note name={name} legend={legend} />}
-			{selfCheck && <Verdict />}
+			{selfCheck && <Feedback />}
 			{selfCheck && children !== undefined && <div class="explain">{children}</div>}
 		</fieldset>
 	);
@@ -511,13 +511,13 @@ function RowsChoice<Row>(
 }
 
 /** A self-check's verdict: both words, of which the theme shows the one that applies, and the region keep.js speaks it in. */
-function Verdict({ numeric }: { numeric?: boolean } = {}) {
+function Feedback({ numeric }: { numeric?: boolean } = {}) {
 	return (
 		<>
 			<p>
-				<span data-verdict="right">{kitText("right")}</span>
-				<span data-verdict="wrong">{kitText("wrong")}</span>
-				{numeric && <span data-verdict="invalid">{kitText("enterNumber")}</span>}
+				<Verdict state="right" />
+				<Verdict state="wrong" />
+				{numeric && <Verdict state="invalid" />}
 			</p>
 			<span role="status" />
 		</>

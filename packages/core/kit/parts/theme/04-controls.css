@@ -194,6 +194,22 @@ legend {
 	background-color: var(--control-strong);
 	color: var(--control-on-strong);
 }
+/* The optical offset is for capitals, not the drawing beside them. */
+svg[data-icon] {
+	flex: none;
+	vertical-align: -0.15em;
+}
+.btn > svg[data-icon] {
+	transform: translateY(calc(-0.5 * var(--control-optical)));
+}
+.btn.danger:not(:disabled) {
+	color: var(--bad);
+}
+@media print {
+	.btn.primary {
+		print-color-adjust: exact;
+	}
+}
 /* A disabled primary takes the secondary material, and every disabled button fades. */
 .btn.primary:disabled {
 	border-color: var(--control-fill-edge);
@@ -213,13 +229,13 @@ legend {
 	box-shadow: var(--control-shadow-selected);
 	print-color-adjust: exact;
 }
-:is(.reset, .expand, .back) {
+:is(.reset, .expand, .back, .btn:where(.quiet)) {
 	border-color: transparent;
 	background-color: transparent;
 	box-shadow: none;
 	color: var(--muted);
 }
-:is(.reset, .expand, .back):hover {
+:is(.reset, .expand, .back, .btn:where(.quiet)):hover:not(:disabled) {
 	color: var(--ink);
 }
 .reset {
@@ -228,6 +244,9 @@ legend {
 /* A ghost that starts a line has no box to show, so its text, not its padding, sits on the line's edge. */
 .expand:first-child {
 	margin-inline-start: calc(-1 * var(--control-pad));
+}
+.controls > .btn.quiet:first-child {
+	margin-inline-start: calc(-1 * var(--control-pad) - 1px);
 }
 /* Tabs for parallel panels inside one figure, drawn as a choice's cells; not for page navigation (use sections or views). */
 /* Segmented choice: the cells on one tray, the chosen one in the chosen state, the others in muted text that a pointer darkens.
@@ -386,8 +405,7 @@ legend {
 	border-color: var(--ink);
 	background: var(--swatch, var(--accent));
 	mask:
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.3l2.7 2.8 5.8-6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-		center / 100% no-repeat,
+		var(--_check-icon) center / 100% no-repeat,
 		linear-gradient(#000 0 0);
 	mask-composite: exclude;
 }

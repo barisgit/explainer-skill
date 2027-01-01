@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Import Lucide icons by name in MDX or client components: `import { Play, Check } from "kit/icons"` (`@fig/core/icons` in a live host). `fig kit icons <word>` searches names and tags. Only the drawings you use ship.
+- Put an icon next to a button's text with `class="btn"` (secondary), `btn primary`, `btn quiet` or `btn danger`. Question now pairs the verdict word with an icon. Use `<Verdict state="right" />` in your own figures (`right`, `wrong`, `invalid`, `met` or `risk`). Playback, Copy and checkboxes use Lucide too.
 
 - `@fig/core` exports `packSource()` and `checkHtml()`, `pack` and `check` for a page a program holds in memory: MDX text and the files it imports become the packed HTML's text, and that text is checked in headless Chrome, with no file of the caller's read or written.
 

@@ -100,7 +100,11 @@ function frame(el: Element): DOMRect {
 
 /** Where an item visibly starts: a ghost button by its text, a toggle by its box, anything else by its frame. */
 function start(item: Element): number {
-	if (item.matches(".reset, .expand, .back, .player > [data-reset]:not(.compact > *)")) {
+	if (
+		item.matches(
+			".reset, .expand, .back, .btn.quiet:first-child, .player > [data-reset]:not(.compact > *)",
+		)
+	) {
 		return content(item).left;
 	}
 	const box = item.matches(".toggle") ? item.querySelector("input") : null;
@@ -442,6 +446,10 @@ function texts(run: Run) {
 			continue;
 		}
 		const r = el.getBoundingClientRect();
+		const icon = el.querySelector(":scope > svg[data-icon]")?.getBoundingClientRect();
+		if (icon && !near(icon.top + icon.height / 2, r.top + r.height / 2)) {
+			find(run, "text", el, "icon off the control's axis");
+		}
 		const mid = capMiddle(el);
 		if (mid !== null && !near(mid, (r.top + r.bottom) / 2)) {
 			find(
