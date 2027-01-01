@@ -15,6 +15,7 @@
 - Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.
 - In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
 - A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
+- A chosen row of a `Question` sets its values and links in `--control-on-selected`, as its name was, so a look may make `--control-selected` a solid fill; they kept the page's ink and could vanish on it.
 
 ## v0.27.0
 

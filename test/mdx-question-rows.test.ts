@@ -518,3 +518,44 @@ for (const scheme of ["light", "dark"]) {
 		);
 	}, 30_000);
 }
+
+/** A look whose chosen state is a solid fill: as dark as the ink in the light scheme, as light as it in the dark one. */
+const SOLID =
+	":root { --ink: light-dark(#111, #eee); --control-selected: light-dark(#111, #eee); --control-on-selected: light-dark(#fff, #000); }";
+
+test("a look with a solid chosen state keeps the chosen row's name, values and links legible, light and dark", async () => {
+	const linked = COLS.replace('value: "size" }', 'value: "size", link: () => "#sizes" }');
+	const output = await packedMdx(
+		dir,
+		"solid-row",
+		`---\nlook: ./solid.css\n---\n${page('checked="10 kWh"').replace(COLS, linked)}`,
+		{ "solid.css": SOLID },
+	);
+	for (const viewport of WIDTHS) {
+		const seen = await inPage(
+			output,
+			async (cdp) => {
+				const found: number[] = [];
+				for (const scheme of ["light", "dark"]) {
+					await cdp.send("Emulation.setEmulatedMedia", {
+						features: [
+							{ name: "prefers-reduced-motion", value: "reduce" },
+							{ name: "prefers-color-scheme", value: scheme },
+						],
+					});
+					await cdp.evaluate(FRAMES, true);
+					const fill = await tone(cdp, cell("10 kWh", 1));
+					const texts = await cdp.evaluate<number[][]>(
+						`[...document.querySelectorAll("tr:has(:checked) :is(td, th label, th a)")].map((el) => getComputedStyle(el).color.match(/[\\d.]+/g).slice(0, 3).map(Number))`,
+					);
+					found.push(...texts.map((text) => contrast(text, fill)));
+				}
+				return found;
+			},
+			viewport,
+		);
+		// The name's label and link and two values, in each scheme.
+		expect(seen).toHaveLength(8);
+		expect(Math.min(...seen), `${viewport.width} px`).toBeGreaterThan(4.5);
+	}
+}, 30_000);

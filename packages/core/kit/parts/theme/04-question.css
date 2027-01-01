@@ -98,6 +98,9 @@ fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):h
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
 	--_edge: var(--choice-mark, var(--control-selected-edge));
+	/* The values and links stand on the chosen fill too, which a look may make solid. */
+	--link: currentColor;
+	color: var(--control-on-selected);
 	background: linear-gradient(var(--control-selected) 0 0), var(--under);
 	print-color-adjust: exact;
 }
@@ -121,7 +124,6 @@ fieldset[data-reply] .compare tbody > tr > th > label:first-child > span {
 	overflow-wrap: anywhere;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child:has(> input:checked) {
-	color: var(--control-on-selected);
 	font-weight: 600;
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child > [data-recommended]::after {
