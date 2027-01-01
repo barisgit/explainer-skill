@@ -2345,15 +2345,29 @@ fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):h
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
 	--_edge: var(--choice-mark, var(--control-selected-edge));
+	--_fill: var(--control-selected);
+	--_on-fill: var(--control-on-selected);
 	--link: currentColor;
-	color: var(--control-on-selected);
-	background: linear-gradient(var(--control-selected) 0 0), var(--under);
+	color: var(--_on-fill);
+	background: linear-gradient(var(--_fill) 0 0), var(--under);
 	print-color-adjust: exact;
+}
+@supports (color: oklab(from red l a b)) {
+	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
+		--_fill: light-dark(
+			oklab(from var(--control-selected) max(l, 1 - 0.08 / alpha) a b / alpha),
+			oklab(from var(--control-selected) min(l, 0.3 / alpha) a b / alpha)
+		);
+		--_on-fill: light-dark(
+			oklab(from var(--control-on-selected) min(l, 0.5) a b),
+			oklab(from var(--control-on-selected) max(l, 0.75) a b)
+		);
+	}
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) > th {
 	background:
 		linear-gradient(var(--_edge) 0 0) 0 / 2px 100% no-repeat,
-		linear-gradient(var(--control-selected) 0 0),
+		linear-gradient(var(--_fill) 0 0),
 		var(--under);
 }
 fieldset[data-reply] .compare tbody > tr > th > label:first-child {

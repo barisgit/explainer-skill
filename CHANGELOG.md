@@ -7,7 +7,8 @@
 - Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.
 - In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
 - A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
-- A chosen row of a `Question` sets its values and links in `--control-on-selected`, as its name was, so a look may make `--control-selected` a solid fill; they kept the page's ink and could vanish on it.
+- A chosen row of a `Question` stays readable whatever its cells hold (code, a `Verdict`, a chip, a button) when a look makes `--control-selected` a solid fill: the row takes a light tint of that fill, dark in the dark scheme, and its text the matching side of `--control-on-selected`. Chosen cells, tiles and buttons keep the solid fill.
+- A secondary button (`.btn`) has an outline at 3:1 in every look, so it is found beside a figure. Playback, Copy, `btn quiet` and a lab's presets have none.
 - On a phone, a `Question` row's Recommended mark stays inside the name cell that stays in view: the cell is as wide as the mark, and a long translation breaks over lines at about a third of the screen. It ran over the next column.
 - `check page.html --do film:#lab --do click:#after` saves a timed PNG strip of the visible part of `#lab` during the click, per theme and size. Motion is on for that action only. A still region gets a note instead.
 - `look: instrument` shows a knob's `tone`: its light and the ring around its cap take the colour, where every knob looked the same.

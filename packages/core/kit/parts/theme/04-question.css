@@ -97,16 +97,32 @@ fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input):h
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
 	--_edge: var(--choice-mark, var(--control-selected-edge));
-	/* The values and links stand on the chosen fill too, which a look may make solid. */
+	--_fill: var(--control-selected);
+	--_on-fill: var(--control-on-selected);
 	--link: currentColor;
-	color: var(--control-on-selected);
-	background: linear-gradient(var(--control-selected) 0 0), var(--under);
+	color: var(--_on-fill);
+	background: linear-gradient(var(--_fill) 0 0), var(--under);
 	print-color-adjust: exact;
+}
+/* A row holds whatever its cells do (code, a verdict, a chip, a button), in colours made for the page's tone. So a look's solid
+   fill is a tint of itself here, no further from the page than those colours read on, and the text keeps to its side of it. The
+   kit's own looks lie within both limits; a translucent fill counts by what it covers. */
+@supports (color: oklab(from red l a b)) {
+	fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) {
+		--_fill: light-dark(
+			oklab(from var(--control-selected) max(l, 1 - 0.08 / alpha) a b / alpha),
+			oklab(from var(--control-selected) min(l, 0.3 / alpha) a b / alpha)
+		);
+		--_on-fill: light-dark(
+			oklab(from var(--control-on-selected) min(l, 0.5) a b),
+			oklab(from var(--control-on-selected) max(l, 0.75) a b)
+		);
+	}
 }
 fieldset[data-reply] .compare tbody > tr:has(> th > label:first-child > input:checked) > th {
 	background:
 		linear-gradient(var(--_edge) 0 0) 0 / 2px 100% no-repeat,
-		linear-gradient(var(--control-selected) 0 0),
+		linear-gradient(var(--_fill) 0 0),
 		var(--under);
 }
 /* The dot sits on the name's first line, where a narrow cell wraps the name or its Recommended mark under it. */

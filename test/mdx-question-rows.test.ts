@@ -546,7 +546,7 @@ test("a look with a solid chosen state keeps the chosen row's name, values and l
 					await cdp.evaluate(FRAMES, true);
 					const fill = await tone(cdp, cell("10 kWh", 1));
 					const texts = await cdp.evaluate<number[][]>(
-						`[...document.querySelectorAll("tr:has(:checked) :is(td, th label, th a)")].map((el) => getComputedStyle(el).color.match(/[\\d.]+/g).slice(0, 3).map(Number))`,
+						`[...document.querySelectorAll("tr:has(:checked) :is(td, th label, th a)")].map((el) => { const ctx = document.createElement("canvas").getContext("2d"); ctx.fillStyle = getComputedStyle(el).color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; })`,
 					);
 					found.push(...texts.map((text) => contrast(text, fill)));
 				}
@@ -559,6 +559,109 @@ test("a look with a solid chosen state keeps the chosen row's name, values and l
 		expect(Math.min(...seen), `${viewport.width} px`).toBeGreaterThan(4.5);
 	}
 }, 30_000);
+
+/** A text's colour and the colour drawn behind it, as 0 to 255 channels, for each element `selector` matches. */
+async function textOnGround(cdp: Cdp, selector: string) {
+	const found = await cdp.evaluate<
+		{ name: string; x: number; y: number; text: number[] }[]
+	>(`(() => {
+		const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+		const all = [...document.querySelectorAll(${JSON.stringify(selector)})];
+		document.querySelector(".solid-ground")?.remove();
+		const seen = all.map((el) => {
+			const r = el.getBoundingClientRect();
+			ctx.fillStyle = getComputedStyle(el).color;
+			ctx.fillRect(0, 0, 1, 1);
+			return { name: el.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2, text: [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)] };
+		});
+		const style = document.createElement("style");
+		style.className = "solid-ground";
+		style.textContent = "tbody * { -webkit-text-fill-color: transparent !important; } tbody svg { visibility: hidden !important; }";
+		document.head.append(style);
+		return seen;
+	})()`);
+	await cdp.evaluate(FRAMES, true);
+	const out: { name: string; text: number[]; ground: number[] }[] = [];
+	for (const { name, x, y, text } of found) {
+		const at = { x: Math.round(x), y: Math.round(y), width: 2, height: 2 };
+		const ground = await onPixels<number[]>(cdp, at, "({ data }) => [...data.slice(0, 3)]");
+		out.push({ name, text, ground });
+	}
+	return out;
+}
+
+const RICH = `import { Question, Verdict } from "kit";
+
+# Plans
+
+<Question name="plan" legend="Which plan?" checked="A" rows={[{ id: "A" }, { id: "B" }]} cols={[
+	{ head: "Plan", value: "id" },
+	{ head: "Parts", value: () => <div><code>npm run</code> <Verdict state="right" /> <Verdict state="wrong" /> <Verdict state="risk" /> <Verdict state="neither" /> <span class="chip ok">ok chip</span> <span class="chip warn">warn chip</span> <b data-tone="info">toned</b></div> },
+	{ head: "Actions", value: () => <div><button type="button" class="btn quiet">Quiet</button> <button type="button" class="btn">Plain</button> <button type="button" class="btn danger">Danger</button></div> },
+]} />
+`;
+
+/** In each scheme, the contrast of every toned part of the chosen row with what is drawn behind it. */
+async function partsInRow(output: string) {
+	return inPage(output, async (cdp) => {
+		const out: Record<string, number> = {};
+		for (const scheme of ["light", "dark"]) {
+			await cdp.send("Emulation.setEmulatedMedia", {
+				features: [
+					{ name: "prefers-reduced-motion", value: "reduce" },
+					{ name: "prefers-color-scheme", value: scheme },
+				],
+			});
+			await cdp.evaluate(FRAMES, true);
+			const parts = "tr:has(:checked) :is(code, [data-verdict], .chip, [data-tone], .btn)";
+			for (const { name, text, ground } of await textOnGround(cdp, parts)) {
+				out[`${scheme} ${name}`] = contrast(text, ground);
+			}
+		}
+		return out;
+	});
+}
+
+test("code, verdicts, chips and buttons stay legible in a row a look fills solid, light and dark", async () => {
+	const own = await partsInRow(await packedMdx(dir, "own-rich", RICH));
+	const solid = await partsInRow(
+		await packedMdx(dir, "solid-rich", `---\nlook: ./solid.css\n---\n${RICH}`, {
+			"solid.css": SOLID,
+		}),
+	);
+	expect(Object.keys(solid)).toHaveLength(22);
+	// A chip lies on its own tint, which takes it a little under 4.5:1 on the kit's own chosen row too.
+	const faint = Object.entries(solid).filter(
+		([name, ratio]) => ratio < Math.min(4.5, (own[name] ?? 0) - 0.1),
+	);
+	expect(faint, JSON.stringify(own)).toEqual([]);
+	expect(Math.min(...Object.values(solid))).toBeGreaterThan(4);
+}, 30_000);
+
+test("the kit's own looks draw a chosen row in their chosen fill and text as they are", async () => {
+	for (const look of ["neutral", "quiet", "blueprint", "book", "instrument"]) {
+		const head = look === "neutral" ? "" : `---\nlook: ${look}\n---\n`;
+		const output = await packedMdx(dir, `own-${look}`, `${head}${page('checked="10 kWh"')}`);
+		await inPage(output, async (cdp) => {
+			for (const scheme of ["light", "dark"]) {
+				await cdp.send("Emulation.setEmulatedMedia", {
+					features: [{ name: "prefers-color-scheme", value: scheme }],
+				});
+				const apart = await cdp.evaluate<number>(`(() => {
+					const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+					const rgb = (colour) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+					const row = document.querySelector("tr:has(:checked)"), probe = document.body.appendChild(document.createElement("i"));
+					probe.style.cssText = "color: var(--control-on-selected); background: linear-gradient(var(--control-selected) 0 0)";
+					const [is, own] = [row, probe].map((el) => getComputedStyle(el));
+					const fill = (s) => rgb(s.backgroundImage.match(/gradient\\((.+?\\)) 0/)[1]);
+					const pairs = [[rgb(is.color), rgb(own.color)], [fill(is), fill(own)]];
+					return Math.max(...pairs.flatMap(([a, b]) => a.map((c, i) => Math.abs(c - b[i]))));
+				})()`);
+				expect(apart, `${look} ${scheme}`).toBeLessThanOrEqual(ROUNDING);
+			}
+		});
+	}
+}, 60_000);
 
 for (const [label, lines] of [
 	["Recommended", 1],
