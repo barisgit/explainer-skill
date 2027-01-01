@@ -44,7 +44,7 @@
 		transform: translateX(var(--_step-from, 0.5rem));
 	}
 }
-@scope (.fig-scope) to (:scope .fig-scope) {
+@scope (.fig-scope:not([data-fig-inline])) to (:scope .fig-scope) {
 :where(:scope) {
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

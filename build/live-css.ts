@@ -100,7 +100,7 @@ export function liveCss(): string {
 			`${[
 				HEADER,
 				...all.filter(isGlobal),
-				"@scope (.fig-scope) to (:scope .fig-scope) {",
+				"@scope (.fig-scope:not([data-fig-inline])) to (:scope .fig-scope) {",
 				...inside,
 				HOST_RULES,
 				"}",
