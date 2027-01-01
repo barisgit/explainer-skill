@@ -6,7 +6,7 @@ A textbook that runs: understanding first, then the reader's own proof that they
 - **One subject recurs,** with one thing added each time, so what is new is the only thing to look at. The whole machine appears only once its parts have, in the largest figure. Notation and colours hold from the first figure to the last.
 - **Start from the source's figure, made to respond.** The curve the lecture draws, with the parameter it talks about under the reader's hand (`interactive.md`, and `signals.md` for electrical subjects). A page that adds every widget to the slides loses the point.
 - **The form follows the idea.** Vary it between sections as a good textbook does:
-  - *Guess before telling* when intuition misleads. Show the setup without its outcome and ask (a `Question` with an `answer`), then let the reader run it, so the figure answers before the explanation does.
+  - *Guess before telling* when intuition misleads. Show the setup without its outcome and ask for a guess that gives no verdict yet (a `Question` without `answer`, or the page's own control), then let the reader run it: the figure answers, and the explanation follows.
   - *Build up* when the whole is too much at once.
   - *Worked steps* when the method is the point, the numbers carried through to the end.
   - *A live lab* when the reader must feel how one quantity moves another (`interactive.md`).
