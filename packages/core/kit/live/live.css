@@ -1398,7 +1398,10 @@ figure:not([class]) > img {
 [data-stage] > [data-readout] {
 	max-inline-size: calc(100% - 2 * var(--space-3));
 }
-.sim-corner > .player {
+.sim-corner > .player,
+:is([data-stage], .sim-corner)
+	> [data-readout]
+	:is(a, button, input, select, textarea, summary, label, [tabindex]) {
 	pointer-events: auto;
 }
 [data-stage] > .player {

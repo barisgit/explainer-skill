@@ -14,6 +14,7 @@
 - `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above. The skill's files keep their line endings when Git for Windows checks them out; with CRLF a page with `labels` failed to pack.
 - Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.
 - In an inline SVG, a part beside a lit one inside the same `data-ref` part fades once; its parent's fade was added to its own.
+- A link or control in a readout laid over a Stage takes clicks again; its text still leaves the pointer to the drawing.
 
 ## v0.27.0
 

@@ -190,3 +190,15 @@ test("a choice's cells on one line are as tall as the tallest, and keep their he
 	expect(line).toEqual(Array(3).fill(line[0]));
 	expect(beside).toEqual([32, 32]);
 }, 30_000);
+
+test("a link and a button in a stage's readout take a click, and its text leaves the drawing the pointer", async () => {
+	const at = (selector: string) =>
+		`(() => { const r = document.querySelector("${selector}").getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); })()`;
+	const page = `${HEAD}<div data-stage style="height:100px"><canvas height="100"></canvas><div data-readout><span id="text">Load 40</span> <a href="#payload">More</a> <button type="button">Reset</button></div></div></main><script>
+${pageContract({
+	"the link is hit": `${at("[data-readout] a")}.tagName === "A"`,
+	"the button is hit": `${at("[data-readout] button")}.tagName === "BUTTON"`,
+	"the text is not": `${at("#text")}.tagName === "CANVAS"`,
+})}</script></body></html>`;
+	expect(await packAndRun(dir, "readout-link", page)).toEqual([]);
+}, 30_000);
