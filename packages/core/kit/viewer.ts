@@ -39,6 +39,45 @@
 	viewer.append(bar, area);
 	document.body.append(viewer);
 
+	// A content-height frame has no useful viewport. For a same-origin embed, put just the still and its
+	// controls in a shadow tree in the host. A sandboxed or cross-origin frame cannot leave its document.
+	let portal: HTMLElement | undefined;
+	function putBack() {
+		if (portal) {
+			document.body.append(viewer);
+			portal.remove();
+			portal = undefined;
+		}
+	}
+	function inHost() {
+		const host = document.documentElement.hasAttribute("data-embed") && frameElement?.ownerDocument;
+		if (!host || portal) {
+			return;
+		}
+		const css = [...document.querySelectorAll("style")].find((s) =>
+			s.textContent?.includes("/* viewer.css:"),
+		);
+		if (!css) {
+			return;
+		}
+		portal = host.createElement("div");
+		portal.dataset.figViewer = "";
+		const shadow = portal.attachShadow({ mode: "open" });
+		const style = host.createElement("style");
+		// Embed packing rewrites vh for the frame. Here the viewport really is the reader's.
+		style.textContent = `${css.textContent} .figure-viewer { box-sizing:border-box; height:90vh; height:90dvh; max-height:none; }`;
+		const theme = getComputedStyle(document.documentElement);
+		portal.style.colorScheme = theme.colorScheme;
+		for (const [token] of style.textContent.matchAll(/--[\w-]+/g)) {
+			portal.style.setProperty(token, theme.getPropertyValue(token));
+		}
+		shadow.append(style, viewer);
+		host.body.append(portal);
+	}
+	if (document.documentElement.hasAttribute("data-embed")) {
+		addEventListener("pagehide", putBack);
+	}
+
 	let zoom = 1;
 	const size = (value: number) => {
 		const x = (area.scrollLeft + area.clientWidth / 2) / area.scrollWidth;
@@ -62,6 +101,7 @@
 	viewer.onclose = () => {
 		if (!viewer.open) {
 			picture.replaceChildren();
+			putBack();
 			opener?.focus({ preventScroll: true });
 			opener = undefined;
 		}
@@ -174,6 +214,7 @@
 		viewer.setAttribute("aria-label", name.textContent);
 		picture.replaceChildren(copy);
 		opener = trigger;
+		inHost();
 		viewer.showModal();
 		size(1);
 		close.focus();

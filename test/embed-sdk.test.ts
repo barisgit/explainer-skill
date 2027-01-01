@@ -134,14 +134,14 @@ const { outputs } = await Bun.build({
 });
 const sdk = (await outputs[0]?.text()) ?? "";
 
-/** The host page: it mounts /fig.html as srcdoc and logs every callback as [name, value]. */
+/** The host page: it mounts /fig.html as srcdoc or by URL and logs every callback as [name, value]. */
 const HOST = `<!doctype html><title>Host</title><div id="box" style="width: 900px"></div><script type="module">
 import { mountFig } from "/sdk.js";
 window.calls = [];
 const log = (name) => (value) => calls.push([name, value]);
-window.mount = async (options = {}) => {
-	const html = await (await fetch("/fig.html")).text();
-	window.fig = mountFig(document.getElementById("box"), html, {
+window.mount = async ({ url, ...options } = {}) => {
+	const source = url ? { url } : await (await fetch("/fig.html")).text();
+	window.fig = mountFig(document.getElementById("box"), source, {
 		...options, onReady: log("ready"), onResize: log("resize"), onAnswer: log("answer"), onReply: log("reply"), onNavigate: log("navigate"),
 	});
 	window.inside = () => fig.iframe.contentDocument;
@@ -404,30 +404,31 @@ export function Late() {
 	);
 	const html = await packed(
 		"late",
-		`import { Late } from "./late.tsx";\n\n# Late\n\n<Late />\n\n\`\`\`mermaid\nflowchart TD\n  a[Start] --> b[End]\n\`\`\`\n`,
+		`import { Late } from "./late.tsx";\n\n# Late\n\n<Late />\n\n<button id="opener">Open</button>\n\n<dialog style="height:90vh">Local dialog</dialog>\n`,
 		{ embed: true, chrome: "bare" },
 	);
 	await inHost(html, "{}", async (cdp) => {
-		await cdp.evaluate(`inside().querySelector(".figure-zoom").click()`);
-		expect(await until(cdp, `inside().querySelector(".figure-viewer[open]")`)).toBeTruthy();
+		await cdp.evaluate(
+			`inside().getElementById("opener").click();inside().querySelector("dialog").showModal()`,
+		);
+		expect(await until(cdp, `inside().querySelector("dialog[open]")`)).toBeTruthy();
 		const [top, bottom, height] = await cdp.evaluate<[number, number, number]>(
-			`(() => { const r = inside().querySelector(".figure-viewer").getBoundingClientRect(); return [r.top, r.bottom, fig.iframe.offsetHeight]; })()`,
+			`(() => { const r = inside().querySelector("dialog").getBoundingClientRect(); return [r.top, r.bottom, fig.iframe.offsetHeight]; })()`,
 		);
 		expect(top).toBeGreaterThanOrEqual(0);
 		expect(bottom).toBeLessThanOrEqual(height);
-		await cdp.evaluate(`inside().querySelector(".figure-viewer").close()`);
+		await cdp.evaluate(`inside().querySelector("dialog").close()`);
 
-		// In a frame taller than the host's window the viewer opens by its figure, not in the frame's middle.
+		// In a frame taller than the host's window a local dialog opens by its button, not in the frame's middle.
 		await cdp.evaluate(`inside().body.style.paddingBottom = "4000px"`);
 		await steady(cdp);
-		await cdp.evaluate(`inside().querySelector(".figure-zoom").click()`);
+		await cdp.evaluate(
+			`inside().getElementById("opener").click();inside().querySelector("dialog").showModal()`,
+		);
 		expect(
-			await until(
-				cdp,
-				`inside().querySelector(".figure-viewer[open]")?.getBoundingClientRect().top < 100`,
-			),
+			await until(cdp, `inside().querySelector("dialog[open]")?.getBoundingClientRect().top < 100`),
 		).toBe(true);
-		await cdp.evaluate(`inside().querySelector(".figure-viewer").close()`);
+		await cdp.evaluate(`inside().querySelector("dialog").close()`);
 
 		await cdp.evaluate(`inside().getElementById("late").click()`);
 		expect(await until(cdp, `inside().getElementById("tall")?.offsetHeight === 800`)).toBe(true);
@@ -444,6 +445,77 @@ export function Late() {
 		expect(await cdp.evaluate(`fig.iframe.contentWindow.location.href`)).toBe("about:srcdoc");
 	});
 }, 30_000);
+
+for (const source of ["url", "srcdoc"]) {
+	test(`expanding a figure in a long ${source} lesson fits the reader's window, not the iframe`, async () => {
+		const html = await packed(
+			"long-lesson",
+			`# Weather
+
+\`\`\`mermaid
+flowchart LR
+  a[Cloud] --> b[Rain]
+\`\`\`
+`,
+			{ embed: true, chrome: "bare" },
+		);
+		await inHost(
+			html,
+			source === "url" ? '{ url: "/fig.html", minHeight: 800 }' : "{minHeight:800}",
+			async (cdp) => {
+				await cdp.send("Emulation.setDeviceMetricsOverride", {
+					width: 1200,
+					height: 600,
+					deviceScaleFactor: 1,
+					mobile: false,
+				});
+				await cdp.evaluate(`
+			document.getElementById("box").style.width = "600px";
+			inside().body.style.paddingBlock = "1800px";
+		`);
+				await steady(cdp);
+				const point = await cdp.evaluate<{ x: number; y: number }>(`(() => {
+			const trigger = inside().querySelector(".figure-zoom");
+			const r = trigger.getBoundingClientRect();
+			scrollBy(0, fig.iframe.getBoundingClientRect().top + r.top - 80);
+			const frame = fig.iframe.getBoundingClientRect();
+			return { x: frame.left + r.left + r.width / 2, y: frame.top + r.top + r.height / 2 };
+		})()`);
+				await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+				await steady(cdp);
+				for (const type of ["mousePressed", "mouseReleased"]) {
+					await cdp.send("Input.dispatchMouseEvent", {
+						type,
+						...point,
+						button: "left",
+						clickCount: 1,
+					});
+				}
+				const viewer = `document.querySelector("[data-fig-viewer]")?.shadowRoot.querySelector("dialog[open]")`;
+				expect(await until(cdp, viewer)).toBe(true);
+				const bounds = await cdp.evaluate<{ top: number; bottom: number; width: number }>(
+					`(${viewer}).getBoundingClientRect().toJSON()`,
+				);
+				expect(bounds.top).toBeGreaterThanOrEqual(0);
+				expect(bounds.bottom).toBeLessThanOrEqual(600);
+				expect(bounds.width).toBeGreaterThan(600);
+				await cdp.evaluate(`(${viewer}).querySelector('[aria-label="Zoom in"]').click()`);
+				expect(await cdp.evaluate(`(${viewer}).querySelector('.viewer-art').style.width`)).toBe(
+					"150%",
+				);
+				await cdp.evaluate(`(${viewer}).close()`);
+				expect(
+					await until(
+						cdp,
+						`!document.querySelector("[data-fig-viewer]") && inside().activeElement.matches('.figure-zoom')`,
+					),
+				).toBe(true);
+				await cdp.evaluate(`inside().querySelector('.figure-zoom').click();fig.destroy()`);
+				expect(await until(cdp, `!document.querySelector("[data-fig-viewer]")`)).toBe(true);
+			},
+		);
+	}, 30_000);
+}
 
 test("several inline figs mounted with distinct ids keep their saved answers apart", async () => {
 	const html = await packed("keep-ids", QUESTIONS, { embed: true, chrome: "bare" });

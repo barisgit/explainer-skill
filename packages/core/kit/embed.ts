@@ -93,7 +93,7 @@
 	}
 	new MutationObserver((changes) => {
 		for (const { target } of changes) {
-			if (target instanceof HTMLDialogElement && target.open) {
+			if (target instanceof HTMLDialogElement && target.open && root.contains(target)) {
 				const height = target.offsetHeight;
 				const top = Math.max(8, Math.min(opener - height / 2, innerHeight - height - 8));
 				Object.assign(target.style, { top: `${top}px`, bottom: "auto", marginBlock: "0" });
