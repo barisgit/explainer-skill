@@ -48,25 +48,41 @@ function scopeRules(css: string): string {
 		);
 }
 
-/** The base layer restores browser defaults only on HTML: SVG presentation attributes must survive.
- * Roll ordinary unlayered host rules back to the lesson layers; more specific host overrides still win. */
+/** Tailwind 4 puts Preflight in base. Roll its properties back in that same layer, so an
+ * attribute (ol type, image height, table cellpadding, SVG display) still supplies its value.
+ * Other layered host styles are not isolated. The final unlayered rule handles Tailwind 3. */
+const BASELINE = `@layer base {
+ :scope *, ::before, ::after { margin: revert-layer; padding: revert-layer; border: revert-layer; }
+ hr { color: revert-layer; height: revert-layer; }
+ ol, ul, menu { list-style: revert-layer; }
+ h4, h5, h6 { font-size: revert-layer; font-weight: revert-layer; }
+ a { text-decoration: revert-layer; }
+ small, sub, sup { font-size: revert-layer; }
+ sub, sup { line-height: revert-layer; position: revert-layer; top: revert-layer; bottom: revert-layer; vertical-align: revert-layer; }
+ table { border-collapse: revert-layer; text-indent: revert-layer; }
+ img, svg, video, canvas, audio, iframe, embed, object { display: revert-layer; vertical-align: revert-layer; }
+ img, video { height: revert-layer; }
+ video { max-width: revert-layer; }
+ button, input, select, textarea { background-color: revert-layer; border-radius: revert-layer; appearance: revert-layer; letter-spacing: revert-layer; opacity: revert-layer; }
+ textarea { resize: revert-layer; }
+ ::placeholder { color: revert-layer; opacity: revert-layer; }
+}`;
+
 export function inlineCss(css: string): string {
 	const literals: string[] = [];
 	const masked = css.replace(LITERAL, (text) =>
 		text.startsWith("/*") ? " " : `\0${literals.push(text)}\0`,
 	);
 	const rules = scopeRules(masked).replace(/\0(\d+)\0/g, (_, n) => literals[Number(n) - 1] ?? "");
-	return `@namespace html "http://www.w3.org/1999/xhtml";
-@scope (.fig-scope[data-fig-inline]) to (:scope .fig-scope) {
+	return `@scope (.fig-scope[data-fig-inline]) to (:scope .fig-scope) {
+ ${BASELINE}
  @layer fig-inline {
-  @layer base, kit, look;
-  @layer base {
-   :scope { all: initial; display: block; }
-   :scope html|*, ::before, ::after { all: revert; }
-  }
+  @layer root, kit, look;
+  @layer root { :scope { all: initial; display: block; -webkit-locale: attr(lang); } }
   ${rules}
   ${FRAME}
  }
+ :scope ::placeholder { color: revert-layer; opacity: revert-layer; }
  :scope[data-fig-inline], :scope[data-fig-inline] *,
  :scope[data-fig-inline]::before, :scope[data-fig-inline]::after,
  :scope[data-fig-inline] ::before, :scope[data-fig-inline] ::after { all: revert-layer; }
