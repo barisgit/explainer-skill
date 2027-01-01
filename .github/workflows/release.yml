@@ -1,0 +1,80 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing vX.Y.Z tag (containing build/release-notes.ts, v0.28.0+) to publish or update release notes for"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - run: bun install --frozen-lockfile
+        env:
+          HUSKY: "0"
+
+      - name: Verify release version and checks
+        run: |
+          bun run typecheck
+          bun run lint
+          bun test test/kit.test.ts test/release-notes.test.ts
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          # Categorised PR list + Full Changelog link from .github/release.yml
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f "tag_name=${TAG}" \
+            --jq '.body' > generated-notes.md 2>/dev/null; then
+            bun build/release-notes.ts "$TAG" --check-version --generated generated-notes.md > release-notes.md
+          else
+            bun build/release-notes.ts "$TAG" --check-version > release-notes.md
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          PRERELEASE="false"
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+          FLAGS=(--title "$TAG" --notes-file release-notes.md "--prerelease=${PRERELEASE}")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --draft=false "${FLAGS[@]}"
+          else
+            gh release create "$TAG" --verify-tag "${FLAGS[@]}"
+          fi

@@ -225,7 +225,7 @@ Each change lives on its own branch in its own worktree (a Superset workspace, o
 
 Before 1.0, a release that changes what an author writes or gets bumps the minor version, a fix the patch.
 
-1. Rename the CHANGELOG's `## Unreleased` to the version, set `VERSION` in `packages/core/src/paths.ts` to it (between releases it is the last release with `-dev`: `test/kit.test.ts` wants `-dev` exactly while `## Unreleased` has entries, so the first entry after a release puts it back), and update the pinned tag in the README's Caplet example.
+1. Run `bun run release vX.Y.Z` to rename `## Unreleased` in `CHANGELOG.md` to `## vX.Y.Z` and set `VERSION` in `packages/core/src/paths.ts` (`test/kit.test.ts` wants `-dev` exactly while `## Unreleased` has entries, so the first entry after a release puts it back).
 2. Repack the examples, whose files name the kit's version, and `check` them. After kit changes also run `bun run media` on a machine whose ffmpeg has libwebp_anim (Homebrew's lacks it; Debian's has it). Commit regenerated cards and clips when the pages or recording scenes changed.
-3. Push, and once CI on that commit passed, tag it (`git tag -a vX.Y.Z -m vX.Y.Z`) and publish `gh release create vX.Y.Z --verify-tag --notes-file` with that version's CHANGELOG section.
-4. Run `bun run verify:install` when `skills/explainer/` changed shape (see Installing).
+3. Push, and once CI on that commit passed on `main`, tag it (`git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`). `.github/workflows/release.yml` verifies `VERSION`, builds release notes from `CHANGELOG.md` (`build/release-notes.ts`) plus GitHub's categorised PR notes (`.github/release.yml`), and publishes the GitHub Release automatically.
+4. Run `bun run verify:install` when `skills/fig/` or the install paths changed shape.

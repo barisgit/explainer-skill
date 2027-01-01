@@ -29,6 +29,7 @@
 		"live:css": "bun build/live-css.ts",
 		"media": "bun build/media.ts",
 		"stories": "bun build/stories.ts",
+		"release": "bun build/release.ts",
 		"verify:install": "bun build/verify-install.ts",
 		"prepare": "husky"
 	},
