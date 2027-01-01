@@ -215,7 +215,8 @@ export function RecordsIsland({ config }: { config: RecordsConfig }) {
 	useEffect(() => (root.current ? rememberAnswers(root.current, answers) : undefined), [answers]);
 	useEffect(() => setLive(true), []);
 	const written = useRef(state);
-	useEffect(() => {
+	// With the render, not after the paint: a Back in between would have this state written over the entry it returns to.
+	useLayoutEffect(() => {
 		if (ready.current && !printing && root.current) {
 			syncHash(records, root.current, state, written.current);
 			written.current = state;
