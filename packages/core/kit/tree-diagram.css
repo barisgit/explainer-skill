@@ -251,9 +251,8 @@
 .tree-diagram .td-key:is(.is-now, [data-kit-state][data-state~="now"]) > text {
 	fill: var(--accent-ink);
 }
-/* A lit page keeps its keys at full strength, and a page holding a lit key keeps its own, where theme.css fades the rest. */
-.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]),
-.tree-diagram svg.has-lit .td-node[data-ref]:has(> .td-key.is-lit):not([data-state~="not-yet"]) {
+/* A lit page keeps its keys at full strength, where theme.css fades the rest. */
+.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]) {
 	opacity: 1;
 }
 @media print {

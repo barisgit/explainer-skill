@@ -218,10 +218,12 @@ svg
 svg.has-lit {
 	--_dim: 0.75;
 }
-/* A part a stepper has not reached yet keeps its stepper's fade. */
+/* A part a stepper has not reached yet keeps its stepper's fade, and one that holds a lit part its strength, so the others in it
+   fade once. */
 svg.has-lit
 	[data-ref]:not(
 		.is-lit,
+		:has(.is-lit),
 		[data-kit-state][data-state~="not-yet"],
 		[data-live] [data-step]:not(.is-on)
 	) {

@@ -355,3 +355,16 @@ test("hovering another ref leaves a stepper's not-yet parts faded as the stepper
 	expect(dimmed() && before === "0.15" && getComputedStyle(node("api")).opacity === "0.15", "a not-yet part keeps its stepper opacity while another part is lit");`;
 	expect(await packAndRun(dir, "not-yet", PAGE(script, body))).toEqual([]);
 }, 30_000);
+
+test("a part beside a lit one inside the same part fades once", async () => {
+	const body = `<p>The <span data-ref="one">first</span>.</p>
+<svg width="200" height="40"><g data-ref="both"><rect data-ref="one" width="30" height="30"/><rect data-ref="two" x="40" width="30" height="30"/></g>
+<g data-ref="far"><rect data-ref="key" x="80" width="30" height="30"/></g></svg>`;
+	const script = `
+	hover($("main span"));
+	const strength = (ref) => { let o = 1; for (let el = node(ref); el; el = el.parentElement) o *= Number(getComputedStyle(el).opacity); return o; };
+	expect(dimmed() && strength("one") === 1, "the lit part keeps its full strength");
+	expect(strength("two") === 0.75, "its neighbour in the same part fades once");
+	expect(strength("far") === 0.75 && strength("key") === 0.75, "a part elsewhere fades once, with what it holds");`;
+	expect(await packAndRun(dir, "nested-fade", PAGE(script, body))).toEqual([]);
+}, 30_000);

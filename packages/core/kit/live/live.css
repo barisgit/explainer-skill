@@ -3691,6 +3691,7 @@ svg.has-lit {
 svg.has-lit
 	[data-ref]:not(
 		.is-lit,
+		:has(.is-lit),
 		[data-kit-state][data-state~="not-yet"],
 		[data-live] [data-step]:not(.is-on)
 	) {
@@ -4400,8 +4401,7 @@ dialog.reply-dialog[open] {
 .tree-diagram .td-key:is(.is-now, [data-kit-state][data-state~="now"]) > text {
 	fill: var(--accent-ink);
 }
-.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]),
-.tree-diagram svg.has-lit .td-node[data-ref]:has(> .td-key.is-lit):not([data-state~="not-yet"]) {
+.tree-diagram svg.has-lit .td-node.is-lit > .td-key[data-ref]:not([data-state~="not-yet"]) {
 	opacity: 1;
 }
 @media print {
