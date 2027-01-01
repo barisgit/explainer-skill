@@ -238,7 +238,7 @@ export async function kitListing(): Promise<string> {
 		...FEATURES.filter((f) => f.line).map((f) =>
 			line(f.name, f.files.length ? kitSize(f.files) : "", f.line ?? ""),
 		),
-		`Read one: ${CLI} kit <name>. Smaller parts: kit leaves. English texts to translate: kit labels.`,
+		`Read one: ${CLI} kit <name>. Parts: kit leaves. Lucide: kit icons. Translations: kit labels.`,
 	].join("\n");
 }
 

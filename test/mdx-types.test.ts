@@ -55,6 +55,7 @@ test("kit types checks a nested page despite a repository check script, without 
 	);
 	const good = `"use client";
 import { Chart, Explore, Plot, Question, Records, type RecordsProps, Stepper, Table, View } from "kit";
+import { Play } from "kit/icons";
 import { useState } from "preact/hooks";
 import { start as first } from "./data.ts";
 const option: PlotOption = { series: [{ type: "line", data: [[0, 1]] }] };
@@ -66,7 +67,7 @@ const plan = {
 const chart: ChartOption = { series: [{ type: "bar", data: [1] }] };
 export function Figure({ start = first }: { start?: number }) {
   const [count, setCount] = useState(start);
-  return <><button onClick={() => setCount(count + 1)}>{count}</button>
+  return <><button onClick={() => setCount(count + 1)}><Play />{count}</button>
     <Chart option={chart} label="Values" setup={(instance) => instance.resize()} />
     <Plot option={option} label="Values" />
     <Explore label="Values" controls={[{ id: "on", label: "On", toggle: true }]} frame={(on: boolean) => ({ plot: option, readout: on ? <b>On</b> : "Off" })} />

@@ -10,7 +10,10 @@
 		// which Biome's useLiteralKeys rejects. The two rules contradict each other for browser code.
 		"noPropertyAccessFromIndexSignature": false,
 		// The example pages' components (skill example, gallery examples, test/fixtures/mdx-all, records and token-report) import the kit as pages do; pack resolves "kit" to the same file.
-		"paths": { "kit": ["./packages/core/kit/components/index.ts"] }
+		"paths": {
+			"kit/icons": ["./packages/core/vendor/icons/index.d.ts"],
+			"kit": ["./packages/core/kit/components/index.ts"]
+		}
 	},
 	"include": [
 		"packages/core/kit/*.ts",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import Lucide icons by name in MDX or client components: `import { Play, Check } from "kit/icons"` (`@fig/core/icons` in a live host). `fig kit icons <word>` searches names and tags. Only the drawings you use ship.
+
 - `@fig/core` exports `packSource()` and `checkHtml()`, `pack` and `check` for a page a program holds in memory: MDX text and the files it imports become the packed HTML's text, and that text is checked in headless Chrome, with no file of the caller's read or written.
 
 - `pack --embed [--chrome bare]` and `@fig/embed`'s `mountFig()` embed a fig cleanly inside a host app: isolated CSS, auto-height iframe sizing, live scheme and token sync, and live `onAnswer`, `onReply` and `onNavigate` callbacks.

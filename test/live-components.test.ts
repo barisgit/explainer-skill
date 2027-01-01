@@ -187,6 +187,9 @@ test("a stepper steps, links light and a reminder opens, inside its scope only",
 
 test("a Question checks itself and tells the host, keeping the choice as the host renders again", async () => {
 	await inApp(async (cdp) => {
+		expect(
+			await cdp.evaluate(`document.querySelector("#preview svg").getBoundingClientRect().width`),
+		).toBe(16);
 		const { x, y } = await cdp.evaluate<{ x: number; y: number }>(`(() => {
 			const row = document.getElementById("unit-kWh").closest("label");
 			row.scrollIntoView({ block: "center" });

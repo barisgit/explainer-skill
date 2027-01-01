@@ -117,6 +117,7 @@ export function authorTsconfig(dir: string, sources: string[]): string {
 				types: [],
 				paths: {
 					kit: [join(KIT_DIR, "components/index.ts")],
+					"kit/icons": [join(CORE_ROOT, "vendor/icons/index.d.ts")],
 					preact: [join(types, "preact/src/index.d.ts")],
 					"preact/*": [join(types, "preact/*/src/index.d.ts")],
 					"preact-render-to-string": [join(types, "preact-render-to-string/dist/index.d.ts")],

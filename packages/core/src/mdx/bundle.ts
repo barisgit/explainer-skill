@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import type { BuildConfig, BuildMetafile, BunPlugin, JavaScriptLoader } from "bun";
 import type { Island, renderPage } from "../../kit/islands/server.ts";
 import { dataUri, EMBEDDED, MIME } from "../data-uri.ts";
+import { iconDiagnostic } from "../icons.ts";
 import { PackError } from "../pack-error.ts";
 import type { FileRead } from "../page-files.ts";
 import { CORE_ROOT, KIT_DIR, shownPath } from "../paths.ts";
@@ -35,6 +36,7 @@ const BARE: Record<string, string> = {
 	"preact/jsx-dev-runtime": "vendor/preact/jsx-runtime.js",
 	"preact-render-to-string": "vendor/preact/render-to-string.js",
 	kit: "kit/components/index.ts",
+	"kit/icons": "vendor/icons/index.js",
 };
 const ISLANDS = join(KIT_DIR, "islands");
 const LOADERS: Record<string, JavaScriptLoader> = {
@@ -114,7 +116,7 @@ function pagePlugin(
 		name: "explainer-page",
 		setup(build) {
 			build.onResolve(
-				{ filter: /^(preact(\/[\w-]+)?|preact-render-to-string|kit)$/ },
+				{ filter: /^(preact(\/[\w-]+)?|preact-render-to-string|kit(\/icons)?)$/ },
 				({ path }) => {
 					const file = BARE[path];
 					return file ? { path: join(CORE_ROOT, file) } : undefined;
@@ -157,11 +159,12 @@ function pagePlugin(
 /** Where a build message points, as the author finds it: file:line:column. */
 function located(log: BuildMessage | ResolveMessage): string {
 	const at = log.position;
+	const message = iconDiagnostic(log.message);
 	// In an .mdx file the position is in the compiled module, not the source the author sees; the message names the import.
 	if (at?.file.endsWith(".mdx")) {
-		return `${shownPath(at.file)}: ${log.message}`;
+		return `${shownPath(at.file)}: ${message}`;
 	}
-	return at ? `${shownPath(at.file)}:${at.line}:${at.column}: ${log.message}` : log.message;
+	return at ? `${shownPath(at.file)}:${at.line}:${at.column}: ${message}` : message;
 }
 
 type MetafileImport = BuildMetafile["inputs"][string]["imports"][number];

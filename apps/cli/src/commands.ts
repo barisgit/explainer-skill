@@ -27,6 +27,7 @@ import {
 } from "@fig/core";
 import { DEFAULT_TIMEOUT_SECONDS } from "@fig/core/internal/check.ts";
 import { CONTROL_BUDGET_MS, CONTROL_LIMIT } from "@fig/core/internal/control-sweep.ts";
+import { findIcons } from "@fig/core/internal/icons.ts";
 import { pageSources } from "@fig/core/internal/mdx/sources.ts";
 import { SCROLL_BUDGET_MS } from "@fig/core/internal/page-probes.ts";
 import { DRAG_FORM } from "@fig/core/internal/step-drag.ts";
@@ -205,20 +206,34 @@ function packOptions(flags: Map<string, string[]>): PackOptions | string | undef
 export const COMMANDS: Record<string, Command> = {
 	kit: {
 		summary:
-			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit leaves lists the smaller components the others are built from; kit example lists the worked examples and prints one's page.mdx; kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
-		usage: "kit [<name> | leaves | example [decision | tour] | types | labels]",
+			"List what an .mdx page can use, one line per component and feature, or print one's documentation. kit icons searches Lucide names and tags; kit leaves lists the smaller components the others are built from; kit example lists the worked examples and prints one's page.mdx; kit types prints a tsconfig.json that typechecks the page's own .ts and .tsx files with bun --check; kit labels prints the kit's texts as a frontmatter labels block to translate.",
+		usage: "kit [<name> | leaves | icons [word] | example [decision | tour] | types | labels]",
 		maxArgs: 2,
 		flags: [],
 		examples: [
 			"kit",
 			"kit Stepper",
 			"kit leaves",
+			"kit icons checkmark",
 			"kit page",
 			"kit example decision",
 			"kit types > tsconfig.json",
 			"kit labels",
 		],
 		run: async ([topic, name]) => {
+			if (topic === "icons") {
+				console.log(
+					name
+						? findIcons(name).join(" ") || "No matching icons."
+						: [
+								'import { Play, Check } from "kit/icons";   // Lucide, MDX or client; only used icons ship.',
+								'<button type="button" class="btn"><Play />Play</button>',
+								'16 px, currentColor, decorative. Alone: <Check label="Complete" size={20} />.',
+								'kit icons <word> searches names and tags. In a live host import from "@fig/core/icons".',
+							].join("\n"),
+				);
+				return 0;
+			}
 			if (topic === "example") {
 				return example(name);
 			}

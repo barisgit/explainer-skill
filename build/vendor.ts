@@ -25,6 +25,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { seriesTypes } from "./echarts-charts.ts";
+import { vendorIcons } from "./vendor-icons.ts";
 
 const root = join(import.meta.dir, "..");
 const core = join(root, "packages", "core");
@@ -185,6 +186,7 @@ writeFileSync(
 );
 
 mkdirSync(join(core, "kit/licenses"), { recursive: true });
+await vendorIcons(core, nm("lucide-static"));
 const licences: Record<string, Promise<string>[]> = {
 	"echarts.txt": [text("echarts", "LICENSE"), text("echarts", "NOTICE")],
 	"pele.txt": [text("pele", "LICENSE")],
@@ -193,6 +195,7 @@ const licences: Record<string, Promise<string>[]> = {
 			`vendor/mdx.js bundles these ${mdxNotices.length} packages; each keeps its own licence.\n\n${mdxNotices.join(`\n\n${"-".repeat(72)}\n\n`)}`,
 		),
 	],
+	"lucide.txt": [text("lucide-static", "LICENSE")],
 	"preact.txt": [
 		text("preact", "LICENSE").then((licence) => `preact ${preactVersion}\n\n${licence.trim()}`),
 		text("preact-render-to-string", "LICENSE").then(

@@ -49,6 +49,7 @@
 		"geist": "1.10.0",
 		"husky": "9.1.7",
 		"lint-staged": "17.6.0",
+		"lucide-static": "1.98.0",
 		"mdast-util-mdx-jsx": "3.2.0",
 		"mdast-util-to-hast": "13.2.1",
 		"pele": "1.8.0",

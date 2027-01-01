@@ -1,4 +1,5 @@
 /** The host app live-components.test.ts bundles and mounts: its own Preact page with kit components in a FigScope, no pack. */
+import { Play } from "@fig/core/icons";
 import {
 	Chart,
 	ControlLoop,
@@ -141,6 +142,10 @@ function App() {
 				<Recall id="load">
 					Load is <b>orders</b> per hour, {k} now.
 				</Recall>
+				<button type="button" class="btn" id="preview">
+					<Play />
+					Preview
+				</button>
 				<Question name="unit" legend="Which one is energy?" options={["kW", "kWh"]} answer="kWh">
 					A kWh is a kW for an hour.
 				</Question>
