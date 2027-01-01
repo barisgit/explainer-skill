@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } 
 import { join } from "node:path";
 import { startHubServer } from "@fig/core";
 import { startDevServer } from "../apps/cli/src/dev.ts";
-import { packedMdx, runCli, SKILL_DIR, scratch } from "./support.ts";
+import { CLI, packedMdx, runCli, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -173,10 +173,10 @@ test("dev follows an image that was missing, a directory made again, and an edit
 
 test("dev runs from the command line, stops on a signal and refuses what it cannot serve", async () => {
 	const file = dir.write("cli/page.mdx", "# Page\n");
-	const proc = Bun.spawn(
-		[process.execPath, join(SKILL_DIR, "cli.ts"), "dev", file, "--port", "0"],
-		{ stdout: "ignore", stderr: "pipe" },
-	);
+	const proc = Bun.spawn([process.execPath, CLI, "dev", file, "--port", "0"], {
+		stdout: "ignore",
+		stderr: "pipe",
+	});
 	let said = "";
 	for await (const chunk of proc.stderr.pipeThrough(new TextDecoderStream())) {
 		said += chunk;
@@ -189,7 +189,7 @@ test("dev runs from the command line, stops on a signal and refuses what it cann
 	}
 	expect(await proc.exited).toBe(130);
 	expect((await runCli(["dev", dir.path("cli/none.mdx")])).code).toBe(2);
-	expect((await runCli(["dev", join(SKILL_DIR, "SKILL.md")])).code).toBe(2);
+	expect((await runCli(["dev", join(import.meta.dir, "../README.md")])).code).toBe(2);
 	const port = await runCli(["dev", file, "--port", "70000"]);
 	expect(port.code).toBe(2);
 	expect(port.stderr).toContain("--port takes a port number");
@@ -355,7 +355,9 @@ test("kit example lists the worked examples and prints one's source", async () =
 		const { code, stdout } = await runCli(["kit", "example", name]);
 		expect(code).toBe(0);
 		expect(stdout.split("\n")[0]).toContain("not a template to copy");
-		expect(stdout).toContain(readFileSync(join(SKILL_DIR, "example", file), "utf8").trimEnd());
+		expect(stdout).toContain(
+			readFileSync(join(import.meta.dir, "../apps/cli/example", file), "utf8").trimEnd(),
+		);
 	}
 	const unknown = await runCli(["kit", "example", "poster"]);
 	expect(unknown.code).toBe(2);

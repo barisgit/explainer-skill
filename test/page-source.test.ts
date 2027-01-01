@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { CORE_ROOT } from "../packages/core/src/paths.ts";
-import { filesIn, runCli, SKILL_DIR, scratch, writeTree } from "./support.ts";
+import { CLI, filesIn, runCli, scratch, writeTree } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -338,7 +338,7 @@ export const height = tide.high;
 		expect(Object.keys(filesIn(into))).toEqual(files);
 		expect((await packed(page)).html).toBe(first.html);
 		const bun = (...args: string[]) => Bun.spawnSync([process.execPath, ...args], { cwd: into });
-		writeTree(into, { "tsconfig.json": bun(join(SKILL_DIR, "cli.ts"), "kit", "types").stdout });
+		writeTree(into, { "tsconfig.json": bun(CLI, "kit", "types").stdout });
 		const checked = bun("--check");
 		expect(checked.stderr.toString() + checked.stdout.toString()).toContain("No type errors");
 

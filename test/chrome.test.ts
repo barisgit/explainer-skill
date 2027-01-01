@@ -12,7 +12,7 @@ import { constants } from "node:os";
 import { join } from "node:path";
 import { ChromeError } from "../packages/core/src/cdp.ts";
 import { withPage } from "../packages/core/src/chrome.ts";
-import { SKILL_DIR, scratch } from "./support.ts";
+import { CLI, scratch } from "./support.ts";
 
 const dir = scratch();
 /** Answers no request: a page that loads from it never fires its load event, as on a stalled Chrome. */
@@ -57,7 +57,7 @@ const startCheck = (file: string, tmp: string, args: string[] = [], env: object 
 	Bun.spawn(
 		[
 			process.execPath,
-			join(SKILL_DIR, "cli.ts"),
+			CLI,
 			"check",
 			file,
 			"--quick",
@@ -331,7 +331,7 @@ test("check ended by SIGTERM stops Chrome and deletes its profile and unfinished
 async function startGroup(tmp: string, out: string) {
 	const proc = spawn(
 		process.execPath,
-		[join(SKILL_DIR, "cli.ts"), "check", stalled, "--quick", "--shots", "--out", out],
+		[CLI, "check", stalled, "--quick", "--shots", "--out", out],
 		{
 			detached: true,
 			stdio: ["ignore", "ignore", "pipe"],

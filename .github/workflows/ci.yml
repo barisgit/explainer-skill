@@ -41,8 +41,8 @@ jobs:
       - run: bun install --frozen-lockfile
         env:
           HUSKY: "0"
-      - run: bun ../../skills/explainer/cli.ts pack page.mdx -o packed.html
-      - run: bun ../../skills/explainer/cli.ts unpack packed.html -o ../unpacked
-      - run: bun ../../skills/explainer/cli.ts pack page.mdx -o again.html
+      - run: bun ../../apps/cli/src/cli.ts pack page.mdx -o packed.html
+      - run: bun ../../apps/cli/src/cli.ts unpack packed.html -o ../unpacked
+      - run: bun ../../apps/cli/src/cli.ts pack page.mdx -o again.html
         working-directory: examples/unpacked
       - run: cmp packed.html ../unpacked/again.html
