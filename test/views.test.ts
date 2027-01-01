@@ -440,7 +440,11 @@ for (const navigation of ["plain", "tabs"]) {
 				expect(
 					await cdp.evaluate(`document.querySelector(".view.active")?.dataset.view ?? ""`),
 				).toBe(id === "note" || id === "crew" ? "motor" : "");
-				await act(cdp, "history.back()", "0");
+				await cdp.evaluate(
+					`new Promise((done) => { addEventListener("hashchange", () => done(true), { once: true }); history.back(); })`,
+					true,
+				);
+				await act(cdp, "", "0");
 				expect(await until(cdp, `!document.querySelector(".view.active")`)).toBe(true);
 			}
 			expect(await cdp.evaluate(`[${owner("plan")}, ${owner("crew")}]`)).toEqual([null, "North"]);

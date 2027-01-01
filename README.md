@@ -44,10 +44,10 @@ The repository also holds the skill under its old name, `explainer` ([`skills/ex
 **Install with Caplet**
 
 ```sh
-caplet add github:barisgit/fig@fig --pin main --scope user
+caplet add github:barisgit/fig@fig --pin v0.28.0 --scope user
 ```
 
-`main` follows the latest commit on each `caplet update`. A release tag holds a version, but v0.27.0 and older have only the `explainer` skill.
+`main` follows the latest commit on each `caplet update`; pin a release tag (`v0.28.0` or newer) to hold a version.
 
 Caplet copies the skill into `~/.agents/skills/fig` and records the source in `~/.agents/capabilities.yml`. For one project, run `caplet init` in it, then the same command with `--scope project`.
 
