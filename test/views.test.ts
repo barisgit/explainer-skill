@@ -420,6 +420,39 @@ ${"Words in the reading column. ".repeat(250)}
 </View>
 `;
 
+test("Back before the page paints a Records link's filter leaves the list as the page opened it", async () => {
+	const output = await packedMdx(dir, "records-back", FOLDED("plain"));
+	await inPage(output, async (cdp) => {
+		// The frame after the filter's render falls between Back's new address and its hashchange.
+		await cdp.evaluate(
+			`new Promise((done) => {
+				const frames = [], later = setTimeout;
+				window.requestAnimationFrame = (fn) => frames.push(fn);
+				navigation.addEventListener("currententrychange", (event) => {
+					if (event.navigationType !== "traverse") return;
+					window.setTimeout = (fn) => fn();
+					for (const fn of frames.splice(0)) fn(performance.now());
+					window.setTimeout = later;
+				});
+				const pressed = () => document.querySelector("#plan .facets button[aria-pressed=true]");
+				new MutationObserver((_, seen) => {
+					if (!pressed()) return;
+					seen.disconnect();
+					addEventListener("hashchange", () => later(done, 100), { once: true });
+					history.back();
+				}).observe(document.getElementById("plan"), { attributes: true, childList: true, subtree: true });
+				document.querySelector('a[href^="#plan?"]').click();
+			})`,
+			true,
+		);
+		expect(
+			await cdp.evaluate(
+				`[location.hash, document.querySelectorAll("#plan .facets button[aria-pressed=true]").length]`,
+			),
+		).toEqual(["", 0]);
+	});
+});
+
 for (const navigation of ["plain", "tabs"]) {
 	test(`a link into closed folds opens them and scrolls to it, in a Records state, another view and another tab (${navigation}, #243)`, async () => {
 		const output = await packedMdx(dir, `folded-${navigation}`, FOLDED(navigation));
