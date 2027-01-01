@@ -2,12 +2,14 @@
 
 A textbook that runs: understanding first, then the reader's own proof that they have it.
 
-- **Start from the source's figure, made to respond.** The curve the lecture draws, with the parameter it talks about under the reader's hand. A page that adds every widget to the slides loses the point.
+- **The figures carry the argument.** The text sets up what to try: a sentence or two, the reader does it, then what they saw gets its name and its formula. Every main idea is something they work with their own hands, on a live model where one can be computed; a still drawing is for what has nothing to try.
+- **One subject recurs,** with one thing added each time, so what is new is the only thing to look at. The whole machine appears only once its parts have, in the largest figure. Notation and colours hold from the first figure to the last.
+- **Start from the source's figure, made to respond.** The curve the lecture draws, with the parameter it talks about under the reader's hand (`interactive.md`, and `signals.md` for electrical subjects). A page that adds every widget to the slides loses the point.
 - **The form follows the idea.** Vary it between sections as a good textbook does:
-  - *Guess before telling* when intuition misleads. Show the setup without its outcome and ask (a `Question` with an `answer`), then let the explanation and the next figure settle it.
-  - *Build up* when the whole is too much at once: one figure, one part added each step.
+  - *Guess before telling* when intuition misleads. Show the setup without its outcome and ask (a `Question` with an `answer`), then let the reader run it, so the figure answers before the explanation does.
+  - *Build up* when the whole is too much at once.
   - *Worked steps* when the method is the point, the numbers carried through to the end.
-  - *A live lab* when the reader must feel how one quantity moves another (`live.md`).
+  - *A live lab* when the reader must feel how one quantity moves another (`interactive.md`).
 - **One idea a section:** its figure, the key formula as a display equation, one worked example, one check. Derivations, edge cases and other conventions go in `<details>` folds whose summary is the question they answer ("Why the factor 2?").
 - **Worked before asked.** New material needs a worked example before practice; "try first" suits revision. Practice is a `Question` with an `answer` (plausible wrong choices, or a number with a `tolerance`), the explanation inside it, and nothing above it giving the result away.
 - **Step only where order is the point:** a derivation or an algorithm, in a `Stepper` from `start={1}`, each step showing what changed and what has built up.

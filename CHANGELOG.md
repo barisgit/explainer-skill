@@ -14,6 +14,10 @@
 - `pack` works on Windows, where every page failed with `explainer-prerender.ts:0:0: ENOENT`, and `-o page.html` with no directory failed with `EEXIST`, as `unpack` did into `.` or a directory above. The skill's files keep their line endings when Git for Windows checks them out; with CRLF a page with `labels` failed to pack.
 - `check page.html --do film:#lab --do click:#after` saves a timed PNG strip of the visible part of `#lab` during the click, per theme and size. Motion is on for that action only. A still region gets a note instead.
 - `look: instrument` shows a knob's `tone`: its light and the ring around its cap take the colour, where every knob looked the same.
+- The guidance asks for a playground when the subject behaves: the part itself to drag, every view of it answering at once, and a range that goes past where it breaks. In `skills/fig`, `guide/interactive.md` replaces `guide/live.md`, `guide/signals.md` covers signals, circuits, fields and control loops, and `guide/simulation.md` covers pages that solve the physics live.
+- The plan before a page gains a fourth line, the way through, such as a playground, a build-up, a puzzle or an answer with its evidence. Pages on different ideas should stop sharing one form, and a page whose readers would guess wrong asks before it tells.
+- A page that teaches gets a second look: an agent that has not seen the plan works every control as the student, and looks for a figure that contradicts the text or a trivial task.
+- The skill asks for actions and verdicts that read at a glance: main, secondary and reset buttons look different, and right, wrong and at risk show a role colour with an icon and a word.
 
 ## v0.27.0
 
