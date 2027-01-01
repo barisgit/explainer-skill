@@ -11,7 +11,7 @@ import {
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { VERSION } from "../packages/core/src/paths.ts";
-import { filesIn, runCli, SKILL_DIR, scratch, writeTree } from "./support.ts";
+import { CLI, filesIn, runCli, scratch, writeTree } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -155,8 +155,7 @@ describe("unpack writes all of the files, or none", () => {
 			const into = mkdtempSync(dir.path("signal-"));
 			const many = Array.from({ length: 1900 }, (_, i) => [`lib/${i}.ts`, "x".repeat(4000)]);
 			const page = crafted(carrying({ "page.mdx": "# Hi\n", ...Object.fromEntries(many) }));
-			const cli = join(SKILL_DIR, "cli.ts");
-			const unpack = Bun.spawn([process.execPath, cli, "unpack", page, "-o", into], {
+			const unpack = Bun.spawn([process.execPath, CLI, "unpack", page, "-o", into], {
 				stdout: "ignore",
 			});
 			while (!readdirSync(into).length && unpack.exitCode === null) {
@@ -262,7 +261,7 @@ describe("unpack reads what pack wrote, or says why not", () => {
 	test("an empty -o is a usage error, and nothing is written where it was run", async () => {
 		const cwd = mkdtempSync(dir.path("empty-"));
 		const page = crafted(carrying({ "page.mdx": "# Hi\n" }));
-		const command = [process.execPath, join(SKILL_DIR, "cli.ts"), "unpack", page, "-o", ""];
+		const command = [process.execPath, CLI, "unpack", page, "-o", ""];
 		const { exitCode, stderr } = Bun.spawnSync(command, { cwd });
 		expect(stderr.toString()).toContain("-o a directory");
 		expect(exitCode).toBe(2);

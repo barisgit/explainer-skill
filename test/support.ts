@@ -18,8 +18,8 @@ import { SETTLE_JS } from "../packages/core/src/page-js.ts";
 import { runStep, type ShotPath } from "../packages/core/src/steps.ts";
 import { withTestPage } from "./browser.ts";
 
-/** The skill's directory, whose cli.ts is a shim over apps/cli. */
-export const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer");
+/** The entry of the CLI, which the `fig` bin runs. */
+export const CLI = join(import.meta.dir, "..", "apps", "cli", "src", "cli.ts");
 /** @fig/core's directory: the kit, the vendored bundles and the sources. */
 export const CORE_DIR = join(import.meta.dir, "..", "packages", "core");
 
@@ -30,9 +30,9 @@ export interface CliResult {
 	stderr: string;
 }
 
-/** Runs `bun skills/explainer/cli.ts <args>` the way an agent would and captures its streams. */
+/** Runs `bun apps/cli/src/cli.ts <args>` the way an agent would and captures its streams. */
 export async function runCli(args: string[]): Promise<CliResult> {
-	const proc = Bun.spawn([process.execPath, join(SKILL_DIR, "cli.ts"), ...args], {
+	const proc = Bun.spawn([process.execPath, CLI, ...args], {
 		stdout: "pipe",
 		stderr: "pipe",
 	});

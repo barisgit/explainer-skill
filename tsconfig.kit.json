@@ -9,7 +9,7 @@
 		// Off for the kit only: element.dataset is typed with an index signature, so every dataset.ref would need dataset["ref"],
 		// which Biome's useLiteralKeys rejects. The two rules contradict each other for browser code.
 		"noPropertyAccessFromIndexSignature": false,
-		// The example pages' components (skill example, gallery examples, test/fixtures/mdx-all, records and token-report) import the kit as pages do; pack resolves "kit" to the same file.
+		// The example pages' components (kit example, gallery examples, test/fixtures/mdx-all, records and token-report) import the kit as pages do; pack resolves "kit" to the same file.
 		"paths": {
 			"kit/icons": ["./packages/core/vendor/icons/index.d.ts"],
 			"kit": ["./packages/core/kit/components/index.ts"]
@@ -21,7 +21,7 @@
 		"packages/core/kit/components",
 		"packages/core/kit/islands",
 		"packages/core/kit/live",
-		"skills/explainer/example",
+		"apps/cli/example",
 		"test/fixtures/live",
 		"test/fixtures/mdx-all",
 		"test/fixtures/records",

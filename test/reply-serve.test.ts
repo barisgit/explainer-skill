@@ -6,7 +6,7 @@ import type { StoredReply } from "@fig/embed";
 import { type PublishedPage, publish, type ReplyStorage, replyHandler } from "@fig/embed";
 import { fileStorage, replyFiles } from "../packages/core/src/reply/file-storage.ts";
 import { oneReply, watchedChange } from "../packages/core/src/reply/serve.ts";
-import { SKILL_DIR, scratch } from "./support.ts";
+import { CLI, scratch } from "./support.ts";
 
 const dir = scratch();
 afterAll(dir.cleanup);
@@ -43,7 +43,7 @@ function collect(stream: ReadableStream<Uint8Array>) {
 
 /** A running `serve`: its URL once it says it serves, its stdout and stderr so far or once it exits. */
 async function serve(args: string[]) {
-	const proc = Bun.spawn([process.execPath, join(SKILL_DIR, "cli.ts"), "serve", ...args], {
+	const proc = Bun.spawn([process.execPath, CLI, "serve", ...args], {
 		stdout: "pipe",
 		stderr: "pipe",
 	});
@@ -217,18 +217,7 @@ test("serve listens on this machine only unless --host says otherwise, and then 
 
 	// An address this machine does not have cannot be listened on: exit 1, saying so.
 	const proc = Bun.spawn(
-		[
-			process.execPath,
-			join(SKILL_DIR, "cli.ts"),
-			"serve",
-			page,
-			"--port",
-			"0",
-			"--data",
-			data,
-			"--host",
-			"203.0.113.1",
-		],
+		[process.execPath, CLI, "serve", page, "--port", "0", "--data", data, "--host", "203.0.113.1"],
 		{ stdout: "pipe", stderr: "pipe" },
 	);
 	expect(await proc.exited).toBe(1);
@@ -299,13 +288,10 @@ test("serve --wait takes one reply: a second one in flight is refused, not store
 
 test("serve refuses a page that cannot send, saying how to pack one that can", async () => {
 	const page = dir.write("unsendable/report.html", UNSENDABLE);
-	const proc = Bun.spawn(
-		[process.execPath, join(SKILL_DIR, "cli.ts"), "serve", page, "--port", "0"],
-		{
-			stdout: "pipe",
-			stderr: "pipe",
-		},
-	);
+	const proc = Bun.spawn([process.execPath, CLI, "serve", page, "--port", "0"], {
+		stdout: "pipe",
+		stderr: "pipe",
+	});
 	expect(await proc.exited).toBe(2);
 	expect(await new Response(proc.stderr).text()).toBe(
 		`error: ${page}: the page cannot send replies: repack with the current kit and omit reply: false or add a reply question (Question, data-reply). Then: pack page.mdx -o report.html\n`,
@@ -409,16 +395,7 @@ test("a serve that cannot listen leaves the page another serve publishes as it w
 		const port = new URL(server.url).port;
 		const changed = dir.write("busy/changed/report.html", PAGE("two"));
 		const proc = Bun.spawn(
-			[
-				process.execPath,
-				join(SKILL_DIR, "cli.ts"),
-				"serve",
-				changed,
-				"--port",
-				port,
-				"--data",
-				data,
-			],
+			[process.execPath, CLI, "serve", changed, "--port", port, "--data", data],
 			{ stdout: "pipe", stderr: "pipe" },
 		);
 		expect(await proc.exited).toBe(1);

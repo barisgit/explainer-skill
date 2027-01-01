@@ -7,7 +7,7 @@
 if (!process.versions.bun) {
 	const command = process.argv.slice(1).join(" ");
 	console.error(
-		`error: explainer needs Bun, and this is node. Install it with: curl -fsSL https://bun.sh/install | bash (see https://bun.sh), then run: bun ${command}`,
+		`error: fig needs Bun, and this is node. Install it with: curl -fsSL https://bun.sh/install | bash (see https://bun.sh), then run: bun ${command}`,
 	);
 	process.exit(2);
 }

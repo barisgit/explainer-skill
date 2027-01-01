@@ -95,7 +95,7 @@ function verifyGitCli(home: string): void {
 	const pageDir = join(outDir, "page");
 	const packed = join(outDir, "artifact.html");
 	mkdirSync(outDir, { recursive: true });
-	cpSync(join(source, "skills/explainer/example"), pageDir, { recursive: true });
+	cpSync(join(source, "apps/cli/example"), pageDir, { recursive: true });
 
 	const kit = run([...fig, "kit"], elsewhere, home);
 	record(kit.code === 0 && kit.out.includes("theme.css"), "fig kit", kit.out);

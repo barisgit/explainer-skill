@@ -13,7 +13,7 @@ import { type Finding, measure, WIDTHS } from "./story-geometry.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const STORIES = join(ROOT, "stories");
-const CLI = join(ROOT, "skills", "explainer", "cli.ts");
+const CLI = join(ROOT, "apps", "cli", "src", "cli.ts");
 
 /** Runs the CLI in `cwd`; returns its exit code and output. */
 async function cli(cwd: string, args: string[]): Promise<{ code: number; out: string }> {

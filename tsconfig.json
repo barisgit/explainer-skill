@@ -24,7 +24,6 @@
 		"erasableSyntaxOnly": true
 	},
 	"include": [
-		"skills/explainer/cli.ts",
 		"apps/cli/src",
 		"packages/core/src",
 		"build",

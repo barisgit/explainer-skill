@@ -251,8 +251,8 @@ export async function leavesListing(): Promise<string> {
 	].join("\n");
 }
 
-/** The worked examples, kept with the skill's text; found from this file, so from any working directory. */
-const EXAMPLES_DIR = join(import.meta.dir, "../../../skills/explainer/example");
+/** The worked examples; found from this file, so from any working directory. */
+const EXAMPLES_DIR = join(import.meta.dir, "../example");
 const EXAMPLES = [
 	{
 		name: "decision",

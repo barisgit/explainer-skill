@@ -39,8 +39,6 @@ To run a command without installing: `bunx --bun -p github:barisgit/fig fig <com
 
 Several agents share one copy in `~/.agents/skills/fig` and the others get symlinks; add `--copy` to give each agent its own copy. Without `--global` the skill goes into the current project. A local checkout works too: pass its path instead of `barisgit/fig`.
 
-The repository also holds the skill under its old name, `explainer` ([`skills/explainer/`](skills/explainer/SKILL.md)). `--skill fig` leaves it out.
-
 **Install with Caplet**
 
 ```sh
@@ -144,7 +142,7 @@ fig serve out.html               # serves it and collects readers' replies
 fig unpack out.html -o src       # gives the page's source back
 ```
 
-- **`kit`** also has `kit leaves` (the smaller components the others are built from), `kit example` (a [decision page](skills/explainer/example/page.mdx) and a [system tour](skills/explainer/example/tour/page.mdx) to read) and `kit types > tsconfig.json`, which lets `bun --check` typecheck a page's own components.
+- **`kit`** also has `kit leaves` (the smaller components the others are built from), `kit example` (a [decision page](apps/cli/example/page.mdx) and a [system tour](apps/cli/example/tour/page.mdx) to read) and `kit types > tsconfig.json`, which lets `bun --check` typecheck a page's own components.
 - **`pack`** renders the page to static HTML, draws diagrams, circuits, formulas, code colours and most charts into it, and inlines the fonts, local images and only the kit scripts the page uses. It fails on any network dependency. `--embed` packs for a host app, and `--embed --chrome bare` also leaves out the masthead, contents rail and reader bar.
 - **`check`** opens the page in light and dark at 1440 and 390 px wide, scrolls it, samples its controls, and reports errors, network use, broken local links and overflow. `--shots` saves screenshots; `--do` runs the clicks, drags and keys you name.
 - **`serve`** adds Send to the reply dialog, prints each reply and keeps it as `.md` and `.json`. Given a directory or several files, it serves every page behind one index. It listens on this machine only unless you pass `--host`.

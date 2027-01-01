@@ -20,7 +20,7 @@ The host supplies the heading, width and navigation. Use a wide container and co
 
 Client cleanups must release their resources without throwing. `destroy()` continues with other islands and bindings, then reports the first error. Within one island, a throw can stop Preact before it reaches later siblings.
 
-Use a browser with CSS `@scope`. The lesson counteracts Tailwind 3 and 4 Preflight. Other layered host rules and stronger selectors such as `#app p` can still style it. Custom properties inherit. Give lesson fonts, keyframes and registered properties distinct names; these are document-wide. For Records, Views, tabs, scrolly, search, reader notes or reply, use the document mode below. Keep untrusted pages in sandboxed iframes.
+Use a browser with CSS `@scope`. The lesson counteracts Tailwind 3 and 4 Preflight. Preflight can still reach a bare file input, `progress` or `optgroup`, and other layered host rules and stronger selectors such as `#app p` can still style it. Custom properties inherit. Give lesson fonts, keyframes and registered properties distinct names; these are document-wide. For Records, Views, tabs, scrolly, search, reader notes or reply, use the document mode below. Keep untrusted pages in sandboxed iframes.
 
 - **Drop redundant chrome.** Pack with `fig pack page.mdx -o lesson.html --embed --chrome bare` (or `pack(path, { embed: true, chrome: "bare" })` from `@fig/core`) to omit the masthead, contents rail and reader bar while keeping chapter tabs if the lesson uses them.
 - **Mount through `@fig/embed`.** The host renders the packed HTML (or served URL) in an auto-sizing iframe with live theme/token sync and events:

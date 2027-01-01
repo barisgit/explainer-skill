@@ -25,8 +25,8 @@ A global `fig` is a separate copy. Use `bun apps/cli/src/cli.ts` to run your cha
 |---|---|
 | [`packages/core`](packages/core) | `@fig/core`: `pack`, `check` and `serve` as functions, the `./render` functions, the kit pages are built from (`kit/`) and the vendored bundles (`vendor/`) |
 | [`packages/embed`](packages/embed) | `@fig/embed`: `mountFig`, the messages between a page and its host, and the reply protocol and handler |
-| [`apps/cli`](apps/cli) | `@fig/cli`: the `fig` command, a thin layer over `@fig/core` |
-| [`skills/fig`](skills/fig) | The agent skill: `SKILL.md` and a guide per kind of page. [`skills/explainer`](skills/explainer) is the skill under its old name, and holds the worked examples `kit example` prints |
+| [`apps/cli`](apps/cli) | `@fig/cli`: the `fig` command, a thin layer over `@fig/core`, and the worked examples `kit example` prints (`example/`) |
+| [`skills/fig`](skills/fig) | The agent skill: `SKILL.md` and a guide per kind of page |
 | [`examples/`](examples) | The published site: the gallery, one directory per page with its packed `index.html`, and the README media |
 | [`stories/`](stories) | One page per component or layout showing its states, light beside dark. Not published |
 | [`build/`](build) | The scripts behind `vendor`, `stories`, `media` and `verify:install` |
@@ -79,7 +79,7 @@ Commit `index.html` with its source. For a visual change, add `--shots` and look
 
 ## Changing the kit
 
-- Pack and check [`skills/explainer/example/page.mdx`](skills/explainer/example/page.mdx) and a few examples, and compare the screenshots with the ones from before.
+- Pack and check [`apps/cli/example/page.mdx`](apps/cli/example/page.mdx) and a few examples, and compare the screenshots with the ones from before.
 - A new component is a module in `packages/core/kit/components/`, exported from [`index.ts`](packages/core/kit/components/index.ts). Its leading comment is its documentation: `kit <Name>` prints it. Add a story, a use in `test/fixtures/mdx-all/` and an entry in `COMPONENT_USES` in [`test/mdx-islands.test.ts`](test/mdx-islands.test.ts).
 - Add a line to [CHANGELOG.md](CHANGELOG.md) under `## Unreleased` when an author or a reader would notice the change.
 

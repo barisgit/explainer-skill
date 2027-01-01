@@ -1,6 +1,6 @@
 /**
  * Mermaid renderer comparison (not part of pack): draws every diagram in test/fixtures/mermaid-stress with this checkout's
- * renderer, optionally with another checkout's (`--base <dir>`, an explainer-skill checkout such as a worktree of an older
+ * renderer, optionally with another checkout's (`--base <dir>`, a fig checkout such as a worktree of an older
  * commit, drawn with its own stylesheet) and with official Mermaid in Chrome (`--official <file>`, an IIFE bundle that sets
  * `window.mermaid` with the ELK layouts registered), then writes one PNG per fixture with the drawings side by side, each at
  * its drawn size, plus one PNG per drawing (`<fixture>.<column>.png`).
@@ -21,7 +21,11 @@ import { open } from "./media/page.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const FIXTURES = join(ROOT, "test/fixtures/mermaid-stress");
-const cliOf = (checkout: string) => join(checkout, "skills/explainer/cli.ts");
+/** A checkout's CLI: before apps/cli, it was in the skill. */
+const cliOf = (checkout: string) => {
+	const cli = join(checkout, "apps/cli/src/cli.ts");
+	return existsSync(cli) ? cli : join(checkout, "skills/explainer/cli.ts");
+};
 /** A checkout's Mermaid renderer: before packages/core, the sources were in the skill. */
 const mermaidOf = (checkout: string) => {
 	const core = join(checkout, "packages/core/src/mermaid.ts");
@@ -103,8 +107,8 @@ function columns(base: Render | undefined, official: boolean): Column[] {
 			`<div class="official" data-layout="${layout}">${escapeHtml(source.replace(/^%%.*\n/gm, ""))}</div>`,
 	});
 	return [
-		...(base ? [kit("explainer before (--base)", base, 1)] : []),
-		kit("explainer (this checkout)", renderMermaid, 2),
+		...(base ? [kit("fig before (--base)", base, 1)] : []),
+		kit("fig (this checkout)", renderMermaid, 2),
 		...(official ? [mermaid("dagre"), mermaid("elk")] : []),
 	];
 }
