@@ -81,43 +81,68 @@ function grade(input: HTMLInputElement) {
 		: "wrong";
 }
 
-/** The verdict last said of each question, and the timers of those easing in. */
+/** The last verdict on a field, including changes by the live Question component. */
 const said = new WeakMap<Element, string>();
-const easing = new WeakMap<Element, number>();
 
-function move(field: HTMLElement, how: string) {
-	clearTimeout(easing.get(field));
-	field.removeAttribute("data-verdict-motion");
-	void field.offsetWidth; // restarts the animation
-	field.dataset.verdictMotion = how;
-	easing.set(
-		field,
-		window.setTimeout(() => field.removeAttribute("data-verdict-motion"), 400),
-	);
-}
-
-/** Says a new verdict to a screen reader and eases it in; the theme shows it. An empty one takes back what was said. */
-function say(field: HTMLElement, verdict: string) {
-	const status = field.querySelector(":scope > [role=status]");
-	if (!status) {
-		return;
+/** A pending announcement or animation belongs to this binding, even if an island removes its field. */
+function feedback() {
+	const timers = new Map<HTMLElement, number>();
+	const frames = new Map<HTMLElement, number>();
+	function move(field: HTMLElement, how: string) {
+		clearTimeout(timers.get(field));
+		field.removeAttribute("data-verdict-motion");
+		void field.offsetWidth;
+		field.dataset.verdictMotion = how;
+		timers.set(
+			field,
+			window.setTimeout(() => {
+				timers.delete(field);
+				field.removeAttribute("data-verdict-motion");
+			}, 400),
+		);
 	}
-	const before = said.get(field) ?? "";
-	said.set(field, verdict);
-	status.textContent = "";
-	if (!verdict) {
-		return;
-	}
-	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-		move(field, /right|wrong/.test(before) ? "change" : "in");
-	}
-	// Emptied first and filled a frame later, so a second wrong answer is said again.
-	requestAnimationFrame(() => {
-		if (said.get(field) === verdict) {
-			const word = field.querySelector(`:scope > p > [data-verdict=${verdict}]`);
-			status.textContent = word?.textContent ?? "";
+	function say(field: HTMLElement, verdict: string) {
+		const status = field.querySelector(":scope > [role=status]");
+		if (!status) {
+			return;
 		}
-	});
+		const before = said.get(field) ?? "";
+		said.set(field, verdict);
+		status.textContent = "";
+		if (!verdict) {
+			return;
+		}
+		if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			move(field, /right|wrong/.test(before) ? "change" : "in");
+		}
+		// Repeating the same wrong answer should still announce it.
+		const previous = frames.get(field);
+		if (previous !== undefined) {
+			cancelAnimationFrame(previous);
+		}
+		frames.set(
+			field,
+			requestAnimationFrame(() => {
+				frames.delete(field);
+				if (said.get(field) === verdict) {
+					const word = field.querySelector(`:scope > p > [data-verdict=${verdict}]`);
+					status.textContent = word?.textContent ?? "";
+				}
+			}),
+		);
+	}
+	function stop() {
+		for (const [field, timer] of timers) {
+			clearTimeout(timer);
+			field.removeAttribute("data-verdict-motion");
+		}
+		for (const frame of frames.values()) {
+			cancelAnimationFrame(frame);
+		}
+		timers.clear();
+		frames.clear();
+	}
+	return { say, stop };
 }
 
 /** Takes back the verdict on `field`: a number is graded again only when the reader checks it. */
@@ -125,10 +150,39 @@ export function clearVerdict(field: HTMLElement): void {
 	if (field.matches(".numeric")) {
 		field.dataset.numericResult = "";
 	}
-	say(field, "");
+	said.delete(field);
+	const status = field.querySelector(":scope > [role=status]");
+	if (status) {
+		status.textContent = "";
+	}
 }
 
 const NUMBER = ".numeric > .numeric-entry > input[data-number-min]";
+
+const QUESTION = "fieldset[data-reply], fieldset.self-check";
+
+/** Apply only saved answers, never a note or an input in a worked solution. CSS reads checked directly. */
+function restore(root: HTMLElement, answers: Readonly<Record<string, string>>) {
+	const controls = owned<HTMLInputElement | HTMLTextAreaElement>(
+		root,
+		`:is(${QUESTION}) :is(input,textarea):not([data-note], .explain *)`,
+	);
+	for (const control of controls) {
+		const name = nameOf(control);
+		const value = answers[name];
+		if (!Object.hasOwn(answers, name) || value === undefined) {
+			continue;
+		}
+		if (control instanceof HTMLInputElement && /^(radio|checkbox)$/.test(control.type)) {
+			control.checked = value.split("\n").includes(control.value);
+		} else {
+			control.value = value;
+			if (control instanceof HTMLInputElement && control.matches(NUMBER)) {
+				control.closest("fieldset")?.setAttribute("data-numeric-result", grade(control));
+			}
+		}
+	}
+}
 
 /**
  * Checks the self-checks in `root` as the reader answers, and calls `onAnswer` for every Question answered: a choice as it
@@ -138,7 +192,12 @@ const NUMBER = ".numeric > .numeric-entry > input[data-number-min]";
 export function wireQuestions(
 	root: HTMLElement,
 	onAnswer?: (answer: FigLiveAnswer) => void,
+	answers?: Readonly<Record<string, string>>,
 ): () => void {
+	if (answers) {
+		restore(root, answers);
+	}
+	const { say, stop } = feedback();
 	const listening = new AbortController();
 	const tell = (
 		field: HTMLElement,
@@ -147,7 +206,7 @@ export function wireQuestions(
 	) => onAnswer?.({ name: nameOf(control), label: labelOf(root, field), ...given });
 
 	function changed(event: Event) {
-		const field = targetIn<HTMLElement>(root, event, "fieldset[data-reply], fieldset.self-check");
+		const field = targetIn<HTMLElement>(root, event, QUESTION);
 		const control = targetIn<Control>(root, event, "input, select, textarea");
 		// A note is not an answer, and a control inside a self-check's explanation answers nothing.
 		if (
@@ -215,6 +274,7 @@ export function wireQuestions(
 	const watcher = new MutationObserver(nameFields);
 	watcher.observe(root, { childList: true, characterData: true, subtree: true });
 	return () => {
+		stop();
 		listening.abort();
 		watcher.disconnect();
 	};

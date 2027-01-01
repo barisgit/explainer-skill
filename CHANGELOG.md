@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `@fig/core`: pack one trusted MDX lesson with `{ inline: true }`. Serve the returned `module` and call `mount` to let readers select text across the host and lesson. The host saves answers and calls `destroy()` before switching lessons.
+- Same-origin embedded pages open enlarged figures in the host window so the controls stay visible even in a long iframe.
 - Import Lucide icons by name in MDX or client components: `import { Play, Check } from "kit/icons"` (`@fig/core/icons` in a live host). `fig kit icons <word>` searches names and tags. Only the drawings you use ship.
 - Put an icon next to a button's text with `class="btn"` (secondary), `btn primary`, `btn quiet` or `btn danger`. Question now pairs the verdict word with an icon. Use `<Verdict state="right" />` in your own figures (`right`, `wrong`, `invalid`, `met`, `risk` or `neither` for a tie). Playback, Copy and checkboxes use Lucide too.
 - Typing a note in a `Records` table no longer moves its columns: a note's text sets its height, never its width. The Answer header stands on the line of the other headers.

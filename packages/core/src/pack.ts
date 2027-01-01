@@ -5,6 +5,8 @@ import { dataUri } from "./data-uri.ts";
 import { fixWindowHeights, type PackOptions } from "./embed-mode.ts";
 import { safeScript, unescapeHtml } from "./escape.ts";
 import { idProblems } from "./ids.ts";
+import { type InlineBuild, inlineResult } from "./inline.ts";
+import type { InlineResult } from "./inline-types.ts";
 import { kitFiles, kitPath, pageFile, readKitText } from "./kit.ts";
 import { literalLinkWarnings } from "./link-probes.ts";
 import { findLoads, type Load } from "./loads.ts";
@@ -342,12 +344,25 @@ function loadMessage({ origin, kind, target }: Load): string {
  * Packs an .mdx page into one HTML file: it is compiled and prerendered (mdx/page.ts), then goes through `packPage`.
  * Throws PackError listing everything the author must fix; `warnings` are the frontmatter's, then the HTML pass's; `reads` are the
  * files it was made of, which `embedSource` (page-source.ts) puts in it. `options.embed` packs it for a host's iframe instead
- * (@fig/embed's mountFig).
+ * (@fig/embed's mountFig). With `inline: true`, serve the returned `module` as JavaScript instead: its `mount` installs
+ * the trusted lesson, including `html` and `css`, directly in a host's document. One lesson at a time; no embed or chrome.
  */
+export function pack(
+	mdxPath: string,
+	options: PackOptions & { inline: true },
+): Promise<InlineResult & { reads: FileRead[] }>;
+export function pack(
+	mdxPath: string,
+	options?: PackOptions,
+): Promise<{ html: string; warnings: string[]; reads: FileRead[] }>;
 export async function pack(
 	mdxPath: string,
 	options: PackOptions = {},
 ): Promise<{ html: string; warnings: string[]; reads: FileRead[] }> {
+	if (options.inline && (options.embed || options.chrome)) {
+		throw new PackError("inline lessons have no iframe: omit embed and chrome");
+	}
+	let inline: InlineBuild | undefined;
 	const path = resolve(mdxPath);
 	const warnings: string[] = [];
 	// The page draws its diagrams before it chooses its kit scripts, so diagram parts bring link.js.
@@ -355,12 +370,17 @@ export async function pack(
 		dirname(path),
 		async (drawDiagrams) => {
 			const page = await mdxPage(path, drawDiagrams, options);
+			inline = page.inline;
 			warnings.push(...page.warnings);
 			return page;
 		},
 		options,
 	);
-	return { ...packed, warnings: [...warnings, ...packed.warnings] };
+	return {
+		...packed,
+		...(inline && (await inlineResult(packed.html, inline))),
+		warnings: [...warnings, ...packed.warnings],
+	};
 }
 
 /**

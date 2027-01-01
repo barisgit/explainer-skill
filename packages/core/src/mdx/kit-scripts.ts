@@ -380,13 +380,16 @@ function recordsCodeScripts() {
 	return recordsNeeds;
 }
 
+/** Includes a Records block an island can reveal later, absent from the initial markup. */
+export const usesRecords = (code: string) => usesOf(code, RECORDS_IMPORT, "Records");
+
 /**
  * The kit scripts the Records blocks in a client scan need: those of Records' code, and keep.js and reply.js too unless every
  * block is a call whose props are written out with no reply and no spread (a config spread in may hold one). A guess on the
  * safe side brings reply.js, whose bar and Clear wait until the page has a reply question or a note.
  */
 function recordsScripts(code: string): KitScript[] {
-	const found = usesOf(code, RECORDS_IMPORT, "Records");
+	const found = usesRecords(code);
 	if (!found) {
 		return [];
 	}

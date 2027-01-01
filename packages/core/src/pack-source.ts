@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import type { PackOptions } from "./embed-mode.ts";
+import type { InlineResult } from "./inline-types.ts";
 import { pack } from "./pack.ts";
 import { PackError } from "./pack-error.ts";
 import { embedSource, pathsProblem } from "./page-source.ts";
@@ -68,7 +69,13 @@ const noteWarnings = (note: string) =>
  * `pack` for a page held in memory: `mdx` and the `files` it imports become one HTML file's text. The bundler reads the files
  * from a temporary directory, which is gone when this returns, throws or a signal ends the process. Like `pack`, it runs the page's code in this
  * process, so take source only from someone you trust with it. Throws PackError listing what the author must fix.
+ * With `inline: true` returns the same standalone browser module and fragments as pack; no source archive.
  */
+export function packSource(
+	mdx: string,
+	options: PackSourceOptions & { inline: true },
+): Promise<InlineResult>;
+export function packSource(mdx: string, options?: PackSourceOptions): Promise<PackSourceResult>;
 export async function packSource(
 	mdx: string,
 	options: PackSourceOptions = {},
@@ -83,6 +90,13 @@ export async function packSource(
 		}
 		const path = join(dir, page);
 		try {
+			if (options.inline) {
+				if (options.source) {
+					throw new PackError("inline lessons do not embed source: omit source");
+				}
+				const { html, css, module, warnings } = await pack(path, { ...options, inline: true });
+				return { html, css, module, warnings: warnings.map(clean) };
+			}
 			const { html, warnings, reads } = await pack(path, options);
 			const packed = options.source ? await embedSource(html, path, reads) : { html, note: "" };
 			return {

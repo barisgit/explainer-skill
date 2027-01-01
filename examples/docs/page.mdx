@@ -316,6 +316,31 @@ const { ok, problems } = await checkHtml(html, { quick: true });
 console.log({ ok, problems, warnings });
 ```
 
+### One inline MDX lesson
+
+For trusted lessons, the reader can select text across the app heading and lesson. Give the container room for the widest figure. The host supplies the heading and navigation.
+
+```ts filename="build.ts"
+import { pack } from "@fig/core";
+
+const lesson = await pack("page.mdx", { inline: true });
+await Bun.write("public/lesson.js", lesson.module);
+```
+
+```js filename="app.js"
+const { mount } = await import("/lesson.js");
+const lesson = mount(container, {
+  scheme: "dark", tokens: { "--accent": "#60a5fa" },
+  answers: saved, // Question name to value; no event on restore
+  onAnswer: ({ name, value }) => save(name, value),
+});
+const sections = lesson.root.querySelectorAll("h2");
+lesson.setScheme("light");
+lesson.destroy(); // before mounting the next lesson
+```
+
+`packSource(mdx, { inline: true, files })` works too. The module (`InlineLesson`) includes the `html` and `css` fragments and needs no host Preact. Styles use `@scope`; IDs and radio names still share the document. Use an iframe for Views, tabs, search, notes and replies. Only trust code you would run in your own app.
+
 ### Live Preact components (no pack, no iframe)
 
 To render individual kit widgets straight inside a host Preact app, wrap them in `<FigScope>` and import `@fig/core/live.css` (scoped with `@scope (.fig-scope)` so host styles stay untouched):

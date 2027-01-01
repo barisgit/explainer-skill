@@ -1,6 +1,9 @@
 /* viewer: Expand a drawing or image in a dialog. The viewer takes a still of the visible figure, not another
    live chart or set of linked parts. Put data-zoom="off" on a figure or its container to leave it out. */
 {
+	const inline = window.__figInline;
+	const host = inline?.root ?? document.body;
+	const signal = inline?.signal;
 	const LABELS = {
 		expandFigure: "Expand figure",
 		viewerFigure: "Figure",
@@ -37,21 +40,22 @@
 	const picture = art.attachShadow({ mode: "open" });
 	area.append(art);
 	viewer.append(bar, area);
-	document.body.append(viewer);
+	host.append(viewer);
 
 	// A content-height frame has no useful viewport. For a same-origin embed, put just the still and its
 	// controls in a shadow tree in the host. A sandboxed or cross-origin frame cannot leave its document.
 	let portal: HTMLElement | undefined;
 	function putBack() {
 		if (portal) {
-			document.body.append(viewer);
+			host.append(viewer);
 			portal.remove();
 			portal = undefined;
 		}
 	}
 	function inHost() {
-		const host = document.documentElement.hasAttribute("data-embed") && frameElement?.ownerDocument;
-		if (!host || portal) {
+		const parentDoc =
+			!inline && document.documentElement.hasAttribute("data-embed") && frameElement?.ownerDocument;
+		if (!parentDoc || portal) {
 			return;
 		}
 		const css = [...document.querySelectorAll("style")].find((s) =>
@@ -60,10 +64,10 @@
 		if (!css) {
 			return;
 		}
-		portal = host.createElement("div");
+		portal = parentDoc.createElement("div");
 		portal.dataset.figViewer = "";
 		const shadow = portal.attachShadow({ mode: "open" });
-		const style = host.createElement("style");
+		const style = parentDoc.createElement("style");
 		// Embed packing rewrites vh for the frame. Here the viewport really is the reader's.
 		style.textContent = `${css.textContent} .figure-viewer { box-sizing:border-box; height:90vh; height:90dvh; max-height:none; }`;
 		const theme = getComputedStyle(document.documentElement);
@@ -72,9 +76,9 @@
 			portal.style.setProperty(token, theme.getPropertyValue(token));
 		}
 		shadow.append(style, viewer);
-		host.body.append(portal);
+		parentDoc.body.append(portal);
 	}
-	if (document.documentElement.hasAttribute("data-embed")) {
+	if (!inline && document.documentElement.hasAttribute("data-embed")) {
 		addEventListener("pagehide", putBack);
 	}
 
@@ -235,7 +239,7 @@
 			event.stopPropagation();
 			expand(item, trigger);
 		};
-		document.body.append(trigger);
+		host.append(trigger);
 		buttons.set(item, trigger);
 		return trigger;
 	};
@@ -263,11 +267,14 @@
 	};
 	const place = (item: HTMLElement, trigger: HTMLButtonElement) => {
 		const rect = item.getBoundingClientRect();
-		trigger.style.left = `${Math.min(rect.right, document.documentElement.clientWidth) + scrollX}px`;
-		trigger.style.top = `${rect.top + scrollY}px`;
+		const box = inline?.root.getBoundingClientRect();
+		const left = box ? box.left + host.clientLeft - host.scrollLeft : -scrollX;
+		const top = box ? box.top + host.clientTop - host.scrollTop : -scrollY;
+		trigger.style.left = `${Math.min(rect.right, document.documentElement.clientWidth) - left}px`;
+		trigger.style.top = `${rect.top - top}px`;
 		trigger.toggleAttribute("data-pointed", item.matches(":hover, :focus-within"));
 	};
-	const page = document.querySelector("main") ?? document.body;
+	const page = host.querySelector("main") ?? host;
 	const refresh = () => {
 		const found = new Set<HTMLElement>();
 		for (const item of page.querySelectorAll<HTMLElement>(selector)) {
@@ -289,22 +296,23 @@
 			}
 		}
 	};
-	let pending = false;
+	let pending: number | undefined;
 	const schedule = () => {
-		if (!pending) {
-			pending = true;
-			requestAnimationFrame(() => {
-				pending = false;
+		if (pending === undefined && !signal?.aborted) {
+			pending = requestAnimationFrame(() => {
+				pending = undefined;
 				refresh();
 			});
 		}
 	};
-	new ResizeObserver(schedule).observe(page);
-	new MutationObserver((changes) => {
+	const sizing = new ResizeObserver(schedule);
+	sizing.observe(page);
+	const watch = new MutationObserver((changes) => {
 		if (changes.some(({ target }) => !(target instanceof SVGElement))) {
 			schedule();
 		}
-	}).observe(page, {
+	});
+	watch.observe(page, {
 		subtree: true,
 		childList: true,
 		attributes: true,
@@ -318,21 +326,36 @@
 			"aria-hidden",
 		],
 	});
-	new MutationObserver(schedule).observe(document.documentElement, {
+	watch.observe(inline?.root ?? document.documentElement, {
 		attributeFilter: ["data-scheme"],
 	});
-	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule);
+	const options = signal ? { signal } : {};
+	signal?.addEventListener("abort", () => {
+		sizing.disconnect();
+		watch.disconnect();
+		if (pending !== undefined) {
+			cancelAnimationFrame(pending);
+		}
+		opener = undefined;
+		viewer.close();
+		buttons.clear();
+	});
+	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule, options);
 	for (const event of ["load", "resize", "animationend", "hashchange"]) {
-		addEventListener(event, schedule, true);
+		addEventListener(event, schedule, { capture: true, ...options });
 	}
 	// Crossing a plot's many SVG parts must not rescan the document. Scrolling only moves existing buttons.
 	for (const event of ["pointerover", "pointerout", "focusin", "focusout"]) {
-		page.addEventListener(event, (e) => {
-			const item = e.target instanceof Element && e.target.closest<HTMLElement>(selector);
-			if (item) {
-				buttons.get(item)?.toggleAttribute("data-pointed", item.matches(":hover, :focus-within"));
-			}
-		});
+		page.addEventListener(
+			event,
+			(e) => {
+				const item = e.target instanceof Element && e.target.closest<HTMLElement>(selector);
+				if (item) {
+					buttons.get(item)?.toggleAttribute("data-pointed", item.matches(":hover, :focus-within"));
+				}
+			},
+			options,
+		);
 	}
 	addEventListener(
 		"scroll",
@@ -341,7 +364,7 @@
 				place(item, trigger);
 			}
 		},
-		true,
+		{ capture: true, ...options },
 	);
 	refresh();
 }

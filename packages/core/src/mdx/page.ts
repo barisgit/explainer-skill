@@ -5,12 +5,13 @@ import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { embedAttributes, embedBody, type PackOptions } from "../embed-mode.ts";
 import { safeScript } from "../escape.ts";
 import { idUses, recordIdProblems } from "../ids.ts";
+import { type InlineBuild, inlinePage } from "../inline.ts";
 import { PackError } from "../pack-error.ts";
 import { type FileRead, pathSpec } from "../page-files.ts";
 import { shownPath } from "../paths.ts";
 import { clientRecallProblems } from "../recalls.ts";
 import type { PlacedRecord } from "../ref-states.ts";
-import { clientBundle, clientScan, prerender } from "./bundle.ts";
+import { type CompiledPage, clientBundle, clientScan, prerender } from "./bundle.ts";
 import { CLIENT_LOAD_FIX, clientLoads } from "./client-loads.ts";
 import { holdsFence } from "./code.ts";
 import { capitalHeadings, compileMdx, type Frontmatter, frontmatterWarnings } from "./compile.ts";
@@ -23,6 +24,7 @@ import {
 	type KitScript,
 	scriptsInCode,
 	scriptsInHtml,
+	usesRecords,
 } from "./kit-scripts.ts";
 import { holdsLayout } from "./layouts.ts";
 import { holdsMath } from "./math.ts";
@@ -268,7 +270,12 @@ const replyMeta = ({ replyTo }: Frontmatter, needed: Set<KitScript>) =>
  * bundle.ts's clientScan) can write later, reader notes unless disabled, replyTo, explicit navigation, and search where a page
  * has navigation or Views.
  */
-async function kitScripts(html: string, scan: string, front: Frontmatter, { embed }: PackOptions) {
+async function kitScripts(
+	html: string,
+	scan: string,
+	front: Frontmatter,
+	{ embed, inline }: PackOptions,
+) {
 	const needed = new Set<KitScript>([
 		...(await scriptsInHtml(html)),
 		...scriptsInCode(scan),
@@ -280,9 +287,8 @@ async function kitScripts(html: string, scan: string, front: Frontmatter, { embe
 	]);
 	// The browser's find reaches all of a page without navigation or Views, but in some browsers its closed folds.
 	if (
-		front.navigation === "tabs" ||
-		front.navigation === "sidebar" ||
-		(await viewNames(html)).size
+		!inline &&
+		(front.navigation === "tabs" || front.navigation === "sidebar" || (await viewNames(html)).size)
 	) {
 		needed.add("search.js");
 	}
@@ -338,6 +344,45 @@ function kitStyles(
 const lookRead = ({ look, lookName = "" }: Frontmatter): FileRead[] =>
 	look ? [{ spec: lookName.endsWith(".css") ? pathSpec(lookName) : lookName, to: look }] : [];
 
+/** Bundle the modules the page can run and check the markup they can write later. */
+async function clientFor(
+	compiled: CompiledPage,
+	html: string,
+	islands: Island[],
+	options: PackOptions,
+) {
+	// The client modules the islands are from, and those whose exported functions their props hold.
+	const modules = [
+		...new Set(
+			islands.flatMap((island) => [island.module, ...(island.refs ?? []).map((ref) => ref.module)]),
+		),
+	];
+	const [bundle, scan] =
+		islands.length || options.inline
+			? await Promise.all([
+					clientBundle(compiled, modules, options.inline),
+					islands.length ? clientScan(compiled, modules) : "",
+				])
+			: [{ code: "", css: [] }, ""];
+	if (options.inline && usesRecords(scan)) {
+		throw new PackError("inline lessons do not support Records; use an iframe");
+	}
+	if (options.inline && /\(\s*["'](?:style|script)["']\s*,\s*\{/.test(scan)) {
+		throw new PackError(
+			"inline lessons cannot mount style or script tags: import CSS or use a client effect",
+		);
+	}
+	const loads = await clientLoads(scan, islands);
+	if (loads.length) {
+		throw new PackError(`${loads.map((load) => `- ${load}`).join("\n")}\n${CLIENT_LOAD_FIX}`);
+	}
+	const repeated = [...clientRecallProblems(scan), ...(await recordProblems(html, islands))];
+	if (repeated.length) {
+		throw new PackError(repeated.map((problem) => `- ${problem}`).join("\n"));
+	}
+	return { modules, bundle, scan };
+}
+
 /**
  * The HTML page an .mdx file becomes, ready for pack's HTML pass (inlining, load checks): the MDX is compiled and prerendered
  * with Preact, its Mermaid blocks drawn by `drawDiagrams` (so diagram parts count when the kit scripts are chosen), then written
@@ -353,7 +398,13 @@ export async function mdxPage(
 	file: string,
 	drawDiagrams: (html: string) => Promise<string>,
 	options: PackOptions = {},
-): Promise<{ html: string; records: PlacedRecord[]; warnings: string[]; reads: FileRead[] }> {
+): Promise<{
+	inline?: InlineBuild;
+	html: string;
+	records: PlacedRecord[];
+	warnings: string[];
+	reads: FileRead[];
+}> {
 	// The bundler loads modules by their real path (/tmp is /private/tmp on macOS), and the page is recognised by it.
 	const path = realpathSync(file);
 	const page = await compileMdx(path, true);
@@ -377,23 +428,7 @@ export async function mdxPage(
 	const html = await plainHeadings(await drawDiagrams(named.html));
 	const islands = prerendered.islands;
 	const records = filledRecords(islands);
-	// The client modules the islands are from, and those whose exported functions their props hold.
-	const modules = [
-		...new Set(
-			islands.flatMap((island) => [island.module, ...(island.refs ?? []).map((ref) => ref.module)]),
-		),
-	];
-	const [bundle, scan] = islands.length
-		? await Promise.all([clientBundle(compiled, modules), clientScan(compiled, modules)])
-		: [{ code: "", css: [] }, ""];
-	const loads = await clientLoads(scan, islands);
-	if (loads.length) {
-		throw new PackError(`${loads.map((load) => `- ${load}`).join("\n")}\n${CLIENT_LOAD_FIX}`);
-	}
-	const repeated = [...clientRecallProblems(scan), ...(await recordProblems(html, islands))];
-	if (repeated.length) {
-		throw new PackError(repeated.map((problem) => `- ${problem}`).join("\n"));
-	}
+	const { modules, bundle, scan } = await clientFor(compiled, html, islands, options);
 	const carried = carriedMarkup(html, islands);
 	const { needed, notesOnly } = await kitScripts(carried, scan, page.front, options);
 	const kit = (names: KitScript[]) =>
@@ -403,6 +438,22 @@ export async function mdxPage(
 	const links = [...new Set([...prerendered.css, ...bundle.css])].map(
 		(file) => `<link rel="stylesheet" href="${escapeHtml(relative(dir, file))}" data-imported>`,
 	);
+	const meta = {
+		records,
+		reads: [...prerendered.reads, ...page.reads, ...lookRead(page.front)],
+		warnings: [...frontmatterWarnings(page.front), ...page.warnings, ...prerendered.warnings],
+	};
+	const styles = [...kitStyles(page.front, carried, scan, needed), ...links];
+	if (options.inline) {
+		return {
+			...meta,
+			...(await inlinePage(page.front, html, styles, meta.warnings, {
+				needed,
+				code: bundle.code,
+				islands: islandData(islands, modules),
+			})),
+		};
+	}
 	const title = await pageTitle(page.front, html, path);
 	const scheme = page.front.scheme ? ` data-scheme="${page.front.scheme}"` : "";
 	const asks =
@@ -418,8 +469,7 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(title)}</title>`,
 		'<script src="kit:scheme.js"></script>',
-		...kitStyles(page.front, carried, scan, needed),
-		...links,
+		...styles,
 		"</head>",
 		"<body>",
 		`<main class="page"${asks}${navigation}${notesOnly ? " data-notes-only" : ""}>${body}</main>`,
@@ -435,10 +485,5 @@ export async function mdxPage(
 		"</html>",
 		"",
 	];
-	return {
-		html: shell.join("\n"),
-		records,
-		reads: [...prerendered.reads, ...page.reads, ...lookRead(page.front)],
-		warnings: [...frontmatterWarnings(page.front), ...page.warnings, ...prerendered.warnings],
-	};
+	return { ...meta, html: shell.join("\n") };
 }

@@ -1,6 +1,8 @@
 /** pack's embed option: what a page shown in a host's iframe (@fig/embed's mountFig) needs changed at pack time. The rest is kit/embed.ts and embed.css. */
 
 export interface PackOptions {
+	/** A trusted lesson mounted directly in the host DOM, instead of an HTML document. */
+	inline?: boolean;
 	/** Packs the page for mountFig: it reports its height and the reader's answers to its host and takes the host's look. */
 	embed?: boolean;
 	/** With `embed`: "bare" starts without the page's title, contents rail and reader bar; "full", the default, with them. */

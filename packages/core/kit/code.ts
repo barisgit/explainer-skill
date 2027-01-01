@@ -8,6 +8,8 @@
 		codeFailed: "Copy failed",
 	};
 	const text = (key: keyof typeof LABELS) => window.kitLabels?.[key] || LABELS[key];
+	const inline = window.__figInline;
+	const root = inline?.root ?? document.body;
 	const narrow = matchMedia("(max-width: 40rem)");
 	const selector = "pre > .code-head";
 
@@ -61,7 +63,7 @@
 			clearTimeout(timer);
 			status.textContent = "";
 			const outcome = await copy(code);
-			if (current !== attempt) {
+			if (current !== attempt || inline?.signal.aborted) {
 				return;
 			}
 			status.textContent = outcome;
@@ -69,19 +71,20 @@
 				status.textContent = "";
 			}, 2000);
 		};
+		inline?.signal.addEventListener("abort", () => clearTimeout(timer));
 		head.append(wrap, status, button);
 	}
 
 	narrow.onchange = () => {
-		for (const wrap of document.querySelectorAll(
+		for (const wrap of root.querySelectorAll(
 			"pre:not([data-code-wrap]) > .code-head > [aria-pressed]",
 		)) {
 			wrap.setAttribute("aria-pressed", String(narrow.matches));
 		}
 	};
-	document.querySelectorAll(selector).forEach(enhance);
+	root.querySelectorAll(selector).forEach(enhance);
 	// An island can reveal an MDX fragment or mount a different filled record after load.
-	new MutationObserver((changes) => {
+	const observer = new MutationObserver((changes) => {
 		for (const change of changes) {
 			for (const node of change.addedNodes) {
 				if (!(node instanceof HTMLElement)) {
@@ -93,5 +96,10 @@
 				node.querySelectorAll(selector).forEach(enhance);
 			}
 		}
-	}).observe(document.body, { childList: true, subtree: true });
+	});
+	observer.observe(root, { childList: true, subtree: true });
+	inline?.signal.addEventListener("abort", () => {
+		narrow.onchange = null;
+		observer.disconnect();
+	});
 })();

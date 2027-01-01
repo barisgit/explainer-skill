@@ -56,15 +56,17 @@
    Axes carry their labels and one quiet baseline at 0, without gridlines or tick marks. */
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: the IIFE only scopes the kit file's names away from the page; the code in it is split into small functions
 (() => {
+	const inline = window.__figInline;
+	const lang = () => inline?.root.lang || document.documentElement.lang || "en";
 	const measureCtx = document.createElement("canvas").getContext("2d");
 	// The label size (--size-label) in px, as the plot being drawn sets it on its legend, which theme.css sizes with its text.
 	let size = 13;
 	const { render, legendMarkup, switchedOn, markLines, bands, keyText, points } = window.PlotDraw({
-		lang: () => document.documentElement.lang || "en",
+		lang,
 		size: () => size,
 	});
 	const { between, same } = window.PlotTween();
-	const hover = window.PlotHover({ lang: () => document.documentElement.lang || "en" });
+	const hover = window.PlotHover({ lang });
 	type Measure = (s: unknown) => number;
 	/** A label's width in a CSS font. */
 	function measure(font: string, s: unknown) {
@@ -83,7 +85,11 @@
 	// is drawn at once, as nothing moves on arrival.
 	let acted = false;
 	for (const type of ["pointerdown", "keydown"]) {
-		addEventListener(type, () => (acted = true), { capture: true, once: true });
+		(inline?.root ?? window).addEventListener(type, () => (acted = true), {
+			capture: true,
+			once: true,
+			...(inline && { signal: inline.signal }),
+		});
 	}
 
 	/** Calls `finish` before printing and when the reader turns motion off, until `signal` aborts. */
@@ -512,6 +518,7 @@
 			cancelAnimationFrame(frame);
 			layer.replaceChildren();
 		};
+		signal.addEventListener("abort", forget);
 		return { show, forget };
 	}
 
@@ -529,6 +536,11 @@
 		x: { ...option.x, ...patch.x },
 		y: { ...option.y, ...patch.y },
 	});
+
+	function redrawOnFont(font: string, draw: () => void, signal: AbortSignal) {
+		const redraw = () => !signal.aborted && draw();
+		void document.fonts.load(font).then(redraw, redraw);
+	}
 
 	function make(el: HTMLElement, initial: PlotOption, picker?: PlotPicker) {
 		made.get(el)?.(); // a view handler that runs again replaces the plot instead of stacking observers
@@ -617,7 +629,7 @@
 		const resizer = new ResizeObserver(draw);
 		resizer.observe(area);
 		whenStill(finish, listening.signal);
-		void document.fonts.load(font()).then(draw, draw);
+		redrawOnFont(font(), draw, listening.signal);
 		const dispose = () => {
 			resizer.disconnect();
 			listening.abort();

@@ -232,7 +232,7 @@ interface Built {
 async function buildEntry(
 	page: CompiledPage,
 	entry: { path: string; code: string },
-	options: Pick<BuildConfig, "target" | "format" | "minify" | "external">,
+	options: Pick<BuildConfig, "target" | "format" | "minify" | "external" | "define">,
 	purpose: BuildFor,
 ): Promise<Built> {
 	// Bun looks an in-memory file up with forward slashes, on Windows too; `entry.path` stays as its metafile's paths resolve.
@@ -348,11 +348,18 @@ export function render(labels) {
 }
 
 /** The entry that hydrates the islands from `modules`, numbered in the order given, as the islands' JSON names them. */
-function islandsEntry(page: CompiledPage, modules: string[]): { path: string; code: string } {
+function islandsEntry(
+	page: CompiledPage,
+	modules: string[],
+	inline = false,
+): { path: string; code: string } {
+	const list = `[${modules.map((_, i) => `m${i}`).join(", ")}]`;
 	const code = [
-		`import { hydrateIslands } from ${JSON.stringify(join(ISLANDS, "client.ts"))};`,
+		inline
+			? `import { mountLesson } from ${JSON.stringify(join(KIT_DIR, "live/inline.ts"))};`
+			: `import { hydrateIslands } from ${JSON.stringify(join(ISLANDS, "client.ts"))};`,
 		...modules.map((path, i) => `import * as m${i} from ${JSON.stringify(path)};`),
-		`hydrateIslands([${modules.map((_, i) => `m${i}`).join(", ")}]);`,
+		inline ? `figBoot(mountLesson, ${list});` : `hydrateIslands(${list});`,
 	].join("\n");
 	return { path: join(dirname(page.path), "explainer-islands.ts"), code };
 }
@@ -361,11 +368,34 @@ function islandsEntry(page: CompiledPage, modules: string[]): { path: string; co
  * The one classic script that hydrates the islands: Preact, the client modules as written (not wrapped) and
  * kit/islands/client.ts, minified; with the stylesheets those modules import.
  */
-export function clientBundle(page: CompiledPage, modules: string[]): Promise<Built> {
+export function clientBundle(
+	page: CompiledPage,
+	modules: string[],
+	inline = false,
+): Promise<Built> {
+	// Kit globals are private to the mount, never installed on the actual window.
+	const define = inline
+		? {
+				"window.Plot": "figRuntime.Plot",
+				"window.Charts": "figRuntime.Charts",
+				"window.Steps": "figRuntime.Steps",
+				"window.echartsReady": "figRuntime.echartsReady",
+				echartsReady: "figRuntime.echartsReady",
+				"window.echarts": "figRuntime.echarts",
+				"window.kitLabels": "figRuntime.kitLabels",
+				"document.documentElement.lang": "figRuntime.lang",
+				Plot: "figRuntime.Plot",
+				Steps: "figRuntime.Steps",
+				Charts: "figRuntime.Charts",
+				echarts: "figRuntime.echarts",
+				kitLabels: "figRuntime.kitLabels",
+				Views: "figRuntime.Views",
+			}
+		: {};
 	return buildEntry(
 		page,
-		islandsEntry(page, modules),
-		{ target: "browser", format: "iife", minify: true },
+		islandsEntry(page, modules, inline),
+		{ target: "browser", format: "iife", minify: true, define },
 		"browser",
 	);
 }

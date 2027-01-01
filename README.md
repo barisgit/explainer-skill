@@ -195,6 +195,8 @@ fig.setScheme("light");
 fig.destroy();
 ```
 
+For one trusted MDX lesson in the app's own DOM, use `pack(path, { inline: true })` or `packSource(mdx, { inline: true, files })`. Serve the returned `module` as JavaScript; it contains the `html`, `css` and runtime. In the browser, `const { mount } = await import("/lesson.js")`, then `const lesson = mount(container, { scheme, tokens, answers, onAnswer })`. Text selection crosses the app heading, and figures can fill the container. Query `lesson.root`, and call `lesson.destroy()` before switching. [Inline example and limits](skills/fig/guide/embed.md).
+
 Or mount individual kit components directly inside a Preact app with no `pack()` and no iframe, CSS scoped to `.fig-scope`:
 
 ```tsx

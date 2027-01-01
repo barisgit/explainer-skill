@@ -5,11 +5,14 @@
 	if (!(window.echarts || window.echartsReady)) {
 		throw new Error('kit:charts.js needs <script src="kit:echarts.js"></script> before it');
 	}
+	const inline = window.__figInline;
+	const root = inline?.root ?? document.documentElement;
+	const body = inline?.root ?? document.body;
 	const probe = document.createElement("i");
 	probe.hidden = true;
 
 	// The chart whose text and colours are being resolved: its element inherits the label and text sizes, which a band or page may set.
-	let sizing: HTMLElement = document.documentElement;
+	let sizing: HTMLElement = root;
 	/** px: a size token (--size-label, --size-text) as `el` inherits it, read from a probe placed in it for the moment. */
 	function tokenSize(token: string, el: HTMLElement = sizing) {
 		const sizer = document.createElement("i");
@@ -27,7 +30,7 @@
 	 * resolves as it does there, as pack's drawing does.
 	 */
 	function placeProbe() {
-		const host = sizing.isConnected ? sizing : document.documentElement;
+		const host = sizing.isConnected ? sizing : root;
 		if (probe.parentElement !== host) {
 			host.append(probe);
 		}
@@ -35,7 +38,7 @@
 
 	/** Reads the page ink and the effective scheme, even when a page gives both schemes the same ink. */
 	function pageScheme() {
-		document.documentElement.append(probe);
+		root.append(probe);
 		probe.style.color = "var(--ink)";
 		probe.style.backgroundColor = "light-dark(black, white)";
 		const { color, backgroundColor } = getComputedStyle(probe);
@@ -74,7 +77,7 @@
 		markSides,
 	} = window.ChartsOption({
 		color: resolve,
-		lang: () => document.documentElement.lang || "en",
+		lang: () => root.lang || "en",
 		size: () => labelSize(),
 		text: () => tokenSize("--size-text"),
 	});
@@ -100,7 +103,7 @@
 			if (!pixel) {
 				return 0;
 			}
-			pixel.font = `${labelSize()}px ${getComputedStyle(document.body).fontFamily}`;
+			pixel.font = `${labelSize()}px ${getComputedStyle(body).fontFamily}`;
 			return pixel.measureText(text).width;
 		});
 
@@ -136,7 +139,7 @@
 	const theme = (el: HTMLElement) =>
 		tokenTheme({
 			under: resolve(getComputedStyle(el).getPropertyValue("--under")),
-			font: getComputedStyle(document.body).fontFamily,
+			font: getComputedStyle(body).fontFamily,
 			animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
 		});
 
@@ -289,7 +292,7 @@
 	let scheme = pageScheme();
 	const checkScheme = () => {
 		const now = pageScheme();
-		if (now === scheme) {
+		if (!inline && now === scheme) {
 			return;
 		}
 		scheme = now;
@@ -297,10 +300,16 @@
 			remount();
 		}
 	};
-	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", checkScheme);
-	for (const el of [document.documentElement, document.body]) {
+	const system = matchMedia("(prefers-color-scheme: dark)");
+	system.addEventListener("change", checkScheme);
+	const watcher = new MutationObserver(checkScheme);
+	inline?.signal.addEventListener("abort", () => {
+		system.removeEventListener("change", checkScheme);
+		watcher.disconnect();
+	});
+	for (const el of new Set([root, body])) {
 		if (el) {
-			new MutationObserver(checkScheme).observe(el, { attributes: true });
+			watcher.observe(el, { attributes: true });
 		}
 	}
 
@@ -359,7 +368,7 @@
 		// Canvas text needs the web font loaded before the first draw, and ECharts to exist.
 		const fontReady = Promise.all([
 			document.fonts
-				.load(`500 ${labelSize(el)}px ${getComputedStyle(document.body).fontFamily}`)
+				.load(`500 ${labelSize(el)}px ${getComputedStyle(body).fontFamily}`)
 				.catch(() => []),
 			window.echartsReady,
 		]);

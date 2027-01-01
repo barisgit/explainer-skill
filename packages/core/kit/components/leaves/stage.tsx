@@ -122,9 +122,9 @@ function makeTheme(probe: HTMLElement): StageTheme {
 }
 
 /** Calls `paint` whenever the page's colour scheme may have changed: the reader's picker, a page script, the system setting. */
-function onScheme(paint: () => void): () => void {
+function onScheme(el: HTMLElement, paint: () => void): () => void {
 	const attributes = new MutationObserver(paint);
-	attributes.observe(document.documentElement, {
+	attributes.observe(el.closest("[data-fig-inline]") ?? document.documentElement, {
 		attributes: true,
 		attributeFilter: ["data-scheme", "class", "style"],
 	});
@@ -243,7 +243,7 @@ export function Stage({
 		};
 		const sized = new ResizeObserver(resize);
 		sized.observe(el);
-		const stopScheme = onScheme(() => {
+		const stopScheme = onScheme(el, () => {
 			theme = makeTheme(probeEl);
 			drawing = pen(ctx, theme.color, theme.font);
 			paint();

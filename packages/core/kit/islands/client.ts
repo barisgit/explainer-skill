@@ -78,9 +78,9 @@ type Pair = [Comment, Comment];
  * The markers of every island in the document, by island number: its range and, when it has one, its slot. A slot can hold
  * islands of its own (a kit Chart), so markers nest.
  */
-function markers(): Map<number, { island?: Pair; slot?: Pair }> {
+function markers(root: HTMLElement): Map<number, { island?: Pair; slot?: Pair }> {
 	const found = new Map<number, { island?: Pair; slot?: Pair }>();
-	const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
 	const open: { kind: "island" | "slot"; n: number; start: Comment }[] = [];
 	for (let comment = walker.nextNode(); comment; comment = walker.nextNode()) {
 		if (!(comment instanceof Comment)) {
@@ -176,31 +176,50 @@ function fill(view: string, draw: DrawRecord, props: FillProps) {
 }
 
 /** Hydrates every prerendered island with the component its module exports. `modules` are in the order pack numbered them. */
-export function hydrateIslands(modules: Record<string, unknown>[]): void {
-	const data: IslandData[] = JSON.parse(
+export function hydrateIslands(
+	modules: Record<string, unknown>[],
+	host = document.body,
+	data: IslandData[] = JSON.parse(
 		document.getElementById("explainer-islands")?.textContent ?? "[]",
-	);
-	// All markers are found before any island renders, since rendering changes the DOM between them.
-	const found = markers();
-	for (const [n, { m, e, p: json, r, s, v }] of data.entries()) {
-		const p = withRefs(json, r, modules);
-		const component = modules[m]?.[e];
-		const { island, slot } = found.get(n) ?? {};
-		if (typeof component === "function" && v !== undefined) {
-			// pack wrote these props for a filled View (kit/islands/server.ts).
-			fill(v, component as DrawRecord, p as unknown as FillProps);
-			continue;
+	),
+): () => void {
+	const mounted: ContainerNode[] = [];
+	const destroy = () => {
+		// Unmount the islands inside a slot before their parent removes it.
+		for (const target of mounted.reverse()) {
+			render(null, target);
 		}
-		if (typeof component !== "function" || !island) {
-			throw new Error(`island ${n} (${e}) is missing from the page`);
+		mounted.length = 0;
+	};
+	try {
+		// All markers are found before any island renders, since rendering changes the DOM between them.
+		const found = markers(host);
+		for (const [n, { m, e, p: json, r, s, v }] of data.entries()) {
+			const p = withRefs(json, r, modules);
+			const component = modules[m]?.[e];
+			const { island, slot } = found.get(n) ?? {};
+			if (typeof component === "function" && v !== undefined) {
+				// pack wrote these props for a filled View (kit/islands/server.ts).
+				fill(v, component as DrawRecord, p as unknown as FillProps);
+				continue;
+			}
+			if (typeof component !== "function" || !island) {
+				throw new Error(`island ${n} (${e}) is missing from the page`);
+			}
+			// An island comes before the islands in its slot, so its slot goes back into the page before they hydrate.
+			const props = slot ? { ...p, children: takeSlot(slot) } : p;
+			const root = h(component as ComponentType<Record<string, unknown>>, props);
+			// The place of the View the island sits in, which a static island gets from its parent (kit/islands/server.ts).
+			const target = range(...island);
+			mounted.push(target);
+			hydrate(
+				s === undefined ? root : h(PlaceContext.Provider, { value: placeNamed(s) }, root),
+				target,
+			);
 		}
-		// An island comes before the islands in its slot, so its slot goes back into the page before they hydrate.
-		const props = slot ? { ...p, children: takeSlot(slot) } : p;
-		const root = h(component as ComponentType<Record<string, unknown>>, props);
-		// The place of the View the island sits in, which a static island gets from its parent (kit/islands/server.ts).
-		hydrate(
-			s === undefined ? root : h(PlaceContext.Provider, { value: placeNamed(s) }, root),
-			range(...island),
-		);
+	} catch (error) {
+		destroy();
+		throw error;
 	}
+	return destroy;
 }

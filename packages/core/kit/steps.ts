@@ -498,7 +498,9 @@
 			}
 		});
 	}
-	if (document.readyState === "loading") {
+	if (window.__figInline) {
+		loaded = true;
+	} else if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", announceOpening, { once: true });
 	} else {
 		announceOpening();

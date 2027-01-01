@@ -14,6 +14,7 @@ export {
 } from "./check.ts";
 export { type CheckHtmlOptions, type CheckHtmlResult, checkHtml } from "./check-html.ts";
 export type { PackOptions } from "./embed-mode.ts";
+export type { InlineLesson, InlineOptions, InlineResult, MountedLesson } from "./inline-types.ts";
 export { authorTsconfig, kitLabels } from "./kit.ts";
 export { pack, packPage } from "./pack.ts";
 export { PackError } from "./pack-error.ts";
