@@ -5,10 +5,11 @@ import {
 	DEFAULT_TIMEOUT_SECONDS,
 } from "./check.ts";
 import { BLANK_PATH, FAVICON_PATH } from "./checked-page.ts";
+import { stepsError } from "./steps.ts";
 
 /** `check`'s options, each with the CLI's default. */
 export interface CheckHtmlOptions extends Partial<CheckOptions> {
-	/** Where `shots` and `shot:` steps write their PNGs, which need it; without them nothing is written there. */
+	/** Where `shots` and `shot:` and `film:` steps write their PNGs, which need it; without them nothing is written there. */
 	outDir?: string;
 }
 
@@ -44,7 +45,7 @@ function servePage(html: string) {
 	});
 }
 
-/** The options with their defaults; an Error for PNGs that have nowhere to go or a tag that would lead them elsewhere. */
+/** The options with their defaults; an Error for a step check cannot run, PNGs that have nowhere to go or a tag that would lead them elsewhere. */
 function checkOptions({ outDir, ...options }: CheckHtmlOptions) {
 	const opts: CheckOptions = {
 		steps: options.steps ?? [],
@@ -56,9 +57,13 @@ function checkOptions({ outDir, ...options }: CheckHtmlOptions) {
 		viewports: options.viewports ?? [],
 		sweepBudgetMs: options.sweepBudgetMs,
 	};
-	const takesPngs = opts.shots || opts.steps.some((step) => step.startsWith("shot:"));
+	const bad = stepsError(opts.steps);
+	if (bad) {
+		throw new Error(bad);
+	}
+	const takesPngs = opts.shots || opts.steps.some((step) => /^(shot|film):/.test(step));
 	if (takesPngs && !outDir) {
-		throw new Error("checkHtml needs outDir for the PNGs of shots and shot: steps");
+		throw new Error("checkHtml needs outDir for the PNGs of shots, shot: and film: steps");
 	}
 	if (/[\\/]/.test(opts.tag)) {
 		throw new Error(`tag is a name to add to file names, without a path separator: ${opts.tag}`);

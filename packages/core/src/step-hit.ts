@@ -1,4 +1,4 @@
-import type { Cdp } from "./cdp.ts";
+import { type Cdp, ChromeError, DISPOSE_DEADLINE_MS } from "./cdp.ts";
 import { ELEMENT_NAME_JS } from "./page-js.ts";
 
 const KEY = 'Symbol.for("explainer.check.pointer-hit")';
@@ -113,4 +113,69 @@ function describe({ hits, events, chart }: Observation, before: string, after: s
 		parts.push(`hash ${JSON.stringify(short(before))} -> ${JSON.stringify(short(after))}`);
 	}
 	return parts.join("; ");
+}
+
+/** A native click can open a foreground window, starving the checked page of frames. Own only its new opener-linked pages. */
+export async function pointerSettlement(
+	cdp: Cdp,
+	settlePage: (cdp: Cdp) => Promise<string>,
+): Promise<() => Promise<string>> {
+	const pages = async (ms: number) =>
+		(
+			await cdp.send<{ targetInfos: { targetId: string; openerId?: string; type: string }[] }>(
+				"Target.getTargets",
+				{},
+				ms,
+			)
+		).targetInfos;
+	const [{ targetInfo }, before] = await Promise.all([
+		cdp.send<{ targetInfo: { targetId: string } }>("Target.getTargetInfo", {}, DISPOSE_DEADLINE_MS),
+		pages(DISPOSE_DEADLINE_MS),
+	]);
+	const existing = new Set(before.map((page) => page.targetId));
+	const close = async () => {
+		const deadline = performance.now() + DISPOSE_DEADLINE_MS;
+		const ms = () => Math.max(1, deadline - performance.now());
+		const opened = (await pages(ms())).filter(
+			(page) =>
+				page.type === "page" &&
+				page.openerId === targetInfo.targetId &&
+				!existing.has(page.targetId),
+		);
+		if (!opened.length) {
+			return false;
+		}
+		// A popup can close itself between listing it and sending the command. Inspect the remaining targets either way.
+		await Promise.allSettled(
+			opened.map(({ targetId }) => cdp.send("Target.closeTarget", { targetId }, ms())),
+		);
+		const ids = new Set(opened.map(({ targetId }) => targetId));
+		const problem = "the click opened a new window; Chrome did not confirm it closed";
+		const liveTargets = () =>
+			pages(ms()).catch((error: unknown) => {
+				throw new ChromeError(problem, { cause: error });
+			});
+		// Chrome can acknowledge close before removing the target from the list.
+		while ((await liveTargets()).some(({ targetId }) => ids.has(targetId))) {
+			const remaining = deadline - performance.now();
+			if (remaining <= 0) {
+				throw new ChromeError(problem);
+			}
+			await Bun.sleep(Math.min(10, remaining));
+		}
+		// Closing the active window can foreground another tab rather than the checked page.
+		await cdp.send("Page.bringToFront", {}, ms());
+		return true;
+	};
+	let opened = false;
+	return async () => {
+		opened = (await close()) || opened;
+		const missing = await settlePage(cdp);
+		const openedWhileSettling = await close();
+		opened ||= openedWhileSettling;
+		const windowProblem = opened
+			? "opened a new window instead of staying in this page; check closed it"
+			: "";
+		return [windowProblem, openedWhileSettling ? "" : missing].filter(Boolean).join("; ");
+	};
 }

@@ -347,6 +347,9 @@ describe("checkHtml on whole pages", () => {
 		expect(readdirSync(out).sort()).toEqual(["shot1-go-desktop.png", "shot1-go-narrow.png"]);
 		expect((await quick(html, { steps: ["click:#gone"] })).ok).toBe(false);
 		await expect(checkHtml(html, { shots: true })).rejects.toThrow("outDir");
+		const film = ["film:#go", "click:#go"];
+		await expect(checkHtml(html, { steps: film })).rejects.toThrow("outDir");
+		await expect(checkHtml(html, { steps: ["film:#go"] })).rejects.toThrow("following action");
 	}, 60_000);
 
 	test("stops at its time limit", async () => {
