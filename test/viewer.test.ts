@@ -168,3 +168,36 @@ test("expand snapshots only the displayed drawing, never page refs or the live r
 		expect(await c.evaluate(`${triggers}.length`)).toBe(0);
 	});
 }, 30000);
+
+test("on a phone the caption shortens before the viewer controls break words", async () => {
+	const file = await packedMdx(
+		dir,
+		"narrow",
+		`---
+labels:
+  fitFigure: "Fit image"
+  close: "Dismiss"
+---
+# Weather
+
+<img src="./sample.svg" alt="Rainfall throughout the second half of a very wet year" />`,
+		files,
+	);
+	await inPage(file, async (c) => {
+		await c.send("Emulation.setDeviceMetricsOverride", {
+			width: 390,
+			height: 844,
+			deviceScaleFactor: 1,
+			mobile: false,
+		});
+		expect(await until(c, `${triggers}.length===1`)).toBe(true);
+		await c.evaluate(`${triggers}[0].click()`);
+		expect(
+			await c.evaluate(`(()=>{
+  const bar=${dialog}.querySelector('.viewer-bar');
+  return [bar.scrollWidth<=bar.clientWidth,...[...bar.querySelectorAll('button')].map(b=>{
+   const text=document.createRange();text.selectNodeContents(b);return text.getClientRects().length;
+  })];})()`),
+		).toEqual([true, 1, 1, 1, 1]);
+	});
+}, 30000);
