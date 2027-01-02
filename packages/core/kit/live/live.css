@@ -49,6 +49,7 @@
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--font-mono: var(--mono);
 	--font-prose: var(--font);
 	--prose-scale: 1;
 	--font-display: var(--font);
