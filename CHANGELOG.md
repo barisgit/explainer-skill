@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.29.0
 
 - `@fig/core`: pack one trusted MDX lesson with `{ inline: true }`. Serve the returned `module` and call `mount` to let readers select text across the host and lesson. The host saves answers and calls `destroy()` before switching lessons.
 - Same-origin embedded pages open enlarged figures in the host window so the controls stay visible even in a long iframe.
