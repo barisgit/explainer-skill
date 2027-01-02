@@ -16,6 +16,8 @@
 	color-scheme: light dark;
 	--font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	/* The name other sheets use for it. */
+	--font-mono: var(--mono);
 	/* The faces a look changes (kit looks): running text with its scale (a face with a small x-height needs a larger size), and the headline and section headings with their case,
 	   weight and tracking. Figures, controls, tables and labels stay in --font, the face Chart, Plot and Mermaid measure their text in. */
 	--font-prose: var(--font);
