@@ -1,5 +1,5 @@
-import { realpathSync } from "node:fs";
-import { basename, dirname, extname, relative } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, extname, join, relative } from "node:path";
 import { endpointMeta } from "@fig/embed";
 import type { Island, IslandData } from "../../kit/islands/server.ts";
 import { embedAttributes, embedBody, type PackOptions } from "../embed-mode.ts";
@@ -8,7 +8,7 @@ import { idUses, recordIdProblems } from "../ids.ts";
 import { type InlineBuild, inlinePage } from "../inline.ts";
 import { PackError } from "../pack-error.ts";
 import { type FileRead, pathSpec } from "../page-files.ts";
-import { shownPath } from "../paths.ts";
+import { KIT_DIR, shownPath } from "../paths.ts";
 import { clientRecallProblems } from "../recalls.ts";
 import type { PlacedRecord } from "../ref-states.ts";
 import { type CompiledPage, clientBundle, clientScan, prerender } from "./bundle.ts";
@@ -342,6 +342,19 @@ function kitStyles(
 	];
 }
 
+/**
+ * An app that shows the page may put its own sheet first in the head (T3 Code sets --muted, --accent and html's font size there),
+ * and unlayered, it beats the kit's layers. This comes after it and hands the kit's tokens and html's box back to the layers; the
+ * page's own CSS, later still, wins over both. The app's color-scheme stays, unless the page or its reader chose one.
+ */
+function hostReset(): string {
+	const base = readFileSync(join(KIT_DIR, "parts", "theme", "01-base.css"), "utf8");
+	const tokens = new Set(base.match(/^\s*--[a-z][\w-]*(?=:)/gm)?.map((name) => name.trim()));
+	return `<style>:root { ${[...tokens].map((name) => `${name}: revert-layer;`).join(" ")} --font-mono: var(--mono); }
+:root:where([data-scheme]) { color-scheme: revert-layer; }
+html { padding: revert-layer; background: revert-layer; font-size: revert-layer; }</style>`;
+}
+
 /** The look as a reference of the page's: a kit look by its bare name, the page's own file by its path. */
 const lookRead = ({ look, lookName = "" }: Frontmatter): FileRead[] =>
 	look ? [{ spec: lookName.endsWith(".css") ? pathSpec(lookName) : lookName, to: look }] : [];
@@ -471,6 +484,7 @@ export async function mdxPage(
 		...replyMeta(page.front, needed),
 		`<title>${escapeHtml(title)}</title>`,
 		'<script src="kit:scheme.js"></script>',
+		hostReset(),
 		...styles,
 		"</head>",
 		"<body>",
