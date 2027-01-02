@@ -7,7 +7,7 @@ afterAll(dir.cleanup);
 
 /** What T3 Code puts first in a page's head: names the kit uses too, its own root font size, and the scheme it shows. */
 const host = (scheme: string) =>
-	`<style>:root{color-scheme:${scheme};--muted:#111111;--accent:#346bf1;--info:#3b82f6;--ring:#346bf1;--radius:0.625rem;--font-mono:Courier}</style><style>html{padding:8px;background:red;font-size:14px;line-height:1.5}body{margin:0}code,pre{font-family:var(--font-mono)}</style>`;
+	`<style>:root{color-scheme:${scheme};--muted:#111111;--accent:#346bf1;--info:#3b82f6;--ring:#346bf1;--radius:0.625rem;--font-mono:Courier}</style><style>html{padding:8px;background:red;font-size:14px;line-height:1.5}body{margin:0}code,pre{font-family:var(--font-mono)}:where(:focus-visible){outline:2px solid var(--ring)}</style>`;
 
 const READ = `(() => {
 	const of = (el, ...names) => names.map((name) => getComputedStyle(el).getPropertyValue(name));
@@ -18,8 +18,14 @@ const READ = `(() => {
 		return name + " " + getComputedStyle(probe).color;
 	});
 	probe.remove();
+	const button = document.createElement("button");
+	document.querySelector("main").append(button);
+	button.focus({ focusVisible: true });
+	const outline = getComputedStyle(button).outline;
+	button.remove();
 	return [
 		...colours,
+		outline,
 		...of(document.documentElement, "--radius", "--ring", "font-size", "padding-top", "background-color"),
 		...of(document.querySelector("code"), "font-family"),
 	];

@@ -344,15 +344,16 @@ function kitStyles(
 
 /**
  * An app that shows the page may put its own sheet first in the head (T3 Code sets --muted, --accent and html's font size there),
- * and unlayered, it beats the kit's layers. This comes after it and hands the kit's tokens and html's box back to the layers; the
+ * and unlayered, it beats the kit's layers. This comes after it and hands the kit's tokens, html's box and the focus ring back to the layers; the
  * page's own CSS, later still, wins over both. The app's color-scheme stays, unless the page or its reader chose one.
  */
 function hostReset(): string {
 	const base = readFileSync(join(KIT_DIR, "parts", "theme", "01-base.css"), "utf8");
 	const tokens = new Set(base.match(/^\s*--[a-z][\w-]*(?=:)/gm)?.map((name) => name.trim()));
-	return `<style>:root { ${[...tokens].map((name) => `${name}: revert-layer;`).join(" ")} --font-mono: var(--mono); }
+	return `<style>:root { ${[...tokens].map((name) => `${name}: revert-layer;`).join(" ")} }
 :root:where([data-scheme]) { color-scheme: revert-layer; }
-html { padding: revert-layer; background: revert-layer; font-size: revert-layer; }</style>`;
+html { padding: revert-layer; background: revert-layer; font-size: revert-layer; }
+:where(:focus-visible) { outline: revert-layer; }</style>`;
 }
 
 /** The look as a reference of the page's: a kit look by its bare name, the page's own file by its path. */
